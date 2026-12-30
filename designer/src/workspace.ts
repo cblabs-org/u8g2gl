@@ -153,7 +153,7 @@ export class Workspace {
    * once the project's name is known.
    */
   readonly designHidden = new DesignHiddenModel();
-  /** How the author looks at the canvas: its zoom, remembered in this browser. */
+  /** How the author looks at the canvas: its zoom, grids and rulers, remembered in this browser. */
   readonly view = new ViewSettings();
   /**
    * The target the canvas, inserts and the impact preview resolve against:

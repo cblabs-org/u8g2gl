@@ -15,8 +15,10 @@
  * - viewNote():  What only the pointer does, for the menu's foot
  */
 
+import { PIXEL_GRID_FROM } from '../canvas/canvas-grid';
 import { FIT } from '../canvas/canvas-zoom';
 import type { ViewSettings } from '../canvas/view-settings';
+import type { Observable } from '../state/observable';
 import type { MenuItem } from './menu-item';
 
 /**
@@ -38,10 +40,27 @@ export function viewMenu(view: ViewSettings, onChosen: () => void): MenuItem[] {
       run();
     },
   });
+  // toggle
+  // One switch's entry.
+  const toggle = (id: string, label: string, setting: Observable<boolean>, startsGroup = false): MenuItem => ({
+    id,
+    label,
+    checked: setting.get(),
+    startsGroup,
+    onSelect: () => {
+      onChosen();
+      setting.set(!setting.get());
+    },
+  });
+  // On, but not to be seen at this zoom: the label says why.
+  const waiting = view.pixelGrid.get() && view.drawnZoom.get() < PIXEL_GRID_FROM;
   return [
     entry('zoomIn', 'Zoom in', '+', view.canStep(1), () => view.step(1)),
     entry('zoomOut', 'Zoom out', '-', view.canStep(-1), () => view.step(-1)),
     entry('fit', 'Fit to panel', '0', view.zoom.get() !== FIT, () => view.zoom.set(FIT)),
+    toggle('pixelGrid', waiting ? `Pixel grid (shows from ${PIXEL_GRID_FROM}×)` : 'Pixel grid', view.pixelGrid, true),
+    toggle('tileGrid', 'Tile grid (8 pixels)', view.tileGrid),
+    toggle('rulers', 'Rulers', view.rulers),
   ];
 }
 

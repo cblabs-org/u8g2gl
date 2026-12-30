@@ -8,7 +8,8 @@
  *          dropdown, the keys, the View menu, the wheel and a pinch.
  * Description: Whole factors only: a fractional one draws some of the
  *              display's pixels wider than others, which misrepresents a 1-bit
- *              display. "Fit" may land between the listed steps (5× or 7×), so
+ *              display. So does a whole one on a screen of density 1.5, say, so
+ *              a factor is drawn at the nearest whole number of screen pixels. "Fit" may land between the listed steps (5× or 7×), so
  *              a step is to the next one listed above or below the factor drawn.
  *              Pure, so it is tested without a browser.
  *
@@ -17,6 +18,7 @@
  * - ZOOMS:          Every choice the dropdown lists
  * - MAX_ZOOM:       The largest factor
  * - ZoomDirection:  In or out
+ * - drawnScale():   The size a factor is really drawn at
  * - fitZoom():      The largest factor at which a display fits
  * - zoomStep():     The next step in or out
  * - WheelSteps:     Scrolling, added up into steps
@@ -47,15 +49,30 @@ interface Size {
 }
 
 /**
+ * @brief The CSS pixels a display pixel is drawn in at a factor: the factor
+ *        itself, or, where that is no whole number of screen pixels, the
+ *        nearest size that is, and never less than one.
+ *
+ * @param zoom  The factor.
+ * @param ratio Screen pixels per CSS pixel.
+ */
+export function drawnScale(zoom: number, ratio: number): number {
+  return Math.max(1, Math.round(zoom * ratio)) / ratio;
+}
+
+/**
  * @brief The largest whole factor at which a display fits, from 1 to
  *        {@link MAX_ZOOM}: 1 even where the display does not fit at all.
  *
  * @param display The display, in device pixels.
  * @param room    The space for it, in CSS pixels.
+ * @param ratio   Screen pixels per CSS pixel.
  */
-export function fitZoom(display: Size, room: Size): number {
-  const fit = Math.floor(Math.min(room.width / display.width, room.height / display.height));
-  return Math.max(1, Math.min(MAX_ZOOM, fit));
+export function fitZoom(display: Size, room: Size, ratio = 1): number {
+  const most = Math.min(room.width / display.width, room.height / display.height);
+  let fit = MAX_ZOOM;
+  while (fit > 1 && drawnScale(fit, ratio) > most) fit -= 1;
+  return fit;
 }
 
 /**

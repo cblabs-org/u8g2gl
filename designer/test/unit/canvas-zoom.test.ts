@@ -14,7 +14,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { FIT, fitZoom, PinchSteps, WheelSteps, zoomStep } from '../../src/canvas/canvas-zoom';
+import { drawnScale, FIT, fitZoom, PinchSteps, WheelSteps, zoomStep } from '../../src/canvas/canvas-zoom';
 import { VIEW_KEY, ViewSettings } from '../../src/canvas/view-settings';
 import type { SettingStorage } from '../../src/state/setting-storage';
 import { viewMenu } from '../../src/ui/view-menu-items';
@@ -38,6 +38,20 @@ test('fit is the largest whole factor, never below 1 nor above 8', () => {
   expect(fitZoom({ width: 128, height: 64 }, { width: 700, height: 200 })).toBe(3);
   expect(fitZoom({ width: 256, height: 64 }, { width: 100, height: 100 })).toBe(1);
   expect(fitZoom({ width: 8, height: 8 }, { width: 1000, height: 1000 })).toBe(8);
+});
+
+test('every display pixel is a whole number of screen pixels, at any density', () => {
+  for (const ratio of [1, 1.25, 1.5, 1.75, 2, 3]) {
+    for (let zoom = 1; zoom <= 8; zoom += 1) {
+      const screen = drawnScale(zoom, ratio) * ratio;
+      expect(screen, `${zoom}× at ${ratio}`).toBeCloseTo(Math.round(screen), 9);
+      expect(Math.abs(screen - zoom * ratio), `${zoom}× at ${ratio}`).toBeLessThanOrEqual(0.5);
+      if (Number.isInteger(ratio)) expect(drawnScale(zoom, ratio)).toBe(zoom);
+    }
+  }
+  // 5× at 1.5 is drawn at 5⅓, which does not fit where 5 would.
+  expect(fitZoom({ width: 128, height: 64 }, { width: 660, height: 700 })).toBe(5);
+  expect(fitZoom({ width: 128, height: 64 }, { width: 660, height: 700 }, 1.5)).toBe(4);
 });
 
 test('a wheel notch is one step, in pixels or in lines, and up zooms in', () => {
@@ -74,6 +88,18 @@ test('the zoom is remembered; nothing kept, or anything else, is fit', () => {
   }
 });
 
+test('the grids and rulers are remembered; a first visit has the pixel grid alone', () => {
+  const storage = storageOf();
+  const shown = (view: ViewSettings): boolean[] => [view.pixelGrid.get(), view.tileGrid.get(), view.rulers.get()];
+  const view = new ViewSettings(storage);
+  expect(shown(view)).toEqual([true, false, false]);
+  view.pixelGrid.set(false);
+  view.tileGrid.set(true);
+  view.rulers.set(true);
+  expect(shown(new ViewSettings(storage))).toEqual([false, true, true]);
+  expect(shown(new ViewSettings(storageOf('{"pixelGrid":"no","tileGrid":1,"rulers":"on"}')))).toEqual([true, false, false]);
+});
+
 test('storage that is missing or refuses is no error', () => {
   const refuse = (): never => {
     throw new Error('refused');
@@ -97,4 +123,11 @@ test('the View menu zooms, and says what does not apply at each end', () => {
   expect(view.zoom.get()).toBe(FIT);
   view.drawnZoom.set(1);
   expect(item('zoomOut').disabled).toBe(true);
+  // The pixel grid is on, but not to be seen at 1×; switched off, there is nothing to explain.
+  expect(item('pixelGrid')).toMatchObject({ checked: true, label: 'Pixel grid (shows from 4×)' });
+  item('pixelGrid').onSelect?.();
+  expect(item('pixelGrid')).toMatchObject({ checked: false, label: 'Pixel grid' });
+  item('tileGrid').onSelect?.();
+  item('rulers').onSelect?.();
+  expect([view.tileGrid.get(), view.rulers.get()]).toEqual([true, true]);
 });

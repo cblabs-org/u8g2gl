@@ -32,6 +32,8 @@ export interface MenuItem {
    * menu reads the same whether or not it applies now.
    */
   readonly disabled?: boolean;
+  /** The entry is a switch: whether it is on. */
+  readonly checked?: boolean;
   /** Drawn with a line above it: it starts a group. */
   readonly startsGroup?: boolean;
 }

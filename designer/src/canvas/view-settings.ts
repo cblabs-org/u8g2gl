@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/canvas/view-settings.ts
- * Purpose: How the author looks at the canvas (ui_spec §8): the zoom, remembered
- *          in this browser for every project, and what the status bar says of
- *          it. Never part of a project: two people may look at one screen
+ * Purpose: How the author looks at the canvas (ui_spec §8): the zoom, the two
+ *          grids and the rulers, remembered in this browser for every project,
+ *          and what the status bar says of the view. Never part of a project: two people may look at one screen
  *          differently.
  * Description: The zoom chosen and the factor drawn are apart, since "fit"
  *              follows the panel. The canvas's stage (`selection/stage-view.ts`)
@@ -20,6 +20,7 @@
  * - ViewSettings:  The canvas's view
  *
  *     - zoom:          The choice: fit, or a factor
+ *     - pixelGrid, tileGrid, rulers:  What is shown over and round the display
  *     - drawnZoom:     The factor on the canvas
  *     - pointer:       The display's pixel under the pointer, if any
  *     - step():        Zoom one step in or out
@@ -46,6 +47,12 @@ export interface DevicePixel {
 export class ViewSettings {
   /** The zoom chosen: {@link FIT}, or one of the listed factors. */
   readonly zoom: Observable<number>;
+  /** Whether the pixel grid is on; it shows only from 4×. */
+  readonly pixelGrid: Observable<boolean>;
+  /** Whether the 8-pixel tile grid is on. */
+  readonly tileGrid: Observable<boolean>;
+  /** Whether the rulers are on. */
+  readonly rulers: Observable<boolean>;
   /** The factor on the canvas now, which "fit" follows the panel to. */
   readonly drawnZoom = new Observable<number>(FIRST_FACTOR);
   /** The display's pixel under the pointer; undefined while it is elsewhere. */
@@ -55,7 +62,13 @@ export class ViewSettings {
   constructor(storage: SettingStorage = browserStorage()) {
     const kept = readKept(storage);
     this.zoom = new Observable<number>(ZOOMS.find((zoom) => zoom === kept.zoom) ?? FIT);
-    this.zoom.subscribe(() => writeKept(storage, { zoom: this.zoom.get() }));
+    // The pixel grid helps at once and takes no room; the rest wait to be asked for.
+    this.pixelGrid = new Observable(typeof kept.pixelGrid === 'boolean' ? kept.pixelGrid : true);
+    this.tileGrid = new Observable(kept.tileGrid === true);
+    this.rulers = new Observable(kept.rulers === true);
+    const { zoom, pixelGrid, tileGrid, rulers } = this;
+    const keep = (): void => writeKept(storage, { zoom: zoom.get(), pixelGrid: pixelGrid.get(), tileGrid: tileGrid.get(), rulers: rulers.get() });
+    for (const setting of [zoom, pixelGrid, tileGrid, rulers]) setting.subscribe(keep);
   }
 
   /** @brief Zooms one step in or out from the factor drawn; at the last step, nothing. */

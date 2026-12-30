@@ -33,13 +33,14 @@
  */
 
 import { FIT, fitZoom, PinchSteps, WheelSteps, type ZoomDirection } from '../canvas/canvas-zoom';
+import { RULER_SIZE } from '../canvas/canvas-rulers';
 import type { DevicePixel, ViewSettings } from '../canvas/view-settings';
 
 /** What is zoomed, and when. */
 export interface StageViewHost {
   /** The scrolling area the display is centred in. */
   readonly stage: HTMLElement;
-  /** The element that has the canvas's keyboard. */
+  /** The element round the frame that has the canvas's keyboard. */
   readonly keys: HTMLElement;
   /** The frame canvas, whose on-screen box is the display. */
   readonly frame: HTMLCanvasElement;
@@ -97,7 +98,7 @@ export class StageView {
   private report: number | undefined;
   private readonly stop = new AbortController();
   private readonly resized: ResizeObserver;
-  private readonly unsubscribe: () => void;
+  private readonly unsubscribe: ReadonlyArray<() => void>;
 
   /** @param host What is zoomed, and when. */
   constructor(host: StageViewHost) {
@@ -134,7 +135,7 @@ export class StageView {
     window.addEventListener('blur', () => this.holdSpace(false), { signal });
 
     // --- Step 5: Whatever changes the zoom or the space for it ---
-    this.unsubscribe = host.settings.zoom.subscribe(() => this.zoomed());
+    this.unsubscribe = [host.settings.zoom.subscribe(() => this.zoomed()), host.settings.rulers.subscribe(() => this.zoomed())];
     this.resized = new ResizeObserver(() => this.refresh());
     this.resized.observe(stage);
     this.refresh();
@@ -145,9 +146,14 @@ export class StageView {
     const { settings, stage } = this.host;
     const display = this.host.display();
     const chosen = settings.zoom.get();
-    const room = { width: stage.clientWidth - FIT_CLEARANCE, height: stage.clientHeight - FIT_CLEARANCE };
-    const factor = chosen !== FIT ? chosen : display === undefined ? settings.drawnZoom.get() : fitZoom(display, room);
+    // The rulers take room from the display, on two sides (styles.css).
+    const rulers = settings.rulers.get();
+    stage.classList.toggle('with-rulers', rulers);
+    const clear = FIT_CLEARANCE + (rulers ? RULER_SIZE : 0);
+    const room = { width: stage.clientWidth - clear, height: stage.clientHeight - clear };
+    const factor = chosen !== FIT ? chosen : display === undefined ? settings.drawnZoom.get() : fitZoom(display, room, window.devicePixelRatio || 1);
     this.host.draw(factor);
+    this.align();
     settings.drawnZoom.set(factor);
     this.reportPointer();
   }
@@ -155,11 +161,24 @@ export class StageView {
   /** @brief Removes every listener. */
   dispose(): void {
     this.stop.abort();
-    this.unsubscribe();
+    for (const off of this.unsubscribe) off();
     this.resized.disconnect();
     if (this.report !== undefined) cancelAnimationFrame(this.report);
     this.host.stage.classList.remove('can-pan', 'panning');
     this.host.settings.pointer.set(undefined);
+  }
+
+  // align
+  // Moves the frame by less than a screen pixel so it starts on a whole one.
+  // Centred, it may start part-way through one, where the browser and the grid
+  // can each round the display's pixels another way.
+  private align(): void {
+    const { frame, keys } = this.host;
+    const ratio = window.devicePixelRatio || 1;
+    keys.style.left = keys.style.top = '0px';
+    const { left, top } = frame.getBoundingClientRect();
+    keys.style.left = `${(Math.round(left * ratio) - left * ratio) / ratio}px`;
+    keys.style.top = `${(Math.round(top * ratio) - top * ratio) / ratio}px`;
   }
 
   // zoomed

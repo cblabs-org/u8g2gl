@@ -17,8 +17,8 @@
  *              gestures are `CanvasGestures`, attached to the frame element for
  *              the panel's life with the edit path they write through
  *              (`CanvasEditor`), with `StageClicks` on the dark area round
- *              it, where a click deselects, and `StageView`, which zooms and
- *              pans; and this component never reads the
+ *              it, where a click deselects, `StageView`, which zooms and
+ *              pans, and the rulers (`canvas-rulers.ts`); and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
  *              toolbar sets the zoom (`view-menu.tsx`), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
@@ -67,6 +67,7 @@
 
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
 import { useCallback, useEffect, useRef } from 'react';
+import { CanvasRulers } from '../canvas/canvas-rulers';
 import { CanvasView } from '../canvas/canvas-view';
 import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
@@ -110,6 +111,7 @@ export function CanvasPanel(): React.JSX.Element {
   const widget = useObservable(loop.widget);
   const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
+  const area = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const surround = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
@@ -121,7 +123,7 @@ export function CanvasPanel(): React.JSX.Element {
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
-    if (frame.current === null || overlay.current === null || container.current === null || stage.current === null || surround.current === null) return undefined;
+    if (frame.current === null || overlay.current === null || container.current === null || area.current === null || stage.current === null || surround.current === null) return undefined;
     const shown = new CanvasView(frame.current, overlay.current, container.current);
     loop.attachCanvas(shown);
     // The gallery and the no-display prompt take the display's place.
@@ -174,13 +176,21 @@ export function CanvasPanel(): React.JSX.Element {
       shown: displayShown,
     });
     stageView.current = navigation;
+    const rulers = new CanvasRulers({ area: area.current, stage: stage.current, frame: frame.current, settings: workspace.view, selection: loop.selectionRect, shown: displayShown });
+    const { pixelGrid, tileGrid } = workspace.view;
+    const drawGrids = (): void => shown.setGrids({ pixels: pixelGrid.get(), tiles: tileGrid.get() });
+    const stopGrids = [pixelGrid.subscribe(drawGrids), tileGrid.subscribe(drawGrids)];
+    drawGrids();
     return () => {
       stageView.current = undefined;
+      for (const stop of stopGrids) stop();
+      rulers.dispose();
       navigation.dispose();
       stopClipboard();
       stageClicks.dispose();
       gestures.dispose();
       loop.attachCanvas(undefined);
+      shown.dispose();
     };
   }, [loop, workspace, editor]);
 
@@ -236,23 +246,26 @@ export function CanvasPanel(): React.JSX.Element {
           ⬚ Outlines
         </button>
       </div>
-      <div className="canvas-stage" ref={stage}>
-        {state.stale && state.banner !== undefined && state.outOfDate !== true && <div className="canvas-banner">{state.banner}</div>}
-        {state.stale && state.banner !== undefined && state.outOfDate === true && <OutOfDateBanner banner={state.banner} />}
-        {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
-        <MissingViewPrompt />
-        <TestRunDiffInfo />
-        <CanvasNote />
-        {/* The free frame's handle sits beside the frame, not in it, so the
-            canvas's own gestures never see its drag. */}
-        <WidgetGallery />
-        <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
-          <CppWidgetBanner />
-          <div className="canvas-frame" ref={container} {...{ [CANVAS_KEYS]: '' }} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
-            <canvas className="frame" ref={frame} aria-label="Canvas" />
-            <canvas className="overlay" ref={overlay} />
+      {/* What scrolls, in what does not: the rulers are drawn over it. */}
+      <div className="canvas-area" ref={area}>
+        <div className="canvas-stage" ref={stage}>
+          {state.stale && state.banner !== undefined && state.outOfDate !== true && <div className="canvas-banner">{state.banner}</div>}
+          {state.stale && state.banner !== undefined && state.outOfDate === true && <OutOfDateBanner banner={state.banner} />}
+          {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
+          <MissingViewPrompt />
+          <TestRunDiffInfo />
+          <CanvasNote />
+          {/* The free frame's handle sits beside the frame, not in it, so the
+              canvas's own gestures never see its drag. */}
+          <WidgetGallery />
+          <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
+            <CppWidgetBanner />
+            <div className="canvas-frame" ref={container} {...{ [CANVAS_KEYS]: '' }} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
+              <canvas className="frame" ref={frame} aria-label="Canvas" />
+              <canvas className="overlay" ref={overlay} />
+            </div>
+            <FrameResizeHandle frame={frame} />
           </div>
-          <FrameResizeHandle frame={frame} />
         </div>
       </div>
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas
