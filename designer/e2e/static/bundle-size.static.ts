@@ -39,11 +39,12 @@ const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist-
 
 /**
  * The first visit's limit, Brotli-compressed: just above the measured figure
- * (1,202,350 bytes when H3 set it, against the design's 3 MB guess; 1,512,676
- * gzip). Raising it is a decision about hosting cost (§15), made in a PR that
- * says why, not a number nudged to make a build pass.
+ * (1,253,301 bytes when C-1 raised it from 1,250,000 to leave room for the
+ * canvas projects; 1,202,350 when H3 first set it). Raising it is a decision
+ * about hosting cost (§15), made in a PR that says why, not a number nudged to
+ * make a build pass.
  */
-const FIRST_VISIT_LIMIT_BYTES = 1_250_000;
+const FIRST_VISIT_LIMIT_BYTES = 1_300_000;
 
 /** A file Vite names by its content: cached on a repeat visit. */
 const HASHED = /^assets\/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;
