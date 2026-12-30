@@ -81,6 +81,7 @@ import type { Target } from '../schema/project.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { StaticChild, WidgetNode } from '../schema/widget-node.js';
+import { drawnModel } from './stand-ins.js';
 
 /** The synthetic screen's name. Never written, never shown in the project. */
 export const PREVIEW_SCREEN_NAME = 'widget_preview';
@@ -162,7 +163,7 @@ export interface WidgetPreview {
   readonly pipeline: ScreenPipeline;
   /** What every element of it becomes. */
   readonly realisation: RealisationResult;
-  /** The synthetic screen as realised. */
+  /** The synthetic screen as drawn: as realised, or with stand-ins for what is missing. */
   readonly realised: RealisedScreen | undefined;
   /** The scene the editor Wasm applies; undefined when it cannot be described. */
   readonly scene: { readonly [key: string]: unknown } | undefined;
@@ -241,17 +242,23 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
   const frameOverflow = checked.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS && d.message.endsWith(syntheticSuffix(widget)));
 
   // --- Step 5: The scene, and each drawn element located in the manifest ---
-  const realised = realisation.screens[0];
-  const resolved = pipeline.resolution.screens[0];
+  // Drawn with stand-ins for a missing element or subject (stand-ins.ts),
+  // which the diagnostics above have already reported.
+  const drawn = checked.errors === 0 ? undefined : drawnModel({ globals: model.globals, manifests: model.manifests, screens: model.screens.map((s) => s.name), expansion: pipeline.expansion, display });
+  const manifests = drawn?.manifests ?? model.manifests;
+  const realisedScreens = (drawn?.realisation ?? realisation).screens;
+  const resolvedScreens = drawn?.resolved ?? pipeline.resolution.screens;
+  const realised = realisedScreens[0];
+  const resolved = resolvedScreens[0];
   let scene: { readonly [key: string]: unknown } | undefined;
   let elements: PreviewElement[] = [];
   if (input.target !== undefined && input.assets !== undefined && realised !== undefined && resolved !== undefined) {
     try {
       const capacities = computeCapacities({
         globals: model.globals,
-        screens: realisation.screens,
-        resolved: pipeline.resolution.screens,
-        manifests: model.manifests,
+        screens: realisedScreens,
+        resolved: resolvedScreens,
+        manifests,
       });
       scene = describeScenes({
         project: {
@@ -259,18 +266,18 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
           globals: model.globals,
           screens: [screen],
           capacities,
-          manifests: model.manifests,
+          manifests,
           images: input.assets.images,
           compiledFonts: input.assets.fonts,
           bdfLicenceFiles: new Map(),
           stamp: '',
         },
-        realised: realisation.screens,
-        resolved: pipeline.resolution.screens,
-        manifests: model.manifests,
+        realised: realisedScreens,
+        resolved: resolvedScreens,
+        manifests,
         generated: { source: 'u8g2gl.xml', schema: model.project.schema, generator: input.generator ?? 'preview', target: input.target.name },
       });
-      elements = drawnElements(realised, placeScreen(realised, resolved, model.manifests).placements);
+      elements = drawnElements(realised, placeScreen(realised, resolved, manifests).placements);
     } catch (error) {
       // As the live pipeline: only a model with errors may be refused.
       if (checked.errors === 0) throw error;

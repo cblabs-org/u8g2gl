@@ -381,6 +381,19 @@ Unreleased	tests only, no component version	U8G2GL
     the canvas toolbar. They step the history of the screen or widget the
     canvas shows, which the XML editor shares, so a step may take back typing
     too. An undone delete comes back selected.
+    Copy, cut and paste elements, there and in the element tree: on the same
+    screen, on another screen or in another project. The clipboard holds their
+    XML as text, so it pastes into the XML editor too, and XML copied from
+    anywhere pastes on the canvas. A name in use gets a fresh one. What the
+    project lacks, such as a font or a widget, is named in a message on the
+    canvas and stays an error in Problems.
+    The canvas keeps drawing a screen that names something the project does not
+    have, where it froze on the last good picture: an unknown widget or a
+    missing image is a labelled box, a missing constant is 0, and a missing
+    subject, style or screen is as if not written. validate and generate refuse
+    each as before.
+    FIXED: a copy made by dragging with Alt renamed the style its element
+    applies, so the copy lost it.
 
 2026-12-29	cli v1.0.xx	U8G2GL
   * 1.0.0: The first version with a promise: a project that passes validate keeps

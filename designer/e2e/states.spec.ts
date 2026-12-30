@@ -17,7 +17,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { startDesign, type DesignSession } from './support/design-session';
-import { canvasPixels, frameInfo, nextFrames, openFile, openShell, placeCaret } from './support/shell';
+import { bufferText, canvasPixels, frameInfo, nextFrames, openFile, openShell, placeCaret } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 const SCREEN = 'screens/screen_departures.xml';
@@ -127,12 +127,39 @@ test('an overflow keeps the frame live and hatches the element on the overlay, w
   await expect.poll(async () => (await state(page)).hatched).toEqual([]);
 });
 
+test('naming something the project does not have is an error, and the canvas stays live', async ({ page }) => {
+  await open(page);
+  const before = await bufferText(page, SCREEN);
+  const at = 'name="zz" x="0" y="0" width="9" height="9"';
+  const font = 'font="u8g2_font_6x10_mr"';
+  for (const [missing, element] of [
+    ['widget', `<wd_gone ${at} />`],
+    ['font', `<u8g2gl_label ${at} font="gone" text="a" />`],
+    ['style', `<u8g2gl_label ${at} ${font} text="a"><style name="gone" /></u8g2gl_label>`],
+    ['image', '<u8g2gl_xbm name="zz" x="0" y="0" width="8" height="8" src="gone" />'],
+    ['constant', `<u8g2gl_label name="zz" x="#gone" y="0" width="9" height="9" ${font} text="a" />`],
+    ['subject', `<u8g2gl_label ${at} ${font} bind_text="gone"><bind_flag_if_eq subject="gone" ref_value="1" flag="hidden" /></u8g2gl_label>`],
+    ['screen', `<u8g2gl_button ${at} ${font} text="a"><screen_load_event trigger="press" screen="gone" /></u8g2gl_button>`],
+  ] as const) {
+    const drawn = (await frameInfo(page)).frame;
+    await page.evaluate(
+      ({ path, text }) => (window as unknown as TestHandle).__u8g2gl.documents.modelOf(path)?.setValue(text),
+      { path: SCREEN, text: before.replace('</view>', `${element}</view>`) },
+    );
+    await expect.poll(async () => (await frameInfo(page)).frame, { message: missing }).toBeGreaterThan(drawn);
+    const now = await state(page);
+    expect(now.stale, missing).toBe(false);
+    // An error inside a <style> is not hatched: its place is the style's, which has no box.
+    if (missing !== 'style') expect(now.hatched, missing).toEqual(['zz']);
+  }
+});
+
 test('an error the scene cannot be built through keeps the last good frame, dimmed, with canvas editing on', async ({ page }) => {
   await open(page);
   const good = await canvasPixels(page);
-  // An element no manifest declares: the text parses, the scene cannot be built.
-  await placeCaret(page, SCREEN, '<u8g2gl_box name="plat_box"', '<u8g2gl_box'.length);
-  await page.keyboard.type('_nothing');
+  // A value its enum does not have: the text parses, the scene cannot be built.
+  await placeCaret(page, SCREEN, 'text="Plat" align="center"', 'text="Plat" align="center'.length);
+  await page.keyboard.type('ish');
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'true');
   const now = await state(page);
   expect(now.canvasEditing).toBe(true);
