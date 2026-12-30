@@ -151,7 +151,7 @@ describe('u8g2gl display --json', () => {
 describe('u8g2gl --help lists display', () => {
   it('in the commands and with its options', async () => {
     const res = await run(['--help']);
-    expect(res.stdout).toContain('  display    One display');
+    expect(res.stdout).toContain('  display      One display');
     expect(res.stdout).toContain('Display Options:');
     expect(res.stdout).toContain('--snippet');
   });
