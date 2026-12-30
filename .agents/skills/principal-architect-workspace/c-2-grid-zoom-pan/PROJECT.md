@@ -1,6 +1,6 @@
 # C-2: grid, zoom and pan on the canvas
 
-**Status: PLAN, not approved. No code until the owner approves it.**
+**Status: APPROVED 2026-12-30. In progress.**
 **Roadmap:** project 1.2 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials).
 **Branch:** `u8g2gl-c2/grid-zoom-pan`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
@@ -137,3 +137,4 @@ schema. Anything that needs more stops and is reported.
 | Date | Entry |
 |---|---|
 | 2026-12-30 | C-1 merged into `next` ([pull request 257](https://github.com/cblabs-org/u8g2gl/pull/257)). Plan written. Not approved yet. |
+| 2026-12-30 | **Owner approved the plan.** Asked "Do you approve the plan for project 1.2, grid, zoom and pan, so I can start building it?", the owner replied, verbatim: "Approve the plan". The three decisions stand as recommended: plain zoom keys, the pixel grid on at first with the tile grid and rulers off, and 8× as the largest zoom. This approval covers C-2 only. |
