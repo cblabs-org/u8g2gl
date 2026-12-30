@@ -1,6 +1,6 @@
 # C-4: align to the display, resize from the centre, save a picture
 
-**Status: PLANNED 2026-12-30. Not approved yet; no code until the owner approves.**
+**Status: APPROVED 2026-12-30. Being built.**
 **Roadmap:** project 1.4 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials), the last one in this session's scope.
 **Branch:** `u8g2gl-c4/align-resize-png`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
@@ -104,7 +104,7 @@ session and also edits `ChangeLog`, so a conflict there is expected and small.
 - **The tutorials' screenshots** are about 150 files, so they make a large pull request.
   They would go in a commit of their own.
 
-## Decisions for the owner
+## Decisions, all as recommended (owner, 2026-12-30)
 1. **What one element inside a container aligns to.** Recommended: its container, and the
    display when it isn't in one. Aligning to the display could push it out of its container,
    where it would be cut off and reported as an error. The alternative is always the
@@ -122,3 +122,4 @@ session and also edits `ChangeLog`, so a conflict there is expected and small.
 | Date | Entry |
 |---|---|
 | 2026-12-30 | C-3 merged into `next` ([pull request 260](https://github.com/cblabs-org/u8g2gl/pull/260)). Plan written. Not approved yet. |
+| 2026-12-30 | Owner: "Approve the plan". All three recommendations stand. This approval covers C-4 only. |
