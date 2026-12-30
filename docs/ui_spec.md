@@ -33,7 +33,7 @@ The designer is the point of the U8G2GL programme ([design_spec.md §1.2](design
 
 Monochrome UI work is **pixel work**. On a 128×64 panel an element one pixel out is visible and wrong, and fixing it is direct manipulation — nudge, align, compare — not description. The designer's job is to make that manipulation fast, exact and reversible.
 
-**The specific gap this fills.** LVGL Pro has a visual editor whose weakness is the property and settings surface: no guidance for a non-coding user. Lopaka has a good canvas, but its U8g2 guide says it does not generate navigation or application state (checked 2026-12-28). SquareLine Studio is capable but over-complex for a domain this size. The opportunity is a lean canvas *with* a property surface that teaches.
+**The specific gap this fills.** LVGL Pro has a visual editor whose weakness is the property and settings surface: no guidance for a non-coding user. The web drawing tools for U8g2 have a canvas, but leave navigation and application state to be written by hand. SquareLine Studio is capable but over-complex for a domain this size. The opportunity is a lean canvas *with* a property surface that teaches.
 
 ---
 

@@ -101,8 +101,19 @@ beforeAll(() => {
 afterAll(removeTempDirs);
 
 describe('docs/agents.md', () => {
-  it('is under 2,500 words', () => {
-    expect(GUIDE.split(/\s+/).filter((word) => word !== '').length).toBeLessThan(2500);
+  it('is short enough to reach an agent whole', () => {
+    // Claude Code hands an agent about 30,000 characters of a command's output,
+    // then a short preview: an agent past that would start without the end.
+    expect(GUIDE.length).toBeLessThan(25_000);
+    expect(GUIDE.split(/\s+/).filter((word) => word !== '').length).toBeLessThan(3000);
+  });
+
+  it('has the user asked first, and offered the designer before generating', () => {
+    const at = (text: string): number => GUIDE.indexOf(text);
+    expect(at('## Ask first')).toBeGreaterThan(0);
+    expect(at('## The loop')).toBeGreaterThan(at('## Ask first'));
+    expect(at('**Offer the designer')).toBeGreaterThan(at('**Show the user the picture.**'));
+    expect(at('**Generate the C++**')).toBeGreaterThan(at('**Offer the designer'));
   });
 
   it('shows only commands that work', () => {

@@ -41,7 +41,7 @@ AI-assisted authoring is a welcome second-order effect — a schema good enough 
 
 Nobody has built a declarative-to-codegen pipeline with a visual designer for U8G2. Two readings of that:
 
-- **Lopaka** (~1700 stars) is the most successful tool in the space. It now has several screens, variables, animations, clickable prototypes and access for AI agents, but it is still a *drawing tool* at heart: its U8g2 guide says it does not generate navigation or application state (checked on its site, 2026-12-28). Its popularity shows appetite for visual U8G2 tooling; what it leaves to be written by hand shows what is missing.
+- **Drawing tools have found an audience.** Several web editors let you drag shapes about and copy out U8g2 code. Their popularity shows appetite for visual U8g2 tooling. They leave the code that moves between screens and keeps their state to be written by hand, and that shows what is missing.
 - **PixelUI** paused development and **UiUiUi** remains niche — 39 stars, and no commits since October 2023 (checked 2026-09-18). Both offered structure without visual tooling; neither found an audience. That is at least consistent with the reading that *structure alone* is not what people want — visual tooling is.
 
 The addressable audience is still genuinely small: people who need monochrome specifically and have UI complex enough to justify a framework. Industrial HMI, e-paper dashboards, departure boards. This should be treated as a project built primarily for its author, with wider use as upside — but the thing being built for the author is the editor, not the pipeline underneath it.
@@ -97,12 +97,11 @@ departures-board is the acceptance test. [design_spec.md §20](design_spec.md) m
 
 | Tool | Type | Strengths | Gaps |
 |---|---|---|---|
-| **[Lopaka](https://lopaka.app/)** | Web visual editor | Drag-and-drop, generates U8G2 code, image→XBM, also targets Flipper Zero; several screens, variables, animations, clickable prototypes, agent access | Its U8g2 guide says it does not generate navigation or application state (checked 2026-12-28) |
 | **[DisplayKit](https://cifertech.github.io/DisplayKit/)** | Web designer | Multi-screen, JSON export, U8G2 + TFT_eSPI, image and animation tools | Early; no composition, no binding, flat Arduino output |
 | **[tcMenu Designer](https://www.thecoderscorner.com/products/arduino-libraries/tc-menu/)** | Desktop/web designer | Industrial-grade menu system, native U8G2 plugin, remote control | Menu/form only — no freeform layout or custom visual widgets |
 | **[GUIslice Builder](https://github.com/ImpulseAdventure/GUIslice)** | Java desktop builder | Proves desktop builders can target MCUs | Optimised for colour touchscreens, imperative callbacks |
 
-**Relationship to Lopaka: complementary, not competitive.** Lopaka draws screens, and leaves the code that moves between them and keeps their state to you; U8G2GL is a framework that generates both. A Lopaka→U8G2GL XML importer would be a genuinely useful bridge and a cheap way to reach an existing audience.
+**Drawing tools are complementary, not competitive.** They draw screens, and leave the code that moves between them and keeps their state to you. U8G2GL is a framework that generates both.
 
 ### 4.2 U8G2 widget frameworks
 
