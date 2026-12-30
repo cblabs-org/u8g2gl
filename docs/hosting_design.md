@@ -6,6 +6,10 @@ yet applied to real GCP or GitHub). Beta phase (H6–H8, H10) planned.
 **beta phase 1** is built: accounts, and a folder on the author's own computer (H-1 B2 to B5). Cloud
 projects and email links are not. Sections 3, 4, 7, 8, 11.1 and 18 carry dated notes where what was
 built differs from the design, which is otherwise kept as it was decided.
+**Status, 2026-12-29 (1.0.0):** `runtime-v1.0.0` and `cli-v1.0.0` are live. `/` serves stable
+`1.0.0` with no beta banner, and hosted accounts are no longer called a beta programme
+(**"Create a free account"** / **"Create account"**). News and product-update emails may only go to
+people whose profile record has `emailConsent == true` **and** `termsVersion` `"1"` or later.
 **Date:** 2026-12-23.
 **Scope:** a landing page and a hosted, no-install designer on the owner's domains, running on
 Google Cloud.
@@ -36,7 +40,7 @@ People reach the designer in two stages:
 | Stage | Who | Sign-in | Where the project lives |
 |---|---|---|---|
 | **Demo** | The curious: a few minutes with a sample project or one of their own | None | **In memory only**, which the page states. Download a zip to keep it |
-| **Beta** | People who sign up to use it properly. Open sign-up to begin with | GitHub, Google or an email link | **Chrome and Edge:** the user's own folder, edited directly. **Any browser:** cloud projects in their account |
+| **Account** | People who sign up to use it properly. Open sign-up on the live site | GitHub, Google or an email link (GitHub and Google live today) | **Chrome and Edge:** the user's own folder, edited directly. **Any browser:** cloud projects in their account (phase 2) |
 
 The local designer stays the way to use **C++ widgets** and **Run**, which need a compiler.
 
@@ -67,7 +71,7 @@ behind a three-step kill switch (§14).
    screen for their own display.
 2. People who want more can sign up, keep their work safely and use it seriously, without
    installing anything.
-3. The owner learns who the beta users are and what they're building, with their consent.
+3. The owner learns who the signed-in users are and what they're building, with their consent.
 4. The owner controls every deploy, every release and the costs.
 5. The whole system can be rebuilt from the repository, apart from the few external inputs listed
    in §13.5.
@@ -118,7 +122,7 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 
 ## 4. Capabilities by stage
 
-| Capability | Demo | Beta, Chrome or Edge | Beta, Firefox or Safari | Local designer |
+| Capability | Demo | Account, Chrome or Edge | Account, Firefox or Safari | Local designer |
 |---|---|---|---|---|
 | Sample projects | ✅ | ✅ | ✅ | via `init` |
 | New project, choose a display | ✅ | ✅ | ✅ | ✅ |
@@ -134,7 +138,7 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
 | Works offline | ❌ | ❌ install the local designer (Q16) | ❌ the same | ✅ |
 
-**Arduino users (Q14, decided): the beta programme does not open without a working Arduino
+**Arduino users (Q14, decided): accounts do not open without a working Arduino
 sketch download.** Arduino users are the main reason for the hosted designer, and until A-1's
 flattened ZIP library exists (WO2) they have no runtime to compile against. "Working" is proven,
 not assumed: CI downloads a sketch from the hosted build and compiles it with `arduino-cli` for an
@@ -154,10 +158,10 @@ links to the releases page and pins nothing.
 user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
 offers a zip download of the project. A cloud project can be downloaded the same way.
 
-**Beta phase 1, as opened (H-1 B5, 2026-12-28).** The two beta columns are true today except for
-cloud projects. In Chrome and Edge the beta keeps a project in the author's own folder. In Firefox
-and Safari it keeps nothing yet: the designer says so before anyone signs up, and the demo's zips
-and the local designer are the ways to keep work.
+**Accounts as opened (H-1 B5, 2026-12-28; 1.0.0, 2026-12-29).** The two account columns are true
+today except for cloud projects. In Chrome and Edge an account keeps a project in the author's own
+folder. In Firefox and Safari it keeps nothing yet: the designer says so before anyone signs up, and
+the demo's zips and the local designer are the ways to keep work.
 
 ---
 
@@ -208,10 +212,10 @@ docs on the website.
 `npx u8g2gl design`. The name is permanent, because stored sessions and the sign-in
 configuration tie the site to it.
 
-**"Beta" means two things here.** One is the *beta programme* (accounts). The other is the *beta
-release channel* (`/beta/`, `-beta.N` tags). This document says "beta programme" and "beta
-channel". Before the first stable `cli-v*` tag, `/` serves the latest beta release with a banner
-(Q9).
+**"Beta" now means the release channel.** Before `1.0.0`, this document distinguished the
+*beta programme* (accounts) from the *beta release channel* (`/beta/`, `-beta.N` tags). As of
+`1.0.0` (2026-12-29), accounts are simply **accounts** (**"Create a free account"**), `/` serves
+stable `1.0.0` with no banner, and "beta" refers only to the beta release channel.
 
 ### 5.3 The landing page
 
@@ -222,13 +226,13 @@ the `landing` site. Drafted in H9a for the owner's review.
   display.
 - **Three ways in:**
   - **Try it now** opens the demo;
-  - **Join the beta**;
+  - **Create a free account**;
   - **Use it locally** (`npx u8g2gl design`, then the docs).
 - **Learn:** the tutorials, listed as D-1 delivers them. Each links to its page on GitHub (§5.1),
   and, once the demo exists, tutorials 1–3 also get a "Start in your browser" link into it (Q20). The
   four planned tutorials are first screen, departures board, settings menu, and a layout + C++
   widget. Only the fourth needs the local designer.
-- **Proof:** photos of real hardware, and Arduino IDE support, which the beta programme opens with (Q14).
+- **Proof:** photos of real hardware, and Arduino IDE support, which accounts opened with (Q14).
 - **Analytics:** Google Analytics behind a consent banner (§9, Q7). Links into the designer carry
   campaign tags, so the designer's own events can attribute visits.
 - **No embedded designer.** The demo is one click away. An embed would bring the designer's code
@@ -306,14 +310,14 @@ two implementations and chooses one at run time.
 
 | Implementation | Used in | Notes |
 |---|---|---|
-| `InMemoryProjectFileSystem` (exists) | Demo | Seeded from a bundled sample, from a zip the visitor opens, or created empty. The zip is chosen on a page of its own before the designer starts, so it is held in memory only and never stored. Lost on reload, and the page says so. The "Keep this project" button offers a zip download, or "Join the beta", which signs the user in and saves the project to their account |
-| `DirectoryProjectFileSystem` (new) | Beta, Chromium | File System Access API. The user picks a folder, and the designer reads and writes it in place, next to their firmware, git and IDE. The folder handle is stored in IndexedDB so it can be reopened. Chrome's persistent permission ("allow on every visit") avoids a prompt each session **[verify]** |
-| `CloudProjectFileSystem` (new) | Beta, any browser | The master copy is in the user's account. A local IndexedDB copy is only a **cache**, so if Safari deletes it after seven days without use, it reloads from the cloud |
+| `InMemoryProjectFileSystem` (exists) | Demo | Seeded from a bundled sample, from a zip the visitor opens, or created empty. The zip is chosen on a page of its own before the designer starts, so it is held in memory only and never stored. Lost on reload, and the page says so. The "Keep this project" button offers a zip download, or "Create a free account", which signs the user in and saves the project to their account |
+| `DirectoryProjectFileSystem` (new) | Account, Chromium | File System Access API. The user picks a folder, and the designer reads and writes it in place, next to their firmware, git and IDE. The folder handle is stored in IndexedDB so it can be reopened. Chrome's persistent permission ("allow on every visit") avoids a prompt each session **[verify]** |
+| `CloudProjectFileSystem` (new) | Account, any browser | The master copy is in the user's account. A local IndexedDB copy is only a **cache**, so if Safari deletes it after seven days without use, it reloads from the cloud |
 
-**Beta phase 1 (H-1 B2 to B5, 2026-12-28).** The first two are built, and the third is phase 2, with
+**Accounts as built (H-1 B2 to B5, 2026-12-28; 1.0.0, 2026-12-29).** The first two are built, and the third is phase 2, with
 all of §7.1 and the cloud half of §7.2. So, today:
 
-- "Join the beta" signs the visitor in and saves nothing. The open project stays in the tab, and
+- "Create a free account" signs the visitor in and saves nothing. The open project stays in the tab, and
   can be downloaded; a folder is opened or started next.
 - A folder needs an account by the owner's choice (B1), not for any technical reason. **No file in it,
   and no name of one, is sent to the server.**
@@ -381,11 +385,12 @@ their own projects with it; they just can't silently downgrade one a newer versi
 
 ## 8. Identity
 
-**What beta phase 1 built (H-1 B3, 2026-12-28).** Accounts exist, for one purpose: opening a folder
+**What is built (H-1 B3, 2026-12-28; 1.0.0, 2026-12-29).** Accounts exist, for one purpose: opening a folder
 on your own computer (B1). They were first on the development site and local copies only. Since
-H-1 B5 they are on `design.u8g2gl.com` too, which is what opens the beta
-(`designer/src/accounts/accounts-switch.ts`). A copy at any other address has none. Where this section
-differs from the rest of §8, this is what is true now:
+H-1 B5 they are on `design.u8g2gl.com` too (`designer/src/accounts/accounts-switch.ts`). As of
+`1.0.0`, the UI calls them accounts (**"Create a free account"**, and **"Create account"** for the
+first-time step), not a beta. A copy at any other address has none. Where this section differs from
+the rest of §8, this is what is true now:
 
 - **GitHub and Google only.** No email link (§8.6), so no App Check for it.
 - **The designer does it all**, with Google's library (`firebase`, the auth and the smaller Firestore
@@ -412,8 +417,10 @@ differs from the rest of §8, this is what is true now:
   as still good is not a member's until they agree. Agreeing writes the version and its date, and
   nothing else; declining signs out and keeps the account. Who is asked is chosen beside
   `TERMS_VERSION`, in `designer/src/accounts/account-provider.ts`, and the unit tests fail until it is.
+  When the terms change, the question about emails is asked again. **News and product-update emails
+  may only go to people whose record has `emailConsent == true` AND `termsVersion` `"1"` or later.**
 - **Not built:** the warning emails and the deletion of inactive accounts (§8.9). The first can fall
-  due three years after the beta opens.
+  due three years after accounts opened.
 
 ### 8.1 Provider
 
@@ -441,11 +448,12 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 
 ### 8.3 When sign-in happens
 
-- **The demo never asks.** A quiet "Join the beta" button is always visible.
-- **"Keep this project"** in the demo offers a zip download, or "Join the beta and save it". After
+- **The demo never asks.** A quiet "Create a free account" button is always visible.
+- **"Keep this project"** in the demo offers a zip download, or "Create a free account and save it". After
   sign-in, the in-memory project becomes the user's first cloud project, so nothing is lost.
 - **Signing up** asks one optional question, "What are you building on?" (board, display, IDE),
-  and asks for consent to beta-programme email, separately and unticked.
+  and asks for consent to U8G2GL news and product-update emails, separately and unticked. News may
+  only go to people whose record has `emailConsent == true` **and** `termsVersion` `"1"` or later.
 - **Open sign-up on the live site (R7).** It has no blocking functions, so anyone may join.
 - **An allow-list on the development site (built 2026-12-29, V-1 WO1).** `services/account-gate` is a
   small Cloud Run service that Identity Platform asks twice, by its `beforeCreate` and `beforeSignIn`
@@ -531,7 +539,7 @@ hand-written check.
 
 | Data | Source | Why |
 |---|---|---|
-| User ID, provider, email, display name | Identity Platform | Signing in; contacting beta users with their consent |
+| User ID, provider, email, display name | Identity Platform | Signing in; contacting account holders with their consent (news only where `emailConsent == true` and `termsVersion` is `"1"` or later) |
 | "What are you building on?" (optional) | Sign-up form | Understanding users |
 | Email-consent flag and timestamp | Sign-up form | UK GDPR and PECR evidence |
 | Created and last-seen dates | Identity Platform | Retention figures, and deleting inactive accounts |
@@ -549,8 +557,8 @@ retention period, and the privacy notice says so.
 **Inactive accounts (Q11, decided):** accounts and their projects are kept for as long as the
 account exists. After **3 years with no sign-in**, the user is emailed twice, a month apart, and
 the account is then deleted as above unless they sign in. A monthly scheduled function reads
-last-sign-in times from Identity Platform, and needs our own email sending (§17), which must exist before the first warning is due, three years after the beta opens. Consent
-to marketing email lapses separately: no marketing email goes to anyone who hasn't engaged in
+last-sign-in times from Identity Platform, and needs our own email sending (§17), which must exist before the first warning is due, three years after accounts opened. Consent
+to marketing or news email lapses separately: no news or marketing email goes to anyone unless their record has `emailConsent == true` **and** `termsVersion` `"1"` or later, and none goes to anyone who hasn't engaged in
 2 years.
 
 ---
@@ -563,11 +571,11 @@ the separate designer origin (§5.2) keeps the two apart.
 | Intel | Where | Source | Consent |
 |---|---|---|---|
 | **Acquisition:** where visitors came from (referrer, campaign tags), country, device, returning visitors to the landing page | **Landing page** | **Google Analytics 4**, with a consent banner and Consent Mode | The banner; nothing is set before the visitor accepts |
-| **Product funnel:** demo opened, sample chosen, project generated, hand-off to the local designer shown, "Join the beta" clicked, where people drop off | **Designer** | **Our own first-party events** (§9.1), carrying the referrer and campaign tags passed on from the landing page | Cookie-free, stores nothing on the device, no identifiers: a privacy-notice entry rather than consent **[verify under PECR]** |
-| **Retention and who the beta users are:** what they build, whether they return | Designer, beta | Account profile and last-seen date | Given at sign-up |
-| **A beta user's detailed journey** | Designer, beta | Our events, tagged with the user ID | **Opt-in** in settings, off by default |
+| **Product funnel:** demo opened, sample chosen, project generated, hand-off to the local designer shown, "Create a free account" clicked, where people drop off | **Designer** | **Our own first-party events** (§9.1), carrying the referrer and campaign tags passed on from the landing page | Cookie-free, stores nothing on the device, no identifiers: a privacy-notice entry rather than consent **[verify under PECR]** |
+| **Retention and who signed-in users are:** what they build, whether they return | Designer, accounts | Account profile and last-seen date | Given at sign-up |
+| **A signed-in user's detailed journey** | Designer, accounts | Our events, tagged with the user ID | **Opt-in** in settings, off by default |
 | **Anonymous return visits to the designer** *(optional)* | Designer | A random first-party visitor ID in local storage, with a clear opt-out | Allowed only if the Data (Use and Access) Act 2025's exemption for statistical analytics storage covers it **[verify before building]**. Otherwise left out |
-| **Feedback** | — | Email to beta users | The separate email consent |
+| **Feedback** | — | Email to signed-in users | The separate email consent (`emailConsent == true` and `termsVersion` `"1"` or later) |
 
 **Google Analytics never runs on the designer's origin.** The demo still never contacts Google,
 and the designer's security policy (§11.1) allows no analytics origins. Links from the landing
@@ -601,7 +609,7 @@ is kept.** Storage costs pennies a month at this volume, and the long-term histo
 | Data | Personal data? | Rule |
 |---|---|---|
 | Designer events with no identifiers | No, as designed | Kept indefinitely |
-| Beta users' events tagged with their user ID (opt-in) | Yes | The user ID is removed after 13 months, so the event joins the anonymous history. Removed at once if the account is deleted |
+| Signed-in users' events tagged with their user ID (opt-in) | Yes | The user ID is removed after 13 months, so the event joins the anonymous history. Removed at once if the account is deleted |
 | The optional anonymous visitor ID | Yes (a persistent pseudonymous ID) | Removed after 13 months |
 | **Google Analytics:** its free daily export to BigQuery | Yes (Google Analytics' pseudonymous visitor ID) | Kept indefinitely in our dataset, with its ID column removed after 13 months. Its own retention setting is 14 months, which affects only its Explorations reports |
 
@@ -614,7 +622,7 @@ is kept.** Storage costs pennies a month at this volume, and the long-term histo
 ### 9.3 Reporting
 
 A Looker Studio dashboard that reads Google Analytics (acquisition) and BigQuery (funnel and
-beta users). It is shared with the owner only.
+signed-in users). It is shared with the owner only.
 
 ---
 
@@ -623,8 +631,8 @@ beta users). It is shared with the owner only.
 **The promise, by stage, stated in the designer and in the privacy notice:**
 
 - **Demo:** "Nothing is kept. Your project exists only in this tab."
-- **Beta with a folder:** "Your project stays in your folder, on your machine."
-- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
+- **Signed in with a folder:** "Your project stays in your folder, on your machine."
+- **Signed in with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
 **The data controller is the owner personally.** CB Labs is not a legal entity. *Amended 2026-12-28
@@ -700,8 +708,8 @@ adds only what signing in was measured to need: `https://apis.google.com` in `sc
 `identitytoolkit`, `securetoken` and `firestore.googleapis.com` in `connect-src`. Compared with the
 block above there is no reCAPTCHA and no App Check, because there is no email link, and no Cloud
 Storage, because there are no cloud projects. Sign-in's own frame is on the page's own domain (§8.5),
-so `frame-src` stays `'self'`. Production must be deployed with `--accounts true` for the beta to
-open; without it, sign-in can't start and the designer says so.
+so `frame-src` stays `'self'`. Production must be deployed with `--accounts true` for accounts to
+work; without it, sign-in can't start and the designer says so.
 
 **Demo users never contact Google.** The Firebase SDK is loaded only when someone chooses to sign
 in, or when a signed-in session already exists. The policy allows those endpoints, but the demo
@@ -941,7 +949,7 @@ A short runbook in the repository:
 
 ### 16.4 Shutting down
 
-1. Replace the designer with a page that points to `npx u8g2gl design`, and email beta users with
+1. Replace the designer with a page that points to `npx u8g2gl design`, and email account holders with
    at least 60 days' notice and a "download all my projects" export.
 2. Delete user data at the end of the notice period.
 3. Keep both domains registered, with DNS serving the notice page, for **at least 3 years**.

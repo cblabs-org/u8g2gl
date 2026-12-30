@@ -5,7 +5,7 @@ rules_version = '2';
 // SPDX-License-Identifier: MIT
 //
 // File: infra/workload/firestore.rules
-// Purpose: Firestore security rules for beta phase 1 accounts (B2).
+// Purpose: Firestore security rules for hosted designer accounts.
 //          Denies everything except users/{uid}, readable/writable/deletable
 //          only by that signed-in user, with fixed fields and sizes.
 
