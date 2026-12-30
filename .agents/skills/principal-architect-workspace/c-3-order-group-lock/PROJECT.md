@@ -1,6 +1,6 @@
 # C-3: order, group and lock
 
-**Status: PLANNED 2026-12-30. Waiting for the owner's approval. No code yet.**
+**Status: APPROVED 2026-12-30. Being built.**
 **Roadmap:** project 1.3 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials).
 **Branch:** `u8g2gl-c3/order-group-lock`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
@@ -125,7 +125,7 @@ schema. Anything that needs more stops and is reported.
 - **How a click picks a group** touches every gesture on the canvas, so it is the part
   most likely to upset something that works now.
 
-## Decisions for the owner
+## Decisions, all as recommended (owner, 2026-12-30)
 1. **What a click on a group picks.** Recommended: the group, and a second click the
    element inside. While something inside is selected, clicks pick its neighbours
    directly. This would apply to every container that holds elements, existing
@@ -148,3 +148,4 @@ schema. Anything that needs more stops and is reported.
 | Date | Entry |
 |---|---|
 | 2026-12-30 | C-2 merged into `next` ([pull request 258](https://github.com/cblabs-org/u8g2gl/pull/258)). Plan written. Not approved yet. |
+| 2026-12-30 | Owner: "Approve the plan". All three recommendations stand. The full CI run on `next` after C-2 passed. |
