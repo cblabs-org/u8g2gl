@@ -49,6 +49,12 @@ function setup(): { model: FakeModel; editor: CanvasEditor; selection: Selection
     previewing: () => preview.on,
     selection,
     editor,
+    // Undo and redo read none of these; paste.test.ts covers what does.
+    texts: () => new Map([[FILE, model.text]]),
+    lastRun: () => undefined,
+    canvasEditing: () => true,
+    guardDelete: () => undefined,
+    log: () => undefined,
   });
   return { model, editor, selection, commands, preview };
 }

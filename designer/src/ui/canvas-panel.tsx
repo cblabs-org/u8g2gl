@@ -71,12 +71,12 @@ import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
 import { runAddView } from '../editing/add-view-command';
 import { classifyProjectFile } from '../project/project-model';
-import { deletedNames } from '../editing/structure-edits';
-import { parseCst } from '@u8g2gl/core/cst/index.js';
+import { CANVAS_KEYS, listenForClipboard } from '../editing/clipboard-events';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
 import { StageClicks } from '../selection/stage-clicks';
 import { AlignToolbar } from './align-toolbar';
+import { CanvasNote } from './canvas-note';
 import { CanvasSaveButton } from './canvas-save-button';
 import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
@@ -150,12 +150,9 @@ export function CanvasPanel(): React.JSX.Element {
         const run = loop.lastRun.get();
         return run === undefined ? new Set<string>() : projectNames(run.result.model);
       },
-      // A delete takes its selection's named descendants with it, so each is checked.
-      guardDelete: (file, names) => {
-        const text = workspace.documents.textOf(file);
-        return text === undefined ? undefined : workspace.memberGuard.check(file, deletedNames(parseCst(text, file).cst, names), 'delete');
-      },
+      remove: () => workspace.commands.remove(),
     });
+    const stopClipboard = listenForClipboard(workspace.commands, () => gestures.pressing);
     const stageClicks = new StageClicks({
       stage: stage.current,
       surround: surround.current,
@@ -165,6 +162,7 @@ export function CanvasPanel(): React.JSX.Element {
       onClick: () => gestures.deselect(),
     });
     return () => {
+      stopClipboard();
       stageClicks.dispose();
       gestures.dispose();
       loop.attachCanvas(undefined);
@@ -254,12 +252,13 @@ export function CanvasPanel(): React.JSX.Element {
         {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
         <MissingViewPrompt />
         <TestRunDiffInfo />
+        <CanvasNote />
         {/* The free frame's handle sits beside the frame, not in it, so the
             canvas's own gestures never see its drag. */}
         <WidgetGallery />
         <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
           <CppWidgetBanner />
-          <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
+          <div className="canvas-frame" ref={container} {...{ [CANVAS_KEYS]: '' }} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
             <canvas className="frame" ref={frame} aria-label="Canvas" />
             <canvas className="overlay" ref={overlay} />
           </div>

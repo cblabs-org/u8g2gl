@@ -44,7 +44,7 @@
  *     - replaceGuard:   Asks before Generate replaces an edited file
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - canvasEditor:   The canvas's one edit path, whose undo stops its commands close
- *     - commands:       Undo, redo and the canvas's other commands, for its keys, the tree's and the toolbar
+ *     - commands:       Undo, redo, copy, paste and the canvas's other commands, for its keys, the tree's and the toolbar
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
  *     - formReveal:     The form section the Explorer last asked to show
@@ -314,7 +314,14 @@ export class Workspace {
       previewing: () => this.loop.preview.get() !== undefined,
       selection: this.selection,
       editor: this.canvasEditor,
+      texts: () => this.documents.texts(),
+      lastRun: () => this.loop.lastRun.get(),
+      canvasEditing: () => this.loop.canvasEditing.get(),
+      guardDelete: (path, names) => this.memberGuard.check(path, names, 'delete'),
+      log: (line) => this.log(line),
     });
+    // An edit made anywhere may have settled what a command's note says.
+    this.documents.onDidChangeContent(() => this.commands.note.set(undefined));
     // The drawn frame's hit targets carry its screen's file. They are replaced
     // on every run; `canvasFile` notifies only when the file itself moves.
     this.loop.hitTargets.subscribe(() => this.canvasFile.set(this.loop.hitTargets.get().file));

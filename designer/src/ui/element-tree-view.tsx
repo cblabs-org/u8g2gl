@@ -26,7 +26,8 @@
  *              its parent, and Enter selects. A click selects; Shift-, Cmd- or
  *              Ctrl-click adds or removes the row within this screen, as on the
  *              canvas. The canvas's command keys, such as ⌘Z, work here too
- *              (`editing/edit-keys.ts`). Which element rows are collapsed is this view's own
+ *              (`editing/edit-keys.ts`), and its copy, cut and paste
+ *              (`editing/clipboard-events.ts`). Which element rows are collapsed is this view's own
  *              state: it is not remembered, and every row starts expanded.
  *
  *              At the right of every row is an eye, which hides the element in
@@ -67,6 +68,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { effectiveHidden, type DesignHiddenModel } from '../canvas/design-hidden';
 import { findNode, type ElementNode } from '../documents/element-tree';
+import { CANVAS_KEYS } from '../editing/clipboard-events';
 import { editKeyOf, type EditKey } from '../editing/edit-keys';
 import { Icon } from '../icons/icon';
 import { countRender } from '../perf/render-count';
@@ -218,10 +220,25 @@ export function ElementTreeView({
   // --- A command that removed the focused row gives the keyboard to another ---
   // Without this the page itself would have it, and the next ⌘Z would go nowhere.
   useEffect(() => {
-    if (!refocus.current || document.activeElement !== document.body) return;
+    if (!refocus.current) return;
     refocus.current = false;
+    if (document.activeElement !== document.body) return;
     (tree.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ?? tree.current)?.focus({ preventScroll: true });
   }, [nodes]);
+
+  // Cut and paste reach the canvas as the page's events (clipboard-events.ts),
+  // not as keys of this tree, so they are listened for where they arrive.
+  useEffect(() => {
+    const mark = (): void => {
+      if (tree.current?.contains(document.activeElement) === true) refocus.current = true;
+    };
+    document.addEventListener('cut', mark, true);
+    document.addEventListener('paste', mark, true);
+    return () => {
+      document.removeEventListener('cut', mark, true);
+      document.removeEventListener('paste', mark, true);
+    };
+  }, []);
 
   // The rows that can take the tab stop: the element rows only when they are
   // shown, which under a widget means while its Layout group is open.
@@ -540,7 +557,7 @@ export function ElementTreeView({
   };
 
   return (
-    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} tabIndex={-1} onKeyDown={onKeyDown}>
+    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} {...{ [CANVAS_KEYS]: '' }} tabIndex={-1} onKeyDown={onKeyDown}>
       {body()}
     </ul>
   );
