@@ -1,69 +1,79 @@
 # Messages for U8g2
 
-**Status: not posted.** The two pull requests below wait for the owner's yes, and go out
+**Status: not posted.** The fork exists; the branches are not pushed yet.
+The two pull requests below wait for the owner's yes, and go out
 under the owner's account. They are separate, so either can be merged alone, and each
 mentions the other.
 
 **Double-size text:** the owner decided on 2026-12-30 not to comment on
 olikraus/u8g2#2812.
 
-## 1. XOR on rounded shapes: pull request to `olikraus/u8g2`
+## 1. XOR on curves: pull request to `olikraus/u8g2`
 
-The code is [u8g2-circle-disc-xor.patch](u8g2-circle-disc-xor.patch): one file,
-`csrc/u8g2_circle.c`, against U8g2 `761f68c0`.
+The code is [u8g2-xor-curves.patch](u8g2-xor-curves.patch): `csrc/u8g2_circle.c` and
+`csrc/u8g2_arc.c`, against U8g2 `761f68c0`.
 
-**Title:** Draw each pixel of circles and discs only once, fixes XOR mode
+**Title:** Draw each pixel of circles, ellipses and arcs only once, fixes XOR mode
 
-> `drawRFrame()` and `drawRBox()` leave scrambled corners in XOR mode (#1753), and
-> `drawCircle()` and `drawDisc()` leave gaps (#2480, #977). The circle code draws some
-> pixels twice, so the second draw clears them.
+> In XOR mode, `drawRFrame()` and `drawRBox()` have scrambled corners (#1753), and
+> `drawCircle()` and `drawDisc()` have gaps (#2480, #977). Ellipses and arcs have the
+> same problem. Some pixels are drawn twice, and the second draw clears them.
 >
 > This change draws each pixel once:
 >
-> - Circle: the four pixels on the axes belong to two quarters, so they are drawn before
->   the loop. The diagonal pixel is drawn once, and the last step is skipped when it only
->   repeats the one before (`x > y`).
-> - Disc: each column is drawn once, at its final height. The upper and lower halves
->   share one line.
+> - Circle and ellipse: a pixel on an axis belongs to two quarters and is now drawn once.
+>   Pixels that repeat an earlier step are skipped.
+> - Disc and filled ellipse: each column is drawn once, at its final height. The upper
+>   and lower halves share one line.
+> - Arc: a pixel shared by two of the eight sections is drawn once.
 >
-> `u8g2_box.c` did not need a change: `drawRBox()` and `drawRFrame()` use these quarters.
+> Circles and ellipses now share their quarter code. `u8g2_box.c` did not need a change,
+> because `drawRBox()` and `drawRFrame()` use the circle and disc quarters.
 >
-> **Tests**, on a PC with a 128x64 buffer, compared with current master (761f68c0):
+> **Tests**, on a PC with a 128x64 buffer, compared with master (761f68c0):
 >
-> - 2.7 million cases: circle, disc, RBox and RFrame, all quarter options, radius up
->   to 200 (62 in 8 bit mode, 14 for the corners), partly off screen, all rotations, full and page buffer, clip window, 8 and 16 bit.
+> - About 7.9 million cases: all seven functions, all quarter options, all arc angles,
+>   partly off screen, all rotations, full and page buffer, clip window, 8 and 16 bit.
+> - Radius up to 200 for circles and arcs, 150 for ellipses, 14 for rounded corners. In
+>   8 bit mode up to 62 for circles and 60 for arcs and ellipses.
 > - Color 1 and color 0 give the same pixels as before.
 > - XOR gives the same shape as color 1, and drawing it twice restores the background.
->   Before the change, about 1.1 million of these cases were wrong.
+>   Before the change, about 3.8 million of these cases were wrong.
 >
-> **Flash** for circle and disc together, `-Os`:
+> **Flash** in bytes, `-Os`, 16 bit mode:
 >
-> | | Before | After |
-> |---|---:|---:|
-> | AVR, 16 bit | 1060 | 1092 |
-> | AVR, 8 bit | 684 | 712 |
-> | Cortex-M0+ | 662 | 672 |
-> | ESP32 | 704 | 695 |
+> | Used by the program | AVR | Cortex-M0+ | ESP32 |
+> |---|---:|---:|---:|
+> | Circle only | 514 → 556 | 318 → 372 | 338 → 364 |
+> | Disc only | 546 → 488 | 344 → 338 | 366 → 325 |
+> | Ellipse only | 1104 → 1182 | 392 → 480 | 380 → 440 |
+> | Filled ellipse only | 1120 → 1174 | 408 → 484 | 392 → 457 |
+> | Arc only | 1352 → 1410 | 712 → 796 | 706 → 790 |
+> | All five | 4636 → 4414 | 2174 → 2160 | 2182 → 2096 |
 >
-> **Speed**, instructions on an emulated ATmega2560, change from before:
+> **Speed**, instructions on an emulated ATmega2560, from small to large radius:
 >
-> | | Small to large radius |
+> | | Change |
 > |---|---|
-> | Disc | 63% to 37% fewer |
-> | Circle | 33% to 2% fewer |
-> | RBox | 3% to 11% fewer |
-> | RFrame | 8% fewer to 4% more |
+> | Disc | 62% to 36% fewer |
+> | Filled ellipse | 45% to 23% fewer |
+> | Circle | 30% to 2% fewer |
+> | Arc | 21% to 1% fewer |
+> | Ellipse | 10% to 1% fewer |
+> | RBox | 2% to 8% fewer |
+> | RFrame | 4% fewer to 6% more |
 >
 > **Not covered:** not tested on a real display. RBox and RFrame need `w` and `h` of at
-> least `2*(r+1)`, as documented. Ellipses, arcs and triangle outlines still draw some
-> pixels twice. I left out `U8G2_MIRROR_VERTICAL` with a page buffer, because it already
-> writes outside the buffer on master (also noted in #2806). That has its own pull
-> request: #<number of 2>. With both applied, that mode passes these tests too.
+> least `2*(r+1)`, as documented. `drawEllipse()` with both radii 0 never returns, on
+> master as well; I did not change that here.
+>
+> I tested `U8G2_MIRROR_VERTICAL` with the fix from #<number of 2>, because on master it
+> writes outside a page buffer. The two changes do not depend on each other.
 >
 > 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-If it is merged, the notes in the U8g2 manual that circles and discs do not support XOR
-can go. Ellipses could follow as a second pull request.
+If it is merged, the notes in the U8g2 manual that circles and ellipses do not support
+XOR can go.
 
 Project 2.1 can use the same method, and does not depend on U8g2 accepting it.
 

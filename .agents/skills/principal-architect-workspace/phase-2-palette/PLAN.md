@@ -116,8 +116,9 @@ replaces its estimates with measured firmware sizes on the three usual boards.
   the outline of a quarter ellipse. A triangle's outline is wrong at its
   corners. Box, frame, line and filled triangle are right.
 - Our own circle and ellipse drawing gives exactly U8g2's pixels in `xor`: 300
-  circles and discs, 15,000 ellipses, whole and quarters. **Not yet tried** for the
-  arc, rounded box and triangle outline.
+  circles and discs, 15,000 ellipses, whole and quarters. The arc and rounded box
+  followed in the U8g2 patch, also exact. **Not yet tried** for the triangle outline,
+  which U8G2GL draws as three lines.
 - U8g2's turned text is exact in all four directions, in three fonts.
 - U8g2's double-size text misplaces letters: 30 to 59% of the lit pixels, in those
   three fonts. Our own routine is exact in both sizes and all four directions.
@@ -136,7 +137,7 @@ Suggested messages are in [UPSTREAM.md](UPSTREAM.md). **Nothing has been posted.
 | Problem | Known upstream? | What to do |
 |---|---|---|
 | Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Nothing: the owner chose not to comment |
-| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue. A patch for circles, discs, rounded boxes and frames is built and tested |
+| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue. A patch for every curve U8g2 draws is built and tested |
 | Vertical mirroring with a page buffer writes outside its memory | Mentioned in olikraus/u8g2#2806, not fixed | Offer a one-word fix, built and tested, as its own pull request |
 
 Decision 9 stands either way: the fix is not merged, users may have an older U8g2,
@@ -148,4 +149,4 @@ and U8g2 ignores the text direction at double size.
 |---|---|
 | 2026-12-30 | Drafted for the owner's review |
 | 2026-12-30 | Owner accepted all 18 decisions. U8g2's own issue list checked |
-| 2026-12-30 | Patch for U8g2's XOR circles and discs built and tested; not yet offered |
+| 2026-12-30 | Two patches for U8g2 built and tested: XOR on every curve, and vertical mirroring. Not yet offered |
