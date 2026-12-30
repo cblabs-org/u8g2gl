@@ -53,6 +53,8 @@ function setup(): { model: FakeModel; editor: CanvasEditor; selection: Selection
     texts: () => new Map([[FILE, model.text]]),
     lastRun: () => undefined,
     hidden: () => new Set(),
+    locked: () => new Set(),
+    setLocked: () => undefined,
     hasStep: (file, direction) => file === FILE && (direction === 'undo' ? model.canUndo() : model.canRedo()),
     clipboard: { read: () => Promise.reject(new Error()), write: () => Promise.reject(new Error()) },
     canvasEditing: () => true,

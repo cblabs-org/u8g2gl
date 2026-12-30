@@ -195,7 +195,7 @@ The CST gives every element a source range and a stable identity.
 - **Project view ↔ canvas:** a row of the Project view's element tree (§6) selects its element, opening its screen on the canvas when another is drawn, and the XML reveals it as for a canvas selection; a selection made on the canvas or in the XML lights its rows and scrolls the first into view, without taking the keyboard.
 - **Neither direction rewrites the document.** Selection is never an edit.
 
-Hit-testing respects draw order ([D-4]): the topmost element under the cursor wins; repeated clicks at the same point cycle downward through overlaps.
+Hit-testing respects draw order ([D-4]): the topmost element under the cursor wins; repeated clicks at the same point cycle downward through overlaps. An element in a container answers with the container first, then itself (§8, *Selection*).
 
 ### 4.4 What runs where
 
@@ -464,6 +464,19 @@ There are two kinds of hidden, and they never mix:
 - **Rename…** is on every subject, constant, style, font and image. The dialog takes the new name and, before anything is written, lists each file it changes with its number of changes, and the **generated symbols** whose names change, old → new: a subject's `ui_set_<name>()` and `ui_subject_<name>`, a font's `ui_font_<name>` (and a `<bdf>`'s `ui_fontdata_<name>`), an image's `ui_image_<name>`, a style's `ui_style_<name>`; a constant has none. It says that application code calling the old symbols is not changed and will not compile until it is updated by hand (U8G2GL never edits application code), and that each file is undone on its own. A global style's rename leaves the screens that shadow it alone, and lists them. It is refused, naming why, before any write: a name §13.4 forbids (the validator's own rule), or for a `<builtin>` a font U8G2 does not bundle, since its name is the font; a name the same kind already declares, a screen's own styles included; or a file it would touch that is not well-formed. It is applied as **one edit per document**, each one undo stop in that document's own history (§14).
 - **A name field asks.** Fields commit only on Enter or blur, so the question comes once per change. When a name with references is changed in its field (a `<builtin>`'s *Change font…* included), the same dialog opens, headed *You're renaming* **old***. Rename it in the files that reference it too?*, with the files and symbols, and three choices: **Rename everywhere**, the declaration and every reference; **Only here**, the one `globals.xml` edit, leaving the validator to flag the references; and **Cancel**, which writes nothing and shows the old name again. A name nothing references commits at once, with no question.
 
+### 6.5 Locking elements, and moving them in the tree
+
+*2026-12-30, C-3.* Beside the eye each element row has a **padlock**, which keeps the canvas from selecting or changing the element: a background, say, that every drag would otherwise catch.
+
+- **The canvas passes over it.** Clicks and marquees go to what is beneath, Select all leaves it out, and a drop goes into no locked container. Selected from the tree or the XML it is outlined without handles.
+- **No canvas command changes it**: not a drag, an arrow key, an align button, Cut, Delete, Duplicate, an order command, Group or Ungroup, nor a drag in the tree. With several selected, the others change and the canvas names the ones it left alone. A container that holds a locked element may be moved or reordered, which takes the element along, but not deleted, cut or ungrouped.
+- **Text still can.** The property panel and the XML editor edit it, Undo steps through its changes, and Copy copies it.
+- **Its contents are locked with it**, their padlocks disabled, as the eye's are.
+- **Never an edit, and remembered as the eye is** (§6.3): in this browser, by project and file, dropped with its name. Nothing is written to the project.
+- **The canvas says so**: **N locked · Unlock all** on its toolbar.
+
+**Dragging rows.** An element row dropped between two others moves the element's text there; a line shows where. Dropped on a container's row it goes inside, in front of what is there. A selected row takes the selection along. In the same container only the order changes. Into another container the element keeps its place on the display, its `x` and `y` rewritten, and the drop is refused, with the reason, where Group would refuse (§8).
+
 ---
 
 ## 7. Document Contexts
@@ -595,7 +608,9 @@ The most important surface.
 
 The zoom and the switches are remembered in this browser, for every project.
 
-**Selection.** Click selects; repeated clicks cycle down through overlaps; marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
+**Selection.** Click selects; repeated clicks cycle down through overlaps, a container before what is inside it (*Containers first*, below); marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
+
+**Containers first** (*2026-12-30, C-3*). A click or a marquee on an element in a container picks the container, the outermost first, so a group moves as one; the next click there picks the element inside. While a container, or anything in it, is selected it is *open*, and a click picks what is inside it directly. A click elsewhere closes it. A drag on a selected element moves it, so an element inside a container is dragged once it is selected. Shift+click adds or removes the topmost element and never cycles. Locked elements (§6.5) are passed over by all of these.
 
 **Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
 
@@ -640,7 +655,14 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | ⌘V | Ctrl+V | **Paste** | Pastes what was copied |
 | ⌘D | Ctrl+D | **Duplicate** | Puts a copy beside the selection, and selects the copy |
 | ⌫ | Delete or Backspace | **Delete** | Deletes the selection |
-| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye |
+| `]` | `]` | **Bring forward** | Draws the selection one element further to the front |
+| `[` | `[` | **Send backward** | One further to the back |
+| Shift + `]` | Shift + `]` | **Bring to front** | In front of everything in its container |
+| Shift + `[` | Shift + `[` | **Send to back** | Behind everything in its container |
+| ⌘G | Ctrl+G | **Group** | Puts the selection in a new container |
+| ⌘⇧G | Ctrl+Shift+G | **Ungroup** | Takes the container away and leaves what was in it |
+| | | **Lock**, **Unlock** | As the padlock in the element tree (§6.5) |
+| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye or locked |
 
 - **Each is one undo step.** A drag in progress ignores them. A text field, the XML editor and a dialog keep their own keys, and nothing edits during the input preview.
 - **Undo steps the document's one history** ([UD-3]), so it may take back typing in the XML. An open run of nudges is closed first. Elements a step brings back are selected.
@@ -649,7 +671,11 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 - **A paste is refused only when it is impossible**: text that is not well-formed XML, something that is not an element for a screen, a document with no `<view>`, or a widget inside itself. The refusal says why, on the canvas, and changes nothing.
 - **Anything else is pasted and its problems reported**: *Pasted with 2 problems: no font "small_9", no style "alert"*, on the canvas and in Output, with the errors in Problems as ever. An unknown widget is pasted too, and the message says to add it or remove the element. No file or declaration is copied with an element. A drop from the Add view keeps its own, stricter check, since it creates something new and can choose valid values.
 - **Cut asks what Delete asks** when a widget's C++ uses the element (§7.2).
-- **Duplicate** puts each copy after its original, 8 px right and down on the axes a paste would move. **Select all** takes the view's top-level elements, without any hidden with the eye.
+- **Duplicate** puts each copy after its original, 8 px right and down on the axes a paste would move. **Select all** takes the view's top-level elements, without any hidden with the eye or locked.
+- **Order is document order** ([D-4]), so the order commands move the element's text, with the comments on it or directly above it, among its siblings. The bracket keys go by the character typed, since some keyboards need AltGr for it.
+- **Group writes an ordinary `<u8g2gl_obj>`**, named `group_1` and on, the size of what it holds, at the frontmost element's place in the order. The elements keep their order and their place on the display; one with `overflow="visible"` gives it to the group. The elements must share a container. An axis that is centred, held from a far edge, bound or computed refuses, with the reason, because its position would mean something else inside the group. On the device a group costs one object's RAM.
+- **Ungroup** takes away a container that only holds its children, and is refused, with the reason, where the container does something itself: a border, a style, a binding, an event, a place in the focus ring. It asks what Delete asks when a widget's C++ uses the container.
+- **Neither changes the picture.** The edited text is run through the pipeline first, and refused if it adds an error or moves or resizes any element.
 - **The menu's Cut, Copy and Paste** go through the browser's clipboard API, which may ask. If it refuses, a message says to use the keys, and a cut deletes nothing.
 
 **Something missing** (*2026-12-30, C-1*). A screen that names something the project does not have is drawn live, with stand-ins: an unknown element, or one whose image is missing, is a box of its size labelled with what is missing, holding nothing; a missing constant is 0; a binding or condition on a missing subject, a missing style and an event that loads a missing screen are as if not written; a missing font is the fallback (design_spec §9). Only the picture is lenient: each stays the error it was in Problems, `validate` and `generate`. The canvas still keeps the last good frame, dimmed (§4.1), for a value its attribute cannot take, a required coordinate left out, and an unknown element inside a layout + C++ widget whose class is loaded, because the class expects exactly the members it was built with.
@@ -662,7 +688,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Animation** runs live; the freeze toggle (§4.2) pins t=0.
 
-**Hidden in the designer.** While any element of the drawn screen is hidden with the Project view's eye (§6.3), the toolbar shows **N hidden · Show all**: the canvas is then not the exported view, and says so.
+**Hidden in the designer.** While any element of the drawn screen is hidden with the Project view's eye (§6.3), the toolbar shows **N hidden · Show all**: the canvas is then not the exported view, and says so. Locked elements show **N locked · Unlock all** (§6.5).
 
 **Input preview** (design_spec §12, PR-09). **◎ Preview input** on the toolbar runs the drawn screen's focus ring on the canvas through the editor Wasm — the device's own dispatch, focus and screen stack, not a model of them (ruling 7). Focus goes to the ring's first visible, enabled member, as on the device. Then:
 

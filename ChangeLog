@@ -402,6 +402,16 @@ Unreleased	tests only, no component version	U8G2GL
     zoom and the pixel under the pointer.
     On a screen scaled to 125% or 150%, the canvas's pixels are now all the same
     size.
+    Change what is drawn over what with ] and [, and Shift for all the way, or by
+    dragging rows in the element tree, into and out of containers too. Group with
+    ⌘G or Ctrl+G, and ungroup with Shift as well: a group is an ordinary
+    container, so nothing moves on the display and the device needs no change.
+    Lock an element with the padlock beside its eye, and the canvas neither
+    selects nor changes it until it is unlocked. The browser remembers locks.
+    A click or a marquee on an element inside a container now picks the container
+    first, and the next click the element.
+    FIXED: with a container and an element inside it both selected, a move moved
+    the element twice.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
 

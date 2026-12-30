@@ -37,6 +37,13 @@
  *              screen pixels; a click on a selected element cycles the
  *              selection down the stack, as plain clicks do.
  *
+ *              A locked element (`design-locked.ts`) is passed over by all of
+ *              them, as if it were not there, and has no handles; a move or a
+ *              nudge of a selection that holds one leaves it and says so. An
+ *              element inside a container is picked after the container
+ *              (`hit-test.ts`), and a move of both moves only the container,
+ *              which takes the element along.
+ *
  *              A move or a resize is a {@link DragEdit}: snapped to guides,
  *              rounded to integers and written through the edit path as one
  *              undo stop. The guides it lies on are drawn on the overlay, and
@@ -78,7 +85,9 @@
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
+import { allowed, type Allowed } from '../canvas/design-locked';
 import { HANDLE_SIZE, VERTEX_SIZE, type GuideLine } from '../canvas/canvas-view';
+import { ancestorsOf, outermost, type ElementNode } from '../documents/element-tree';
 import { EDITING_OFF_REASON } from '../editing/canvas-commands';
 import type { CanvasEditor } from '../editing/canvas-editor';
 import { editKeyOf, type EditKey } from '../editing/edit-keys';
@@ -94,7 +103,7 @@ import { vertexPoints, type Point } from '../editing/shape-resize-rules';
 import type { DrawnTargets } from '../pipeline/edit-loop';
 import type { Rect } from '../pipeline/live-pipeline';
 import type { Observable } from '../state/observable';
-import { ClickCycler, hitsAt, marqueeHits } from './hit-test';
+import { ClickCycler, clickOrder, hitsAt, marqueeHits, type HitTarget } from './hit-test';
 import type { SelectionModel } from './selection-model';
 
 /**
@@ -150,6 +159,14 @@ export interface GestureHost {
   readonly takenNames: () => ReadonlySet<string>;
   /** Deletes the selected elements (`canvas-commands.ts`). */
   readonly remove: () => void;
+  /** A file's element rows, which say what is inside what. */
+  readonly tree: (file: string) => readonly ElementNode[];
+  /** Every locked name in a file, those inside a locked element included. */
+  readonly locked: (file: string) => ReadonlySet<string>;
+  /** Tells when a lock changes, which takes handles away or gives them back. */
+  readonly onLocksChanged: (listener: () => void) => () => void;
+  /** Says which elements a nudge left alone. */
+  readonly tellLeft: (reasons: readonly string[]) => void;
 }
 
 /** What a press does if it becomes a drag, decided at pointer-down. */
@@ -244,7 +261,7 @@ export class CanvasGestures {
     for (const [type, listener] of this.listeners) host.element.addEventListener(type, listener as EventListener);
     // A run moves the vertices with the text; a selection change chooses whose.
     const vertices = (): void => host.showVertices(this.vertices());
-    this.unsubscribe = [host.bounds.subscribe(vertices), host.selection.current.subscribe(vertices)];
+    this.unsubscribe = [host.bounds.subscribe(vertices), host.selection.current.subscribe(vertices), host.onLocksChanged(vertices)];
     vertices();
   }
 
@@ -278,7 +295,7 @@ export class CanvasGestures {
   // The pointer is captured so a drag off the canvas still ends here.
   private down(event: PointerEvent): void {
     if (event.button !== 0) return;
-    const { file, targets } = this.host.targets.get();
+    const { file, targets } = this.reachable();
     const { x, y } = this.toDevice(event.clientX, event.clientY);
 
     // --- Step 1: A vertex or an end drags alone; a selected element's handle resizes, Shift or not ---
@@ -302,7 +319,7 @@ export class CanvasGestures {
         owner = { kind: 'move', duplicate: event.altKey };
         const selected = this.current(file);
         if (!stack.some((name) => selected.includes(name))) {
-          const name = this.cycler.click(targets, x, y);
+          const name = this.cycler.click(targets, x, y, this.host.tree(file), selected);
           if (name !== undefined) this.host.selection.select(file, [name], 'canvas');
           clickOnRelease = false;
         }
@@ -366,10 +383,11 @@ export class CanvasGestures {
 
     // --- Step 2: The drag begins with what is drawn now ---
     const owner = press.owner;
+    const { names, reasons } = this.movable(file);
     if (press.drag === undefined) {
       press.drag = new DragEdit(
         this.host.editor,
-        { file, names: this.current(file), bounds: this.host.bounds.get(), placements: this.host.placements(), display: this.host.display() },
+        { file, names, bounds: this.host.bounds.get(), placements: this.host.placements(), display: this.host.display() },
         owner.kind === 'resize' || owner.kind === 'vertex' || owner.kind === 'end' || owner.kind === 'angle'
           ? owner
           : owner.kind === 'move' && owner.duplicate
@@ -387,7 +405,8 @@ export class CanvasGestures {
 
     // --- Step 4: The guides it lies on, and why an axis does not follow ---
     this.host.showGuides(frame.guides);
-    this.showTip(frame.refusals.length === 0 ? undefined : frame.refusals.join('; '), event);
+    const told = [...frame.refusals, ...(owner.kind === 'move' ? reasons : [])];
+    this.showTip(told.length === 0 ? undefined : told.join('; '), event);
   }
 
   // up
@@ -400,7 +419,7 @@ export class CanvasGestures {
     this.host.element.releasePointerCapture?.(event.pointerId);
     this.showTip(undefined, event);
     this.host.showGuides([]);
-    const { file, targets } = this.host.targets.get();
+    const { file, targets } = this.reachable();
 
     // --- Step 1: A move or a resize: close its one undo stop; a duplicate's copies become the selection ---
     if (press.owner.kind !== 'marquee' && press.dragging) {
@@ -415,23 +434,28 @@ export class CanvasGestures {
     if (press.dragging) {
       this.host.showMarquee(undefined);
       this.cycler.reset();
-      const names = marqueeHits(targets, this.area(press, event));
+      const names = marqueeHits(targets, this.area(press, event), this.host.tree(file), press.shift ? this.open(file) : undefined);
       this.host.selection.select(file, press.shift ? [...this.current(file), ...names] : names, 'canvas');
       return;
     }
     if (!press.clickOnRelease) return;
 
-    // --- Step 3: A click names the next element down at its pixel ---
+    // --- Step 3: Shift toggles the topmost element there in the selection ---
+    // Never the next one down: a second Shift+click takes the first back.
     const { x, y } = this.toDevice(event.clientX, event.clientY);
-    const name = this.cycler.click(targets, x, y);
-
-    // --- Step 4: Shift toggles it in the selection; a plain click replaces it ---
+    const current = this.current(file);
     if (press.shift) {
-      const current = this.current(file);
+      const name = clickOrder(targets, x, y, this.host.tree(file), this.open(file))[0];
+      this.cycler.reset();
       if (name !== undefined) {
         this.host.selection.select(file, current.includes(name) ? current.filter((n) => n !== name) : [...current, name], 'canvas');
       }
-    } else if (name === undefined) {
+      return;
+    }
+
+    // --- Step 4: A plain click selects the next element down at its pixel ---
+    const name = this.cycler.click(targets, x, y, this.host.tree(file), current);
+    if (name === undefined) {
       this.host.selection.clear();
     } else {
       this.host.selection.select(file, [name], 'canvas');
@@ -486,12 +510,13 @@ export class CanvasGestures {
   // now, through the editor, which groups nudges into undo stops.
   //   dx, dy — the step
   private nudge(dx: number, dy: number): void {
-    const { file, names } = this.host.selection.current.get();
-    if (file === undefined || names.length === 0 || this.press !== undefined) return;
+    const { file, names: selected } = this.host.selection.current.get();
+    if (file === undefined || selected.length === 0 || this.press !== undefined) return;
     if (!this.host.canvasEditing.get()) {
       this.host.element.title = EDITING_OFF_REASON;
       return;
     }
+    const { names, reasons: left } = this.movable(file);
     let reasons: string[] = [];
     const placements = this.host.placements();
     this.host.editor.nudge(file, names.join('\n'), (text) => {
@@ -502,6 +527,7 @@ export class CanvasGestures {
     });
     // No pointer to put a tip at: the canvas's title says why an axis did not move.
     this.host.element.title = reasons.join('; ');
+    this.host.tellLeft(left);
   }
 
   // dragOver
@@ -585,7 +611,7 @@ export class CanvasGestures {
     let cursor = '';
     let title = '';
     if (event !== undefined) {
-      const { file, targets } = this.host.targets.get();
+      const { file, targets } = this.reachable();
       const handle = file === undefined ? undefined : this.handleAt(file, event.clientX, event.clientY);
       const { x, y } = this.toDevice(event.clientX, event.clientY);
       const editing = this.host.canvasEditing.get();
@@ -606,6 +632,7 @@ export class CanvasGestures {
     const { file } = this.host.targets.get();
     const names = file === undefined ? [] : this.current(file);
     const [name] = names;
+    if (file !== undefined && name !== undefined && this.host.locked(file).has(name)) return [];
     if (names.length !== 1 || name === undefined) return [];
     const placement = this.host.placements().get(name);
     const arc = arcEndPoints(placement);
@@ -620,7 +647,11 @@ export class CanvasGestures {
   //   file             — the drawn screen's file
   //   clientX, clientY — the pointer
   private handleAt(file: string, clientX: number, clientY: number): HandleHit | undefined {
-    const names = this.current(file);
+    // As the overlay draws them: a line among several has its box's handles,
+    // even when the others are locked and have none.
+    const selected = this.current(file);
+    const locked = this.host.locked(file);
+    const names = selected.filter((name) => !locked.has(name));
     if (names.length === 0) return undefined;
     const box = this.host.frame.getBoundingClientRect();
     const scale = this.scale();
@@ -629,7 +660,7 @@ export class CanvasGestures {
 
     // --- Step 1: A vertex or an end of the one selected element, before the box's handles ---
     const [only] = names;
-    if (names.length === 1 && only !== undefined) {
+    if (selected.length === 1 && only !== undefined) {
       const reach = VERTEX_SIZE / 2 + HANDLE_SLOP;
       const placement = this.host.placements().get(only);
       // An arc's ends, before its box's handles: the end is the later handle,
@@ -691,6 +722,29 @@ export class CanvasGestures {
   private current(file: string): readonly string[] {
     const selection = this.host.selection.current.get();
     return selection.file === file ? selection.names : [];
+  }
+
+  // reachable
+  // The drawn elements a press can reach: all but the locked ones.
+  private reachable(): { readonly file: string | undefined; readonly targets: readonly HitTarget[] } {
+    const { file, targets } = this.host.targets.get();
+    const locked = file === undefined ? undefined : this.host.locked(file);
+    return { file, targets: locked === undefined || locked.size === 0 ? targets : targets.filter((target) => !locked.has(target.name)) };
+  }
+
+  // movable
+  // The selected elements a move acts on: none that is locked, nor one inside
+  // another of them, which that one takes along; and why the locked ones stay.
+  private movable(file: string): Allowed {
+    const tree = this.host.tree(file);
+    return allowed(tree, this.host.locked(file), outermost(tree, this.current(file)), false);
+  }
+
+  // open
+  // The containers the selected elements are in, whose contents Shift adds directly.
+  private open(file: string): Set<string> {
+    const tree = this.host.tree(file);
+    return new Set(this.current(file).flatMap((name) => ancestorsOf(tree, name)));
   }
 
   // area
