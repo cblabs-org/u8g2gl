@@ -24,15 +24,14 @@
  *              again with U8G2GL_EXPECT_DRAWING=1, which never leaves them out.
  *              It also holds the guide to
  *              its length, and checks every option and font it mentions, and
- *              the skill the package carries, which is this page.
+ *              that `u8g2gl agent-guide` prints this page.
  */
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { agentGuideLine, AGENT_GUIDE_URL } from '../../src/node/agent-guide.js';
+import { AGENT_GUIDE_LINE } from '../../src/node/agent-guide.js';
 import { BUILTIN_FONTS } from '../../src/core/catalogue/font-list.js';
 import { makeTempDir, removeTempDirs } from '../node/design/temp-project.js';
 
@@ -141,21 +140,14 @@ describe('docs/agents.md', () => {
     }
   });
 
-  it('is the skill the package carries, with nothing in it that needs the repository', async () => {
-    const { agentSkill } = (await import(pathToFileURL(resolve(REPO, 'cli/scripts/agent-skill.mjs')).href)) as { agentSkill(guide: string): string };
-    expect(agentSkill(GUIDE)).toMatch(/^---\nname: u8g2gl\ndescription: "[^"\n]{1,1024}"\n---\n\n# U8G2GL for coding agents\n/);
+  it('has nothing in it that needs the repository', () => {
     const links = [...GUIDE.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1] ?? '');
     expect(links.filter((link) => !link.startsWith('https://'))).toEqual([]);
   });
 
-  it('is what the last line of --help names, on disk and online', () => {
-    const last = cli('u8g2gl --help', folder).stdout.trimEnd().split('\n').at(-1);
-    expect(last).toBe(`Guide for coding agents: ${resolve(REPO, 'docs/agents.md')} or ${AGENT_GUIDE_URL}`);
-    const installed = makeTempDir('agents-guide-package');
-    const skill = join(installed, 'skills/u8g2gl/SKILL.md');
-    mkdirSync(dirname(skill), { recursive: true });
-    writeFileSync(skill, GUIDE);
-    expect(agentGuideLine(installed)).toBe(`Guide for coding agents: ${skill} or ${AGENT_GUIDE_URL}`);
+  it('is what the last line of --help leads to', () => {
+    expect(cli('u8g2gl --help', folder).stdout.trimEnd().split('\n').at(-1)).toBe(AGENT_GUIDE_LINE);
+    expect(cli('u8g2gl agent-guide', folder).stdout).toBe(GUIDE);
   });
 
   it('gives the heights the fonts have', () => {

@@ -24,6 +24,8 @@ marked `…`, and home-directory paths and session tokens are shortened.
 | [`catalogue`](#u8g2gl-catalogue) | Summarise every display U8G2 supports |
 | [`display`](#u8g2gl-display) | One display's record, or the board code that constructs it |
 | [`toolchain`](#u8g2gl-toolchain) | Show, locate or install the Emscripten the designer builds with |
+| [`agent-guide`](#u8g2gl-agent-guide) | Print the guide a coding agent follows |
+| [`skill`](#u8g2gl-skill) | Install the skill that sends a coding agent to that guide |
 
 ```
 u8g2gl [global options] <command> [command options]
@@ -108,6 +110,7 @@ suggests a fix (`= did you mean …`) has none, and neither has a usage error.
 | `NO_COLOR` | every command | Set to anything to turn colour off. |
 | `U8G2GL_EDITOR` | `design` | The editor the designer's **Open in editor** starts, such as `code` or `subl --wait`. `--editor` overrides it. |
 | `U8G2GL_TOOLCHAIN` | `design`, `toolchain` | `managed` (the default) or `path`: which Emscripten to use. `--toolchain` overrides it. Any other value is a usage error. |
+| `CLAUDE_CONFIG_DIR` | `skill` | Where Claude Code keeps its own folder, in place of `~/.claude`. `skill install --for claude --global` writes to its `skills/`. |
 | `XDG_CACHE_HOME` (Linux), `LOCALAPPDATA` (Windows) | `toolchain`, `design` | Where the managed Emscripten is installed: `$XDG_CACHE_HOME/u8g2gl` (else `~/.cache/u8g2gl`), `%LOCALAPPDATA%\u8g2gl`, or on macOS `~/Library/Caches/u8g2gl`. |
 | `PATH` | `toolchain`, `design` | Searched for `em++` only when the `path` toolchain is asked for. |
 
@@ -1012,3 +1015,61 @@ $ u8g2gl toolchain path --json
 ```
 
 (The CLI prints absolute paths; `~` here stands for your home directory.)
+
+## `u8g2gl agent-guide`
+
+Prints the [guide for coding agents](../agents.md) for the version you have
+installed, as Markdown. An agent runs this; the skill below tells it to.
+
+```
+u8g2gl agent-guide [--skill <number>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `--skill <number>` | none | The revision of the skill that sent the agent here. The skill gives its own. When this version of `u8g2gl` carries another, the guide starts with a note saying which of the two to update. |
+
+**`--json`:** `{ "guide", "note"? }`. `note` is there only when the skill is of
+another revision.
+
+## `u8g2gl skill`
+
+Puts a small skill where a coding agent looks for it. The skill tells the agent
+when to use U8G2GL and to run [`agent-guide`](#u8g2gl-agent-guide), so updating
+`u8g2gl` updates what the agent follows, with nothing to install again.
+
+```
+u8g2gl skill install [--for <agent>]... [--global] [--force]
+u8g2gl skill install --dir <folder> [--force]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `--for <agent>` | asks, on a terminal | `claude` or `antigravity`. Give it twice for both. Without a terminal, or with `--json`, leaving it out is a usage error that lists the choices. |
+| `--global` | this folder | Install it for every project, not only the one in this folder. |
+| `--dir <folder>` | none | The skills folder of any other agent. Writes `<folder>/u8g2gl/SKILL.md`. Not with `--for` or `--global`. |
+| `--force` | off | Replace a skill that has been edited. |
+
+| Agent | In this folder | With `--global` |
+|---|---|---|
+| Claude Code | `.claude/skills/u8g2gl/` | `~/.claude/skills/u8g2gl/` |
+| Antigravity | `.agents/skills/u8g2gl/` | `~/.gemini/config/skills/u8g2gl/` |
+
+Run it again to update the skill. **It replaces only a copy nobody has edited.**
+Any other file there is refused, exit status 1, and nothing is written for any
+agent. To remove the skill, delete its `u8g2gl` folder.
+
+Claude Code uses a global skill before a project's one of the same name. If you
+have both, the command says so.
+
+**`--json`:** `{ "files": [{ "agent"?, "path", "action" }], "notes" }`. `action` is
+`created`, `updated` or `unchanged`. `notes` is a list of sentences, such as the
+one about a global copy. When it is refused, `files` is empty and `diagnostics`
+says why.
+
+```console
+$ u8g2gl skill install --for claude
+  created: …/board/.claude/skills/u8g2gl/SKILL.md
+
+Start a new conversation with your agent and ask for a screen, or type /u8g2gl.
+```

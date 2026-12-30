@@ -47,8 +47,8 @@ interface Cases {
 
 /**
  * Every command, `toolchain` by verb. They run in a folder with `good`, a
- * project that generates; `bad`, one with an element that has no name; and
- * `empty`. PORT stands for a port already in use, and `+path` as the last word
+ * project that generates; `bad`, one with an element that has no name; `empty`;
+ * and `mine`, a skills folder with a skill somebody wrote. PORT stands for a port already in use, and `+path` as the last word
  * for an Emscripten on PATH that is asked for.
  */
 const CASES: Readonly<Record<string, Cases>> = {
@@ -62,6 +62,8 @@ const CASES: Readonly<Record<string, Cases>> = {
   catalogue: { done: [['catalogue']], failed: [], wrong: [['catalogue', 'SSD1306']] },
   display: { done: [['display', SETUP], ['display', SETUP, '--snippet']], failed: [['display', 'NOPE']], wrong: [['display'], ['display', SETUP, '--rotation', 'R9']] },
   design: { done: [['design', 'good', '--no-open', '--port', '0']], failed: [['design', 'empty', '--no-open'], ['design', 'good', '--no-open', '--port', 'PORT']], wrong: [['design', 'good', '--port', 'x'], ['design', 'good', '--no-open', '--editor', "'x"]] },
+  'agent-guide': { done: [['agent-guide'], ['agent-guide', '--skill', '999']], failed: [], wrong: [['agent-guide', '--skill', 'x']] },
+  skill: { done: [['skill', 'install', '--for', 'claude'], ['skill', 'install', '--for', 'antigravity', '--global']], failed: [['skill', 'install', '--dir', 'mine']], wrong: [['skill'], ['skill', 'install'], ['skill', 'install', '--for', 'x']] },
   'toolchain status': { done: [['toolchain', 'status', '+path']], failed: [['toolchain', 'status']], wrong: [['toolchain', 'status', '--toolchain', 'mine']] },
   'toolchain path': { done: [['toolchain', 'path', '+path']], failed: [['toolchain', 'path']] },
   'toolchain install': { done: [['toolchain', 'install', '+path']], failed: [['toolchain', 'install']], wrong: [['toolchain', 'install', '--toolchain', 'path']] },
@@ -102,11 +104,14 @@ beforeAll(async () => {
   env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CACHE_HOME: join(home, 'cache'), LOCALAPPDATA: join(home, 'local'), PATH: '/usr/bin:/bin' };
   delete env.U8G2GL_TOOLCHAIN;
   delete env.U8G2GL_EDITOR;
+  delete env.CLAUDE_CONFIG_DIR; // Or `skill install --global` would leave the home above.
   onPath = fakeEmscripten(join(cwd, 'emscripten'), EMSCRIPTEN_VERSION);
   mkdirSync(join(cwd, 'empty'));
   for (const name of ['good', 'bad']) spawnSync(process.execPath, [CLI, 'init', name, '--display', SETUP], { cwd });
   const screen = join(cwd, 'bad/screens/screen_main.xml');
   writeFileSync(screen, readFileSync(screen, 'utf8').replace('<view>', '<view>\n<u8g2gl_box x="0" y="0" width="4" height="4" />'));
+  mkdirSync(join(cwd, 'mine/u8g2gl'), { recursive: true });
+  writeFileSync(join(cwd, 'mine/u8g2gl/SKILL.md'), 'mine');
   taken = createServer();
   await new Promise<void>((listening) => taken.listen(0, '127.0.0.1', listening));
 });

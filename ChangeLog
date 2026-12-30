@@ -415,6 +415,17 @@ Unreleased	tests only, no component version	U8G2GL
     FIXED: Delete and Backspace did nothing in the element tree.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
+    A coding agent can be told about U8G2GL once. u8g2gl skill install puts a
+    small skill where Claude Code or Antigravity looks for it, in the project or
+    with --global for every project; --dir names any other agent's folder. It
+    updates a copy nobody has edited and never replaces an edited one without
+    --force. The skill sends the agent to u8g2gl agent-guide, which prints the
+    guide for the version installed, so updating the package updates the guide.
+    The package's skills/u8g2gl/SKILL.md is now that small skill, and the guide
+    it held is docs/agents.md.
+    The guide has the agent ask what it needs before it starts, and offer the
+    designer once it has a draft, so you can move things by eye before the C++
+    is generated.
 
 2026-12-29	cli v1.0.xx	U8G2GL
   * 1.0.0: The first version with a promise: a project that passes validate keeps
