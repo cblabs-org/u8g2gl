@@ -10,12 +10,12 @@ change. A project starts only when its own plan has been approved.
 
 | Phase | Goal | Projects | Depends on |
 |---|---|---|---|
-| [1. Canvas essentials](#phase-1-canvas-essentials) | Editing feels complete and familiar | 1.1 to 1.4 | Nothing |
-| [2. A fuller palette](#phase-2-a-fuller-palette) | Everything useful U8g2 can draw, and more working controls | 2.1 to 2.8 | Nothing; 2.5 and 2.6 need 2.4 |
+| [1. Canvas essentials](#phase-1-canvas-essentials) | Editing feels complete and familiar, for you and your AI agent | 1.1 to 1.5 | Nothing |
+| [2. A fuller palette](#phase-2-a-fuller-palette) | Everything useful U8g2 can draw, and more working controls | 2.1 to 2.8 | Nothing; 2.5 and 2.6 need 2.4, and 2.8 needs 2.5 |
 | [3. Images and icons](#phase-3-images-and-icons) | From any picture to a good 1-bit image, without leaving the designer | 3.1 to 3.3 | Nothing |
 | [4. Animation](#phase-4-animation) | Moving images on the display | 4.1 and 4.2 | 3.1 and 3.3 |
 | [5. Screen flow](#phase-5-screen-flow) | See and edit how screens connect | 5.1 | Nothing |
-| [Font builder](#separate-initiative-font-builder) | Make and edit bitmap fonts | F.1 to F.4 | Runs separately; shares work with 3.3 |
+| [Fonts](#separate-initiative-fonts) | Find the right font quickly, then make and edit your own | F.1 to F.5 | Runs separately; F.1 needs nothing, F.5 shares work with 3.3 |
 
 ## What every project keeps to
 
@@ -30,7 +30,8 @@ change. A project starts only when its own plan has been approved.
 
 ## Phase 1: Canvas essentials
 
-Designer only: no change to the schema or the runtime.
+The designer, and the command line and website for 1.5. No change to the schema
+or the runtime.
 
 | Project | What it delivers |
 |---|---|
@@ -38,9 +39,27 @@ Designer only: no change to the schema or the runtime.
 | **1.2 Grid, zoom and pan** | A pixel grid, a separate 8-pixel tile grid, rulers, Ctrl/⌘+scroll zoom about the pointer, zoom keys, and panning. The [designer specification](docs/ui_spec.md#8-the-canvas) already describes most of this. |
 | **1.3 Order, group and lock** | Bring forward and send back, and drag to reorder in the element tree. Group elements into a container, and ungroup them. Lock an element in the designer so it cannot be moved by accident. |
 | **1.4 Finishing touches** | Align a single element to the display, resize from the centre, and save a screen as a PNG from the designer. |
+| **1.5 Design with an AI agent** | A website page on using U8G2GL with Claude Code and Antigravity, and a skill that makes an agent good at it. The agent asks what it needs to know, drafts the screens, shows the picture, and offers a review in the designer before it generates the C++. |
+
+How 1.5 works:
+
+- **`u8g2gl skill install`** puts the skill where Claude Code or Antigravity looks
+  for it, in the project or, with `--global`, for every project. `--dir` names any
+  other folder, for any other agent. It never replaces a skill you have edited
+  unless told to.
+- **`u8g2gl agent-guide`** prints the full guide for the installed version. The
+  skill itself is small and sends the agent there, so updating the npm package
+  updates the guide with nothing to reinstall. It also says when the skill is out
+  of date.
+- **The website offers the same small skill** as a download, and is published only
+  once a released version has both commands.
+- **The existing agent guide is revised**: it gains the designer review step, and
+  no longer recommends another drawing tool. The concept document and the
+  designer specification also stop naming that tool.
 
 **Done when** a screen can be laid out, rearranged and corrected without touching
-the XML.
+the XML, and the website's page has been followed from start to finish in both
+Claude Code and Antigravity.
 
 ## Phase 2: A fuller palette
 
@@ -48,14 +67,14 @@ Changes the schema, the runtime and the designer.
 
 | Project | What it delivers | To settle first |
 |---|---|---|
-| **2.1 Drawing colour** | Shapes that clear or invert what is beneath them, as well as light it. Today only text, images and other objects can. Also a drop shadow for buttons. | What to do for ellipses, which U8g2 does not draw reliably in invert (XOR) mode. |
-| **2.2 Rotated and double-size text** | Labels turned by 90, 180 or 270 degrees, and text or icons at twice their size without a second font. | How a turned label measures, aligns, clips and scrolls. |
-| **2.3 Polygon** | A polygon with corners you can drag, add and remove, outlined or filled. | Which can be filled: U8g2 fills convex shapes only, with six points at most unless it is rebuilt. |
+| **2.1 Drawing colour** | Shapes that clear or invert what is beneath them, as well as light it. Today only text, images and other objects can. Also a drop shadow for buttons. | What to do for curved shapes, which U8g2 does not draw correctly in invert (XOR) mode. |
+| **2.2 Rotated and double-size text** | Labels turned by 90, 180 or 270 degrees, and text or icons at twice their size without a second font. | How a turned label measures, aligns, clips and scrolls. Also how to draw double size: U8g2's own version puts letters in the wrong place. |
+| **2.3 Polygon** | A polygon with corners you can drag, add and remove, outlined or filled. | Which can be filled: U8g2 fills convex shapes only, with six points at most unless its source is edited. |
 | **2.4 Checkbox, and adjusting a value** | A checkbox with a caption, which a press toggles. A way for buttons and encoders to change a focused element's value, not just move the focus. | How a user starts and stops adjusting: today next and previous always move the focus. |
 | **2.5 Slider and number stepper** | A horizontal or vertical slider, and a number that steps up and down. Both have a range and a step, are bound to a value, and are changed by input. | Their look on small displays, focused and being adjusted. |
 | **2.6 Choosing from a list** | Radio buttons, a one-line option selector, and a scrolling list with a highlighted row. | Where the options come from: fixed in the design, or filled by the sketch. |
 | **2.7 Multi-line text** | A text area that wraps, with alignment, line spacing and a limit on lines. It shows text; typing on the device is not included. | Where the wrapping is worked out, and what it costs in RAM. |
-| **2.8 Progress arc and gauge** | A circular progress bar, and a needle over a tick scale. The progress bar also gains a minimum and maximum. | An earlier plan for this was approved but not started. It needs updating for the 1.x schema. |
+| **2.8 Progress arc and gauge** | A circular progress bar, and a needle over a tick scale. The progress bar also gains a minimum and maximum. | How the range is shared with the slider and number stepper (2.5), which come first. |
 
 U8g2 supports rotated text directly, in four directions, and it is on by default.
 It can be compiled out to save flash on small boards, so generated code that needs
@@ -127,19 +146,25 @@ designer shows its flash cost before you add it.
 **Done when** navigation for a multi-screen project can be built and tried
 without opening a screen's XML.
 
-## Separate initiative: Font builder
+## Separate initiative: Fonts
 
-A builder for BDF fonts inside the designer: start from nothing, from an existing
-BDF, or from a TrueType or OpenType font, and finish with a font compiled into
-your project. It is large enough to have its own plan, and can run alongside the
-phases above.
+First make the fonts we have easy to choose from. The Fonts view lists all 2,039
+of U8g2's fonts in one long list, though many are one design in different sizes,
+weights and character sets: Helvetica alone is 48 of them.
+
+Then add a builder for BDF fonts inside the designer: start from nothing, from an
+existing BDF, or from a TrueType or OpenType font, and finish with a font compiled
+into your project.
+
+This is large enough to have its own plan, and can run alongside the phases above.
 
 | Project | What it delivers |
 |---|---|
-| **F.1 Research** | A short report recommending what to reuse and what to write, with a working trial of the riskiest part: turning an outline font into clean small bitmaps in the browser. |
-| **F.2 Read, edit and save BDF** | Open a BDF, change its glyphs, spacing and font settings, and save it with nothing lost. |
-| **F.3 Import outline fonts** | Turn TTF, OTF and WOFF files into BDF at a chosen pixel height and set of characters, then correct the glyphs by hand. |
-| **F.4 Build your own** | New fonts and icon fonts from scratch: a glyph grid, live sample text at real size, copying glyphs between fonts, and the compiled size as you work. |
+| **F.1 Font families** | One row for each family, drawn in its own font, that opens to show its sizes, weights and character sets. Search and filters still find a single font, and show it inside its family. The font field in the property panel works the same way, and so do your project's own fonts. |
+| **F.2 Builder research** | A short report recommending what to reuse and what to write, with a working trial of the riskiest part: turning an outline font into clean small bitmaps in the browser. |
+| **F.3 Read, edit and save BDF** | Open a BDF, change its glyphs, spacing and font settings, and save it with nothing lost. |
+| **F.4 Import outline fonts** | Turn TTF, OTF and WOFF files into BDF at a chosen pixel height and set of characters, then correct the glyphs by hand. |
+| **F.5 Build your own** | New fonts and icon fonts from scratch: a glyph grid, live sample text at real size, copying glyphs between fonts, and the compiled size as you work. |
 
 **Where the research starts:**
 
@@ -155,6 +180,10 @@ phases above.
 
 **To settle first:**
 
+- Where families come from. Names alone are not enough: 138 fonts lack the usual
+  ending. U8g2's build files record the source font, spacing and character set
+  behind each one, but group them by who made them, not by design. So start from
+  those files, check the families by eye, and test that no font is left out.
 - The quality of small sizes. Outline fonts turn ragged below about 12 pixels,
   so hinting and hand correction matter more than the conversion itself.
 - Font licences. Many do not allow a converted copy to be shared, so the designer
@@ -162,8 +191,8 @@ phases above.
 - How much of the pixel editor is shared with the bitmap painter (3.3). Whichever
   comes first should be built for both.
 
-**Done when** a font can be made or converted, corrected, and drawn on a real
-display without leaving the designer.
+**Done when** a font can be found in a few clicks, and one can be made or
+converted, corrected, and drawn on a real display without leaving the designer.
 
 ## Not planned
 
