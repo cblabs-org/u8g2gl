@@ -157,7 +157,8 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           node scripts/hosting/assemble-designer-site.mjs \
             --builds build/inputs/builds --current "$VERSION" --out build/hosting/designer \
-            --landing build/inputs/landing --landing-out build/hosting/landing
+            --landing build/inputs/landing --landing-out build/hosting/landing \
+            --documents-ref "$GITHUB_SHA"
       - name: Generate firebase.json
         env:
           # "true" once this environment has its usage-events service (docs/hosting/runbook.md).
@@ -165,7 +166,7 @@ jobs:
         run: >
           node scripts/hosting/generate-firebase-json.mjs
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
-          --designer-origin https://design.dev.u8g2gl.com
+          --designer-origin https://design.dev.u8g2gl.com --documents-ref "$GITHUB_SHA"
           --landing-public landing --designer-public designer
           --events-rewrite "$EVENTS_REWRITE" --accounts true --noindex true
           --out build/hosting/firebase.json

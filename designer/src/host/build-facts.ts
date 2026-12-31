@@ -22,6 +22,7 @@
  * - HOSTED_BUILD:    The static designer's
  * - UNPACKED_BUILD:  The local designer's, in a checkout
  * - localBuild():    The local designer's, wherever it came from
+ * - documentsRef():  The tag, commit or branch that holds the build's own documents
  * - preRelease():    What a build that is no stable release calls itself
  * - BuildFact:       One fact: its name and value
  * - buildFacts():    Every fact, in the order shown
@@ -29,6 +30,7 @@
  */
 
 import { CURRENT_SCHEMA_VERSION } from '@u8g2gl/core/schema/schema-version.js';
+import { MAIN, releaseRef } from '@u8g2gl/core/version/documents.js';
 import { RUNTIME_VERSION } from '@u8g2gl/data/runtime-version.js';
 
 /** The committed version, `0.47.44`; empty outside a Vite build. */
@@ -47,7 +49,7 @@ export interface DesignerBuild {
   readonly core: string;
   /** The release's full version; undefined for a build that is no release. */
   readonly release: string | undefined;
-  /** The commit, shortened, when the build knew it. */
+  /** The commit, in full, when the build knew it. */
   readonly commit: string | undefined;
 }
 
@@ -79,6 +81,20 @@ async function stampedVersion(): Promise<string | undefined> {
   }
 }
 
+/** The characters of a commit's hash shown to people. */
+const COMMIT_LENGTH = 8;
+
+/**
+ * @brief The tag, commit or branch that holds a build's own documents.
+ * @param build Which build.
+ * @return A release's tag. A site between releases is deployed from a commit
+ *         GitHub has; a checkout's may not be there yet, so it reads `main`.
+ */
+export function documentsRef(build: DesignerBuild): string {
+  if (build.release !== undefined) return releaseRef(build.release);
+  return (build.place === 'hosted' ? build.commit : undefined) ?? MAIN;
+}
+
 /**
  * @brief What a build that is no stable release calls itself.
  * @param build Which build.
@@ -107,7 +123,7 @@ export function buildFacts(build: DesignerBuild, userAgent: string): readonly Bu
   return [
     { name: 'Version', value: preRelease(build) ?? build.release ?? build.core },
     // A release is known by its version; two merges between releases may share one.
-    ...(build.release === undefined && build.commit !== undefined ? [{ name: 'Build', value: build.commit }] : []),
+    ...(build.release === undefined && build.commit !== undefined ? [{ name: 'Build', value: build.commit.slice(0, COMMIT_LENGTH) }] : []),
     { name: 'Runtime', value: `${major}.${minor}.${patch}` },
     { name: 'Schema', value: CURRENT_SCHEMA_VERSION },
     { name: 'Designer', value: build.place === 'hosted' ? 'hosted' : 'local (u8g2gl design)' },

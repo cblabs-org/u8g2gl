@@ -28,14 +28,11 @@ import { pathToFileURL } from 'node:url';
 /** What a CLI release's tag has before its version. */
 const TAG_PREFIX = 'cli-v';
 
-/** The characters of a commit's hash shown to people. */
-const COMMIT_LENGTH = 8;
-
 /** Which build this is; each is absent when git does not say. */
 export interface BuildId {
   /** The release's full version, `0.47.44-beta.1`; absent when the commit has no tag. */
   readonly release?: string;
-  /** The commit, shortened. */
+  /** The commit, in full, as an address on GitHub needs it. */
   readonly commit?: string;
 }
 
@@ -61,7 +58,7 @@ export async function buildIdOf(repo: string): Promise<BuildId> {
     readonly releaseTagsAtHead: (component: string, options: { readonly cwd: string }) => readonly string[];
   };
   try {
-    const commit = execFileSync('git', ['rev-parse', `--short=${COMMIT_LENGTH}`, 'HEAD'], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
     return { release: releaseOf(releaseTagsAtHead('cli', { cwd: repo }), process.env), commit };
   } catch {
     // Not a git checkout: the page has the committed version alone.

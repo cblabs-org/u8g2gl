@@ -15,18 +15,15 @@
  *              (test/unit/feedback-menu.test.ts holds the two together).
  *
  * Exports:
- * - REPOSITORY:      The project on GitHub
  * - FEEDBACK_NOTE:   What the menu says under its entries
  * - DETAILS_FIELD:   The field of both forms that takes the facts
  * - bugReportUrl():  A new bug report, the facts filled in
  * - feedbackMenu():  The entries
  */
 
+import { REPOSITORY } from '@u8g2gl/core/version/documents.js';
 import { factsText, type BuildFact } from '../host/build-facts';
 import type { MenuItem } from './menu-item';
-
-/** The project on GitHub, whose docs/ is the manual. */
-export const REPOSITORY = 'https://github.com/cblabs-org/u8g2gl';
 
 /** Said under the entries, before anybody follows one. */
 export const FEEDBACK_NOTE = 'Issues are public, and need a GitHub account.';

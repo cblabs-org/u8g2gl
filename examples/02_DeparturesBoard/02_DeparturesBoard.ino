@@ -21,7 +21,7 @@
  * A clock, three departures and a scrolling message. Each departure is one
  * widget, laid out once and placed three times.
  * This is the finished project of the tutorial that builds it step by step:
- * https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/02-departures-board.md
+ * https://u8g2gl.com/docs/tutorials/02-departures-board.md
  *
  * Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the
  * board's own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and

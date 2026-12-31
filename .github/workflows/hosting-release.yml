@@ -142,10 +142,10 @@ jobs:
           VERSION="${GITHUB_REF_NAME#cli-v}"
           node scripts/hosting/assemble-designer-site.mjs \
             --builds build/inputs/builds --current "$VERSION" --out build/hosting/designer \
-            --landing build/inputs/landing --landing-out build/hosting/landing
+            --landing build/inputs/landing --landing-out build/hosting/landing --documents-ref "$GITHUB_REF_NAME"
           node scripts/hosting/generate-firebase-json.mjs \
             --landing-site demo-u8g2gl-landing --designer-site demo-u8g2gl-designer \
-            --designer-origin https://design.u8g2gl.com \
+            --designer-origin https://design.u8g2gl.com --documents-ref "$GITHUB_REF_NAME" \
             --landing-public landing --designer-public designer --accounts true --out build/hosting/firebase.json
           scripts/hosting/deploy-tools/node_modules/.bin/firebase emulators:exec --only hosting \
             --project demo-u8g2gl --config build/hosting/firebase.json \
@@ -196,11 +196,21 @@ jobs:
             --bucket "$PROJECT_ID-release-archive" --version "$VERSION" --dir "build/inputs/builds/$VERSION"
           node scripts/hosting/release-archive.mjs fetch \
             --bucket "$PROJECT_ID-release-archive" --out build/archive
+      - name: Whose documents the website opens
+        # The newest stable release's, never main's: a beta deploys this site too.
+        run: |
+          DOCUMENTS_REF=$(node scripts/hosting/document-links.mjs ref --builds build/archive)
+          echo "DOCUMENTS_REF=$DOCUMENTS_REF" >> "$GITHUB_ENV"
       - name: Assemble the sites
         run: >
           node scripts/hosting/assemble-designer-site.mjs
           --builds build/archive --current "${GITHUB_REF_NAME#cli-v}" --out build/hosting/designer
           --landing build/inputs/landing --landing-out build/hosting/landing
+          --documents-ref "$DOCUMENTS_REF"
+      - name: Every document the website links to is in that release
+        run: |
+          git fetch --no-tags --depth=1 origin "refs/tags/$DOCUMENTS_REF:refs/tags/$DOCUMENTS_REF" || git rev-parse --verify "refs/tags/$DOCUMENTS_REF"
+          node scripts/hosting/document-links.mjs check --ref "$DOCUMENTS_REF" --landing build/hosting/landing
       - name: Generate firebase.json
         env:
           # "true" once this environment has its usage-events service (docs/hosting/runbook.md).
@@ -208,7 +218,7 @@ jobs:
         run: >
           node scripts/hosting/generate-firebase-json.mjs
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
-          --designer-origin https://design.u8g2gl.com
+          --designer-origin https://design.u8g2gl.com --documents-ref "$DOCUMENTS_REF"
           --landing-public landing --designer-public designer
           --events-rewrite "$EVENTS_REWRITE" --accounts true --out build/hosting/firebase.json
       - name: Deploy both sites

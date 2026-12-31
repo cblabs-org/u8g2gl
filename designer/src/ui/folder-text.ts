@@ -19,6 +19,9 @@
  * - FOLDER_BAR:      The words of the bar above the shell
  */
 
+import { documentUrl } from '@u8g2gl/core/version/documents.js';
+import { documentsRef, HOSTED_BUILD } from '../host/build-facts';
+
 /** The promise of §10 for a folder, shown while one is open. */
 export const STAYS_IN_FOLDER = 'Your project stays in your folder, on your machine.';
 
@@ -26,7 +29,8 @@ export const STAYS_IN_FOLDER = 'Your project stays in your folder, on your machi
 export const FOLDER_GUIDE = {
   name: 'How to work in your own folder',
   newTab: '(opens in a new tab)',
-  href: 'https://github.com/cblabs-org/u8g2gl/blob/main/docs/hosted-folder.md',
+  // Only the hosted designer opens folders.
+  href: documentUrl('docs/hosted-folder.md', documentsRef(HOSTED_BUILD)),
 } as const;
 
 /** The page that asks for a folder (ui/open-folder-page.tsx). */

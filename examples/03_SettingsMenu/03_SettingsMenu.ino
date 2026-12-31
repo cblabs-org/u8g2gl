@@ -20,7 +20,7 @@
  *
  * Three screens and a menu, worked with three push buttons.
  * This is the finished project of the tutorial that builds it step by step:
- * https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/03-settings-menu.md
+ * https://u8g2gl.com/docs/tutorials/03-settings-menu.md
  *
  * Display: an SSD1306 128x64 OLED on I2C, on the board's own I2C pins (on most
  * ESP32 boards GPIO 22 is SCL and GPIO 21 is SDA), with no reset pin.

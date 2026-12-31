@@ -25,7 +25,7 @@
  *              tests and README, or a placeholder page while there is none.
  *              Usage: node scripts/hosting/assemble-designer-site.mjs
  *                       --builds DIR --current VERSION --out DIR
- *                       [--landing DIR --landing-out DIR]
+ *                       [--landing DIR --landing-out DIR --documents-ref REF]
  *              `--builds` holds one directory per build, named by its full
  *              version.
  *
@@ -40,6 +40,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compareVersions, parseVersion } from '../../cli/src/core/version/semver.ts';
+import { MAIN } from '../../cli/src/core/version/documents.ts';
+import { pinDocuments } from './document-links.mjs';
 
 // parseBuild
 // A build's version, refused if it is not one: a stray directory in the
@@ -141,9 +143,10 @@ export function releaseHeldParts(text, versions) {
 /**
  * Writes the landing site's public directory, a placeholder if there is no page
  * yet. `versions` are the full versions of the builds deployed with it, which
- * say what may be shown; with none, whatever is held stays out.
+ * say what may be shown; with none, whatever is held stays out. `documentsRef`
+ * is the tag or commit whose documents its links open.
  */
-export function stageLanding({ source, out, versions = [] }) {
+export function stageLanding({ source, out, versions = [], documentsRef = MAIN }) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   if (existsSync(join(source, 'index.html'))) {
@@ -155,7 +158,7 @@ export function stageLanding({ source, out, versions = [] }) {
       if (!isOut(needs, versions)) for (const path of paths) rmSync(join(out, path), { recursive: true, force: true });
     }
     for (const file of readdirSync(out).filter((name) => /\.(html|txt)$/.test(name))) {
-      writeFileSync(join(out, file), releaseHeldParts(readFileSync(join(out, file), 'utf8'), versions));
+      writeFileSync(join(out, file), pinDocuments(releaseHeldParts(readFileSync(join(out, file), 'utf8'), versions), documentsRef));
     }
     return 'copied';
   }
@@ -166,7 +169,7 @@ export function stageLanding({ source, out, versions = [] }) {
 // main
 // The command line.
 function main(argv) {
-  const known = ['builds', 'current', 'out', 'landing', 'landing-out'];
+  const known = ['builds', 'current', 'out', 'landing', 'landing-out', 'documents-ref'];
   const options = {};
   for (let i = 0; i < argv.length; i += 2) {
     const name = argv[i].replace(/^--/, '');
@@ -181,7 +184,8 @@ function main(argv) {
   const plan = assembleSite(options);
   for (const [path, version] of plan.paths) console.log(`${path} -> ${version}`);
   if (options.landing !== undefined && options['landing-out'] !== undefined) {
-    console.log(`landing: ${stageLanding({ source: options.landing, out: options['landing-out'], versions: plan.versions })}`);
+    if (options['documents-ref'] === undefined) throw new Error('--documents-ref is required with --landing');
+    console.log(`landing: ${stageLanding({ source: options.landing, out: options['landing-out'], versions: plan.versions, documentsRef: options['documents-ref'] })}`);
   }
 }
 

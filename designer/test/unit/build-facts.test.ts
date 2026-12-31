@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { buildIdOf, releaseOf } from '../../scripts/build-id';
-import { buildFacts, factsText, preRelease, type DesignerBuild } from '../../src/host/build-facts';
+import { buildFacts, documentsRef, factsText, preRelease, type DesignerBuild } from '../../src/host/build-facts';
 
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
 const RELEASE: DesignerBuild = { place: 'hosted', core: '0.47.44', release: '0.47.44-beta.1', commit: '1234abcd' };
@@ -44,6 +44,16 @@ test('every build but a stable release calls itself a pre-release, and About say
   expect(named('0.47.44-rc.2')).toBe('0.47.44-rc.2');
   expect(named(undefined)).toBe('0.47.44 pre-release');
   expect(factsOf({ ...RELEASE, release: '0.47.44' }).Version).toBe('0.47.44');
+});
+
+test("a build opens its own documents: a release's at its tag, a site's at its commit, and a checkout's on main", () => {
+  const commit = '1234abcd'.repeat(5);
+  expect(documentsRef(RELEASE)).toBe('cli-v0.47.44-beta.1');
+  expect(documentsRef({ ...RELEASE, place: 'local' })).toBe('cli-v0.47.44-beta.1');
+  expect(documentsRef({ ...RELEASE, release: undefined, commit })).toBe(commit);
+  expect(documentsRef({ ...RELEASE, release: undefined, commit: undefined })).toBe('main');
+  expect(documentsRef({ ...RELEASE, release: undefined, commit, place: 'local' })).toBe('main');
+  expect(factsOf({ ...RELEASE, release: undefined, commit }).Build).toBe('1234abcd');
 });
 
 test('the text has one fact to a line', () => {
@@ -80,7 +90,7 @@ test('the release is the tag being built, or the highest at the commit', () => {
 test("a build gives its checkout's commit", async () => {
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
-  expect((await buildIdOf(repo)).commit).toBe(head.slice(0, 8));
+  expect((await buildIdOf(repo)).commit).toBe(head);
 });
 
 test('the local designer is a release only as its package says, and a checkout asks for nothing', async () => {

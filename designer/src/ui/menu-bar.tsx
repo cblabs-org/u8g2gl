@@ -27,7 +27,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { framePng } from '../canvas/frame-png';
-import { buildFacts } from '../host/build-facts';
+import { buildFacts, documentsRef } from '../host/build-facts';
 import { countRender } from '../perf/render-count';
 import type { Workspace } from '../workspace';
 import { AboutBox } from './about-box';
@@ -185,7 +185,7 @@ export function MenuBar({ sideBar, onPressPanel, onResetLayout }: {
       case 'Arrange':
         return { items: arrangeMenu(on, file !== undefined && designLocked.namesIn(file).size > 0 ? () => designLocked.unmarkAll(file) : undefined) };
       case 'Help':
-        return { items: helpMenu(facts, () => setAbout(true)), note: FEEDBACK_NOTE };
+        return { items: helpMenu(facts, documentsRef(workspace.host.build), () => setAbout(true)), note: FEEDBACK_NOTE };
     }
   };
 

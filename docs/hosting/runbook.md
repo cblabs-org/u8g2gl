@@ -213,11 +213,13 @@ gcloud storage rm "gs://$BUCKET/complete/<bad version>"       # /v<bad version>/
 rm -rf build/archive build/hosting
 ACCESS_TOKEN=$(gcloud auth print-access-token) \
   node scripts/hosting/release-archive.mjs fetch --bucket "$BUCKET" --out build/archive
+DOCUMENTS_REF=$(node scripts/hosting/document-links.mjs ref --builds build/archive)
 node scripts/hosting/assemble-designer-site.mjs --builds build/archive --current "$GOOD" \
-  --out build/hosting/designer --landing landing --landing-out build/hosting/landing
+  --out build/hosting/designer --landing landing --landing-out build/hosting/landing \
+  --documents-ref "$DOCUMENTS_REF"
 node scripts/hosting/generate-firebase-json.mjs \
   --landing-site "$PROD-landing" --designer-site "$PROD-designer" \
-  --designer-origin https://design.u8g2gl.com \
+  --designer-origin https://design.u8g2gl.com --documents-ref "$DOCUMENTS_REF" \
   --landing-public landing --designer-public designer --out build/hosting/firebase.json \
   --events-rewrite "$(gh variable get HOSTING_EVENTS_REWRITE --env production 2>/dev/null || echo false)"
 (cd scripts/hosting/deploy-tools && npm ci --ignore-scripts)
