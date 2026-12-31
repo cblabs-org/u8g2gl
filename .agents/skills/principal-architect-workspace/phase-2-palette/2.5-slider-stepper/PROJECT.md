@@ -1,7 +1,7 @@
 # 2.5: slider and number stepper
 
-**Status: built, waiting for the owner to merge.** Decisions accepted 2026-12-30; the
-owner said to start 2026-12-31.
+**Status: merged into `phase-2` 2026-12-31.** Not yet tried on the real board: that waits
+for the end of the phase, with the other [board tests](../BOARD-TESTS.md).
 **Roadmap:** project 2.5 of [phase 2](../PLAN.md). Needs 2.4.
 **Branch:** `project/2.5-slider-stepper`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
