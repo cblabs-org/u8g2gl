@@ -38,22 +38,15 @@ so the second to merge has conflicts to settle. Decision 2.
 
 The others use the ordinary box handles and need no second look.
 
-## Asked for since: scroll to zoom
+## Asked for since: what the scroll wheel does on the canvas
 
-**DRAFT, not approved to build.** Passed on by the phase 1 session on 2026-12-31: the
-owner wants the scroll wheel alone to zoom the canvas, and pressing the wheel and
-dragging to pan. A small change to the designer only, with no project number yet. It
-needs nothing from the projects above.
+**Not settled, and not approved to build.** The phase 1 session first passed on that
+scroll alone should zoom, then on 2026-12-31 that the owner is choosing between common
+patterns. Wait for the owner's choice before planning this. Whatever is chosen, it is a
+small change to the designer only, and needs nothing from the projects above.
 
-- **Today:** scroll pans, and Cmd or Ctrl + scroll zooms (`wheel()` in
-  `designer/src/selection/stage-view.ts`). Wheel-drag already pans.
-- **Keep:** Cmd or Ctrl + scroll zooms, because a trackpad pinch arrives that way.
-  Shift + scroll and sideways scrolling go on panning. Suggested, not decided.
-- **Open question for the owner:** two-finger scrolling on a trackpad would zoom too,
-  because browsers cannot reliably tell it from a wheel. Accept that, or add a setting?
-- **Changes with it:** `designer/e2e/canvas-view.spec.ts`,
-  `docs/reference/designer-keys.md`, the canvas keys in `docs/ui_spec.md`, the
-  ChangeLog. Try it by hand with a mouse and a trackpad.
+**Today:** scroll pans, Cmd or Ctrl + scroll zooms (`wheel()` in
+`designer/src/selection/stage-view.ts`), and wheel-drag pans.
 
 ## The owner's decisions
 
@@ -176,5 +169,5 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Owner: start 2.1. Built; pull request into `phase-2` |
 | 2026-12-31 | Owner merged 2.1. `next` brought into `phase-2` |
 | 2026-12-31 | Owner: start 2.4. Built; pull request into `phase-2` |
-| 2026-12-31 | Scroll to zoom added as a draft, passed on by the phase 1 session. Not approved |
+| 2026-12-31 | Scroll wheel on the canvas: passed on by the phase 1 session. The owner is still choosing |
 | 2026-12-31 | Owner merged 2.4 |
