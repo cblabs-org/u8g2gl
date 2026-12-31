@@ -31,6 +31,7 @@ import { encodeAttributeValue } from '../cst/entities.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
+  FRAMEWORK_API_ATTRIBUTES,
   FRAMEWORK_PROP_ATTRIBUTES,
   movedAttributes,
   retiredAttribute,
@@ -54,7 +55,7 @@ export const REMOVED_BUS_ELEMENT = 'bus';
 export interface VocabularyOptions {
   /** The manifests' static child tags, per parent tag. */
   readonly staticChildren?: StaticChildNames | undefined;
-  /** Whether this is a framework manifest, which may declare a `<variant>` and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
+  /** Whether this is a framework manifest, which may declare a `<variant>`, {@link FRAMEWORK_API_ATTRIBUTES} and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
   readonly mayDeclareVariants?: boolean;
 }
 
@@ -141,7 +142,8 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
     if (rule.attributes.includes(attribute.name) || (wiring && REMOVED_PIN_ATTRIBUTES.has(attribute.name))) {
       continue;
     }
-    if (rule.id === 'prop' && walk.options.mayDeclareVariants === true && FRAMEWORK_PROP_ATTRIBUTES.has(attribute.name)) {
+    const framework = rule.id === 'prop' ? FRAMEWORK_PROP_ATTRIBUTES : rule.id === 'api' ? FRAMEWORK_API_ATTRIBUTES : undefined;
+    if (walk.options.mayDeclareVariants === true && framework?.has(attribute.name) === true) {
       continue;
     }
     const retired = retiredAttribute(rule.id, attribute.name);

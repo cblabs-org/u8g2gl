@@ -26,6 +26,9 @@
  *                callback receiving its target and trigger;
  *              - the switch: a press toggles it and writes its bound subject,
  *                and value_changed fires for input, never for a setter;
+ *              - adjusting (§12.4): started, stepped, finished and stopped, its
+ *                ends, a control hidden, disabled or left meanwhile, a ring's
+ *                only member, and a control that is not adjusted;
  *              - the screen stack: load, back, back on an empty stack, and a
  *                full stack dropping the oldest entry, with focus restored;
  *              - focus_style applied on focus and undone pixel for pixel on
@@ -42,8 +45,10 @@
 
 #include <array>
 #include <cstring>
+#include <initializer_list>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 #include "widgets/button/u8g2gl_button.h"
 #include "core/u8g2gl_core.h"
@@ -840,4 +845,264 @@ TEST_F(Input, ADisabledButtonIsNeverDrawnFocused) {
     b.set_disabled(true);  // disabled while focused
     EXPECT_EQ(real.render(t.screen), unfocused);
     u8g2gl_set_active_screen(nullptr);
+}
+
+// --- Adjusting a value (§12.4) ---
+
+namespace {
+
+// A control that is adjusted, holding a value from 0 to 3. Writing at every
+// step is what a slider does; writing on the finish is what a list does, whose
+// steps only move a highlight.
+class dial : public u8g2gl_obj {
+public:
+    bool on_adjust_input(u8g2gl_adjust_t what) override {
+        heard.push_back(what);
+        switch (what) {
+            case U8G2GL_ADJUST_START:
+                highlight = value;
+                return adjustable;
+            case U8G2GL_ADJUST_UP:
+            case U8G2GL_ADJUST_DOWN: {
+                const int next = highlight + (what == U8G2GL_ADJUST_UP ? 1 : -1);
+                if (next < 0 || next > 3) {
+                    return false;
+                }
+                highlight = next;
+                return writes_on_step && write();
+            }
+            case U8G2GL_ADJUST_FINISH:
+                return !writes_on_step && write();
+            case U8G2GL_ADJUST_STOP:
+                highlight = value;
+                return true;  // not read: stopping never fires value_changed
+        }
+        return false;
+    }
+    bool on_press_input() override {
+        ++plain_presses;
+        return false;
+    }
+
+    bool adjustable = true;
+    bool writes_on_step = true;
+    int value = 1;
+    int highlight = 1;
+    int plain_presses = 0;
+    std::vector<u8g2gl_adjust_t> heard;
+
+private:
+    bool write() {
+        const bool changed = value != highlight;
+        value = highlight;
+        return changed;
+    }
+};
+
+// A dial and two buttons in a ring, or the dial alone in one, with every event
+// of the dial's recorded.
+struct dial_screen {
+    dial knob;
+    u8g2gl_button next, last;
+    test_screen<3> t;
+    std::array<u8g2gl_focus_stop, 3> ring{{{nullptr, 0}, {nullptr, 1}, {nullptr, 2}}};
+    std::array<u8g2gl_obj_event, 3> events{{
+        {nullptr, record_callback, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_CALLBACK},
+        {nullptr, record_callback, 0, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},
+        {nullptr, record_callback, 0, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},
+    }};
+
+    explicit dial_screen(uint8_t members = 3) {
+        knob.set_coords(0, 0, 40, 12);
+        next.set_coords(0, 14, 40, 12);
+        last.set_coords(0, 28, 40, 12);
+        t.objs = {&knob, &next, &last};
+        t.set_ring(ring.data(), members, true);
+        t.set_events(events.data(), 3);
+    }
+    void show() { u8g2gl_set_active_screen(&t.screen); }
+};
+
+// expect_calls
+// The triggers the dial's callbacks saw since the last check, in order.
+void expect_calls(std::initializer_list<u8g2gl_trigger_t> expected) {
+    ASSERT_EQ(s_call_count, expected.size());
+    size_t i = 0;
+    for (u8g2gl_trigger_t trigger : expected) {
+        EXPECT_EQ(s_calls[i++].trigger, trigger);
+    }
+    s_call_count = 0;
+}
+
+}  // namespace
+
+TEST_F(Input, APressStartsAdjustingAndAPressFinishes) {
+    dial_screen s;
+    s.show();
+    EXPECT_FALSE(s.knob.is_adjusting());
+
+    // The press that starts it fires nothing, and repaints.
+    s.t.screen.dirty = false;
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CLICK));
+    EXPECT_TRUE(s.knob.is_adjusting());
+    EXPECT_FALSE(s.next.is_adjusting());
+    EXPECT_TRUE(s.t.screen.dirty);
+    EXPECT_EQ(s.knob.plain_presses, 0);
+    expect_calls({});
+
+    // Next and previous change the value, not the focus.
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT));
+    EXPECT_EQ(s.knob.value, 3);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CCW));
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PREV));
+    EXPECT_EQ(s.knob.value, 1);
+    EXPECT_EQ(u8g2gl_get_focused(), &s.knob);
+    expect_calls({U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_TRIGGER_VALUE_CHANGED,
+                  U8G2GL_TRIGGER_VALUE_CHANGED});
+
+    // The finishing press fires `press`, and focus moves again.
+    s.t.screen.dirty = false;
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS));
+    EXPECT_FALSE(s.knob.is_adjusting());
+    EXPECT_TRUE(s.t.screen.dirty);
+    expect_calls({U8G2GL_TRIGGER_PRESS});
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));
+    EXPECT_EQ(u8g2gl_get_focused(), &s.next);
+    EXPECT_EQ(s.knob.heard.back(), U8G2GL_ADJUST_FINISH);
+}
+
+TEST_F(Input, AControlThatWritesOnFinishingFiresValueChangedThen) {
+    dial_screen s;
+    s.knob.writes_on_step = false;
+    s.show();
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+    EXPECT_EQ(s.knob.value, 1);
+    expect_calls({});
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    EXPECT_EQ(s.knob.value, 2);
+    expect_calls({U8G2GL_TRIGGER_PRESS, U8G2GL_TRIGGER_VALUE_CHANGED});
+}
+
+TEST_F(Input, AnEndOfTheRangeUsesUpTheEventAndKeepsFocus) {
+    dial_screen s;
+    s.knob.value = 3;
+    s.show();
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));
+    EXPECT_EQ(s.knob.value, 3);
+    EXPECT_EQ(u8g2gl_get_focused(), &s.knob);
+    EXPECT_TRUE(s.knob.is_adjusting());
+    expect_calls({});
+}
+
+TEST_F(Input, ALongPressStopsAdjustingChoosingNothingNew) {
+    dial_screen s;
+    s.knob.writes_on_step = false;
+    s.show();
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_LONG_PRESS));
+    EXPECT_FALSE(s.knob.is_adjusting());
+    EXPECT_EQ(s.knob.value, 1);
+    EXPECT_EQ(s.knob.highlight, 1);
+    expect_calls({});
+
+    // Not adjusting, a long press is an ordinary one and starts nothing.
+    u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_LONG_CLICK);
+    EXPECT_FALSE(s.knob.is_adjusting());
+    expect_calls({U8G2GL_TRIGGER_LONG_PRESS});
+}
+
+TEST_F(Input, AdjustingEndsWhenTheControlIsHiddenOrDisabledKeepingWhatWasWritten) {
+    for (const bool hide : {true, false}) {
+        dial_screen s;
+        s.show();
+        u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+        u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+        if (hide) {
+            s.knob.set_hidden(true);
+        } else {
+            s.knob.set_disabled(true);
+            EXPECT_FALSE(s.knob.is_adjusting());  // at once, for its own render
+        }
+        EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT));  // an ordinary move now
+        EXPECT_EQ(u8g2gl_get_focused(), &s.next);
+        EXPECT_EQ(s.knob.heard.back(), U8G2GL_ADJUST_STOP);
+        EXPECT_FALSE(s.t.screen.adjusting);
+        EXPECT_EQ(s.knob.value, 2);
+        u8g2gl_set_active_screen(nullptr);
+    }
+}
+
+TEST_F(Input, AdjustingEndsWhenTheScreenIsLeft) {
+    dial_screen s, other;
+    s.show();
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+    u8g2gl_screen_load(&other.t.screen);
+    EXPECT_EQ(s.knob.heard.back(), U8G2GL_ADJUST_STOP);
+    EXPECT_FALSE(s.t.screen.adjusting);
+    EXPECT_FALSE(s.knob.is_adjusting());
+    EXPECT_EQ(s.knob.value, 2);
+    u8g2gl_screen_back();
+    EXPECT_EQ(u8g2gl_get_focused(), &s.knob);
+    EXPECT_FALSE(s.knob.is_adjusting());
+}
+
+TEST_F(Input, ARingsOnlyMemberIsAlwaysAdjusting) {
+    dial_screen s(1);
+    s.knob.writes_on_step = false;
+    s.show();
+    EXPECT_TRUE(s.knob.is_adjusting());
+
+    // A press chooses, and adjusting carries on.
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    EXPECT_EQ(s.knob.value, 2);
+    EXPECT_TRUE(s.knob.is_adjusting());
+    expect_calls({U8G2GL_TRIGGER_PRESS, U8G2GL_TRIGGER_VALUE_CHANGED});
+
+    // A long press puts the highlight back and is still a long press.
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+    EXPECT_EQ(s.knob.highlight, 3);
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_LONG_PRESS);
+    EXPECT_EQ(s.knob.highlight, 2);
+    EXPECT_TRUE(s.knob.is_adjusting());
+    expect_calls({U8G2GL_TRIGGER_LONG_PRESS});
+
+    // Disabled it takes nothing; enabled again, the next event is a step.
+    s.knob.set_disabled(true);
+    EXPECT_FALSE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT));
+    EXPECT_FALSE(s.t.screen.adjusting);
+    s.knob.set_disabled(false);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT));
+    EXPECT_EQ(s.knob.highlight, 3);
+}
+
+TEST_F(Input, AControlThatSaysItCannotBeAdjustedIsPressedAsBefore) {
+    for (const uint8_t members : {uint8_t{1}, uint8_t{3}}) {
+        dial_screen s(members);
+        s.knob.adjustable = false;
+        s.show();
+        EXPECT_FALSE(s.knob.is_adjusting());
+        u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+        EXPECT_EQ(s.knob.plain_presses, 1);
+        EXPECT_FALSE(s.t.screen.adjusting);
+        expect_calls({U8G2GL_TRIGGER_PRESS});
+        EXPECT_EQ(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT), members == 3);
+        u8g2gl_set_active_screen(nullptr);
+    }
+}
+
+TEST_F(Input, AnEventThatLeavesTheScreenMidStepLeavesNothingAdjusting) {
+    dial_screen s, other;
+    s.events[2] = {&other.t.screen, nullptr, 0, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_SCREEN_LOAD};
+    s.show();
+    u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_PRESS);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_BUTTON_NEXT));
+    EXPECT_EQ(u8g2gl_get_active_screen(), &other.t.screen);
+    EXPECT_FALSE(s.t.screen.adjusting);
+    EXPECT_FALSE(other.t.screen.adjusting);
 }

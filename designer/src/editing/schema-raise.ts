@@ -5,12 +5,12 @@
  *
  * File: designer/src/editing/schema-raise.ts
  * Purpose: Keeps `schema="…"` in `u8g2gl.xml` right when the designer writes an
- *          attribute that a later schema added (design_spec §15.4). The author
+ *          element or attribute that a later schema added (design_spec §15.4). The author
  *          asked for a shadow, not for a version number, so the edit that adds
  *          `shadow` to a schema 1.0 project makes it a 1.1 one, and undoing the
  *          edit takes that back too. An attribute typed by hand is not
  *          followed: the validator says which line to change.
- * Description: Which attributes are newer is their manifests' `since`, so there
+ * Description: Which words are newer is their manifests' `since`, so there
  *              is no list here. Pure but for `UndoGroup`'s count: the panel's
  *              and the canvas's edit paths land what `schemaRaise()` returns.
  *
@@ -21,6 +21,7 @@
 
 import { applyEdits, parseCst, replaceAttributeValue, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
+import { elementSince } from '@u8g2gl/core/validator/newer-attributes.js';
 import { compareSchemaVersions, parseSchemaVersion, type SchemaVersion } from '@u8g2gl/core/version/semver.js';
 
 /** Clear of the numbers Monaco gives its own groups, which count up from 0. */
@@ -43,17 +44,20 @@ export class UndoGroup {
 }
 
 // newestIn
-// The latest schema any attribute written in a document needs, or undefined
-// when all of them are as old as schema 1.0.
+// The latest schema any element or attribute written in a document needs, or
+// undefined when all of them are as old as schema 1.0.
 //   text      — the document
 //   file      — its path, for the parser
 //   manifests — every element's manifest
 function newestIn(text: string, file: string, manifests: ManifestRegistry): string | undefined {
   let newest: { readonly text: string; readonly version: SchemaVersion } | undefined;
   const visit = (element: CstElement): void => {
-    const props = manifests.get(element.name)?.api.props ?? [];
-    for (const { name, since } of props) {
-      if (since === undefined || !element.attributes.some((attribute) => attribute.name === name)) continue;
+    const manifest = manifests.get(element.name);
+    const written = (manifest?.api.props ?? [])
+      .filter((prop) => element.attributes.some((attribute) => attribute.name === prop.name))
+      .map((prop) => prop.since);
+    for (const since of [manifest === undefined ? undefined : elementSince(manifest, manifests), ...written]) {
+      if (since === undefined) continue;
       const version = parseSchemaVersion(since);
       if (version.ok && (newest === undefined || compareSchemaVersions(version.value, newest.version) > 0)) {
         newest = { text: since, version: version.value };
@@ -70,7 +74,7 @@ function newestIn(text: string, file: string, manifests: ManifestRegistry): stri
 
 /**
  * @brief The edits to `u8g2gl.xml` that a change to a document needs, so that
- *        the project declares a schema with every attribute the change adds.
+ *        the project declares a schema with every word the change adds.
  *
  * @param file      The document being changed.
  * @param text      Its text before the change.
@@ -87,11 +91,14 @@ export function schemaRaise(
   project: string,
   manifests: ManifestRegistry,
 ): readonly TextEdit[] {
-  // --- Step 1: Only a change that writes a newer attribute's name can need it ---
+  // --- Step 1: Only a change that writes a newer word can need it ---
   const newer = new Set(
-    manifests.tags.flatMap((tag) =>
-      (manifests.get(tag)?.api.props ?? []).filter((prop) => prop.since !== undefined).map((prop) => prop.name),
-    ),
+    manifests.tags.flatMap((tag) => {
+      const manifest = manifests.get(tag);
+      if (manifest === undefined) return [];
+      const props = manifest.api.props.filter((prop) => prop.since !== undefined).map((prop) => prop.name);
+      return elementSince(manifest, manifests) === undefined ? props : [tag, ...props];
+    }),
   );
   if (!edits.some((edit) => [...newer].some((name) => edit.text.includes(name)))) return [];
 

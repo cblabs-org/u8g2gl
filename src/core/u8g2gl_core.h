@@ -185,6 +185,7 @@ struct u8g2gl_screen {
     const u8g2gl_screen_desc* desc;  ///< The constant part; never nullptr. Writable: see above
     bool dirty = false;              ///< Set when anything changed; gates the sendBuffer, not individual objects
     uint8_t focus_pos = U8G2GL_NO_FOCUS;  ///< Ring position holding focus, or U8G2GL_NO_FOCUS
+    bool adjusting = false;          ///< Next and previous change the focused element's value (§12.4). Dispatch's own
 };
 
 // Every screen in a firmware costs this much RAM, so growing it is a decision,

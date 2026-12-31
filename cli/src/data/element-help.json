@@ -73,6 +73,23 @@
         "</focus_ring>"
       ]
     },
+    "u8g2gl_checkbox": {
+      "globals": [
+        "<subjects>",
+        "    <bool name=\"sound_on\" value=\"true\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_checkbox name=\"sound\" x=\"0\" y=\"0\" width=\"60\" height=\"10\"",
+        "                 font=\"u8g2_font_6x10_tr\" text=\"Sound\" bind_value=\"sound_on\" />",
+        "<focus_ring>",
+        "    <focus name=\"sound\" />",
+        "</focus_ring>"
+      ]
+    },
     "u8g2gl_circle": {
       "view": [
         "<u8g2gl_circle name=\"dot\" x=\"10\" y=\"10\" radius=\"5\" filled=\"true\" />",
@@ -228,7 +245,7 @@
     {
       "name": "events",
       "file": "screen",
-      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_switch`, and elements extending it.",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, and elements extending it.",
       "tags": [
         {
           "name": "screen_load_event",

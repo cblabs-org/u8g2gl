@@ -333,7 +333,7 @@ TEST(EditorRegistry, AnOriginOnABindingThatTakesNoneIsRefusedNotDropped) {
 TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     const u8g2gl_editor_registry& registry = ui_editor_registry();
     for (const char* tag : {"u8g2gl_obj", "u8g2gl_label", "u8g2gl_xbm", "u8g2gl_glyph", "u8g2gl_progress_bar",
-                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_log"}) {
+                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_checkbox", "u8g2gl_log"}) {
         EXPECT_NE(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
     }
@@ -345,7 +345,7 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     // The fixture's composites are expanded before the editor sees them.
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "status_bar"), nullptr);
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "panel"), nullptr);
-    EXPECT_EQ(registry.class_count, 9);
+    EXPECT_EQ(registry.class_count, 10);
     EXPECT_EQ(registry.drawing_count, 9);
     // The log's cells are its one <buffer>, columns × rows, sized by the host.
     const u8g2gl_editor_class* log = u8g2gl_editor_find_class(registry, "u8g2gl_log");

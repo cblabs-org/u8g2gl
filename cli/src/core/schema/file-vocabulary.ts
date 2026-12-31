@@ -106,6 +106,9 @@ const MANIFEST_RULES: readonly TagRule[] = [
  */
 export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since']);
 
+/** The `<api>` attributes only a framework manifest may write: `since`. See ApiBlock. */
+export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since']);
+
 /** Every rule, by id. */
 export const FILE_VOCABULARY: ReadonlyMap<string, TagRule> = new Map(
   [...PROJECT_RULES, ...SCREEN_RULES, ...ELEMENT_CHILD_RULES, ...MANIFEST_RULES].map((rule) => [rule.id, rule]),

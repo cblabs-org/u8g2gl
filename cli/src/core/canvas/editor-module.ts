@@ -81,6 +81,8 @@ export interface InputState {
   readonly screen: string | null;
   /** The focused element's name; null when nothing is. */
   readonly focused: string | null;
+  /** Whether next and previous change the focused element's value now, instead of moving focus (§12.4). */
+  readonly adjusting: boolean;
   /** How many screens back can return through. */
   readonly depth: number;
   /** The callbacks the last dispatch reached: shown, never run. */

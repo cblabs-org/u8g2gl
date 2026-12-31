@@ -78,6 +78,9 @@
  *     - set_focused():       (framework) take or lose focus
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
+ *     - on_adjust_input():   (virtual) next and previous are to change this
+ *                            focused object's value (§12.4)
+ *     - is_adjusting():      Whether they do so now
  *     - draws_inverted():    (protected) whether render() draws the inverted
  *                            look now: `invert`, or focus with no focus
  *                            style; never while disabled
@@ -737,6 +740,36 @@ public:
      *         object's `value_changed` events.
      */
     virtual bool on_press_input();
+
+    /**
+     * @brief This object is being adjusted, or is asked whether it can be
+     *        (§12.4).
+     *
+     * Override it in a control whose value next and previous change: a slider,
+     * a list. u8g2gl_dispatch() asks with U8G2GL_ADJUST_START when a press
+     * reaches the focused object, before on_press_input(); an object that
+     * answers true is then sent each step instead of the focus moving. On a
+     * screen whose focus ring has one member there is nothing to move to, so
+     * it is asked as soon as it has focus.
+     *
+     * A step past the end of the range changes nothing and returns false; it is
+     * still used up, so focus never moves by surprise. Write a bound subject as
+     * on_press_input() does. The default answers false to everything, so an
+     * object that does not override this behaves as if there were no such
+     * thing. Adds a vtable slot only; no per-object bytes.
+     *
+     * @param what What is asked. Ignore a kind you do not know.
+     * @return For START, whether the object can be adjusted now. For UP, DOWN
+     *         and FINISH, whether its value was written, which fires its
+     *         `value_changed` events. Not read for STOP.
+     */
+    virtual bool on_adjust_input(u8g2gl_adjust_t what);
+
+    /**
+     * @brief Whether next and previous change this object's value now, for a
+     *        render() that shows it. Never while disabled.
+     */
+    bool is_adjusting() const;
 
     /**
      * @brief Something happened to an element this one contains, at any depth

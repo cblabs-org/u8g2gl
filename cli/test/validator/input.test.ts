@@ -177,6 +177,14 @@ describe('Pass 11: focus rings and events (§12)', () => {
     // `a` has an event, so it is not an inert stop, though that event cannot fire.
     expect(summary(project)).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
     expect(inputDiagnostics(project)[0]?.message).toContain("<u8g2gl_button> 'a'");
+    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox> and <u8g2gl_switch>.');
+  });
+
+  it('counts a checkbox as a switch: a press changes its value', () => {
+    const box = `<u8g2gl_checkbox name="c" x="0" y="0" width="60" height="12" ${FONT} />`;
+    const heard = box.replace(' />', '><event_cb trigger="value_changed" callback="on_c" /></u8g2gl_checkbox>');
+    expect(summary(inputWith([['s', [box, ring(['c'])].join('\n')]]))).toEqual([]);
+    expect(summary(inputWith([['s', [heard, ring(['c'])].join('\n')]]))).toEqual([]);
   });
 
   it('counts a widget extending the switch as producing value_changed, as its C++ does', () => {

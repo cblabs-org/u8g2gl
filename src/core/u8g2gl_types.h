@@ -32,6 +32,7 @@
  * - u8g2gl_scroll_mode_t: The label modes that scroll, which only u8g2gl_scroll_label takes
  * - u8g2gl_event_t: The input events an application dispatches (§12.1)
  * - u8g2gl_trigger_t: What an element's event fires on (§12.3)
+ * - u8g2gl_adjust_t: What an element being adjusted is told (§12.4)
  *
  * Exported Constants:
  * - U8G2GL_IDLE: The deadline that means "no deadline"
@@ -164,7 +165,8 @@ inline uint32_t u8g2gl_min(uint32_t a, uint32_t b) {
  * the framework never times input. An encoder and a set of buttons map onto
  * the same three actions: CW and NEXT move focus forward, CCW and PREV move it
  * back, CLICK and PRESS fire the focused element's `press` events, and the two
- * long events fire its `long_press` events.
+ * long events fire its `long_press` events. While the focused element is being
+ * adjusted (§12.4) they change its value instead: see u8g2gl_adjust_t.
  *
  * The first five values keep the numbers they had before dispatch existed; the
  * rest are appended, so no existing value changes meaning.
@@ -205,6 +207,22 @@ enum u8g2gl_trigger_t : uint8_t {
     U8G2GL_TRIGGER_ANIMATION_DONE,      ///< Progress bar: its animated fill reached its target
     U8G2GL_TRIGGER_MINUTE_CHANGED,      ///< Clock: the minute it shows changed, or first became known
     U8G2GL_TRIGGER_TIME_UNKNOWN,        ///< Clock: its time became unknown ("--:--")
+};
+
+/**
+ * @brief What u8g2gl_dispatch() tells an element whose value is adjusted with
+ *        next and previous (§12.4), through u8g2gl_obj::on_adjust_input().
+ *
+ * An element that can be adjusted hears START once, any number of UP and DOWN,
+ * then one FINISH or STOP. New kinds are appended; an override must ignore one
+ * it does not know.
+ */
+enum u8g2gl_adjust_t : uint8_t {
+    U8G2GL_ADJUST_START = 0,  ///< A press wants to adjust the element; return whether it can be
+    U8G2GL_ADJUST_UP,         ///< One step up: next, or the encoder clockwise
+    U8G2GL_ADJUST_DOWN,       ///< One step down: previous, or the encoder anticlockwise
+    U8G2GL_ADJUST_FINISH,     ///< A press: keep what was chosen
+    U8G2GL_ADJUST_STOP,       ///< A long press, or focus was taken away: choose nothing new
 };
 
 #endif // U8G2GL_TYPES_H

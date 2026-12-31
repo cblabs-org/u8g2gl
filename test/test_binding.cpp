@@ -34,6 +34,7 @@
 #include "core/u8g2gl_obj.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
@@ -239,6 +240,11 @@ TEST(BindingInvariant, SwitchBindValue) {
         [](u8g2gl_switch& o, bool_subject& s) { return o.bind_value(&s); });
 }
 
+TEST(BindingInvariant, CheckboxBindValue) {
+    expect_one_slot_one_observer<u8g2gl_checkbox, bool_subject>(
+        [](u8g2gl_checkbox& o, bool_subject& s) { return o.bind_value(&s); });
+}
+
 TEST(BindingInvariant, NullSubjectConsumesNothing) {
     u8g2gl_clock clock;
     u8g2gl_progress_bar bar;
@@ -246,6 +252,8 @@ TEST(BindingInvariant, NullSubjectConsumesNothing) {
     EXPECT_FALSE(clock.bind_time(nullptr));
     EXPECT_FALSE(bar.bind_value(nullptr));
     EXPECT_FALSE(sw.bind_value(nullptr));
+    u8g2gl_checkbox box;
+    EXPECT_FALSE(box.bind_value(nullptr));
     EXPECT_FALSE(clock.bind_text(static_cast<u8g2gl_subject_int_base*>(nullptr)));
     expect_remaining_slots(clock, U8G2GL_MAX_BINDINGS_PER_OBJ);
 }

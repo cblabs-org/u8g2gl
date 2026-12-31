@@ -21,7 +21,7 @@
  *                identifier (`U8G2GL_INVALID_CALLBACK`);
  *              - warnings: `value_changed` on an element whose input never
  *                changes its value (`U8G2GL_VALUE_CHANGED_UNREACHABLE`); a ring
- *                member with no events that is not a switch
+ *                member with no events whose value input never changes
  *                (`U8G2GL_INERT_FOCUS_STOP`); a `press` or `long_press` on an
  *                element no ring lists (`U8G2GL_PRESS_UNREACHABLE`); a
  *                `focus_style` on an element no ring lists, or on a drawing
@@ -52,6 +52,7 @@ import {
   isEventTrigger,
   isPressTrigger,
   producesValueChanged,
+  valueInputNames,
 } from '../schema/input-model.js';
 import type { FocusRing } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
@@ -231,7 +232,7 @@ function checkEvent(
         'warning',
         `<${event.type} trigger="value_changed"> on ${label(node)} can never fire: value_changed fires ` +
           "only when input changes an element's value, and input never changes this element's. " +
-          'Only a switch changes its value on a press.',
+          `It changes the value of ${valueInputNames()}.`,
         where,
         'value_changed',
       ),

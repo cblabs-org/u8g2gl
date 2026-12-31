@@ -587,7 +587,7 @@ export const DIAGNOSTIC_CODES = {
    */
   VALUE_CHANGED_UNREACHABLE: 'U8G2GL_VALUE_CHANGED_UNREACHABLE',
   /**
-   * A focus-ring member with no events that is not a switch (§12.2): focus
+   * A focus-ring member with no events whose value input never changes (§12.2): focus
    * stops on it and a press does nothing. A warning, not an error, because a
    * highlight-only stop — stepping through labels to show a `focus_style` —
    * can be deliberate. Located at its `<focus>`, naming the element.

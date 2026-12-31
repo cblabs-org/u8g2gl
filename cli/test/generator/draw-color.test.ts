@@ -124,6 +124,13 @@ describe('a word a later schema added', () => {
     expect(result.files).toEqual([]);
   });
 
+  it('is one error for a whole element, at its tag', async () => {
+    const { result } = await generated('<u8g2gl_checkbox name="c" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr" />', '1.0');
+    const newer = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED);
+    expect(newer.map((d) => [d.severity, d.offendingText])).toEqual([['error', 'u8g2gl_checkbox']]);
+    expect(newer[0]?.message).toContain('<u8g2gl_checkbox> was added in schema 1.1, and this project declares 1.0.');
+  });
+
   it('left out, leaves such a project as it was', async () => {
     const { result } = await generated(`<u8g2gl_box ${BOX} />`, '1.0');
     expect(result.diagnostics).toEqual([]);

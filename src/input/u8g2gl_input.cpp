@@ -22,18 +22,25 @@
  * Description: Focusability, focus movement with and without wrap, the press
  *              path (an element's own response, then its events, then its
  *              ancestors' child-event hooks), the child-event scopes input
- *              runs in, and the fixed-depth stack of (screen, focus position)
+ *              runs in, adjusting the focused element's value (§12.4), and the
+ *              fixed-depth stack of (screen, focus position)
  *              behind load and back
  *
  * Implements:
  * File scope:
  * - s_stack, s_stack_depth:            The fixed-depth screen stack
  * - focusable():                       Whether a ring position may take focus now
+ * - focused_object():                  The member a screen's focus is on
+ * - start_adjusting():                 Ask the focused member whether it can be adjusted
+ * - stop_adjusting():                  Tell it to choose nothing new
+ * - settle_adjusting():                Match the state to what the focused member can take now
  * - focus_at():                        Move focus to a ring position, or nowhere
  * - first_focusable():                 The first focusable position from either end
  * - move_focus():                      One step forward or back, wrapped or not
  * - run_events():                      An object's events for a trigger, in table order
- * - press_focused():                   The focused member's own response, then its events
+ * - input_outcome:                     What an event did, for the caller's offers
+ * - press_member():                    A press's own response, by a member not being adjusted
+ * - adjust_member():                   A step, a finish or a stop, by one that is
  *
  * Focus and dispatch:
  * - u8g2gl_focus_enter(), u8g2gl_focus_leave(): Focus a screen on entry; undo it on exit
@@ -84,11 +91,59 @@ bool focusable(const u8g2gl_screen& screen, uint8_t pos) {
            !desc.objs[index]->is_disabled();
 }
 
+// focused_object
+// The member holding focus. Call it only while focus_pos is inside the ring.
+//   screen — the screen whose focus is read
+u8g2gl_obj& focused_object(const u8g2gl_screen& screen) {
+    return *screen.desc->objs[screen.desc->input->ring[screen.focus_pos].index];
+}
+
+// start_adjusting
+// Asks the focused member whether it can be adjusted, and records the answer.
+// The frame is marked dirty because the member shows the state itself.
+//   screen — the screen whose focused member is asked
+// Returns true when it is now being adjusted.
+bool start_adjusting(u8g2gl_screen& screen) {
+    if (!focused_object(screen).on_adjust_input(U8G2GL_ADJUST_START)) {
+        return false;
+    }
+    screen.adjusting = true;
+    screen.dirty = true;
+    return true;
+}
+
+// stop_adjusting
+// Tells a member being adjusted to choose nothing new. What it has already
+// written stays written.
+//   screen — the screen whose focused member is told
+void stop_adjusting(u8g2gl_screen& screen) {
+    if (!screen.adjusting) {
+        return;
+    }
+    focused_object(screen).on_adjust_input(U8G2GL_ADJUST_STOP);
+    screen.adjusting = false;
+    screen.dirty = true;
+}
+
+// settle_adjusting
+// Run before each event, because a binding can hide or disable the focused
+// member at any time: one that can no longer take input stops being adjusted,
+// and a ring's only member, once it can take input again, starts.
+//   screen — the active screen
+void settle_adjusting(u8g2gl_screen& screen) {
+    if (!focusable(screen, screen.focus_pos)) {
+        stop_adjusting(screen);
+    } else if (!screen.adjusting && screen.desc->input->ring_count == 1) {
+        start_adjusting(screen);
+    }
+}
+
 // focus_at
 // Moves focus to ring position @p pos (or nowhere), taking it from the member
 // that held it. set_focused() marks each object dirty, so both repaint. Each
 // call is made while focus_pos is that object's own entry, because the object
-// reads its focus style through it.
+// reads its focus style through it. Adjusting belongs to the focused member, so
+// it ends first; a ring's only member starts being adjusted on arrival (§12.4).
 //   screen — the screen whose focus changes
 //   pos    — new ring position, or U8G2GL_NO_FOCUS
 void focus_at(u8g2gl_screen& screen, uint8_t pos) {
@@ -100,6 +155,7 @@ void focus_at(u8g2gl_screen& screen, uint8_t pos) {
     if (screen.focus_pos < input.ring_count) {
         const u8g2gl_focus_stop& old_stop = input.ring[screen.focus_pos];
         if (old_stop.index < desc.obj_count && desc.objs[old_stop.index] != nullptr) {
+            stop_adjusting(screen);
             desc.objs[old_stop.index]->set_focused(false);
         }
     }
@@ -107,6 +163,9 @@ void focus_at(u8g2gl_screen& screen, uint8_t pos) {
     if (pos < input.ring_count) {
         const u8g2gl_focus_stop& stop = input.ring[pos];
         desc.objs[stop.index]->set_focused(true, stop.focus_style != nullptr);
+        if (input.ring_count == 1) {
+            start_adjusting(screen);
+        }
     }
 }
 
@@ -201,37 +260,54 @@ void run_events(u8g2gl_screen& screen, u8g2gl_obj& target, uint8_t index, u8g2gl
     }
 }
 
-// press_focused
-// Delivers a press or a long press to the focused member: for a press, the
-// element's own response first (a switch toggles), so its `press` callbacks
-// see the new value; then its events for the trigger; then, if the press
-// changed its value and the screen is still showing, its `value_changed`
-// events. The caller then offers the same events to its ancestors' hooks, so
-// the order the XML events have always run in is untouched. A member that
-// became unfocusable while focused takes no press.
-//   screen  — the active screen
+// What an input event did to the focused member, before any XML event runs.
+struct input_outcome {
+    bool fires;    // whether the event's own trigger (PRESS, LONG_PRESS) fires
+    bool changed;  // whether the member's value was written
+};
+
+// press_member
+// A press or long press on a member that is not being adjusted. A press first
+// asks whether it can be: if so it is the press that starts adjusting, which
+// fires nothing. Otherwise the member responds itself (a switch toggles), so
+// its `press` callbacks see the new value.
+//   screen  — the active screen, its focused member focusable
 //   trigger — PRESS or LONG_PRESS
-//   pressed — set to the member the press reached, for the caller's offers
-//   changed — set to whether the press changed the member's value
-// Returns true when the press reached a member.
-bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger, u8g2gl_obj** pressed, bool* changed) {
-    // --- Step 1: Find a focused member that can still take the press ---
-    if (!focusable(screen, screen.focus_pos)) {
-        return false;
+input_outcome press_member(u8g2gl_screen& screen, u8g2gl_trigger_t trigger) {
+    if (trigger == U8G2GL_TRIGGER_LONG_PRESS) {
+        return { true, false };
     }
-    const uint8_t index = screen.desc->input->ring[screen.focus_pos].index;
-    u8g2gl_obj& target = *screen.desc->objs[index];
-
-    // --- Step 2: The element's own response, before any event runs ---
-    *pressed = &target;
-    *changed = trigger == U8G2GL_TRIGGER_PRESS && target.on_press_input();
-
-    // --- Step 3: Its events, then value_changed if input changed the value ---
-    run_events(screen, target, index, trigger);
-    if (*changed) {
-        run_events(screen, target, index, U8G2GL_TRIGGER_VALUE_CHANGED);
+    if (start_adjusting(screen)) {
+        return { false, false };
     }
-    return true;
+    return { true, focused_object(screen).on_press_input() };
+}
+
+// adjust_member
+// An event for the member being adjusted. A step leaves it being adjusted; a
+// finish or a stop ends that, except for a ring's only member, which starts
+// again at once and before its events run, so a callback sees the state the
+// next event will. Only there does a long press fire `long_press`: elsewhere
+// stopping is what it was for.
+//   screen — the active screen, its focused member being adjusted
+//   what   — UP, DOWN, FINISH or STOP
+input_outcome adjust_member(u8g2gl_screen& screen, u8g2gl_adjust_t what) {
+    if (what == U8G2GL_ADJUST_UP || what == U8G2GL_ADJUST_DOWN) {
+        return { false, focused_object(screen).on_adjust_input(what) };
+    }
+    const bool only_member = screen.desc->input->ring_count == 1;
+    bool changed = false;
+    if (what == U8G2GL_ADJUST_FINISH) {
+        changed = focused_object(screen).on_adjust_input(what);
+        screen.adjusting = false;
+        screen.dirty = true;
+    } else {
+        stop_adjusting(screen);
+    }
+    if (only_member) {
+        start_adjusting(screen);
+    }
+    return { what == U8G2GL_ADJUST_FINISH || only_member, changed };
 }
 
 }  // namespace
@@ -259,8 +335,9 @@ void u8g2gl_focus_leave(u8g2gl_screen& screen) {
 }
 
 // u8g2gl_dispatch
-// Maps one event onto the active screen's ring: a move, a press, or nothing;
-// for a press, then offers its events to the pressed member's ancestors.
+// Maps one event onto the active screen's ring: a move, a press, or a step of
+// the element being adjusted. The element responds first, then its XML events
+// run, then its ancestors are offered the same events.
 //   event — the event the application read from its hardware
 bool u8g2gl_dispatch(u8g2gl_event_t event) {
     u8g2gl_screen* screen = u8g2gl_get_active_screen();
@@ -273,42 +350,66 @@ bool u8g2gl_dispatch(u8g2gl_event_t event) {
     // screen opens that screen's scopes for its own focus changes, nested in
     // this one, and they close before control returns here.
     const u8g2gl_event_scope event_scope(screen);
+    settle_adjusting(*screen);
+
+    // --- Step 1: What the event means, to a ring and to an adjusted member ---
+    u8g2gl_trigger_t trigger = U8G2GL_TRIGGER_PRESS;
+    u8g2gl_adjust_t adjust = U8G2GL_ADJUST_FINISH;
     switch (event) {
         case U8G2GL_EVENT_ENCODER_CW:
         case U8G2GL_EVENT_BUTTON_NEXT:
-            return move_focus(*screen, true);
+            adjust = U8G2GL_ADJUST_UP;
+            break;
         case U8G2GL_EVENT_ENCODER_CCW:
         case U8G2GL_EVENT_BUTTON_PREV:
-            return move_focus(*screen, false);
+            adjust = U8G2GL_ADJUST_DOWN;
+            break;
         case U8G2GL_EVENT_ENCODER_CLICK:
         case U8G2GL_EVENT_BUTTON_PRESS:
-        case U8G2GL_EVENT_ENCODER_LONG_CLICK:
-        case U8G2GL_EVENT_BUTTON_LONG_PRESS: {
-            const u8g2gl_trigger_t trigger =
-                (event == U8G2GL_EVENT_ENCODER_LONG_CLICK || event == U8G2GL_EVENT_BUTTON_LONG_PRESS)
-                    ? U8G2GL_TRIGGER_LONG_PRESS
-                    : U8G2GL_TRIGGER_PRESS;
-            u8g2gl_obj* pressed = nullptr;
-            bool changed = false;
-            if (!press_focused(*screen, trigger, &pressed, &changed)) {
-                return false;
-            }
-            // The ancestors' hooks hear the press after its own response and
-            // its XML events, while the screen is still showing: an event that
-            // loaded another screen leaves this one's objects off screen, and
-            // on the editor target already rebuilt.
-            if (u8g2gl_get_active_screen() == screen) {
-                pressed->offer_child_event(trigger);
-            }
-            if (changed && u8g2gl_get_active_screen() == screen) {
-                pressed->offer_child_event(U8G2GL_TRIGGER_VALUE_CHANGED);
-            }
-            return true;
-        }
-        case U8G2GL_EVENT_NONE:
             break;
+        case U8G2GL_EVENT_ENCODER_LONG_CLICK:
+        case U8G2GL_EVENT_BUTTON_LONG_PRESS:
+            trigger = U8G2GL_TRIGGER_LONG_PRESS;
+            adjust = U8G2GL_ADJUST_STOP;
+            break;
+        default:
+            return false;
     }
-    return false;
+
+    // --- Step 2: Move focus, unless the focused member takes the event ---
+    const bool step = adjust == U8G2GL_ADJUST_UP || adjust == U8G2GL_ADJUST_DOWN;
+    if (step && !screen->adjusting) {
+        return move_focus(*screen, adjust == U8G2GL_ADJUST_UP);
+    }
+    if (!focusable(*screen, screen->focus_pos)) {
+        return false;
+    }
+
+    // --- Step 3: The element's own response, before any event runs ---
+    const uint8_t index = input->ring[screen->focus_pos].index;
+    u8g2gl_obj& target = focused_object(*screen);
+    const input_outcome outcome =
+        screen->adjusting ? adjust_member(*screen, adjust) : press_member(*screen, trigger);
+
+    // --- Step 4: Its events, then value_changed if input wrote the value ---
+    if (outcome.fires) {
+        run_events(*screen, target, index, trigger);
+    }
+    if (outcome.changed) {
+        run_events(*screen, target, index, U8G2GL_TRIGGER_VALUE_CHANGED);
+    }
+
+    // --- Step 5: The same events, offered to its ancestors ---
+    // Only while the screen is still showing: an event that loaded another
+    // leaves this one's objects off screen, and on the editor target already
+    // rebuilt.
+    if (outcome.fires && u8g2gl_get_active_screen() == screen) {
+        target.offer_child_event(trigger);
+    }
+    if (outcome.changed && u8g2gl_get_active_screen() == screen) {
+        target.offer_child_event(U8G2GL_TRIGGER_VALUE_CHANGED);
+    }
+    return true;
 }
 
 // u8g2gl_get_focused

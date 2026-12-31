@@ -183,6 +183,16 @@ export const ELEMENT_EXAMPLES = {
       '</focus_ring>',
     ],
   },
+  u8g2gl_checkbox: {
+    globals: ['<subjects>', '    <bool name="sound_on" value="true" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_checkbox name="sound" x="0" y="0" width="60" height="10"',
+      '                 font="u8g2_font_6x10_tr" text="Sound" bind_value="sound_on" />',
+      '<focus_ring>',
+      '    <focus name="sound" />',
+      '</focus_ring>',
+    ],
+  },
   u8g2gl_circle: {
     view: [
       '<u8g2gl_circle name="dot" x="10" y="10" radius="5" filled="true" />',
@@ -463,6 +473,9 @@ function kindRows(element, cli) {
     rows.push(
       `| Kind | Class ${code(effective.name)}, the base every class-backed element extends; an object when something must hold on to it ([§6.1](${SPEC}#61-how-an-element-is-realised)) |`,
     );
+  }
+  if (api.since !== undefined) {
+    rows.push(`| Schema | Needs ${api.since} |`);
   }
   rows.push(`| Manifest | [${code(`src/${path}`)}](../../../src/${path}) |`);
   if (!drawing) {

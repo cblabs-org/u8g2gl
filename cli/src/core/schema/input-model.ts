@@ -24,17 +24,21 @@
  *              The runtime classes that override it are named here, matched
  *              against an element's whole `extends` chain, so a custom widget
  *              extending `u8g2gl_switch` inherits the answer exactly as it
- *              inherits the C++. When a second class overrides
- *              `on_press_input()`, it is added here in the same change.
+ *              inherits the C++. When another class overrides
+ *              `on_press_input()` or `on_adjust_input()`, it is added here in
+ *              the same change, and to ADJUSTED_CLASSES for the second.
  *
  * Exports:
  * - EVENT_TRIGGERS:            The three triggers, in §12.3's order
  * - TRIGGER_ENUMERATORS:       Each trigger's `u8g2gl_trigger_t` enumerator
  * - ACTION_ENUMERATORS:        Each event element's `u8g2gl_action_t` enumerator
- * - VALUE_INPUT_CLASSES:       The runtime classes whose press changes their value
+ * - VALUE_INPUT_CLASSES:       The runtime classes whose value a press changes
+ * - ADJUSTED_CLASSES:          The runtime classes whose value next and previous change
  * - ELEMENT_EVENTS:            Every event an element can fire, as a manifest's <event> names it
  * - isEventTrigger():          Whether a written trigger is one of the three
  * - isPressTrigger():          Whether a trigger needs focus to fire
+ * - isAdjusted():              Whether next and previous change an element's value
+ * - valueInputNames():         The elements whose value input changes, for a message
  * - producesValueChanged():    Whether an element's input can fire value_changed
  * - eventsOf():                An element's event children, in document order
  * - callbackIdentifierProblem(): Why a callback name cannot be declared, if it cannot
@@ -68,7 +72,14 @@ export const ACTION_ENUMERATORS: Readonly<Record<EventChild['type'], string>> = 
  * `value_changed`: those overriding `u8g2gl_obj::on_press_input()`. See the
  * file header for why this is a list.
  */
-export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_switch'];
+export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2gl_switch'];
+
+/**
+ * The runtime classes that are adjusted (§12.4): a press starts it, and next
+ * and previous then change the value, so `value_changed` fires for them too.
+ * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
+ */
+export const ADJUSTED_CLASSES: readonly string[] = [];
 
 /**
  * Every event an element can fire, by the name a manifest's `<event name>`
@@ -116,7 +127,22 @@ export function isPressTrigger(trigger: EventTrigger): boolean {
  *              (`EffectiveManifest.chain`); empty for an unknown tag.
  */
 export function producesValueChanged(chain: readonly string[]): boolean {
-  return chain.some((tag) => VALUE_INPUT_CLASSES.includes(tag));
+  return chain.some((tag) => VALUE_INPUT_CLASSES.includes(tag)) || isAdjusted(chain);
+}
+
+/**
+ * @brief Whether an element is adjusted: next and previous change its value
+ *        once a press has started it (§12.4).
+ * @param chain The element's effective manifest chain, its own tag first.
+ */
+export function isAdjusted(chain: readonly string[]): boolean {
+  return chain.some((tag) => ADJUSTED_CLASSES.includes(tag));
+}
+
+/** @brief The elements whose value input changes, as a message lists them: "<a>, <b> and <c>". */
+export function valueInputNames(): string {
+  const names = [...VALUE_INPUT_CLASSES, ...ADJUSTED_CLASSES].sort().map((tag) => `<${tag}>`);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 /** @brief An element's event children, in document order. */
