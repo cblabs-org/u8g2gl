@@ -21,8 +21,8 @@
  *              pans, and the rulers (`canvas-rulers.ts`); and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
  *              toolbar sets the zoom (`zoom-select.tsx`), the animation
- *              freeze and the Outlines toggle, which boxes every drawn
- *              element on the overlay and is remembered per browser. While
+ *              freeze, and what is shown over and round the frame: outlines,
+ *              the grids and the rulers (`view-toggles.tsx`). While
  *              the drawn screen holds a layout + C++ widget, whose class the
  *              canvas runs over its layout, it offers Layout only, which
  *              draws the layout without the class and is remembered too. It holds
@@ -93,6 +93,7 @@ import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { GalleryToggle, WidgetGallery } from './widget-gallery';
 import { Observable } from '../state/observable';
 import { useObservable } from './use-observable';
+import { ViewToggles } from './view-toggles';
 import { ZoomSelect } from './zoom-select';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -108,7 +109,6 @@ export function CanvasPanel(): React.JSX.Element {
   const loop = workspace.loop;
   const state = useObservable(loop.frameState);
   const frozen = useObservable(loop.frozen);
-  const outlines = useObservable(loop.outlines);
   const layoutOnly = useObservable(loop.layoutOnly);
   const views = useObservable(loop.views);
   const widget = useObservable(loop.widget);
@@ -266,9 +266,7 @@ export function CanvasPanel(): React.JSX.Element {
             Layout only
           </button>
         )}
-        <button type="button" className="outlines-toggle" aria-pressed={outlines} onClick={() => loop.outlines.set(!outlines)} title="Show every element's box">
-          ⬚ Outlines
-        </button>
+        <ViewToggles />
       </div>
       {/* What scrolls, in what does not: the rulers are drawn over it. */}
       <div className="canvas-area" ref={area}>

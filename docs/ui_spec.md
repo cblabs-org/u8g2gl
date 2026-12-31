@@ -209,7 +209,7 @@ Hit-testing respects draw order ([D-4]): the topmost element under the cursor wi
 
 ### 4.5 Element outlines
 
-An **Outlines** toggle beside the freeze toggle (`⬚ Outlines`, *Show every element's box*) draws every drawn element's box on the canvas: a 1-pixel dashed amber border and a faint amber fill, under any placeholder outline and the selection, over the error hatching. It shows where each element is even when it lights no pixel, which the framework Wasm's placeholder hatch otherwise shows only for project widgets, and only until the project's own Wasm loads.
+An **Outlines** toggle beside the freeze toggle (a dashed box, *Show every element's box*) draws every drawn element's box on the canvas, and is on until turned off (*2026-12-31*, the owner's choice): a 1-pixel dashed amber border and a faint amber fill, under any placeholder outline and the selection, over the error hatching. It shows where each element is even when it lights no pixel, which the framework Wasm's placeholder hatch otherwise shows only for project widgets, and only until the project's own Wasm loads.
 
 - **Overlay only.** The outlines are never part of the framebuffer, so parity, a test run's diff and the lit-pixel count are unchanged by them.
 - **Live.** They follow each run's element boxes, through drags and edits. A stale frame keeps the last outlines, as it keeps the selection.
@@ -618,10 +618,10 @@ The most important surface.
 - **Each display pixel is a whole number of screen pixels.** At a screen scaling such as 150%, where 5× would be 7½, the canvas is drawn at the nearest whole size, so no pixel is wider than another.
 - **The status bar** gives the zoom drawn and, while the pointer is over the display, the pixel under it.
 
-**Grids and rulers** (*2026-12-30, C-2*). Three switches in **View**, drawn over and round the frame and never in it, so test runs and saved frames are unaffected. At first the pixel grid is on and the others off.
+**Grids and rulers** (*2026-12-30, C-2*). Three switches in **View**, and two icon buttons beside Outlines on the canvas toolbar (*2026-12-31*): **Rulers**, and **Grid**, which is pressed while either grid is on and turns both off, or both on. They are drawn over and round the frame and never in it, so test runs and saved frames are unaffected. At first all three are on (*2026-12-31*, the owner's choice; before, the pixel grid alone).
 
 - **Pixel grid**: a line where each pixel begins, from 4×. Below that it would hide the pixels, and the menu says it is waiting.
-- **Tile grid**: a stronger line every 8 pixels from the display's top left, at any zoom, because tile boundaries are real — partial refresh works in tiles. A widget on its own is measured from its own top left, which says nothing of where the tiles fall once it is placed.
+- **Tile grid**: a stronger line every 8 pixels from the display's top left, from 3× (*2026-12-31*: at 1× and 2× it crowds small text), because tile boundaries are real — partial refresh works in tiles. A widget on its own is measured from its own top left, which says nothing of where the tiles fall once it is placed.
 - **Rulers** along the top and left of the display, in its pixels: a mark for each tile, one for each pixel from 4×, numbers as often as they fit, the pointer's pixel, and the selection's extent. They stay in view when the display is scrolled.
 
 The zoom and the switches are remembered in this browser, for every project.

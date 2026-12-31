@@ -42,6 +42,8 @@ async function open(page: Page): Promise<void> {
   await openFile(page, SCREEN);
   await page.getByRole('button', { name: /live/ }).click();
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  // Outlines would cover the overlay these tests read.
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.outlines.set(false));
 }
 
 /** The overlay's size, its backing store, and its pixel at CSS point (x, y) from the frame's corner. */

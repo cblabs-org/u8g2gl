@@ -11,8 +11,8 @@
  *              `runFontsCommand` prints the fonts that match. With no filter
  *              the text is a short list of starting fonts, because two thousand
  *              names help nobody at a terminal; `--json` always gives every
- *              match, as `{ "fonts": [...] }`, a font without what its name
- *              does not say. The data is core/catalogue/font-list.ts's.
+ *              match, as `{ "fonts": [...] }`, a font without a
+ *              character set its name does not say. The data is core/catalogue/font-list.ts's.
  *
  * Exports:
  * - FontsArgs:         The parsed command line
@@ -79,10 +79,9 @@ export function runFontsCommand(args: FontsArgs, json: boolean, out: (line: stri
     (font) => (height === undefined || (font.height >= height.min && font.height <= height.max)) && (charset === undefined || font.charset === charset),
   );
   if (json) {
-    const fonts = matches.map(({ charset: set, fixedWidth, ...font }) => ({
+    const fonts = matches.map(({ charset: set, ...font }) => ({
       ...font,
       ...(set === null ? {} : { charset: set }),
-      ...(fixedWidth === null ? {} : { fixedWidth }),
     }));
     out(JSON.stringify({ fonts }, null, 2));
     return;
@@ -111,7 +110,7 @@ export function runFontsCommand(args: FontsArgs, json: boolean, out: (line: stri
 function fontTable(fonts: readonly BuiltinFont[]): string {
   const rows = [
     ['Height', 'Font', 'Character set', 'Fixed width', ''],
-    ...fonts.map((font) => [`${font.height}`, font.name, font.charset ?? 'not known', font.fixedWidth === true ? 'yes' : 'not stated', font.large ? 'needs U8G2_USE_LARGE_FONTS' : '']),
+    ...fonts.map((font) => [`${font.height}`, font.name, font.charset ?? 'not known', font.fixedWidth ? 'yes' : 'no', font.large ? 'needs U8G2_USE_LARGE_FONTS' : '']),
   ];
   const widths = [0, 1, 2, 3].map((column) => Math.max(...rows.map((row) => row[column]?.length ?? 0)));
   return rows.map((row) => row.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join('  ').trimEnd()).join('\n');

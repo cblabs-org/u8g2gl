@@ -68,9 +68,9 @@ test('the overlay draws hatching, then outlines, then placeholders, then the sel
   expect(composed[0]?.kind).toBe('selection');
 });
 
-test('the Outlines setting is off until stored on, and each write is remembered', () => {
+test('the Outlines setting is on until stored off, and each write is remembered', () => {
   const { stored, storage } = mapStorage();
-  expect(readOutlines(storage)).toBe(false);
+  expect(readOutlines(storage)).toBe(true);
   writeOutlines(true, storage);
   expect(stored.get(OUTLINES_KEY)).toBe('on');
   expect(readOutlines(storage)).toBe(true);
@@ -78,17 +78,17 @@ test('the Outlines setting is off until stored on, and each write is remembered'
   expect(stored.get(OUTLINES_KEY)).toBe('off');
   expect(readOutlines(storage)).toBe(false);
   stored.set(OUTLINES_KEY, 'garbage');
-  expect(readOutlines(storage)).toBe(false);
+  expect(readOutlines(storage)).toBe(true);
 });
 
-test('a missing or throwing storage reads the setting as off and keeps nothing, without throwing', () => {
-  expect(readOutlines(null)).toBe(false);
+test('a missing or throwing storage reads the setting as on and keeps nothing, without throwing', () => {
+  expect(readOutlines(null)).toBe(true);
   expect(() => writeOutlines(true, null)).not.toThrow();
-  expect(readOutlines(throwing)).toBe(false);
+  expect(readOutlines(throwing)).toBe(true);
   expect(() => writeOutlines(true, throwing)).not.toThrow();
 });
 
-test('by default the setting uses the page localStorage, and a localStorage getter that throws reads as off', () => {
+test('by default the setting uses the page localStorage, and a localStorage getter that throws reads as on', () => {
   const { stored, storage } = mapStorage();
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
   try {
@@ -101,7 +101,7 @@ test('by default the setting uses the page localStorage, and a localStorage gett
       },
       configurable: true,
     });
-    expect(readOutlines()).toBe(false);
+    expect(readOutlines()).toBe(true);
     expect(() => writeOutlines(false)).not.toThrow();
   } finally {
     delete (globalThis as { localStorage?: unknown }).localStorage;

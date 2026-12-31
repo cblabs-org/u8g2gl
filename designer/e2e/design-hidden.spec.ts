@@ -123,7 +123,7 @@ test('the eye takes an element out of the frame and lets a click select beneath 
 
   // --- Outlines box only what is drawn ---
   const boxes = await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.bounds.get().size);
-  await page.getByRole('button', { name: /Outlines/ }).click();
+  await expect(page.getByRole('button', { name: /Outlines/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await overlay(page, 'outline')).length).toBe(boxes - 1);
   await page.getByRole('button', { name: /Outlines/ }).click();
 

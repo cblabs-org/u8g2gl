@@ -8,42 +8,28 @@
  *          may say `fixed_width="true"`, because its element lays text out in
  *          columns and steps each glyph by its own width, so a proportional
  *          font misaligns them (a console's grid). An instance
- *          whose font for that prop is a U8G2 built-in whose name does not
- *          mark it fixed-width is warned. Nothing here names an element: the
+ *          whose font for that prop is a proportional U8G2 built-in is
+ *          warned. Nothing here names an element: the
  *          manifest says which prop asks ([D-17]).
  * Description: Runs on the expanded tree, so a font a composite passes in is
  *              judged where it lands. An instance's font is the first of: its
  *              attribute, its `style_<prop>` override, or the last named style
  *              it applies that sets the property, as init applies them
- *              (§10). U8G2 marks a fixed-width font in its name's mode letter,
- *              `m` (monospace) or `8` (8x8), as the suffix `_mf`, `_mr`, `_8f`
- *              or `_m_symbols` does; anything else is taken as proportional.
- *              A `<bdf>` font is never warned: its name says nothing of its
- *              widths. A warning, not an error: the author may mean it.
+ *              (§10). A built-in's widths are measured (font-widths.ts), not
+ *              read from its name, which often does not say.
+ *              A `<bdf>` font is never warned: it is not measured here. A warning, not an error: the author may mean it.
  *
  * Exports:
- * - isFixedWidthBuiltinName(): Whether a U8G2 font's name marks it fixed-width
- * - validateFontWidths():      One warning per instance whose fixed-width font prop names a proportional built-in
+ * - validateFontWidths(): One warning per instance whose fixed-width font prop names a proportional built-in
  */
 
+import { fontWidths } from '../catalogue/font-widths.js';
 import { namedStyles } from '../schema/widget-node.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { walkExpanded, withInstantiation } from '../resolver/index.js';
 import { pipelineOf } from './shared-model.js';
 import { styleScope } from './validate-widget-props.js';
 import type { ValidateInput } from './validate.js';
-
-/** U8G2's mode letter for a fixed-width font, last in its name: `_mf`, `_8r`, `_m_symbols`. */
-const FIXED_WIDTH_NAME = /_[m8](?:[a-z]|_[a-z0-9]+)$/;
-
-/**
- * @brief Whether a U8G2 built-in font's name marks it fixed-width.
- * @param name The font's name, e.g. `u8g2_font_5x7_mf`.
- * @return true for a monospace (`m`) or 8x8 (`8`) mode letter.
- */
-export function isFixedWidthBuiltinName(name: string): boolean {
-  return FIXED_WIDTH_NAME.test(name);
-}
 
 /**
  * @brief Pass 10b: a `fixed_width` font prop given a proportional built-in.
@@ -76,8 +62,10 @@ export function validateFontWidths(input: ValidateInput): Diagnostic[] {
         }
         const font = name !== undefined ? fonts.get(name) : undefined;
 
-        // --- Step 2: Warn for a built-in whose name does not mark it fixed-width ---
-        if (font === undefined || font.kind !== 'builtin' || isFixedWidthBuiltinName(font.name)) continue;
+        // --- Step 2: Warn for a built-in whose characters differ in width ---
+        if (font === undefined || font.kind !== 'builtin') continue;
+        const widths = fontWidths(font.name);
+        if (widths === undefined || widths.narrowest === widths.widest) continue;
         const loc = node.attributeLocs?.[prop.name] ?? node.attributeLocs?.[`style_${prop.name}`] ?? node.loc;
         diagnostics.push(
           withInstantiation(
@@ -89,9 +77,9 @@ export function validateFontWidths(input: ValidateInput): Diagnostic[] {
               column: loc?.column ?? 1,
               message:
                 `'${prop.name}' on <${node.tag}>${text('name') !== undefined ? ` '${text('name')}'` : ''} is ` +
-                `'${font.name}', which U8G2's name does not mark fixed-width, and <${node.tag}> lays its text out ` +
-                `in columns: a proportional font misaligns them. Use a fixed-width font, one whose name ends ` +
-                `_m? or _8? (such as u8g2_font_5x7_mf).`,
+                `'${font.name}', whose characters are ${widths.narrowest} to ${widths.widest} pixels wide, and ` +
+                `<${node.tag}> lays its text out in columns: a proportional font misaligns them. Use a fixed-width ` +
+                `font, such as u8g2_font_5x7_tf ('u8g2gl fonts' says which are).`,
               offendingText: font.name,
             },
             element.instantiation,

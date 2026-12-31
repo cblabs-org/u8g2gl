@@ -968,9 +968,10 @@ of §9.7, so no log costs RAM the firmware cannot see in §18.
 - **Use a fixed-width font.** `u8g2_DrawLog()` steps each glyph by its own
   width, so a proportional font misaligns the columns. The manifest marks `font`
   `fixed_width="true"`, and the validator warns
-  (`U8G2GL_PROPORTIONAL_FONT`) for a U8G2 built-in whose name does not mark it
-  fixed-width: a mode letter `m` or `8` (`_mf`, `_mr`, `_8f`). A `<bdf>` font
-  is never warned, since its name says nothing of its widths.
+  (`U8G2GL_PROPORTIONAL_FONT`) for a U8G2 built-in whose characters differ in
+  width. *2026-12-31:* they are measured (`u8g2-font-widths.json`), not read from
+  the name's mode letter, `m` or `8`, which 469 fixed-width fonts lack. A `<bdf>`
+  font is never warned, since it is not measured.
 - **`bind_line`** appends each new value of a string subject as a line. The
   value it holds when bound is not logged, and a repeat adds none, because a
   string subject notifies only on a change (call `notify()` to log a repeat).
