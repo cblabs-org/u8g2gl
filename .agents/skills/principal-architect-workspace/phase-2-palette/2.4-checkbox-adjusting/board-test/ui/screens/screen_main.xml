@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="cap_volume" x="0" y="2" width="40" height="10" font="u8g2_font_6x10_tr" text="Volume" />
+        <wd_volume name="volume" x="42" y="0" width="100" height="14">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="long_press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </wd_volume>
+        <u8g2gl_checkbox name="mute" x="0" y="18" width="70" height="12" font="u8g2_font_6x10_tr"
+                         text="Muted" bind_value="muted">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="long_press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_checkbox>
+        <u8g2gl_button name="alone" x="0" y="34" width="90" height="14" font="u8g2_font_6x10_tr" text="One control">
+            <screen_load_event trigger="press" screen="alone" />
+        </u8g2gl_button>
+
+        <u8g2gl_label name="lbl_level" x="152" y="2" width="104" height="10" font="u8g2_font_6x10_tr" bind_text="level" bind_text_fmt="Level %d" />
+        <u8g2gl_label name="lbl_mode" x="152" y="19" width="104" height="10" font="u8g2_font_6x10_tr" bind_text="mode" />
+        <u8g2gl_label name="cap_event" x="0" y="53" width="36" height="10" font="u8g2_font_6x10_tr" text="Event:" />
+        <u8g2gl_label name="lbl_last" x="42" y="53" width="214" height="10" font="u8g2_font_6x10_tr" bind_text="last" />
+
+        <focus_ring wrap="false">
+            <focus name="volume" />
+            <focus name="mute" />
+            <focus name="alone" />
+        </focus_ring>
+    </view>
+</screen>

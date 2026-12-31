@@ -1,7 +1,8 @@
 # 2.4: checkbox, and adjusting a value
 
 **Status: built, in review.** The owner approved building it on 2026-12-31. Not yet tried
-on the real board, so WO1 is not finished.
+on the real board, so WO1 is not finished. The test is ready in
+[`board-test/`](board-test/README.md): compiled for the board, not flashed.
 **Roadmap:** project 2.4 of [phase 2](../PLAN.md).
 **Branch:** `project/2.4-checkbox-adjusting`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
