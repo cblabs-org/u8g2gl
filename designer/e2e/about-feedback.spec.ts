@@ -26,14 +26,14 @@ test.afterEach(async () => {
   session = undefined;
 });
 
-test('About gives the version the CLI prints, Copy details copies it, and Feedback sends that alone @cross-browser', async ({ page }) => {
+test('About gives the version the CLI prints, marked pre-release, Copy details copies it, and Feedback sends that alone @cross-browser', async ({ page }) => {
   session = await startDesign();
   await stubClipboard(page, 'keep');
   await openShell(page, session.url);
   const box = await openAbout(page);
   const facts = await factsShown(box);
   const printed = execFileSync(process.execPath, [join(REPO, 'cli', 'dist', 'node', 'cli.js'), '--version'], { encoding: 'utf8' }).trim();
-  expect(printed).toContain(facts.Version);
+  expect(facts.Version, 'a checkout is no release').toBe(`${printed} pre-release`);
   expect(facts.Build).toMatch(/^[0-9a-f]{8}$/);
   expect(facts.Designer).toBe('local (u8g2gl design)');
 
