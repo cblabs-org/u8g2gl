@@ -14,6 +14,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './support/menu-bar';
 import { startDesign, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, devicePoint, litIn, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
@@ -126,9 +127,9 @@ test('a centred element says to hold Alt, and then resizes about its centre', as
   expect(width % 2).toBe(0);
 });
 
-/** Chooses a size under View, Save as PNG, and returns the file. */
+/** Chooses a size under File, Save as PNG, and returns the file. */
 async function savePng(page: Page, entry: string, size: RegExp): Promise<{ name: string; bytes: Buffer }> {
-  await button(page, 'View').click();
+  await openMenu(page, 'File');
   await page.getByRole('menuitem', { name: entry, exact: true }).click();
   const started = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: size }).click();

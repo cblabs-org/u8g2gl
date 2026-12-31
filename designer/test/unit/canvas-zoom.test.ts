@@ -17,7 +17,8 @@ import { expect, test } from '@playwright/test';
 import { drawnScale, FIT, fitZoom, PinchSteps, WheelSteps, zoomStep } from '../../src/canvas/canvas-zoom';
 import { VIEW_KEY, ViewSettings } from '../../src/canvas/view-settings';
 import type { SettingStorage } from '../../src/state/setting-storage';
-import { viewMenu } from '../../src/ui/view-menu-items';
+import { Observable } from '../../src/state/observable';
+import { viewMenu, type ShellView } from '../../src/ui/view-menu-items';
 
 // storageOf
 // Storage that holds one value under the view's key, or nothing.
@@ -88,16 +89,15 @@ test('the zoom is remembered; nothing kept, or anything else, is fit', () => {
   }
 });
 
-test('the grids and rulers are remembered; a first visit has the pixel grid alone', () => {
+test('the grids and rulers are remembered; a first visit has them all', () => {
   const storage = storageOf();
   const shown = (view: ViewSettings): boolean[] => [view.pixelGrid.get(), view.tileGrid.get(), view.rulers.get()];
   const view = new ViewSettings(storage);
-  expect(shown(view)).toEqual([true, false, false]);
-  view.pixelGrid.set(false);
-  view.tileGrid.set(true);
-  view.rulers.set(true);
-  expect(shown(new ViewSettings(storage))).toEqual([false, true, true]);
-  expect(shown(new ViewSettings(storageOf('{"pixelGrid":"no","tileGrid":1,"rulers":"on"}')))).toEqual([true, false, false]);
+  expect(shown(view)).toEqual([true, true, true]);
+  view.tileGrid.set(false);
+  view.rulers.set(false);
+  expect(shown(new ViewSettings(storage))).toEqual([true, false, false]);
+  expect(shown(new ViewSettings(storageOf('{"pixelGrid":"no","tileGrid":1,"rulers":"on"}')))).toEqual([true, true, true]);
 });
 
 test('storage that is missing or refuses is no error', () => {
@@ -111,9 +111,31 @@ test('storage that is missing or refuses is no error', () => {
   }
 });
 
+/** What the View menu shows and hides besides the canvas's view: one panel open, nothing hidden. */
+const SHELL: ShellView = {
+  outlines: new Observable(false),
+  showHidden: undefined,
+  panels: [{ id: 'explorer', label: 'Project', open: true, press: () => undefined }],
+  resetLayout: () => undefined,
+};
+
+test('the View menu switches outlines and panels, and shows what is hidden only when something is', () => {
+  const shown: string[] = [];
+  const item = (id: string, shell = SHELL) => viewMenu(new ViewSettings(null), shell, () => {}).find((entry) => entry.id === id)!;
+  expect(item('outlines').checked).toBe(false);
+  item('outlines').onSelect?.();
+  expect(item('outlines').checked).toBe(true);
+  expect(item('panel-explorer')).toMatchObject({ label: 'Project panel', checked: true });
+  expect(item('show-hidden').disabled).toBe(true);
+  const hiding = item('show-hidden', { ...SHELL, showHidden: () => shown.push('all') });
+  expect(hiding.disabled).toBe(false);
+  hiding.onSelect?.();
+  expect(shown).toEqual(['all']);
+});
+
 test('the View menu zooms, and says what does not apply at each end', () => {
   const view = new ViewSettings(null);
-  const item = (id: string) => viewMenu(view, { size: { width: 128, height: 64 }, hiding: false, save: () => {} }, () => {}).find((entry) => entry.id === id)!;
+  const item = (id: string) => viewMenu(view, SHELL, () => {}).find((entry) => entry.id === id)!;
   expect(item('fit').disabled, 'already fitted').toBe(true);
   view.drawnZoom.set(8);
   expect(item('zoomIn').disabled).toBe(true);
@@ -127,7 +149,10 @@ test('the View menu zooms, and says what does not apply at each end', () => {
   expect(item('pixelGrid')).toMatchObject({ checked: true, label: 'Pixel grid (shows from 4×)' });
   item('pixelGrid').onSelect?.();
   expect(item('pixelGrid')).toMatchObject({ checked: false, label: 'Pixel grid' });
+  expect(item('tileGrid').label).toBe('Tile grid (shows from 3×)');
+  view.drawnZoom.set(3);
+  expect(item('tileGrid').label).toBe('Tile grid');
   item('tileGrid').onSelect?.();
   item('rulers').onSelect?.();
-  expect([view.tileGrid.get(), view.rulers.get()]).toEqual([true, true]);
+  expect([view.tileGrid.get(), view.rulers.get()]).toEqual([false, false]);
 });

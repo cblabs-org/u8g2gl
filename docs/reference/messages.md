@@ -1297,8 +1297,9 @@ width, so the columns will not line up.
 
 **Common cause:** an ordinary font on a `<u8g2gl_log>`.
 
-**Fix:** use one of U8G2's fixed-width fonts. The last part of their names starts
-with `m`, or with `8` for the 8×8 ones, as in `u8g2_font_5x7_mf`.
+**Fix:** use one of U8G2's fixed-width fonts, such as `u8g2_font_5x7_tf`. The name
+often does not say, so look one up: the designer's font list has a **Width**
+filter, and `u8g2gl fonts --height 7-10` has a **Fixed width** column.
 
 <!-- check: view -->
 ```xml

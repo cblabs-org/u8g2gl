@@ -3,7 +3,8 @@
 How to tag, check and publish a release of either U8G2GL component. The policy
 behind every step (what the numbers mean, who may tag what, why the channel
 lives in the tag) is `.agents/rules/03-versioning.md`; this document is the
-procedure.
+procedure. [The release strategy](release_strategy.md) is the overview: branches,
+channels, and every site and package a release reaches.
 
 ## The two components
 
@@ -33,9 +34,9 @@ It is never a commit.
 | Tier | Example | Who tags | npm (`npm-release.yml` dist-tag) |
 |---|---|---|---|
 | dev | `runtime-v1.0.1-dev.1` | Agents, for an in-flight build or a downstream pin | Never published |
-| beta | `cli-v1.0.0-beta.1` | The owner, after the PR merges | `--tag beta` |
+| beta | `cli-v1.0.0-beta.1` | The owner, to invite outside testers | `--tag beta` |
 | rc | `cli-v1.0.0-rc.1` | The owner, optionally | `--tag rc` |
-| stable | `cli-v1.0.0` | The owner, once the beta is validated | `--tag latest` (or omit `--tag` manually) |
+| stable | `cli-v1.0.0` | The owner, once the batch is good on dev or as a beta | `--tag latest` (or omit `--tag` manually) |
 
 Within one PATCH, precedence is `dev < beta < rc < stable`. Once a PATCH has a
 beta, its dev tags are superseded and new work targets the next PATCH.
@@ -99,7 +100,7 @@ git submodule update --init --checkout extern/u8g2
 5. **Stage and approve on npm:** approve the `production` environment in **npm (release)** (runs `npm stage publish --tag <beta|rc|latest> --provenance`), then approve the staged release with your passkey at <https://www.npmjs.com/settings/cblabs/staged-packages> (or `npm stage list u8g2gl` → `npm stage approve <stage-id>`). Verify with `npm view u8g2gl dist-tags`.
 
 **When the website describes a new command, do step 5 before step 4** for the stable
-release, so that `npx u8g2gl` has the command when the page appears. 1.1.0 is one:
+release, so that `npx u8g2gl` has the command when the page appears. 1.1 is one:
 its deploy publishes `u8g2gl.com/agents.html`, which a beta leaves out
 ([landing/README.md](../landing/README.md#changing-it)).
 
@@ -108,8 +109,8 @@ job waiting per workflow; a third cancels the second.
 
 ## Before any release
 
-1. The PR is merged to `main`, and `main`'s CI is green. For a phase's first beta
-   that is the PR from `next` (`.agents/rules/04-branch-hygiene.md`).
+1. The PR from `next` is merged to `main`, and `main`'s CI is green
+   (`.agents/rules/04-branch-hygiene.md`).
 2. From the **repository root** (not inside a subdirectory such as `infra/bootstrap`),
    you are at `main`'s tip, with a clean tree:
 
@@ -124,6 +125,12 @@ job waiting per workflow; a third cancels the second.
    tag must be at the commit it describes.
 
 ## Releasing the runtime
+
+The PlatformIO examples name the runtime release in `library.json`. So the pull
+request that raises the runtime's version also runs `node scripts/examples.mjs`,
+and CI fails until it has. **Tag that version stable soon after it reaches `main`:**
+until `runtime-vX.Y.Z` exists, building an example from `main`, or from a beta of
+that version, stops because the release it names is not there.
 
 1. **Choose and check the tag:**
 
@@ -394,16 +401,14 @@ npm view u8g2gl dist-tags
 With both tags at the commit, packing chooses the higher one by precedence,
 so it packs as stable.
 
-## A fix before promotion
+## A fix before stable
 
-A fix to a beta that has not been promoted keeps its PATCH and becomes the
-next beta, `-beta.2`. The fix PR leaves the component's files at `X.Y.Z`, and
-after it merges the owner tags `node scripts/release-version.mjs next
-<component> beta`.
+A fault found on the dev sites or in a beta is fixed in the next batch from `next`,
+which has the next PATCH. If testers are still wanted, that number gets its own
+`-beta.1`. `-beta.2` is only for tagging the same number again.
 
-There is one exception. If the fix changes generated output, CI's determinism
-check (§13.9) requires the CLI version to differ from the merge base. The fix
-then takes the next PATCH, and its first release is that PATCH's `-beta.1`.
+A stable release does not need a beta first. Tag the good batch's commit:
+`node scripts/release-version.mjs next <component> stable` prints the tag.
 
 ## Dev tags and downstream pins
 

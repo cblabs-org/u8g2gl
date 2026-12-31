@@ -23,7 +23,8 @@ import { pasteMessage, planPaste, type PastePlan } from '../../src/editing/paste
 import { duplicateEdits } from '../../src/editing/structure-edits';
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
-import { editMenu } from '../../src/ui/edit-menu-items';
+import { arrangeMenu, canvasMenu, editMenu } from '../../src/ui/edit-menu-items';
+import type { MenuItem } from '../../src/ui/menu-item';
 import { SelectionModel } from '../../src/selection/selection-model';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { FakeModel } from './support/fake-model';
@@ -309,10 +310,15 @@ test('the Edit menu cuts and pastes through the clipboard, and a refused clipboa
   expect(selection.current.get().names).toEqual(['b']);
 });
 
-test('the Edit menu holds every command with its keys, and offers only what applies', () => {
+test('Edit and Arrange hold every command between them with its keys, and offer only what applies', () => {
   const { selection, commands, shown } = setup();
-  const offered = (): (string | undefined)[] => editMenu(commands, true, () => undefined).filter((item) => item.disabled !== true).map((item) => item.id);
-  expect(editMenu(commands, false, () => undefined).map((item) => [item.label, item.keys])).toEqual([
+  const align = { offer: () => ({ commands: [], around: undefined }), run: () => undefined };
+  const menus = (mac: boolean): MenuItem[] => {
+    const on = { commands, align, mac, onChosen: () => undefined };
+    return [...editMenu(on), ...arrangeMenu(on, undefined)];
+  };
+  const offered = (): (string | undefined)[] => menus(true).filter((item) => item.disabled !== true && item.items === undefined).map((item) => item.id);
+  expect(menus(false).map((item) => [item.label, item.keys])).toEqual([
     ['Undo', 'Ctrl+Z'],
     ['Redo', 'Ctrl+Y'],
     ['Cut', 'Ctrl+X'],
@@ -320,6 +326,7 @@ test('the Edit menu holds every command with its keys, and offers only what appl
     ['Paste', 'Ctrl+V'],
     ['Duplicate', 'Ctrl+D'],
     ['Delete', 'Delete'],
+    ['Select all', 'Ctrl+A'],
     ['Bring forward', ']'],
     ['Send backward', '['],
     ['Bring to front', 'Shift+]'],
@@ -328,13 +335,31 @@ test('the Edit menu holds every command with its keys, and offers only what appl
     ['Ungroup', 'Ctrl+Shift+G'],
     ['Lock', undefined],
     ['Unlock', undefined],
-    ['Select all', 'Ctrl+A'],
+    ['Unlock all', undefined],
+    ['Align', undefined],
+    ['Distribute horizontally', undefined],
+    ['Distribute vertically', undefined],
   ]);
   expect(offered()).toEqual(['paste', 'selectAll']);
   selection.select(HOME, ['b'], 'canvas');
-  expect(offered()).toEqual(['cut', 'copy', 'paste', 'duplicate', 'remove', 'backward', 'back', 'group', 'lock', 'selectAll']);
+  expect(offered()).toEqual(['cut', 'copy', 'paste', 'duplicate', 'remove', 'selectAll', 'backward', 'back', 'group', 'lock']);
   commands.remove();
   expect(offered()).toEqual(['undo', 'paste', 'selectAll']);
   shown.preview = true;
   expect(offered()).toEqual([]);
+});
+
+test('the right-click menu is for the selection, or on empty canvas for the screen, and names what an element lines up with', () => {
+  const { commands } = setup();
+  const ran: string[] = [];
+  const align = { offer: () => ({ commands: ['left' as const], around: "'group'" }), run: (command: string) => void ran.push(command) };
+  const on = { commands, align, mac: true, onChosen: () => void ran.push('canvas') };
+  expect(canvasMenu(on, true).map((item) => item.label)).toEqual(['Paste', 'Select all']);
+  const menu = canvasMenu(on, false);
+  expect(menu.map((item) => item.label)).toEqual(['Cut', 'Copy', 'Paste', 'Duplicate', 'Delete', 'Order', 'Group', 'Ungroup', 'Lock', 'Unlock', 'Align']);
+  const [left, centre] = menu.at(-1)!.items!;
+  expect(left).toMatchObject({ label: "Align to the left edge of 'group'", disabled: false });
+  expect(centre?.disabled).toBe(true);
+  left?.onSelect?.();
+  expect(ran).toEqual(['canvas', 'left']);
 });

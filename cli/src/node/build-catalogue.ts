@@ -8,15 +8,15 @@
  * Purpose: CLI script entry point to parse U8G2 source code and build the
  *          display catalogue and page-mode replacement map data files (§5.2),
  *          the list of fonts U8G2 bundles (§14.1), each one's
- *          pixel height (so the designer can show it) and which of them
+ *          pixel height and character widths (so the designer can show them) and which of them
  *          are large (so the generator can guard them), and to record
  *          which U8G2 commit they were built from, so each can be reproduced and
  *          diffed across a U8G2 upgrade (Q-11).
  * Description: Reads U8G2 from the pinned submodule (extern/u8g2) unless
  *              `--u8g2-path` or U8G2_PATH names another tree, invokes the
- *              catalogue builder, the font-symbol builder and the font-height
+ *              catalogue builder, the font-symbol, font-width and font-height
  *              builder, writes catalogue.json, page-mode-map.json,
- *              u8g2-fonts.json, u8g2-font-heights.json,
+ *              u8g2-fonts.json, u8g2-font-heights.json, u8g2-font-widths.json,
  *              u8g2-large-fonts.json and catalogue-source.json to
  *              src/data/, and logs the extraction metrics and the source
  *              commit. One run, one U8G2 tree, one
@@ -34,6 +34,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildCatalogue, readU8g2Source, resolveU8g2Layout } from './catalogue-builder.js';
 import { parseFontHeights } from './font-height-builder.js';
+import { fontWidthsJson, parseFontWidths } from './font-width-builder.js';
 import { parseFontSymbols, parseLargeFonts } from './font-symbol-builder.js';
 
 /**
@@ -97,6 +98,7 @@ function main(): void {
   const clibDir = resolveU8g2Layout(resolvedPath).clibDir;
   const fonts = parseFontSymbols(clibDir);
   const fontHeights = parseFontHeights(clibDir, fonts);
+  const fontWidths = parseFontWidths(clibDir, fonts);
   const largeFonts = parseLargeFonts(clibDir, fonts);
 
   // --- Step 5: Determine output target directory ---
@@ -110,6 +112,7 @@ function main(): void {
   // Beside the font list, not inside it: u8g2-fonts.json is the array the
   // validator imports, and a table of heights is what only the designer reads.
   const fontHeightsPath = resolve(dataDir, 'u8g2-font-heights.json');
+  const fontWidthsPath = resolve(dataDir, 'u8g2-font-widths.json');
   // Beside the font list for the same reason: the generator and the designer
   // read it, the validator does not.
   const largeFontsPath = resolve(dataDir, 'u8g2-large-fonts.json');
@@ -124,6 +127,7 @@ function main(): void {
   writeFileSync(pageModeMapPath, JSON.stringify(result.pageModeMap, null, 2) + '\n', 'utf8');
   writeFileSync(fontsPath, JSON.stringify(fonts, null, 2) + '\n', 'utf8');
   writeFileSync(fontHeightsPath, JSON.stringify(fontHeights, null, 2) + '\n', 'utf8');
+  writeFileSync(fontWidthsPath, fontWidthsJson(fontWidths), 'utf8');
   writeFileSync(largeFontsPath, JSON.stringify(largeFonts, null, 2) + '\n', 'utf8');
   const sourceRecord = { u8g2: { tag: source.tag, commit: source.commit } };
   writeFileSync(sourcePath, JSON.stringify(sourceRecord, null, 2) + '\n', 'utf8');
@@ -141,6 +145,7 @@ function main(): void {
   console.log(`  - ${pageModeMapPath}`);
   console.log(`  - ${fontsPath}`);
   console.log(`  - ${fontHeightsPath}`);
+  console.log(`  - ${fontWidthsPath}`);
   console.log(`  - ${largeFontsPath}`);
   console.log(`  - ${sourcePath}`);
 }

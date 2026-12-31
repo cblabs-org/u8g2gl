@@ -20,16 +20,16 @@
  *              it, where a click deselects, `StageView`, which zooms and
  *              pans, and the rulers (`canvas-rulers.ts`); and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
- *              toolbar sets the zoom (`view-menu.tsx`), the animation
- *              freeze and the Outlines toggle, which boxes every drawn
- *              element on the overlay and is remembered per browser. While
+ *              toolbar sets the zoom (`zoom-select.tsx`), the animation
+ *              freeze, and what is shown over and round the frame: outlines,
+ *              the grids and the rulers (`view-toggles.tsx`). While
  *              the drawn screen holds a layout + C++ widget, whose class the
  *              canvas runs over its layout, it offers Layout only, which
  *              draws the layout without the class and is remembered too. It holds
  *              Save for the drawn screen (`canvas-save-button.tsx`), Undo and
  *              Redo (`history-buttons.tsx`), the align and distribute buttons
- *              (`align-toolbar.tsx`), which share the gestures' edit path and
- *              subscribe to the selection themselves, and Run with the last
+ *              (`align-toolbar.tsx`), which subscribe to
+ *              the selection themselves, and Run with the last
  *              test run's verdict (`test-run-controls.tsx`), whose mismatch
  *              legend sits over the stage, and the sample-set switcher
  *              (`samples/sample-set-switcher.tsx`), and the input preview
@@ -66,7 +66,7 @@
  */
 
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CanvasRulers } from '../canvas/canvas-rulers';
 import { CanvasView } from '../canvas/canvas-view';
 import { planInsert } from '../editing/insert-element';
@@ -76,12 +76,13 @@ import { classifyProjectFile } from '../project/project-model';
 import { CANVAS_KEYS, listenForClipboard } from '../editing/clipboard-events';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
+import { listenForMenu, type MenuRequest } from '../selection/canvas-menu';
 import { StageClicks } from '../selection/stage-clicks';
 import { StageView } from '../selection/stage-view';
 import { AlignToolbar } from './align-toolbar';
 import { CanvasNote } from './canvas-note';
 import { CanvasSaveButton } from './canvas-save-button';
-import { EditMenu } from './edit-menu';
+import { CanvasContextMenu } from './canvas-context-menu';
 import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
 import { DesignLockedBadge } from './design-locked-badge';
@@ -90,8 +91,10 @@ import { RunHandOff } from './hand-off-screen';
 import { InputPreviewControls } from './input-preview-controls';
 import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { GalleryToggle, WidgetGallery } from './widget-gallery';
+import { Observable } from '../state/observable';
 import { useObservable } from './use-observable';
-import { ViewMenu, ZoomSelect } from './view-menu';
+import { ViewToggles } from './view-toggles';
+import { ZoomSelect } from './zoom-select';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { ProjectFormHost } from '../forms/project-form';
@@ -106,7 +109,6 @@ export function CanvasPanel(): React.JSX.Element {
   const loop = workspace.loop;
   const state = useObservable(loop.frameState);
   const frozen = useObservable(loop.frozen);
-  const outlines = useObservable(loop.outlines);
   const layoutOnly = useObservable(loop.layoutOnly);
   const views = useObservable(loop.views);
   const widget = useObservable(loop.widget);
@@ -120,6 +122,7 @@ export function CanvasPanel(): React.JSX.Element {
   const overlay = useRef<HTMLCanvasElement>(null);
   const stageView = useRef<StageView | undefined>(undefined);
   const editor = workspace.canvasEditor;
+  const [menuRequest] = useState(() => new Observable<MenuRequest | undefined>(undefined));
   const focusCanvas = useCallback(() => container.current?.focus({ preventScroll: true }), []);
 
   // --- The view and its gestures: created once, attached for the panel's life ---
@@ -181,6 +184,19 @@ export function CanvasPanel(): React.JSX.Element {
       shown: displayShown,
     });
     stageView.current = navigation;
+    const stopMenu = listenForMenu({
+      stage: stage.current,
+      keys: container.current,
+      gestures,
+      enabled: () => loop.preview.get() === undefined && displayShown(),
+      open: (request) => menuRequest.set(request),
+    });
+    workspace.canvasElement.set(container.current);
+    // The canvas, or the element tree, has the keyboard: the menu bar's Edit is the canvas's again.
+    const onFocusIn = (event: FocusEvent): void => {
+      if (event.target instanceof Element && event.target.closest(`[${CANVAS_KEYS}]`) !== null) workspace.textEditing.set(undefined);
+    };
+    document.addEventListener('focusin', onFocusIn);
     const rulers = new CanvasRulers({ area: area.current, stage: stage.current, frame: frame.current, settings: workspace.view, selection: loop.selectionRect, shown: displayShown });
     const { pixelGrid, tileGrid } = workspace.view;
     const drawGrids = (): void => shown.setGrids({ pixels: pixelGrid.get(), tiles: tileGrid.get() });
@@ -189,6 +205,10 @@ export function CanvasPanel(): React.JSX.Element {
     return () => {
       stageView.current = undefined;
       for (const stop of stopGrids) stop();
+      document.removeEventListener('focusin', onFocusIn);
+      workspace.canvasElement.set(undefined);
+      stopMenu();
+      menuRequest.set(undefined);
       rulers.dispose();
       navigation.dispose();
       stopClipboard();
@@ -197,7 +217,7 @@ export function CanvasPanel(): React.JSX.Element {
       loop.attachCanvas(undefined);
       shown.dispose();
     };
-  }, [loop, workspace, editor]);
+  }, [loop, workspace, editor, menuRequest]);
 
   // --- A display of another size: "fit" may fit differently ---
   const display = state.display;
@@ -223,9 +243,7 @@ export function CanvasPanel(): React.JSX.Element {
         )}
         <CanvasSaveButton />
         <HistoryButtons />
-        <EditMenu onChosen={focusCanvas} />
-        <ViewMenu onChosen={focusCanvas} />
-        <AlignToolbar editor={editor} />
+        <AlignToolbar />
         {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />
         <span className="spacer" />
@@ -248,9 +266,7 @@ export function CanvasPanel(): React.JSX.Element {
             Layout only
           </button>
         )}
-        <button type="button" className="outlines-toggle" aria-pressed={outlines} onClick={() => loop.outlines.set(!outlines)} title="Show every element's box">
-          ⬚ Outlines
-        </button>
+        <ViewToggles />
       </div>
       {/* What scrolls, in what does not: the rulers are drawn over it. */}
       <div className="canvas-area" ref={area}>
@@ -274,6 +290,7 @@ export function CanvasPanel(): React.JSX.Element {
           </div>
         </div>
       </div>
+      <CanvasContextMenu request={menuRequest} onChosen={focusCanvas} />
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas
           half; the canvas stays mounted beneath, so the loop keeps its view. */}
       <ProjectFormHost />

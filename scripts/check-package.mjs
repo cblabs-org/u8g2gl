@@ -538,9 +538,9 @@ globalThis.fetch = refuse;
   if (label.element?.example === undefined || fonts.length === 0) {
     fail('elements or fonts gave nothing from the installed package');
   }
-  const guide = readFileSync(join(source.root, 'docs', 'agents.md'), 'utf8');
+  const guide = readFileSync(join(source.root, 'docs', 'agents.md'), 'utf8').replaceAll('/blob/main/', `/blob/${source.tag}/`);
   if (run(process.execPath, [cli, 'agent-guide'], { cwd: empty, env, quiet: true }) !== guide) {
-    fail('agent-guide does not print docs/agents.md from the installed package');
+    fail(`agent-guide does not print docs/agents.md from the installed package, with links to ${source.tag}`);
   }
 
   // Into a folder of this check's own: never the real home folder.

@@ -48,8 +48,8 @@ the same, and so is every step in it.
 
 - **Closing or reloading the tab loses the project,** unless you downloaded it.
   To stop and carry on later, press **Download .zip with generated code**, above
-  the designer. When you come back, open **Menu** at the top of the side bar, on
-  the far left, choose **Open a zip…**, and give it that file. The download
+  the designer. When you come back, open **File** at the top left of the
+  window, choose **Open a zip…**, and give it that file. The download
   needs a display chosen ([step 2](#2-choose-the-display)) and no errors in
   Problems.
 - **Saving** (**⌘⌥S**) can't reach your computer from here, so it opens a box
@@ -344,8 +344,8 @@ is what the next step gives you.
 **Gotchas:**
 
 - **An empty label is easy to lose.** You can still find it: select
-  `label_1` in the Project panel, or press **⬚ Outlines** on the canvas toolbar to
-  draw every element's box.
+  `label_1` in the Project panel, or look for its dashed box on the canvas. The
+  **Outlines** button on the canvas toolbar turns the boxes on and off.
 
 <!-- step: smoke/sample-set -->
 ## 6. Give the subject a sample value
@@ -468,18 +468,18 @@ search for, and `validate --json` prints them for scripts. See
 
 **What:** write the C++ your firmware compiles.
 
-**How, in your browser:** press **Generate**, in the side bar under **Menu**, then
+**How, in your browser:** press **Generate**, at the top of the side bar, then
 **Download .zip with generated code**. The blue button above the designer
 downloads the same zip. The zip holds one folder, `my_project`: your project, and in
 `generated/` the same C++ the command below writes. The report below is the
 command's alone.
 
-**How, on your own machine:** press **Generate**, in the side bar under
-**Menu**. It saves your edits first, and the status bar says how many files it
+**How, on your own machine:** press **Generate**, at the top of the side
+bar. It saves your edits first, and the status bar says how many files it
 wrote.
 
 <p>
-<a href="img/smoke/generate.v2.png"><img src="img/smoke/generate.v2.png" width="240" alt="1. The Generate button in the side bar, under Menu, outlined"></a>
+<a href="img/smoke/generate.v2.png"><img src="img/smoke/generate.v2.png" width="240" alt="1. The Generate button at the top of the side bar, outlined"></a>
 </p>
 
 Or run the command, from the folder that holds `smoke`. It writes the same

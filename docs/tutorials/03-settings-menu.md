@@ -40,7 +40,7 @@ step uses, outlined; click one to see it full size.
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…**, in the side bar's **Menu**, when you
+and open that file with **Open a zip…**, in the **File** menu, when you
 come back. Saving there opens a box that offers the same zip: press **Escape** to
 carry on. Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
@@ -382,9 +382,9 @@ the ring.
 
 <p>
 <a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Add panel, outlined"></a>
-<a href="img/settings/brightness.v21.png"><img src="img/settings/brightness.v21.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
-<a href="img/settings/brightness.v27.png"><img src="img/settings/brightness.v27.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
-<a href="img/settings/brightness.v58.png"><img src="img/settings/brightness.v58.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
+<a href="img/settings/brightness.v22.png"><img src="img/settings/brightness.v22.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
+<a href="img/settings/brightness.v28.png"><img src="img/settings/brightness.v28.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
+<a href="img/settings/brightness.v59.png"><img src="img/settings/brightness.v59.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
 </p>
 
 **Why:**

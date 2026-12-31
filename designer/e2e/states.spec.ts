@@ -84,6 +84,8 @@ async function hatchPixels(page: Page, rect: { x: number; y: number; width: numb
 
 test('an element past the panel is a warning: its off-panel part is hatched amber, nothing red, and the frame stays live', async ({ page }) => {
   await open(page);
+  // An outline is amber too.
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.outlines.set(false));
   // sys_clock's x: 190 → 230, past the display's right edge (ui_spec §15).
   await placeCaret(page, SCREEN, 'name="sys_clock" x="', 'name="sys_clock" x="'.length);
   await page.keyboard.press('Shift+ArrowRight');

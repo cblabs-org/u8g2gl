@@ -47,12 +47,12 @@ install it as a development dependency.
 | `agent-guide` | The guide that agent then follows |
 
 Every command and option, its exit status, its `--json` output and examples
-are in the [CLI reference](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/cli.md).
+are in the [CLI reference](https://u8g2gl.com/docs/reference/cli.md).
 `u8g2gl --help` prints a summary.
 
 A coding agent can design the screens for you: run `u8g2gl skill install` in your
 project, then ask it for a screen. It follows the
-[guide for coding agents](https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md),
+[guide for coding agents](https://u8g2gl.com/docs/agents.md),
 which `u8g2gl agent-guide` prints.
 
 ## The toolchain for project widgets and Run

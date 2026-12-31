@@ -39,7 +39,7 @@ export {
 } from './validate-not-yet-supported.js';
 export { validateRealisation } from './validate-realisation.js';
 export { validateGlyphRanges } from './validate-glyph-ranges.js';
-export { isFixedWidthBuiltinName, validateFontWidths } from './validate-font-widths.js';
+export { validateFontWidths } from './validate-font-widths.js';
 export { BOOLEAN_VALUES, booleanValueError, enumValueError } from './value-rules.js';
 export { checkWidgetAssetSymbols, generatedAssetSymbolOf, WIDGET_SOURCE_EXTENSIONS } from './widget-asset-symbols.js';
 export { checkViewBaseIncludes } from './view-base-include.js';

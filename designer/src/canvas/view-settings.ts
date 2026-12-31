@@ -31,8 +31,8 @@ import { Observable } from '../state/observable';
 import { browserStorage, type SettingStorage } from '../state/setting-storage';
 import { FIT, ZOOMS, zoomStep, type ZoomDirection } from './canvas-zoom';
 
-/** The storage key. */
-export const VIEW_KEY = 'u8g2gl.canvas.view';
+/** The storage key. `u8g2gl.canvas.view`, before 1.1.1, kept the older defaults as if they were chosen. */
+export const VIEW_KEY = 'u8g2gl.canvas-view';
 
 /** The factor drawn before a display's size is known. */
 const FIRST_FACTOR = 4;
@@ -62,10 +62,10 @@ export class ViewSettings {
   constructor(storage: SettingStorage = browserStorage()) {
     const kept = readKept(storage);
     this.zoom = new Observable<number>(ZOOMS.find((zoom) => zoom === kept.zoom) ?? FIT);
-    // The pixel grid helps at once and takes no room; the rest wait to be asked for.
-    this.pixelGrid = new Observable(typeof kept.pixelGrid === 'boolean' ? kept.pixelGrid : true);
-    this.tileGrid = new Observable(kept.tileGrid === true);
-    this.rulers = new Observable(kept.rulers === true);
+    // All on until turned off: a new author sees where things are at once.
+    this.pixelGrid = new Observable(kept.pixelGrid !== false);
+    this.tileGrid = new Observable(kept.tileGrid !== false);
+    this.rulers = new Observable(kept.rulers !== false);
     const { zoom, pixelGrid, tileGrid, rulers } = this;
     const keep = (): void => writeKept(storage, { zoom: zoom.get(), pixelGrid: pixelGrid.get(), tileGrid: tileGrid.get(), rulers: rulers.get() });
     for (const setting of [zoom, pixelGrid, tileGrid, rulers]) setting.subscribe(keep);

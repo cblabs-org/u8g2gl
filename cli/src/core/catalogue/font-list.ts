@@ -9,9 +9,9 @@
  *          it has. A font too tall for its element is cut off without a word,
  *          and a character it lacks is simply not drawn, so both have to be
  *          looked up before the picture shows them.
- * Description: Joins the extracted height of every font to what its name says
- *              (`fontFacts()`). A name that does not say is reported as
- *              unknown, never guessed. Not re-exported by the catalogue's
+ * Description: Joins the extracted height and widths of every font to what its
+ *              name says (`fontFacts()`). A character set the name does not
+ *              say is reported as unknown, never guessed. Not re-exported by the catalogue's
  *              index, so the designer does not carry the heights twice. No
  *              Node imports.
  *
@@ -24,6 +24,7 @@
 
 import heights from '../../data/u8g2-font-heights.json' with { type: 'json' };
 import { compareCodeUnits } from '../order.js';
+import { fontWidths } from './font-widths.js';
 import { FONT_SETS, fontFacts, type FontSet } from './font-facts.js';
 
 /** One of U8G2's built-in fonts. */
@@ -37,11 +38,8 @@ export interface BuiltinFont {
   readonly height: number;
   /** Its set's name in {@link FONT_CHARSETS}; null when the font's name does not say. */
   readonly charset: string | null;
-  /**
-   * True when U8G2 builds the font so that every character is equally wide.
-   * Null otherwise: many of the others are too, but their names do not say.
-   */
-  readonly fixedWidth: true | null;
+  /** Whether every character is equally wide: measured, as its name often does not say. */
+  readonly fixedWidth: boolean;
   /** True when it needs U8G2_USE_LARGE_FONTS defined in the build. */
   readonly large: boolean;
 }
@@ -60,8 +58,9 @@ export const FONT_CHARSETS: ReadonlyMap<string, string> = new Map(FONT_SETS.map(
 /** Every built-in font, shortest first, then by name. */
 export const BUILTIN_FONTS: readonly BuiltinFont[] = Object.entries(heights as Readonly<Record<string, number>>)
   .map(([name, height]): BuiltinFont => {
-    const { box, set, large } = fontFacts(name);
-    return { name, height, charset: set === undefined ? null : charsetName(set), fixedWidth: box?.monospace === true ? true : null, large };
+    const { set, large } = fontFacts(name);
+    const widths = fontWidths(name);
+    return { name, height, charset: set === undefined ? null : charsetName(set), fixedWidth: widths !== undefined && widths.narrowest === widths.widest, large };
   })
   .sort((a, b) => a.height - b.height || compareCodeUnits(a.name, b.name));
 

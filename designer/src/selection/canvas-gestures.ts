@@ -79,6 +79,8 @@
  * - CanvasGestures:      The gestures on one canvas
  *
  *     - deselect():         Clear the selection and take the keyboard, as a click on empty canvas
+ *     - aim():              Select what a right-click is on, as a click would
+ *     - menuPoint():        Where the selection's menu opens from the keyboard
  *     - pressing:           Whether a press is in progress, when no command runs
  *     - dispose():          Remove the listeners
  */
@@ -103,6 +105,7 @@ import { vertexPoints, type Point } from '../editing/shape-resize-rules';
 import type { DrawnTargets } from '../pipeline/edit-loop';
 import type { Rect } from '../pipeline/live-pipeline';
 import type { Observable } from '../state/observable';
+import { IS_MAC } from '../ui/platform';
 import { ClickCycler, clickOrder, hitsAt, marqueeHits, type HitTarget } from './hit-test';
 import type { SelectionModel } from './selection-model';
 
@@ -282,6 +285,43 @@ export class CanvasGestures {
     this.host.element.focus({ preventScroll: true });
   }
 
+  /**
+   * @brief Selects what is under a right-click, unless it is selected already;
+   *        nothing there clears the selection, as a click does.
+   *
+   * @param clientX,clientY The pointer, in viewport pixels.
+   * @return False on empty canvas.
+   */
+  aim(clientX: number, clientY: number): boolean {
+    const { file, targets } = this.reachable();
+    const { x, y } = this.toDevice(clientX, clientY);
+    const selected = file === undefined ? [] : this.current(file);
+    if (hitsAt(targets, x, y).some((name) => selected.includes(name))) return true;
+    const name = file === undefined ? undefined : this.cycler.click(targets, x, y, this.host.tree(file), selected);
+    if (file === undefined || name === undefined) {
+      this.cycler.reset();
+      this.host.selection.clear();
+      return false;
+    }
+    this.host.selection.select(file, [name], 'canvas');
+    return true;
+  }
+
+  /**
+   * @brief Where the selection's menu opens from the keyboard: the middle of
+   *        the first selected element drawn, or the display's corner.
+   */
+  menuPoint(): { readonly x: number; readonly y: number; readonly empty: boolean } {
+    const { file } = this.host.targets.get();
+    const names = file === undefined ? [] : this.current(file);
+    const frame = this.host.frame.getBoundingClientRect();
+    const scale = this.scale();
+    const bounds = this.host.bounds.get();
+    const rect = names.map((name) => bounds.get(name)).find((found) => found !== undefined);
+    if (rect === undefined) return { x: frame.left, y: frame.top, empty: names.length === 0 };
+    return { x: frame.left + (rect.x + rect.width / 2) * scale.x, y: frame.top + (rect.y + rect.height / 2) * scale.y, empty: false };
+  }
+
   /** Whether a press is in progress: a drag would go on from a text a command changed. */
   get pressing(): boolean {
     return this.press !== undefined;
@@ -300,7 +340,8 @@ export class CanvasGestures {
   // A press with the primary button: decide which gesture it owns.
   // The pointer is captured so a drag off the canvas still ends here.
   private down(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    // On a Mac Control with a click is a right-click, which opens the menu.
+    if (event.button !== 0 || (IS_MAC && event.ctrlKey)) return;
     const { file, targets } = this.reachable();
     const { x, y } = this.toDevice(event.clientX, event.clientY);
 

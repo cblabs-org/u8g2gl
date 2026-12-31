@@ -83,7 +83,7 @@ import { loadProject, type LoadedProject } from './load-project.js';
 import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
-import { AGENT_GUIDE_LINE, parseAgentGuideArgs, readAgentGuide, skillNote } from './agent-guide.js';
+import { agentGuideLine, parseAgentGuideArgs, readAgentGuide, skillNote } from './agent-guide.js';
 import { parseSkillArgs, runSkillCommand, terminalChoice } from './skill-command.js';
 import { parseElementsArgs, runElementsCommand } from './elements-command.js';
 import { parseFontsArgs, runFontsCommand } from './fonts-command.js';
@@ -314,9 +314,8 @@ Fonts Options:
     --charset <name>  Only fonts with this character set: full (has accents and
                       the degree sign), reduced (ASCII), uppercase, numbers,
                       extended, or one such as greek or cyrillic
-  --json: { "fonts": [{ "name", "height", "charset"?, "fixedWidth"?, "large" }] },
-          every match; charset and fixedWidth (true) are there only when the
-          font's name says
+  --json: { "fonts": [{ "name", "height", "charset"?, "fixedWidth", "large" }] },
+          every match; charset is there only when the font's name says
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
@@ -429,7 +428,7 @@ Skill Options:
   --json: { "files": [{ "agent"?, "path", "action" }], "notes" }
           action is created | updated | unchanged. Refused: "files" is []
 
-${AGENT_GUIDE_LINE}`;
+${agentGuideLine()}`;
 }
 
 /**

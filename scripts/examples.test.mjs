@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXAMPLES, assembleSketch, boardBlocks, compareExamples, expectedExamples, loadCli } from './examples.mjs';
+import { EXAMPLES, assembleSketch, boardBlocks, compareExamples, expectedExamples, loadCli, runtimeRelease } from './examples.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WORK = join(REPO_ROOT, 'tmp', 'examples-test');
@@ -64,6 +64,7 @@ describe('the committed examples', () => {
       assert.match(ini, /^src_dir = \.$/m);
       assert.match(ini, /^build_src_filter = \+<\*\.cpp> \+<src\/>$/m);
       assert.match(ini, /^platform = https:\/\/.*\/55\.03\.313\//m);
+      assert.match(ini, new RegExp(`^ {4}https://github\\.com/cblabs-org/u8g2gl\\.git#${runtimeRelease()}$`, 'm'));
     }
   });
 });
@@ -111,7 +112,7 @@ describe('drift in an example', () => {
 
 describe('drift in what an example comes from', () => {
   test("a scenario's project change shows in the project and its generated code", async () => {
-    const root = copyOf('scenario', ['test/scenarios', 'docs/tutorials']);
+    const root = copyOf('scenario', ['test/scenarios', 'docs/tutorials', 'library.json']);
     edit(root, 'test/scenarios/smoke/project/screens/screen_main.xml', (text) => text.replace(/ x="(\d+)"/, (_, x) => ` x="${Number(x) + 1}"`));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
     assert.deepEqual(drift, [
@@ -120,8 +121,15 @@ describe('drift in what an example comes from', () => {
     ]);
   });
 
+  test("a new runtime version shows in every platformio.ini, and nowhere else", async () => {
+    const root = copyOf('runtime', ['test/scenarios', 'docs/tutorials', 'library.json']);
+    edit(root, 'library.json', (text) => text.replace(/"version": "[^"]+"/, '"version": "9.8.7"'));
+    const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
+    assert.deepEqual(drift, EXAMPLES.map(({ folder }) => `examples/${folder}/platformio.ini`));
+  });
+
   test("a tutorial's board block change shows in the sketch", async () => {
-    const root = copyOf('tutorial', ['test/scenarios', 'docs/tutorials']);
+    const root = copyOf('tutorial', ['test/scenarios', 'docs/tutorials', 'library.json']);
     // The indented line: the board block's, not the same call shown earlier in the text.
     edit(root, 'docs/tutorials/02-departures-board.md', (text) => text.replace('\n    ui_set_service_1_destination("Hollin Cross");', '\n    ui_set_service_1_destination("Hollin Moor");'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
@@ -129,7 +137,7 @@ describe('drift in what an example comes from', () => {
   });
 
   test("tutorial 1's whole sketch may not part from init's starter", async () => {
-    const root = copyOf('tutorial-1', ['test/scenarios', 'docs/tutorials']);
+    const root = copyOf('tutorial-1', ['test/scenarios', 'docs/tutorials', 'library.json']);
     edit(root, 'docs/tutorials/01-first-screen.md', (text) => text.replace('    return millis();', '    return micros();'));
     await assert.rejects(expectedExamples(cli, root), /01-first-screen\.md: its sketch block is no longer the starter .*micros/);
   });

@@ -18,7 +18,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dragDivider, dragTab, groups } from '../support/editor-area';
 import { openFile } from '../support/shell';
-import { chooseFromMenu } from '../support/side-bar';
+import { chooseFrom } from '../support/menu-bar';
 
 const KEY = 'u8g2gl.editor-layout';
 const SCREEN = 'screens/screen_main.xml';
@@ -64,7 +64,7 @@ test('an arrangement is found again after a reload, in another project too, and 
   await page.keyboard.press('End');
   await page.keyboard.type('<!--mine-->');
   await expect(host).toHaveAttribute('data-dirty', 'true');
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => groups(page)).toEqual(first);
   await expect(host.locator('.view-lines')).toContainText('<!--mine-->');
   await expect(host).toHaveAttribute('data-dirty', 'true');
@@ -78,7 +78,8 @@ test('a layout from a large window has every panel in reach in a small one, and 
   await dragTab(page, XML, 'bottom', CANVAS);
   // Problems and the XML at their least, which is a sliver of a window this tall.
   const { height } = (await groups(page))[0] ?? { height: 0 };
-  await dragDivider(page, CANVAS, 1500 - height - 260);
+  const { height: room } = (await page.locator('main.editor-area').boundingBox()) ?? { height: 0 };
+  await dragDivider(page, CANVAS, room - height - 210);
   const large = await groups(page);
   const kept = await page.evaluate((key) => localStorage.getItem(key), KEY);
 
@@ -140,6 +141,6 @@ test('a browser that refuses storage still arranges and resets, and remembers no
   await openFile(page, SCREEN);
   await dragTab(page, XML, 'bottom', CANVAS);
   expect(await tabNames(page)).toEqual(STACKED);
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => tabNames(page)).toEqual(FIRST_VISIT);
 });

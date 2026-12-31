@@ -155,24 +155,31 @@ describe('the validator holds an instance to the manifest', () => {
     }
   });
 
-  it('warns for a proportional built-in font, and still generates', async () => {
+  it('takes a fixed-width font whose name does not say so', async () => {
     const globals = globalsText.replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_5x7_tf" />');
     const { result } = await generateWith(screenWith('font="u8g2_font_5x7_tf"'), globals);
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it('warns for a proportional built-in font, and still generates', async () => {
+    const globals = globalsText.replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_helvB08_tf" />');
+    const { result } = await generateWith(screenWith('font="u8g2_font_helvB08_tf"'), globals);
     expect(result.diagnostics).toMatchObject([
-      { code: DIAGNOSTIC_CODES.PROPORTIONAL_FONT, severity: 'warning', offendingText: 'u8g2_font_5x7_tf' },
+      { code: DIAGNOSTIC_CODES.PROPORTIONAL_FONT, severity: 'warning', offendingText: 'u8g2_font_helvB08_tf' },
     ]);
+    expect(result.diagnostics[0]!.message).toContain('3 to 11 pixels wide');
     expect(result.files.length).toBeGreaterThan(0);
   });
 
   it('warns when a named style supplies the proportional font', async () => {
     const globals = globalsText
-      .replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_5x7_tf" />')
-      .replace('</globals>', '    <styles>\n        <style name="console" font="u8g2_font_5x7_tf" />\n    </styles>\n</globals>');
+      .replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_helvB08_tf" />')
+      .replace('</globals>', '    <styles>\n        <style name="console" font="u8g2_font_helvB08_tf" />\n    </styles>\n</globals>');
     const { result } = await generateWith(screenWith('style="console"'), globals);
     expect(result.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.PROPORTIONAL_FONT]);
   });
 
-  it('never warns for a <bdf> font, whose name says nothing of its widths', () => {
+  it('never warns for a <bdf> font, which is not measured', () => {
     // The font pass alone: a <bdf> needs a file on disk to compile, and what
     // is judged here is only that its name is never read as a width.
     const { model } = loadProject(fixtureDir);
@@ -183,10 +190,10 @@ describe('the validator holds an instance to the manifest', () => {
     const screens = [parseScreenFile(screenWith('font="console_5x7_tf"'), SCREEN).value!];
     expect(validateFontWidths({ ...model, globals, screens })).toEqual([]);
     const builtin = parseGlobalsFile(
-      globalsText.replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_5x7_tf" />'),
+      globalsText.replace('<builtin name="u8g2_font_5x7_mf" />', '<builtin name="u8g2_font_helvB08_tf" />'),
       'globals.xml',
     ).value!;
-    const proportional = [parseScreenFile(screenWith('font="u8g2_font_5x7_tf"'), SCREEN).value!];
+    const proportional = [parseScreenFile(screenWith('font="u8g2_font_helvB08_tf"'), SCREEN).value!];
     expect(validateFontWidths({ ...model, globals: builtin, screens: proportional })).toHaveLength(1);
   });
 });

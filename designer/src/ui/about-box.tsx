@@ -18,8 +18,8 @@
 
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { documentUrl, MAIN, REPOSITORY } from '@u8g2gl/core/version/documents.js';
 import { factsText, type BuildFact } from '../host/build-facts';
-import { REPOSITORY } from './help-menu';
 import { useModal } from './use-modal';
 
 /** The box's title, and the Help entry that opens it. */
@@ -28,7 +28,7 @@ const TITLE = 'About U8G2GL';
 /** What it links to. The release notes are every release's: a build between two has none of its own. */
 const LINKS: ReadonlyArray<readonly [label: string, href: string]> = [
   ['Release notes', `${REPOSITORY}/releases`],
-  ['Licence', `${REPOSITORY}/blob/main/LICENSE`],
+  ['Licence', documentUrl('LICENSE', MAIN)],
   ['GitHub', REPOSITORY],
 ];
 

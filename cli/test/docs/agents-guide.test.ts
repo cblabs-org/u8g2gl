@@ -31,7 +31,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AGENT_GUIDE_LINE } from '../../src/node/agent-guide.js';
+import { agentGuideLine } from '../../src/node/agent-guide.js';
 import { BUILTIN_FONTS } from '../../src/core/catalogue/font-list.js';
 import { makeTempDir, removeTempDirs } from '../node/design/temp-project.js';
 
@@ -157,7 +157,7 @@ describe('docs/agents.md', () => {
   });
 
   it('is what the last line of --help leads to', () => {
-    expect(cli('u8g2gl --help', folder).stdout.trimEnd().split('\n').at(-1)).toBe(AGENT_GUIDE_LINE);
+    expect(cli('u8g2gl --help', folder).stdout.trimEnd().split('\n').at(-1)).toBe(agentGuideLine());
     expect(cli('u8g2gl agent-guide', folder).stdout).toBe(GUIDE);
   });
 

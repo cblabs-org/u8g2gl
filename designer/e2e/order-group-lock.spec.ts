@@ -15,6 +15,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { chooseFrom } from './support/menu-bar';
 import { startDesign, type DesignSession } from './support/design-session';
 import { bufferText, canvasPixels, clickCanvas, devicePoint, dragCanvas, litIn, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 import { canvasGeometry } from './support/scenario-read';
@@ -59,10 +60,9 @@ async function click(page: Page, x: number, y: number, modifiers: 'Shift'[] = []
   await nextFrames(page, 2);
 }
 
-/** Chooses one entry of the Edit menu. */
-async function choose(page: Page, label: string): Promise<void> {
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('menu', { name: 'Edit' }).getByRole('menuitem', { name: label, exact: true }).click();
+/** Chooses one entry of the Arrange menu. */
+async function arrange(page: Page, label: string): Promise<void> {
+  await chooseFrom(page, 'Arrange', label);
   await nextFrames(page, 2);
 }
 
@@ -147,7 +147,7 @@ test('what cannot be grouped is refused on the canvas, with the reason', async (
   await open(page, screen(LIT.replace('x="20"', 'hcenter="true"'), DARK, FAR));
   await row(page, 'lit').click();
   await row(page, 'far').click({ modifiers: ['Shift'] });
-  await choose(page, 'Group');
+  await arrange(page, 'Group');
   await expect(page.locator('.canvas-note')).toContainText("Not grouped: in 'lit', x is centred");
 });
 
@@ -174,7 +174,7 @@ test('a row dragged in the tree changes the order, and goes into a container and
 test('no gesture, key or menu entry on the canvas changes a locked element, and it is never an edit @cross-browser', async ({ page }) => {
   await open(page);
   await click(page, 45, 35);
-  await choose(page, 'Lock');
+  await arrange(page, 'Lock');
   const badge = page.locator('.design-locked-badge');
   await expect(badge).toContainText('1 locked');
   await expect(page.getByRole('button', { name: 'Unlock dark' })).toHaveAttribute('aria-pressed', 'true');

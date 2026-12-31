@@ -39,7 +39,7 @@ step uses, outlined; click one to see it full size.
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `departures`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…**, in the side bar's **Menu**, when you
+and open that file with **Open a zip…**, in the **File** menu, when you
 come back. Saving there opens a box that offers the same zip: press **Escape** to
 carry on. Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
@@ -304,9 +304,9 @@ For every one, also set **y** `0` and **height** `10`, set **style** to
 choose **from prop**, then the prop. Then save with **⌘⌥S**.
 
 <p>
-<a href="img/departures/row-labels.v9.png"><img src="img/departures/row-labels.v9.png" width="240" alt="1. The style field, row_text chosen, outlined"></a>
-<a href="img/departures/row-labels.v10.png"><img src="img/departures/row-labels.v10.png" width="240" alt="2. The font field's reset button, outlined"></a>
-<a href="img/departures/row-labels.v41.png"><img src="img/departures/row-labels.v41.png" width="240" alt="3. The align field, right pressed, outlined"></a>
+<a href="img/departures/row-labels.v7.png"><img src="img/departures/row-labels.v7.png" width="240" alt="1. The style field, row_text chosen, outlined"></a>
+<a href="img/departures/row-labels.v8.png"><img src="img/departures/row-labels.v8.png" width="240" alt="2. The font field's reset button, outlined"></a>
+<a href="img/departures/row-labels.v34.png"><img src="img/departures/row-labels.v34.png" width="240" alt="3. The align field, right pressed, outlined"></a>
 </p>
 
 The widget's file now reads:

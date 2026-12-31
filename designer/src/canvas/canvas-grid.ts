@@ -5,8 +5,8 @@
  *
  * File: designer/src/canvas/canvas-grid.ts
  * Purpose: The canvas's two grids (ui_spec §8): a line at every pixel of the
- *          display from 4×, and a stronger one at every 8-pixel tile, which is
- *          what partial refresh works in. Drawn over the frame, never in it.
+ *          display from 4×, and a stronger one at every 8-pixel tile from 3×,
+ *          which is what partial refresh works in. Drawn over the frame, never in it.
  * Description: Two canvases, one a single row high and one a single column
  *              wide, which CSS stretches across the frame: the lines cost a few
  *              hundred bytes at any zoom, where a canvas the frame's size would
@@ -17,6 +17,7 @@
  *
  * Exports:
  * - PIXEL_GRID_FROM:  The zoom the pixel grid shows from
+ * - TILE_GRID_FROM:   The zoom the tile grid shows from
  * - TILE:             A tile's side, in device pixels
  * - GridChoice:       Which grids are on
  * - GridLine:         One line
@@ -29,6 +30,9 @@
 
 /** The zoom the pixel grid shows from: below it the lines would hide the pixels. */
 export const PIXEL_GRID_FROM = 4;
+
+/** The zoom the tile grid shows from: below it the lines crowd small text. */
+export const TILE_GRID_FROM = 3;
 
 /** A tile's side, in device pixels. */
 export const TILE = 8;

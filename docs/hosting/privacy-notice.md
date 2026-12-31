@@ -117,7 +117,7 @@ We use your email address and message to answer you, and keep them for as long a
 
 The data we hold ourselves is held in Google Cloud's London region: the usage events, the Analytics export, and the answers you give when you create an account. **The sign-in service is different:** Google runs it only in the United States, so your name, email address and sign-in records are held there. Google Analytics and Firebase Hosting are also run by Google, which may process data outside the UK. All of this is covered by the safeguards in Google's data processing terms.
 
-Links to GitHub, and signing in with it, take you to GitHub, which has its own privacy statement. **Feedback** opens a form there with the designer's version and your browser and system filled in, and nothing from your project. What you post there is public.
+Links to GitHub, and signing in with it, take you to GitHub, which has its own privacy statement. **Report a bug** and **Suggest a feature**, in the designer's Help menu, open a form there with the designer's version and your browser and system filled in, and nothing from your project. What you post there is public.
 
 ## Your rights
 
