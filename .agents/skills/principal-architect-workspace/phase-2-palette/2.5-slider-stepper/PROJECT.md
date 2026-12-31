@@ -76,10 +76,10 @@ Added to a screen with a bound label and a button in a focus ring:
 
 | | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
 |---|---:|---:|---:|---:|
-| First slider | 1732 | 1738 | 1540 | 64 |
+| First slider | 1804 | 1808 | 1588 | 64 |
 | First stepper | 2484 | 2454 | 2080 | 68 to 80 |
-| One of each | 3272 | 3292 | 2800 | 132 to 144 |
-| Each further slider | 84 | 128 | 84 | 64 |
+| One of each | 3356 | 3362 | 2848 | 132 to 144 |
+| Each further slider | 88 | 128 | 84 | 64 |
 
 RAM is the object (36 or 40 bytes) and its binding (28). A design that uses neither is
 unchanged: apart from the designer's own code, no existing runtime source was edited.
@@ -88,9 +88,11 @@ unchanged: apart from the designer's own code, no existing runtime source was ed
 
 - **The canvas and the firmware agree** after every step of the shared input script, which
   now adjusts both controls.
-- **A solid thumb at the far end blends into the background** while the slider is
-  selected, because the slider's colours are swapped and the thumb is at its edge. It
-  can still be told from the hollow one. Put to the owner with a picture.
+- **A solid thumb at the far end blended into the background** while the slider was
+  selected, because its colours are swapped then. Owner, 2026-12-31: inset it. The thumb
+  is now a pixel smaller on every side while selected, for 48 to 72 bytes of flash. A
+  slider under 8 pixels deep keeps the full thumb, so that hollow and solid still differ.
+  The looks are in [looks.png](looks.png).
 
 ## Risks
 
