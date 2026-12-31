@@ -534,10 +534,10 @@ export const DIAGNOSTIC_CODES = {
   UNSIZED_DATA: 'U8G2GL_UNSIZED_DATA',
   /**
    * A warning: an instance's font for a prop its manifest marks
-   * `fixed_width="true"` is a U8G2 built-in whose name does not mark it
-   * fixed-width (a mode letter other than `m` or `8`). The element steps each
-   * glyph by its own width, so a proportional font misaligns its columns. Not
-   * raised for a `<bdf>` font, whose name says nothing of its widths. Located
+   * `fixed_width="true"` is a U8G2 built-in whose characters, measured,
+   * differ in width. The element steps each glyph by its own width, so a
+   * proportional font misaligns its columns. Not raised for a `<bdf>` font,
+   * which is not measured. Located
    * at the attribute, or the element when a style supplies the font.
    */
   PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',

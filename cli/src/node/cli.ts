@@ -314,9 +314,8 @@ Fonts Options:
     --charset <name>  Only fonts with this character set: full (has accents and
                       the degree sign), reduced (ASCII), uppercase, numbers,
                       extended, or one such as greek or cyrillic
-  --json: { "fonts": [{ "name", "height", "charset"?, "fixedWidth"?, "large" }] },
-          every match; charset and fixedWidth (true) are there only when the
-          font's name says
+  --json: { "fonts": [{ "name", "height", "charset"?, "fixedWidth", "large" }] },
+          every match; charset is there only when the font's name says
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)

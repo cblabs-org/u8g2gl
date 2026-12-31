@@ -284,7 +284,7 @@ export interface PropDef {
   /**
    * On a `font` prop: the element lays text out in columns, so the font
    * should be fixed-width (`fixed_width="true"`). An instance given a U8G2
-   * built-in whose name does not mark it fixed-width is
+   * built-in whose characters differ in width is
    * `U8G2GL_PROPORTIONAL_FONT`, a warning.
    */
   readonly fixedWidth?: boolean;
