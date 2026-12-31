@@ -7,8 +7,8 @@
      with a press callback and a long-press callback, a label that is a
      highlight-only stop, shown by its focus_style over two named styles, and a
      checkbox bound to the switch's subject. The
-     display screen has a back button and a second switch bound to the same
-     subject. Its generated/ and generated_editor/ directories are committed:
+     display screen has a back button, a second switch bound to the same subject,
+     and a slider and a number stepper bound to one int subject. Its generated/ and generated_editor/ directories are committed:
      wasm/test/input-parity.test.mjs drives both targets through one scripted
      event sequence and compares their frames after every step.
      cli/test/generator/input-fixture.test.ts fails if regenerating this project

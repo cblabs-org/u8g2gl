@@ -29,7 +29,7 @@ const scene = readFileSync(join(FIXTURE, 'generated_editor', 'ui_scene.json'), '
 describe("the input fixture's harness units", () => {
   it('are the screen table, with each callback, a test run generates', () => {
     const layout = readSceneLayout(scene);
-    expect(layout?.callbacks).toEqual(['on_wifi_changed', 'on_reset', 'on_factory_reset']);
+    expect(layout?.callbacks).toEqual(['on_level_changed', 'on_wifi_changed', 'on_reset', 'on_factory_reset']);
     expect(readFileSync(join(FIXTURE, 'support', 'u8g2gl_harness_screens.cpp'), 'utf-8')).toBe(screenTableUnit(layout!, SUPPORT_UI_INCLUDE));
   });
 

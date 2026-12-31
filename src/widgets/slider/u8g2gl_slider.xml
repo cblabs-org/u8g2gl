@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_slider" extends="u8g2gl_obj">
+  <api label="Slider" category="Controls" description="A track with a thumb on it, for a value chosen by eye, such as a volume." icon="sliders-horizontal" unused="font,align,valign,font_mode,bitmap_mode" since="1.1">
+    <prop name="orientation" type="enum" setter="set_orientation"
+          values="horizontal,vertical" default="horizontal"
+          emit="U8G2GL_ORIENTATION_{VALUE^^}"
+          help="Which way it runs. The lowest value is at the left, or at the bottom of a vertical one." />
+    <prop name="value" type="int" setter="set_value" default="0"
+          help="Where it starts. Next and previous change it, once a press has started adjusting it." />
+    <prop name="min_value" type="int" setter="set_range" default="0"
+          help="The lowest value." />
+    <prop name="max_value" type="int" setter="set_range" default="100"
+          help="The highest value." />
+    <prop name="step" type="int" setter="set_range" default="1" min="1"
+          help="How far one step goes, counted from the lowest value. The last step stops at the highest, even if it is short." />
+    <range setter="set_range" min="min_value" max="max_value" step="step" value="value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Moves it to an int subject's value; each step writes the subject back." />
+    <event name="value_changed" help="A step changed the value, after the subject was written." />
+  </api>
+</widget>

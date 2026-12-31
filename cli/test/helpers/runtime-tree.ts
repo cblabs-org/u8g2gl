@@ -20,6 +20,7 @@
  * - runtimeFile():           One file by name (u8g2gl_label.h), or undefined
  * - runtimeManifestTexts():  Every manifest as { path, xml }, in the bundle's order
  * - runtimeCode():           A runtime file's text with its comments blanked
+ * - runtimeBase():           The class a runtime class derives from, from its header
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -114,4 +115,19 @@ export function runtimeCode(path: string): string {
     }
   }
   return out;
+}
+
+/**
+ * @brief The class a runtime class derives from, from its own header.
+ *
+ * Two elements may share a base that is no element of its own, as the slider
+ * and the number stepper share u8g2gl_range_control: no manifest names it, so
+ * a test that asks what an element's class has must ask here.
+ *
+ * @param cls A runtime class, which names its header.
+ * @return Its base class, or undefined if it has no header or no base.
+ */
+export function runtimeBase(cls: string): string | undefined {
+  const header = runtimeFile(`${cls}.h`);
+  return header === undefined ? undefined : new RegExp(`\\bclass ${cls}[^{;:]*:\\s*public (\\w+)`).exec(runtimeCode(header))?.[1];
 }

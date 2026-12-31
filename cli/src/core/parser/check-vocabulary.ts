@@ -32,6 +32,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
   FRAMEWORK_API_ATTRIBUTES,
+  FRAMEWORK_API_CHILDREN,
   FRAMEWORK_PROP_ATTRIBUTES,
   movedAttributes,
   retiredAttribute,
@@ -55,7 +56,7 @@ export const REMOVED_BUS_ELEMENT = 'bus';
 export interface VocabularyOptions {
   /** The manifests' static child tags, per parent tag. */
   readonly staticChildren?: StaticChildNames | undefined;
-  /** Whether this is a framework manifest, which may declare a `<variant>`, {@link FRAMEWORK_API_ATTRIBUTES} and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
+  /** Whether this is a framework manifest, which may declare {@link FRAMEWORK_API_CHILDREN}, {@link FRAMEWORK_API_ATTRIBUTES} and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
   readonly mayDeclareVariants?: boolean;
 }
 
@@ -96,7 +97,7 @@ export function checkVocabulary(
 function checkTag(element: RawXmlElement, rule: TagRule, walk: Walk): void {
   checkAttributes(element, rule, walk);
   checkText(element, walk);
-  const allowed = rule.children.map(tagRule).filter((child) => child.id !== 'variant' || walk.options.mayDeclareVariants === true);
+  const allowed = rule.children.map(tagRule).filter((child) => !FRAMEWORK_API_CHILDREN.has(child.id) || walk.options.mayDeclareVariants === true);
   for (const child of element.children) {
     const childRule = allowed.find((candidate) => candidate.tag === child.name);
     if (childRule !== undefined) {

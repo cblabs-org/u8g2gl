@@ -160,6 +160,12 @@ export interface ApiBlock {
    */
   readonly variants?: readonly ClassVariant[];
   /**
+   * The props that make up the element's range (`<range>`): one constant in
+   * flash, set by one call. A framework manifest's only, as `<variant>` is, but
+   * inherited through `extends`, because an extending widget has the setter too.
+   */
+  readonly range?: RangeDef;
+  /**
    * The schema version that added the element, e.g. "1.1", as PropDef's `since`
    * is for one prop. Absent for an element schema 1.0 has. A framework
    * manifest's only, and the element's own: read it along the `extends` chain.
@@ -321,8 +327,32 @@ export interface PropDef {
    * schema 1.0 has. A framework manifest's only.
    */
   readonly since?: string;
+  /**
+   * On a string prop: the value is a format with one `%d`, for the element's
+   * own number, and this names the prop that says how many digits follow its
+   * point (`number_format="decimals"`). A framework manifest's only.
+   */
+  readonly numberFormat?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
+}
+
+/**
+ * A range of whole numbers an element moves in (`<range>`): which props hold
+ * its ends and its step. They share one setter, which takes the constant
+ * `u8g2gl_range_of<min, max, step>`, so equal ranges are one constant.
+ */
+export interface RangeDef {
+  /** The setter, e.g. `set_range`, which each of the props names too. */
+  readonly setter: string;
+  /** The prop with the lowest value. */
+  readonly min: string;
+  /** The prop with the highest value. */
+  readonly max: string;
+  /** The prop with the step, for an element that is adjusted. */
+  readonly step?: string;
+  /** The prop that says where in the range the element starts. */
+  readonly value?: string;
 }
 
 /**

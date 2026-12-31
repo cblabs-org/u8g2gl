@@ -172,6 +172,8 @@ private:
     std::vector<u8g2gl_obj*> objects_;
     /** Each object's look, parallel to objects_: the style properties write to it. */
     std::vector<std::unique_ptr<u8g2gl_style>> looks_;
+    /** Each object's range, parallel to objects_: the parts of one write to it. */
+    std::vector<std::unique_ptr<u8g2gl_range>> ranges_;
     std::vector<const u8g2gl_editor_class*> classes_;
     std::vector<uint8_t> parents_;
     /** One collection's layout (§9.2), held where a view handed to its widget can point. */

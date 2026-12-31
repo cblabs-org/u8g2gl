@@ -60,6 +60,8 @@ class/u8g2gl_clock:
 class/u8g2gl_glyph:
 class/u8g2gl_log:
 class/u8g2gl_progress_bar:
+class/u8g2gl_slider:
+class/u8g2gl_spinbox:
 class/u8g2gl_switch: rounded_shapes
 class/u8g2gl_xbm:
 

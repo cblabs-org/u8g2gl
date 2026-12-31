@@ -133,7 +133,9 @@ describe('the input fixture (§12)', () => {
     );
     expect(settings).toContain('    &ui_screen_settings_input,\n};\nu8g2gl_screen ui_screen_settings(ui_screen_settings_desc);');
     const display = file(firmware.files, 'ui_screen_panel.cpp');
-    expect(display).toContain('    {nullptr, nullptr, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
+    expect(display).toContain('    {nullptr, nullptr, 5, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
+    // Two controls with one range name one constant, which the linker keeps once.
+    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>\);/g)).toHaveLength(2);
     expect(display).toMatch(/ui_screen_panel_input\(ui_screen_panel_ring, \d+, false, /);
   });
 
@@ -192,8 +194,8 @@ describe('the input fixture (§12)', () => {
 
   it('reports the new tables in §18 by entry, and the screen stack', async () => {
     const { flash, ram } = await budgetOf(FIXTURE);
-    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 6, names: ['panel', 'settings'] });
-    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 6, names: ['panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 8, names: ['panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 8, names: ['panel', 'settings'] });
     expect(ram.find((line) => line.item === 'screen stack entries')).toMatchObject({ count: 4 });
   });
 

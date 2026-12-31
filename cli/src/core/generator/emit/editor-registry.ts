@@ -108,7 +108,7 @@ import { COLOR_SCOPE, drawColorPropOf, drawFunctionOf, INVERT_SCOPE } from './dr
 import { FIELD_ARGUMENT_TYPES, REPEATED_ARGUMENT_TYPES } from './field-types.js';
 import { POSITION_BINDINGS } from './placement.js';
 import { stylePropertyOf } from './looks.js';
-import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rectangleSetterOf } from './screen-model.js';
+import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rangeMemberOf, rectangleSetterOf } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
 
@@ -248,6 +248,30 @@ function styleThunk(prop: PropDef): string[] {
     throw new Error(`No run-time read for prop type '${prop.type}'; the caller must skip it.`);
   }
   return [head, ...indent([`look.${setter}(${read.read('value')});`, 'return true;'], 1), '}'];
+}
+
+// rangeThunk
+// The set-by-name lambda of one part of a range (screen-model.ts decides which
+// props those are): the host keeps the range firmware has as a constant, so the
+// thunk copies the one in use there, changes the part and hands it back.
+//   cls    — the C++ class the object is
+//   setter — the range's setter
+//   member — the `u8g2gl_range` member
+function rangeThunk(cls: string, setter: string, member: string): string[] {
+  return [
+    '[](u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value) -> bool {',
+    ...indent(
+      [
+        `${cls}* self = static_cast<${cls}*>(obj);`,
+        'range = self->get_range();',
+        `range.${member} = value.integer;`,
+        `self->${setter}(range);`,
+        'return true;',
+      ],
+      1,
+    ),
+    '}',
+  ];
 }
 
 // setterThunk
@@ -597,6 +621,12 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
       continue;
     }
     properties.push(`// ${prop.name} (${editorTypeOf(prop.type)})`, `{${cppStringLiteral(prop.name)},`);
+    const member = rangeMemberOf(manifest, prop);
+    if (member !== undefined) {
+      properties.push(`    nullptr, ${editorTypeEnumerator(prop.type)}, nullptr,`);
+      properties.push(...indent(rangeThunk(cls, prop.setter, member).map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
+      continue;
+    }
     const thunk = setterThunk(cls, prop, perhaps?.variant);
     if (stylePropertyOf(prop) === undefined) {
       properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line},` : line)), 1));

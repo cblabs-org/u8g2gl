@@ -1,6 +1,6 @@
 # Phase 2: a fuller palette
 
-**Status: 2.1 and 2.4 are merged into `phase-2`. Board tests wait for the end of the phase: [BOARD-TESTS.md](BOARD-TESTS.md). The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
+**Status: 2.1 and 2.4 are merged into `phase-2`. 2.5 is built and waits for the owner to merge it. Board tests wait for the end of the phase: [BOARD-TESTS.md](BOARD-TESTS.md). The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
 2026-12-30. Each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
@@ -40,13 +40,8 @@ The others use the ordinary box handles and need no second look.
 
 ## Asked for since: what the scroll wheel does on the canvas
 
-**Not settled, and not approved to build.** The phase 1 session first passed on that
-scroll alone should zoom, then on 2026-12-31 that the owner is choosing between common
-patterns. Wait for the owner's choice before planning this. Whatever is chosen, it is a
-small change to the designer only, and needs nothing from the projects above.
-
-**Today:** scroll pans, Cmd or Ctrl + scroll zooms (`wheel()` in
-`designer/src/selection/stage-view.ts`), and wheel-drag pans.
+**Closed 2026-12-31, nothing to build.** The owner is leaving the canvas as it is: scroll
+pans, Cmd or Ctrl + scroll zooms. (Passed on by the phase 1 session.)
 
 ## The owner's decisions
 
@@ -173,3 +168,5 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Scroll wheel on the canvas: passed on by the phase 1 session. The owner is still choosing |
 | 2026-12-31 | Owner merged 2.4 |
 | 2026-12-31 | Owner: run all board tests together at the end of phase 2 |
+| 2026-12-31 | Owner: start 2.5. Built; pull request into `phase-2` |
+| 2026-12-31 | Scroll wheel on the canvas: closed, stays as it is. Passed on by the phase 1 session |

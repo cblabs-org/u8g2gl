@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 3302b7c51fb95481-1542
+// fingerprint: ac8da5b29e392229-1668
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -67,6 +67,10 @@ bool ui_display_matches(U8G2& display);
 extern u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled;
 void ui_set_wifi_enabled(bool value);
 
+// level (int)
+extern u8g2gl_subject_int_n<2> ui_subject_level;
+void ui_set_level(int32_t value);
+
 // --- Styles ---
 extern const u8g2gl_style ui_style_item;
 extern const u8g2gl_style ui_style_quiet;
@@ -89,6 +93,8 @@ inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 class u8g2gl_button;
 class u8g2gl_checkbox;
 class u8g2gl_label;
+class u8g2gl_slider;
+class u8g2gl_spinbox;
 class u8g2gl_switch;
 
 // --- Screens ---
@@ -104,6 +110,8 @@ extern u8g2gl_screen ui_screen_panel;
 extern u8g2gl_label& ui_panel_title;
 extern u8g2gl_label& ui_panel_lbl_wifi;
 extern u8g2gl_switch& ui_panel_sw_wifi;
+extern u8g2gl_slider& ui_panel_sl_level;
+extern u8g2gl_spinbox& ui_panel_sp_level;
 extern u8g2gl_button& ui_panel_btn_back;
 
 // screen 'settings'
@@ -137,6 +145,7 @@ bool ui_dispatch(u8g2gl_event_t event);
 // The <event_cb> callbacks. The application defines each one; a
 // missing definition is a link error naming it. One may serve many
 // elements: the target and trigger say which fired it.
+void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_wifi_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_factory_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger);

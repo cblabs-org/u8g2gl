@@ -132,6 +132,7 @@ import {
 import type { ValidateInput } from './validate.js';
 import { pipelineOf } from './shared-model.js';
 import { configuredRadius } from './configured-radius.js';
+import { rangeDiagnostics } from './range-rules.js';
 import { styleScope, type StyleScope } from './validate-widget-props.js';
 
 function createGeomDiagnostic(
@@ -1093,6 +1094,9 @@ function checkElements(
     checkArcSweep(element, context, emit);
     checkProperties(element, context, rules.templateSourced(element), emit);
     checkImageSize(element, context, rules.images, emit);
+    for (const diagnostic of rangeDiagnostics(element, manifest, rules.styles(element), describeNode(element.node))) {
+      emit(element.node, diagnostic);
+    }
     checkElements(element.children, rules, context, emit);
   }
 }

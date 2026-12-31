@@ -512,7 +512,8 @@ element never draws inverted.
 </focus_ring>
 ```
 
-**Gotchas.** A stop with no events that is not a switch or a checkbox is
+**Gotchas.** A stop with no events whose value input does not change
+(a switch, a checkbox, a slider and a number stepper have one) is
 `U8G2GL_INERT_FOCUS_STOP`, a warning: focus stops on it and a press does
 nothing, which is right only for a highlight-only stop. A stop listed twice is
 `U8G2GL_DUPLICATE_FOCUS_ENTRY`, an error.
@@ -597,9 +598,29 @@ between two presses ([§12.5](../design_spec.md#125-adjusting)):
   nowhere else to go. A long press there still runs its `long_press` events, so
   a screen with one control can have a way out.
 
-**No built-in element is adjusted yet.** A switch and a checkbox have two states,
-so a press changes them at once. A widget with a class of its own can be:
+**The built-in elements that are adjusted** are the
+[slider](elements/u8g2gl_slider.md) and the
+[number stepper](elements/u8g2gl_spinbox.md). Each step writes the bound subject
+at once, so a volume is heard while it is turned. A switch and a checkbox have
+two states, so a press changes them at once. A widget with a class of its own
+can be adjusted too:
 [make a control the encoder can turn](customising-with-cpp.md#make-a-control-the-encoder-can-turn).
+
+**A range** is `min_value`, `max_value` and `step`, whole numbers, 0, 100 and 1
+when left out. For tenths of a degree, count in tenths: 215 with
+`decimals="1"` on a number stepper is shown as 21.5.
+
+<!-- check: view -->
+```xml
+<u8g2gl_slider name="volume" x="0" y="0" width="80" height="8" max_value="10" />
+<u8g2gl_spinbox name="heat" x="0" y="12" width="64" height="12" font="u8g2_font_6x10_tr"
+                min_value="50" max_value="300" step="5" decimals="1" format="%d C" value="215" />
+<focus_ring>
+    <focus name="volume" />
+    <focus name="heat" />
+</focus_ring>
+```
+
 In the designer, **Preview input** shows `adjusting:` and the element's name
 while it is.
 
@@ -613,7 +634,7 @@ An event is a child of a class-backed element that does something on a trigger
 |---|---|
 | `press` (the default) | A press reaches the element while it has focus |
 | `long_press` | A long press reaches it while it has focus |
-| `value_changed` | **Input** changes the element's value: a switch or a checkbox does, and a [widget that says so](#adjusting-a-value). Never a binding, and never the application's own `ui_set_…()` |
+| `value_changed` | **Input** changes the element's value: a switch, a checkbox, a slider or a number stepper does, and a [widget that says so](#adjusting-a-value). Never a binding, and never the application's own `ui_set_…()` |
 
 | Element | Does |
 |---|---|

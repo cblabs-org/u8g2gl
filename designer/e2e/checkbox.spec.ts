@@ -13,7 +13,8 @@
  *              screen and a bool subject added; nothing is typed as XML. The
  *              second is the C++ guide's project, whose volume bar is a class
  *              of its own, so it needs the Emscripten the CLI selects and skips
- *              without it. No built-in element is adjusted in 1.2.0.
+ *              without it. The
+ *              built-in ones that are adjusted are range-controls.spec.ts's.
  */
 
 import { expect, test, type Page } from '@playwright/test';

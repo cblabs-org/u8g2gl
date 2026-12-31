@@ -73,6 +73,37 @@
         "</focus_ring>"
       ]
     },
+    "u8g2gl_slider": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"volume\" value=\"4\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_slider name=\"level\" x=\"0\" y=\"0\" width=\"60\" height=\"8\"",
+        "               max_value=\"10\" bind_value=\"volume\" />",
+        "<focus_ring>",
+        "    <focus name=\"level\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_spinbox": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"target\" value=\"215\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tf\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_spinbox name=\"heat\" x=\"0\" y=\"0\" width=\"60\" height=\"12\" font=\"u8g2_font_6x10_tf\"",
+        "                min_value=\"50\" max_value=\"300\" step=\"5\" decimals=\"1\" format=\"%d°C\" bind_value=\"target\" />",
+        "<focus_ring>",
+        "    <focus name=\"heat\" />",
+        "</focus_ring>"
+      ]
+    },
     "u8g2gl_checkbox": {
       "globals": [
         "<subjects>",
@@ -245,7 +276,7 @@
     {
       "name": "events",
       "file": "screen",
-      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, elements extending them, and a widget whose own class declares the event.",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
       "tags": [
         {
           "name": "screen_load_event",

@@ -541,6 +541,13 @@ export const DIAGNOSTIC_CODES = {
    */
   PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',
   /**
+   * A warning: the widest number an element with a range can show, written as
+   * its format says and with its arrows, does not fit its width. Judged by the
+   * font's narrowest character, so only what cannot fit is reported. Located
+   * at `width`.
+   */
+  NUMBER_TOO_WIDE: 'U8G2GL_NUMBER_TOO_WIDE',
+  /**
    * An element that draws an image over its whole box (a prop marked
    * `exact_size="true"`) is not the image's size, or binds its `width` or
    * `height`. The bitmap's bytes are read by the element's size, so any other
