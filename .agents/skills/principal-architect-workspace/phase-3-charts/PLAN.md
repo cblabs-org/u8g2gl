@@ -1,8 +1,8 @@
 # Phase 3: charts and status
 
-**Status: DRAFT, for the owner's review. Nothing is approved to build.**
+**Status: 3.1 approved to build, 2026-12-31. The other projects are not.**
 **Roadmap:** [phase 3](../../../../ROADMAP.md#phase-3-charts-and-status), projects 3.1 to 3.6.
-**Ships:** numbers proposed in decision 3, not set.
+**Ships:** CLI and runtime 1.3.0, schema 1.2 (decision 3).
 **Branches:** `phase-3`, cut from `phase-2` once the owner approves building. Each project
 is `project/3.<n>-<name>`, one pull request into `phase-3`, merge commits only.
 **Read from:** `phase-2` at `0648a14f` (2.1 and 2.4 merged, 2.5 being built).
@@ -136,3 +136,4 @@ on a board. The costs marked "estimate" are judgements.
 | Date | Event |
 |---|---|
 | 2026-12-31 | Drafted for the owner's review |
+| 2026-12-31 | The owner approved building 3.1 before phase 2 is finished, with decisions 1 to 5 as recommended. Decisions 6 to 9 stay open |

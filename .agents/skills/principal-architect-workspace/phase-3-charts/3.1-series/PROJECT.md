@@ -1,6 +1,6 @@
 # 3.1: series
 
-**Status: DRAFT, not approved to build.**
+**Status: approved to build, 2026-12-31.**
 **Roadmap:** project 3.1 of [phase 3](../PLAN.md).
 **Branch:** `project/3.1-series`, one pull request into `phase-3`, merge commit.
 **Ships:** the first part of phase 3's version (decision 3).
@@ -186,4 +186,6 @@ numbers · 4 how it is written · 5 missing readings.
 
 | Date | Event |
 |---|---|
-| 2026-12-31 | Drafted. Not approved |
+| 2026-12-31 | Drafted |
+| 2026-12-31 | Flash and RAM measured at the owner's request; longest length set to 16383 |
+| 2026-12-31 | **Approved by the owner in the phase 3 session** ("Approve 3.1"), with decisions 1 to 5 as recommended |
