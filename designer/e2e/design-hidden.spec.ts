@@ -194,6 +194,13 @@ test('the eye from the keyboard: Tab from the row reaches it, Space and Enter to
   await open(page);
   await row(page, 'sys_clock').locator('.element-name').click();
   await expect.poll(() => selectedNames(page)).toEqual({ file: SCREEN, names: ['sys_clock'] });
+  // The padlock is first, and works the same way.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Lock sys_clock' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Unlock sys_clock' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.design-locked-badge')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(eye(page, 'sys_clock')).toBeFocused();
   await page.keyboard.press('Space');

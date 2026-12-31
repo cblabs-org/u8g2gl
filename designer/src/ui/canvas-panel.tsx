@@ -17,15 +17,17 @@
  *              gestures are `CanvasGestures`, attached to the frame element for
  *              the panel's life with the edit path they write through
  *              (`CanvasEditor`), with `StageClicks` on the dark area round
- *              it, where a click deselects; and this component never reads the
+ *              it, where a click deselects, `StageView`, which zooms and
+ *              pans, and the rulers (`canvas-rulers.ts`); and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
- *              toolbar sets the zoom (1× to 8×, or fit), the animation
+ *              toolbar sets the zoom (`view-menu.tsx`), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
  *              element on the overlay and is remembered per browser. While
  *              the drawn screen holds a layout + C++ widget, whose class the
  *              canvas runs over its layout, it offers Layout only, which
  *              draws the layout without the class and is remembered too. It holds
- *              Save for the drawn screen (`canvas-save-button.tsx`), the align and distribute buttons
+ *              Save for the drawn screen (`canvas-save-button.tsx`), Undo and
+ *              Redo (`history-buttons.tsx`), the align and distribute buttons
  *              (`align-toolbar.tsx`), which share the gestures' edit path and
  *              subscribe to the selection themselves, and Run with the last
  *              test run's verdict (`test-run-controls.tsx`), whose mismatch
@@ -64,36 +66,38 @@
  */
 
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { CanvasRulers } from '../canvas/canvas-rulers';
 import { CanvasView } from '../canvas/canvas-view';
-import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
 import { runAddView } from '../editing/add-view-command';
 import { classifyProjectFile } from '../project/project-model';
-import { deletedNames } from '../editing/structure-edits';
-import { parseCst } from '@u8g2gl/core/cst/index.js';
+import { CANVAS_KEYS, listenForClipboard } from '../editing/clipboard-events';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
 import { StageClicks } from '../selection/stage-clicks';
+import { StageView } from '../selection/stage-view';
 import { AlignToolbar } from './align-toolbar';
+import { CanvasNote } from './canvas-note';
 import { CanvasSaveButton } from './canvas-save-button';
+import { EditMenu } from './edit-menu';
+import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
+import { DesignLockedBadge } from './design-locked-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
 import { RunHandOff } from './hand-off-screen';
 import { InputPreviewControls } from './input-preview-controls';
 import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { GalleryToggle, WidgetGallery } from './widget-gallery';
 import { useObservable } from './use-observable';
+import { ViewMenu, ZoomSelect } from './view-menu';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { ProjectFormHost } from '../forms/project-form';
 import { declareBuiltinFont } from '../forms/form-controller';
 import { groupFiles } from './explorer-groups';
 import { isCppSource } from './file-actions';
-
-/** Zoom choices; 0 means fit to the panel. */
-const ZOOMS = [0, 1, 2, 3, 4, 6, 8] as const;
 
 /** @brief The canvas panel. */
 export function CanvasPanel(): React.JSX.Element {
@@ -108,25 +112,23 @@ export function CanvasPanel(): React.JSX.Element {
   const widget = useObservable(loop.widget);
   const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
-  const [zoom, setZoom] = useState<number>(0);
+  const area = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const surround = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
-  const view = useRef<CanvasView | undefined>(undefined);
-  // One edit path for the gestures and the align toolbar, so a command closes
-  // any open nudge group as a gesture does.
-  // Each finished edit may have put a child past a widget's free frame,
-  // which then grows to fit it (ui_spec §7.2).
-  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path), { onEdited: (path) => loop.growFrameFor(path) }));
+  const stageView = useRef<StageView | undefined>(undefined);
+  const editor = workspace.canvasEditor;
+  const focusCanvas = useCallback(() => container.current?.focus({ preventScroll: true }), []);
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
-    if (frame.current === null || overlay.current === null || container.current === null || stage.current === null || surround.current === null) return undefined;
-    view.current = new CanvasView(frame.current, overlay.current, container.current);
-    loop.attachCanvas(view.current);
-    const shown = view.current;
+    if (frame.current === null || overlay.current === null || container.current === null || area.current === null || stage.current === null || surround.current === null) return undefined;
+    const shown = new CanvasView(frame.current, overlay.current, container.current);
+    loop.attachCanvas(shown);
+    // The gallery and the no-display prompt take the display's place.
+    const displayShown = (): boolean => !(loop.gallery.get() && loop.widget.get() !== undefined) && loop.frameState.get().noDisplay === undefined;
     const gestures = new CanvasGestures({
       element: container.current,
       frame: frame.current,
@@ -138,13 +140,14 @@ export function CanvasPanel(): React.JSX.Element {
       canvasEditing: loop.canvasEditing,
       selection: workspace.selection,
       editor,
+      runCommand: (key) => workspace.commands.run(key),
       showMarquee: (rect) => shown.setMarquee(rect),
       showGuides: (lines) => shown.setGuides(lines),
       showVertices: (points) => shown.setVertices(points),
       planInsert: (tag, file, x, y) => {
         const run = loop.lastRun.get();
         if (run === undefined) return undefined;
-        return planInsert({ tag, file, x, y, texts: workspace.documents.texts(), base: run.result, assets: run.assets });
+        return planInsert({ tag, file, x, y, texts: workspace.documents.texts(), base: run.result, assets: run.assets, locked: workspace.lockedIn(file) });
       },
       declareFont: (name) => declareBuiltinFont(workspace, name),
       log: (line) => workspace.log(line),
@@ -152,48 +155,53 @@ export function CanvasPanel(): React.JSX.Element {
         const run = loop.lastRun.get();
         return run === undefined ? new Set<string>() : projectNames(run.result.model);
       },
-      // A delete takes its selection's named descendants with it, so each is checked.
-      guardDelete: (file, names) => {
-        const text = workspace.documents.textOf(file);
-        return text === undefined ? undefined : workspace.memberGuard.check(file, deletedNames(parseCst(text, file).cst, names), 'delete');
-      },
+      remove: () => workspace.commands.remove(),
+      tree: (file) => workspace.elementTrees.get().get(file) ?? [],
+      locked: (file) => workspace.lockedIn(file),
+      onLocksChanged: (listener) => workspace.designLocked.marked.subscribe(listener),
+      tellLeft: (reasons) => workspace.commands.tellLeft(reasons),
     });
+    const stopClipboard = listenForClipboard(workspace.commands, () => gestures.pressing);
     const stageClicks = new StageClicks({
       stage: stage.current,
       surround: surround.current,
       // Only while the canvas shows the screen being edited: the input
       // preview, the gallery and the no-display prompt keep what they show.
-      enabled: () => loop.preview.get() === undefined && !(loop.gallery.get() && loop.widget.get() !== undefined) && loop.frameState.get().noDisplay === undefined,
+      enabled: () => loop.preview.get() === undefined && displayShown(),
       onClick: () => gestures.deselect(),
     });
+    const navigation = new StageView({
+      stage: stage.current,
+      keys: container.current,
+      frame: frame.current,
+      settings: workspace.view,
+      display: () => loop.frameState.get().display,
+      draw: (zoom) => shown.setZoom(zoom),
+      pressing: () => gestures.pressing,
+      shown: displayShown,
+    });
+    stageView.current = navigation;
+    const rulers = new CanvasRulers({ area: area.current, stage: stage.current, frame: frame.current, settings: workspace.view, selection: loop.selectionRect, shown: displayShown });
+    const { pixelGrid, tileGrid } = workspace.view;
+    const drawGrids = (): void => shown.setGrids({ pixels: pixelGrid.get(), tiles: tileGrid.get() });
+    const stopGrids = [pixelGrid.subscribe(drawGrids), tileGrid.subscribe(drawGrids)];
+    drawGrids();
     return () => {
+      stageView.current = undefined;
+      for (const stop of stopGrids) stop();
+      rulers.dispose();
+      navigation.dispose();
+      stopClipboard();
       stageClicks.dispose();
       gestures.dispose();
       loop.attachCanvas(undefined);
-      view.current = undefined;
+      shown.dispose();
     };
   }, [loop, workspace, editor]);
 
-  // --- Zoom: a fixed factor, or the largest integer that fits the panel ---
+  // --- A display of another size: "fit" may fit differently ---
   const display = state.display;
-  useEffect(() => {
-    const element = stage.current;
-    if (element === null || view.current === undefined) return undefined;
-    const apply = (): void => {
-      if (zoom !== 0 || display === undefined) {
-        view.current?.setZoom(zoom === 0 ? 4 : zoom);
-        return;
-      }
-      // Integer factors only: a fractional zoom makes some device pixels wider
-      // than others, which misrepresents a 1-bit display.
-      const fit = Math.floor(Math.min((element.clientWidth - 40) / display.width, (element.clientHeight - 40) / display.height));
-      view.current?.setZoom(Math.max(1, Math.min(8, fit)));
-    };
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [zoom, display]);
+  useEffect(() => stageView.current?.refresh(), [display]);
 
   const placeholderNote =
     state.placeholders.length > 0
@@ -214,23 +222,18 @@ export function CanvasPanel(): React.JSX.Element {
           </span>
         )}
         <CanvasSaveButton />
+        <HistoryButtons />
+        <EditMenu onChosen={focusCanvas} />
+        <ViewMenu onChosen={focusCanvas} />
         <AlignToolbar editor={editor} />
         {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />
         <span className="spacer" />
         <DesignHiddenBadge />
+        <DesignLockedBadge />
         {placeholderNote !== undefined && <span className="placeholder-note">{placeholderNote}</span>}
         <SampleSetSwitcher />
-        <label>
-          Zoom{' '}
-          <select aria-label="Zoom" value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-            {ZOOMS.map((z) => (
-              <option key={z} value={z}>
-                {z === 0 ? 'fit' : `${z}×`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ZoomSelect />
         <button type="button" aria-pressed={frozen} onClick={() => loop.frozen.set(!frozen)} title="Pin animation at t = 0">
           {frozen ? '❚❚ frozen' : '▶ live'}
         </button>
@@ -249,22 +252,26 @@ export function CanvasPanel(): React.JSX.Element {
           ⬚ Outlines
         </button>
       </div>
-      <div className="canvas-stage" ref={stage}>
-        {state.stale && state.banner !== undefined && state.outOfDate !== true && <div className="canvas-banner">{state.banner}</div>}
-        {state.stale && state.banner !== undefined && state.outOfDate === true && <OutOfDateBanner banner={state.banner} />}
-        {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
-        <MissingViewPrompt />
-        <TestRunDiffInfo />
-        {/* The free frame's handle sits beside the frame, not in it, so the
-            canvas's own gestures never see its drag. */}
-        <WidgetGallery />
-        <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
-          <CppWidgetBanner />
-          <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
-            <canvas className="frame" ref={frame} aria-label="Canvas" />
-            <canvas className="overlay" ref={overlay} />
+      {/* What scrolls, in what does not: the rulers are drawn over it. */}
+      <div className="canvas-area" ref={area}>
+        <div className="canvas-stage" ref={stage}>
+          {state.stale && state.banner !== undefined && state.outOfDate !== true && <div className="canvas-banner">{state.banner}</div>}
+          {state.stale && state.banner !== undefined && state.outOfDate === true && <OutOfDateBanner banner={state.banner} />}
+          {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
+          <MissingViewPrompt />
+          <TestRunDiffInfo />
+          <CanvasNote />
+          {/* The free frame's handle sits beside the frame, not in it, so the
+              canvas's own gestures never see its drag. */}
+          <WidgetGallery />
+          <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
+            <CppWidgetBanner />
+            <div className="canvas-frame" ref={container} {...{ [CANVAS_KEYS]: '' }} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
+              <canvas className="frame" ref={frame} aria-label="Canvas" />
+              <canvas className="overlay" ref={overlay} />
+            </div>
+            <FrameResizeHandle frame={frame} />
           </div>
-          <FrameResizeHandle frame={frame} />
         </div>
       </div>
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas

@@ -20,13 +20,13 @@ import { ProjectModelCache } from '../../src/project/project-model';
 const SCREEN = 'screens/screen_home.xml';
 const BOXES = '<screen name="home">\n  <view>\n    <u8g2gl_box name="left" x="0" y="0" width="20" height="10" />\n    <u8g2gl_box name="right" x="100" y="0" width="20" height="10" />\n  </view>\n</screen>\n';
 
-function run(screen: string): TextPipelineResult {
+function run(screen: string, globals = '<globals>\n</globals>\n'): TextPipelineResult {
   const texts = new Map([
     [
       'u8g2gl.xml',
       '<u8g2gl schema="1.0" name="states" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
     ],
-    ['globals.xml', '<globals>\n</globals>\n'],
+    ['globals.xml', globals],
     [SCREEN, screen],
   ]);
   return runTextPipeline({
@@ -61,8 +61,19 @@ test('past the panel is a warning, not an error: the scene is described and noth
   expect(result.bounds.get('right')).toEqual({ x: 120, y: 0, width: 20, height: 10 });
 });
 
-test('an error the emitter cannot describe leaves no scene, but the text is still well-formed', () => {
+test('an element no manifest declares is an error, and the scene is still described, with a box for it', () => {
   const result = run(BOXES.replace('<u8g2gl_box name="right"', '<u8g2gl_nothing name="right"'));
+  expect(result.diagnostics.map((d) => d.code)).toContain('U8G2GL_UNKNOWN_WIDGET');
+  expect(result.scene).toBeDefined();
+  expect(result.bounds.get('right')).toEqual({ x: 100, y: 0, width: 20, height: 10 });
+});
+
+test('an error the emitter cannot describe leaves no scene, but the text is still well-formed', () => {
+  // A subject of a type the binding does not take.
+  const result = run(
+    BOXES.replace('<u8g2gl_box name="right"', '<u8g2gl_button bind_x="word" name="right"'),
+    '<globals>\n  <subjects>\n    <string name="word" max_len="8" />\n  </subjects>\n</globals>\n',
+  );
   expect(result.errors).toBeGreaterThan(0);
   expect(result.scene).toBeUndefined();
   expect(result.wellFormed).toBe(true);

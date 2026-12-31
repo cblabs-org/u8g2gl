@@ -8,6 +8,8 @@ and leaves this file, `test/` and `scripts/` out of the upload.
 | File | What it is |
 |---|---|
 | `index.html` | The landing page |
+| `agents.html` | How to design with Claude Code or Antigravity |
+| `skills/u8g2gl/SKILL.md` | The skill that page offers, copied from [`cli/skills/`](../cli/skills/u8g2gl/SKILL.md) |
 | `privacy.html` | **Generated** from [`docs/hosting/privacy-notice.md`](../docs/hosting/privacy-notice.md) |
 | `terms.html` | **Generated** from [`docs/hosting/terms-of-service.md`](../docs/hosting/terms-of-service.md) |
 | `llms.txt` | What U8G2GL is and where its documentation is, for AI agents ([the form](https://llmstxt.org/)) |
@@ -25,8 +27,14 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
 
 - **The privacy notice or the terms:** edit the Markdown, then
   `node landing/scripts/build-notices.mjs` and commit both files. Only the owner removes the "Not reviewed by a lawyer." line.
-- **The header and footer** are written twice: in `index.html`, and in
+- **The header and footer** are written three times: in `index.html`, in `agents.html`, and in
   `scripts/build-notices.mjs` for the privacy page and the terms.
+- **The skill:** edit it in `cli/skills/`, then copy it here; a test fails while they differ.
+- **Something that needs a released version of the command:** every beta tag deploys this site, but
+  `npx u8g2gl` stays on the last stable version. So put what needs, say, 1.1.0 between
+  `<!-- from 1.1.0 -->` and `<!-- end -->`, and name a whole file in `HELD_FILES` in
+  `scripts/hosting/assemble-designer-site.mjs`. The deploy leaves both out until a stable 1.1.0 or
+  later is released. The dev site shows them as soon as `cli/package.json` says that version.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
   final frames (`test/scenarios/`) and the link-preview image. Run it when a frame changes, and
   commit the result.

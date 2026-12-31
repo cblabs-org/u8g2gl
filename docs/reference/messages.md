@@ -1744,6 +1744,22 @@ own in your own files, and leave `generated/` out of any formatter.
 More: [generated files](project-files.md#generated-files),
 [Customise with C++](customising-with-cpp.md).
 
+### SKILL_FILE_IN_THE_WAY
+
+`U8G2GL_SKILL_FILE_IN_THE_WAY`, an error, from `u8g2gl skill install`.
+
+There is already a skill in that folder, and it is not one U8G2GL wrote and
+nobody has touched since. Nothing was written, for any agent.
+
+**Common cause:** you or your agent edited the installed skill, or a later
+version of `u8g2gl` installed it.
+
+**Fix:** copy what you want to keep out of the file, then run the command again
+with `--force`. If the message says the skill is from a later version, update
+`u8g2gl` with `npm install -g u8g2gl@latest`.
+
+More: [`u8g2gl skill`](cli.md#u8g2gl-skill).
+
 ### INVALID_SKETCH_NAME
 
 `U8G2GL_INVALID_SKETCH_NAME`, an error, from `u8g2gl init --arduino`.

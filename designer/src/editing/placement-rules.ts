@@ -47,7 +47,8 @@
  * - AxisPlan:          An axis's terms, or why it refuses
  * - MovePlan:          One element's two axes
  * - findElement():     An element of a document by its name
- * - planMove():        Plan one element's move from its attributes
+ * - planElement():     Plan one element's two axes from its attributes
+ * - planMove():        The same, for an element by its name
  * - refusals():        The reasons a planned move refuses on the axes it moves along
  * - termEdits():       Terms at a delta, as edits to one element
  * - moveEdits():       Planned moves at a delta, as edits to the current text
@@ -186,6 +187,16 @@ function planAxis(element: CstElement, axis: Axis, placement: Placement | undefi
 }
 
 /**
+ * @brief Plans one element's two axes from its attributes.
+ *
+ * @param element   The element, in the text the move starts from.
+ * @param placement Where the pipeline placed it, as {@link planMove} takes it.
+ */
+export function planElement(element: CstElement, placement: Placement | undefined): Pick<MovePlan, Axis> {
+  return { horizontal: planAxis(element, 'horizontal', placement), vertical: planAxis(element, 'vertical', placement) };
+}
+
+/**
  * @brief Plans one element's move from its attributes in `cst`.
  *
  * @param cst       The text the gesture starts from.
@@ -197,7 +208,7 @@ function planAxis(element: CstElement, axis: Axis, placement: Placement | undefi
 export function planMove(cst: CstDocument, name: string, placement: Placement | undefined): MovePlan | undefined {
   const element = findElement(cst, name);
   if (element === undefined) return undefined;
-  return { name, horizontal: planAxis(element, 'horizontal', placement), vertical: planAxis(element, 'vertical', placement) };
+  return { name, ...planElement(element, placement) };
 }
 
 /**

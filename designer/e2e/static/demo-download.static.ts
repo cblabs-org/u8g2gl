@@ -20,7 +20,8 @@
  *              CLI's integration fixture) is served in place of a sample, so
  *              bdfconv's Wasm runs in each engine too. "Open a zip…" (H4c) is
  *              held to the round trip: a download opened and downloaded again
- *              is the same file, byte for byte. The demo's screenshot,
+ *              is the same file, byte for byte. A screen saved as a PNG is
+ *              held to `u8g2gl render` of the same project. The demo's screenshot,
  *              `demo-<engine>.png`, is attached to the report.
  *
  * Exports: none; Playwright tests.
@@ -30,6 +31,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, openProjectMenu } from '../support/side-bar';
@@ -247,6 +249,41 @@ test('leaving with changes not downloaded asks first; after a download it does n
   await page.reload();
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   expect(asked.filter((type) => type === 'beforeunload')).toEqual([]);
+});
+
+// picture
+// A PNG's size and pixels: its header and its data, decompressed.
+function picture(file: string): string {
+  const bytes = readFileSync(file);
+  const parts: string[] = [];
+  for (let at = 8; at < bytes.length; at += bytes.readUInt32BE(at) + 12) {
+    const type = bytes.toString('latin1', at + 4, at + 8);
+    const data = bytes.subarray(at + 8, at + 8 + bytes.readUInt32BE(at));
+    if (type !== 'tEXt') parts.push(type, (type === 'IDAT' ? inflateSync(data) : data).toString('hex'));
+  }
+  return parts.join(' ');
+}
+
+test('a screen saved as a PNG from the View menu is the picture u8g2gl render makes @cross-browser', async ({ page }) => {
+  await openDemo(page, 'departures');
+  await openScreen(page, 'main');
+  // Render's defaults: the moment the screen appears, and no sample set.
+  await page.getByRole('button', { name: /live/ }).click();
+  await page.locator('.sample-switcher select').selectOption({ label: 'no sample set' });
+  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as PNG', exact: true }).click();
+  const started = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: /^4×/ }).click();
+  const download = await started;
+  expect(download.suggestedFilename()).toBe('main.png');
+  const saved = test.info().outputPath('saved.png');
+  await download.saveAs(saved);
+
+  const bar = page.getByRole('region', { name: 'Demo' });
+  const { root } = await downloadAndUnpack(page, () => bar.getByRole('button', { name: 'Download .zip with generated code' }).click(), 'rendered');
+  const rendered = test.info().outputPath('render.png');
+  execFileSync(process.execPath, [CLI, 'render', root, '--screen', 'main', '--scale', '4', '--out', rendered], { stdio: 'pipe' });
+  expect(picture(saved)).toBe(picture(rendered));
 });
 
 test("the hand-off's Download project downloads the project's own files, with no generated code @cross-browser", async ({ page }) => {

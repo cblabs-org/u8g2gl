@@ -123,7 +123,7 @@ Refusing is not obstruction. The user retains the constant and the ability to ab
 | `Shift` + arrow | 8 px (one tile) |
 | `Esc` | Clear selection |
 | `Tab` | Next element in document order — see `[FQ-2]` |
-| `Ctrl/⌘ Z` | Undo one coalesced run (`[FD-1]`) |
+| `Ctrl/⌘ Z` | Undo one coalesced run (`[FD-1]`). Redo, the clipboard, duplicate and select all: `ui_spec.md` §8, *Commands* |
 | `⌘↵` / `Ctrl+Enter` | **Run**: the test run, which builds the generated firmware code and compares its frames with the canvas, from anywhere in the designer, the XML editor included. It overrides Monaco's *Insert Line Below*, which it would otherwise be |
 | `⌥]` / `Alt+]`, `⌥[` / `Alt+[` | Cycle the canvas's sample set forwards or back, through *none* and every set in name order, from anywhere in the designer (`ui_spec.md` §11.4) |
 
@@ -249,7 +249,7 @@ At least one sample set. `ui_spec.md` §11 offers the four conventional sets —
 
 `[U-6]` framed the choice as *project-shared argues for the former; never-compiled argues for separation*, and had no way to settle it. The flow settles it by supplying the missing test.
 
-**Sidecar is for what two developers would legitimately disagree about.** Editor view state — zoom, panel sizes, scroll position, which set is currently active — is per-person, changes constantly, and would make every pan a source-control diff. §15 correctly puts it in `.u8g2gl-editor.json`.
+**Sidecar is for what two developers would legitimately disagree about.** Editor view state — zoom, panel sizes, scroll position, which set is currently active — is per-person, changes constantly, and would make every pan a source-control diff. §15 correctly keeps it out of the project: in the browser, as built.
 
 Sample data fails that test in both directions. *Longest plausible* is a **shared engineering judgement about the product** — the longest station name the departures board must survive is a fact about the deployment, not a preference. Two developers disagreeing about it is a disagreement to resolve in review, not to paper over with separate files. Put it in a sidecar and the layout one developer verified is not the layout another verifies, with nothing in the diff to show why.
 

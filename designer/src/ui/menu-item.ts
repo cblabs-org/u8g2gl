@@ -23,6 +23,8 @@ export interface MenuItem {
   readonly href?: string;
   /** A submenu, shown beside the entry. */
   readonly items?: readonly MenuItem[];
+  /** The keys that do the same, shown beside the entry. */
+  readonly keys?: string;
   /** A stable hook for tests and styles, as `data-item`. */
   readonly id?: string;
   /**
@@ -30,6 +32,8 @@ export interface MenuItem {
    * menu reads the same whether or not it applies now.
    */
   readonly disabled?: boolean;
+  /** The entry is a switch: whether it is on. */
+  readonly checked?: boolean;
   /** Drawn with a line above it: it starts a group. */
   readonly startsGroup?: boolean;
 }

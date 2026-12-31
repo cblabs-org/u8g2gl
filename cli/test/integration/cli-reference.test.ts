@@ -54,6 +54,8 @@ const PARSERS: Readonly<Record<string, { readonly file: string; readonly fn: str
   display: { file: 'cli.ts', fn: 'parseDisplayArgs' },
   design: { file: 'design/design-command.ts', fn: 'parseDesignArgs' },
   toolchain: { file: 'toolchain/toolchain-command.ts', fn: 'parseToolchainArgs' },
+  'agent-guide': { file: 'agent-guide.ts', fn: 'parseAgentGuideArgs' },
+  skill: { file: 'skill-command.ts', fn: 'parseSkillArgs' },
 };
 
 // source
@@ -109,7 +111,7 @@ function sections(text: string, heading: (line: string) => string | undefined): 
 const cliSource = source('cli.ts');
 const KNOWN = arrayLiteral(cliSource, 'KNOWN_COMMANDS');
 /** The commands cli.ts actually dispatches. */
-const DISPATCHED = [...cliSource.matchAll(/subcommand === '([a-z]+)'/g)].map((m) => m[1] as string);
+const DISPATCHED = [...cliSource.matchAll(/subcommand === '([a-z-]+)'/g)].map((m) => m[1] as string);
 /** The verbs `toolchain` takes, from its own list. */
 const TOOLCHAIN_VERBS = arrayLiteral(source('toolchain/toolchain-command.ts'), 'VERBS');
 
@@ -125,13 +127,13 @@ const help = spawnSync(process.execPath, [CLI, '--help'], {
 }).stdout;
 
 // "Init Options:" starts init's section of the help; "Global Options:" the globals'.
-const helpSections = sections(help, (line) => /^([A-Z][a-z]+) Options:$/.exec(line)?.[1]?.toLowerCase());
+const helpSections = sections(help, (line) => /^([A-Z][a-z-]+) Options:$/.exec(line)?.[1]?.toLowerCase());
 
 // "## `u8g2gl init`" starts init's section of the reference; "## Global options" the globals'.
 const reference = readFileSync(REFERENCE, 'utf8');
 const referenceSections = sections(reference, (line) => {
   if (/^## Global options\s*$/.test(line)) return GLOBAL;
-  return /^## `u8g2gl ([a-z]+)`\s*$/.exec(line)?.[1];
+  return /^## `u8g2gl ([a-z-]+)`\s*$/.exec(line)?.[1];
 });
 
 // mentions

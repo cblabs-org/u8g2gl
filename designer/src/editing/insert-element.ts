@@ -41,8 +41,9 @@
  *                seeded so the element spans {@link INSERT_SIZE} from the drop
  *                point; any other required `int` is 0.
  *              - **Validation:** the project with the insert is run through the
- *                live pipeline; an error the current text does not already have
- *                refuses the drop, with that error's message as the reason.
+ *                live pipeline (`added-errors.ts`); an error the current text
+ *                does not already have refuses the drop, with that error's
+ *                message as the reason.
  *              The element goes in as its container's last child, so it is
  *              drawn on top, through the CST's `insertElement`, which copies
  *              the siblings' indentation.
@@ -62,10 +63,11 @@ import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { ImageSizes } from '@u8g2gl/core/images/index.js';
 import { exactImageProp, propBoundsOf, type PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
+import { addedErrors, runAgain } from './added-errors';
 import { nextElementName, projectNames } from '../documents/element-names';
 import { fontHeight } from '../fonts/font-height';
 import { GLOBALS_PATH, withBuiltinFont } from '../forms/globals-file';
-import { frameChoiceOf, runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
+import type { CompiledAssets, Rect, TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
 import { ProjectModelCache } from '../project/project-model';
 
@@ -122,6 +124,8 @@ export interface InsertRequest {
   readonly base: TextPipelineResult;
   /** The compiled assets that run used. */
   readonly assets: CompiledAssets | undefined;
+  /** The locked elements' names: the canvas passes over them, so none takes the new element. */
+  readonly locked?: ReadonlySet<string>;
 }
 
 /**
@@ -158,12 +162,14 @@ function contains(rect: Rect, x: number, y: number): boolean {
 //   element  — the subtree's root (the `<view>` to start)
 //   registry — what counts as an element child
 //   bounds   — the drawn rectangles by name
-function innermostContainer(element: CstElement, registry: ManifestRegistry, bounds: ReadonlyMap<string, Rect>, x: number, y: number): CstElement | undefined {
+//   locked   — the locked names, which hold nothing new
+function innermostContainer(element: CstElement, registry: ManifestRegistry, bounds: ReadonlyMap<string, Rect>, locked: ReadonlySet<string>, x: number, y: number): CstElement | undefined {
   let found: CstElement | undefined;
   for (const child of widgetChildren(element, registry)) {
     const name = nameOf(child);
+    if (name !== undefined && locked.has(name)) continue;
     const rect = name === undefined ? undefined : bounds.get(name);
-    const inner = innermostContainer(child, registry, bounds, x, y);
+    const inner = innermostContainer(child, registry, bounds, locked, x, y);
     if (inner !== undefined) found = inner;
     else if (rect !== undefined && contains(rect, x, y) && widgetChildren(child, registry).length > 0) found = child;
   }
@@ -292,19 +298,6 @@ function seedExtras(texts: ReadonlyMap<string, string>, targetName: string | und
   }
 }
 
-// errorKeys
-// Each error diagnostic as code and message, counted: what "the same error"
-// means across two texts whose offsets differ by the insert.
-function errorKeys(result: TextPipelineResult): Map<string, number> {
-  const keys = new Map<string, number>();
-  for (const d of result.diagnostics) {
-    if (d.severity !== 'error') continue;
-    const key = `${d.code}\n${d.message}`;
-    keys.set(key, (keys.get(key) ?? 0) + 1);
-  }
-  return keys;
-}
-
 /**
  * @brief Plans one drop of a Palette tag on the canvas.
  *
@@ -326,7 +319,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
   if (text === undefined || cst === undefined || view === undefined) return { kind: 'refused', reason: `${file} has no <view> to insert into` };
 
   // --- Step 2: The container, and the corner its children are placed from ---
-  const container = innermostContainer(view, registry, base.bounds, request.x, request.y) ?? view;
+  const container = innermostContainer(view, registry, base.bounds, request.locked ?? new Set(), request.x, request.y) ?? view;
   let origin = { x: 0, y: 0 };
   if (container !== view) {
     const sibling = widgetChildren(container, registry)
@@ -361,13 +354,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
   const edits = editsFor();
 
   // --- Step 4: Refused if the project with it has an error it does not have now ---
-  // In widget context, in the frame the canvas shows, so the widget's own
-  // problems are compared through its preview as the canvas found them.
-  const frame = base.widget === undefined ? undefined : frameChoiceOf(base.widget);
-  const after = runTextPipeline({ texts: textsWith(edits), cache: new ProjectModelCache(), assets: request.assets, activeFile: file, targetName, frameOf: () => frame });
-  const before = errorKeys(base);
-  for (const [key, count] of errorKeys(after)) {
-    if (count > (before.get(key) ?? 0)) return { kind: 'refused', reason: key.slice(key.indexOf('\n') + 1) };
-  }
+  const [added] = addedErrors(base, runAgain(base, request.assets, file, textsWith(edits)));
+  if (added !== undefined) return { kind: 'refused', reason: added.message };
   return { kind: 'insert', name, text, edits, ...(declareFont !== undefined ? { declareFont } : {}) };
 }

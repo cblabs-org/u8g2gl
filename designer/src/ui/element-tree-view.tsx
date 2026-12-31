@@ -25,7 +25,9 @@
  *              Right expands a row or enters it, Left collapses it or goes to
  *              its parent, and Enter selects. A click selects; Shift-, Cmd- or
  *              Ctrl-click adds or removes the row within this screen, as on the
- *              canvas. Which element rows are collapsed is this view's own
+ *              canvas. The canvas's command keys, such as ⌘Z, work here too
+ *              (`editing/edit-keys.ts`), and its copy, cut and paste
+ *              (`editing/clipboard-events.ts`). Which element rows are collapsed is this view's own
  *              state: it is not remembered, and every row starts expanded.
  *
  *              At the right of every row is an eye, which hides the element in
@@ -40,6 +42,17 @@
  *              every eye is disabled and says why. A focus ring member's row
  *              is marked with its stop number (◎2, §12.2), from the ring as
  *              written.
+ *
+ *              Beside the eye is a padlock, which locks the element against the
+ *              canvas (`design-locked.ts`): never an edit either, and it works
+ *              the same way, a row inside a locked one being locked by its
+ *              parent. A locked row still selects.
+ *
+ *              A row can be dragged to another place in the tree, which moves
+ *              the element's text there: between two rows, or onto a container
+ *              to put it inside, in front of what it holds. A selected row
+ *              takes the whole selection along. The keyboard does the same with
+ *              the order keys, group and ungroup.
  *
  *              Given `groups` (a widget, or a shared code folder), the rows sit
  *              under up to two group rows at level 1, in the same tree and
@@ -65,7 +78,12 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { effectiveHidden, type DesignHiddenModel } from '../canvas/design-hidden';
-import { findNode, type ElementNode } from '../documents/element-tree';
+import type { DesignLockedModel } from '../canvas/design-locked';
+import { descendantNames, findNode, outermost, type ElementNode } from '../documents/element-tree';
+import type { RowPlace } from '../editing/canvas-commands';
+import { CANVAS_KEYS } from '../editing/clipboard-events';
+import { editKeyOf, type EditKey } from '../editing/edit-keys';
+import { GROUP_TAG } from '../editing/group';
 import { Icon } from '../icons/icon';
 import { countRender } from '../perf/render-count';
 import type { RuntimeHidden } from '../pipeline/edit-loop';
@@ -86,6 +104,10 @@ interface ElementTreeViewProps {
   readonly selection: Observable<Selection>;
   /** The elements hidden in the designer; the eyes read and change this screen's. */
   readonly designHidden: DesignHiddenModel;
+  /** The elements locked against the canvas; the padlocks read and change this screen's. */
+  readonly designLocked: DesignLockedModel;
+  /** Puts dragged rows where they were dropped. */
+  readonly onMove: (names: readonly string[], place: RowPlace) => void;
   /** What the drawn frame left out by the runtime's rules; shown when it is this screen. */
   readonly runtimeHidden: Observable<RuntimeHidden>;
   /** The loaded editor Wasm, which says whether hiding is possible. */
@@ -97,6 +119,8 @@ interface ElementTreeViewProps {
    * selection rather than replacing it.
    */
   readonly onSelect: (name: string, toggle: boolean) => void;
+  /** Runs a canvas command its key asked for (`editing/edit-keys.ts`). */
+  readonly onCommand: (key: EditKey | 'remove') => void;
   /** A widget's or a shared code folder's groups; absent for a screen, whose rows are its elements. */
   readonly groups?: WidgetGroups;
 }
@@ -137,6 +161,9 @@ export const HIDING_NEEDS_REBUILD = "Hiding needs the project's editor Wasm to b
 /** No names: shared, so an empty snapshot is one object. */
 const NO_NAMES: ReadonlySet<string> = new Set();
 
+/** The drag data type of an element row. */
+const ROW_DRAG_TYPE = 'application/x-u8g2gl-element';
+
 /** Pixels each nesting level indents a row by. */
 const INDENT_PX = 12;
 /** Pixels before a top-level row's content, matching the Explorer's file rows. */
@@ -158,10 +185,13 @@ export function ElementTreeView({
   nodes,
   selection,
   designHidden,
+  designLocked,
+  onMove,
   runtimeHidden,
   module,
   iconOf,
   onSelect,
+  onCommand,
   groups,
 }: ElementTreeViewProps): React.JSX.Element {
   countRender('ElementTree');
@@ -182,6 +212,10 @@ export function ElementTreeView({
     (onChange) => designHidden.hidden.subscribe(onChange),
     () => designHidden.namesIn(file),
   );
+  const authorLocked = useSyncExternalStore(
+    (onChange) => designLocked.marked.subscribe(onChange),
+    () => designLocked.namesIn(file),
+  );
   const byData = useSyncExternalStore(
     (onChange) => runtimeHidden.subscribe(onChange),
     () => {
@@ -196,8 +230,13 @@ export function ElementTreeView({
   const hiddenHere = effectiveHidden(nodes, authorHidden);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [focused, setFocused] = useState<string | undefined>(undefined);
+  // The rows being dragged, and where they would go now.
+  const dragged = useRef<readonly string[]>([]);
+  const [drop, setDrop] = useState<RowPlace | undefined>(undefined);
   const tree = useRef<HTMLUListElement>(null);
   const selectedSet = new Set(selected);
+  // Set by a command run from here, until its new rows are shown.
+  const refocus = useRef(false);
 
   // --- A selection made elsewhere scrolls its first row into view ---
   // Scrolling only: focus stays where the author has it.
@@ -207,6 +246,29 @@ export function ElementTreeView({
     const row = tree.current?.querySelector<HTMLElement>(`[role="treeitem"][data-name="${CSS.escape(first)}"] > .element-row`);
     row?.scrollIntoView({ block: 'nearest' });
   }, [first, origin, selected]);
+
+  // --- A command that removed the focused row gives the keyboard to another ---
+  // Without this the page itself would have it, and the next ⌘Z would go nowhere.
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    if (document.activeElement !== document.body) return;
+    (tree.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ?? tree.current)?.focus({ preventScroll: true });
+  }, [nodes]);
+
+  // Cut and paste reach the canvas as the page's events (clipboard-events.ts),
+  // not as keys of this tree, so they are listened for where they arrive.
+  useEffect(() => {
+    const mark = (): void => {
+      if (tree.current?.contains(document.activeElement) === true) refocus.current = true;
+    };
+    document.addEventListener('cut', mark, true);
+    document.addEventListener('paste', mark, true);
+    return () => {
+      document.removeEventListener('cut', mark, true);
+      document.removeEventListener('paste', mark, true);
+    };
+  }, []);
 
   // The rows that can take the tab stop: the element rows only when they are
   // shown, which under a widget means while its Layout group is open.
@@ -238,8 +300,23 @@ export function ElementTreeView({
   // Source rows share one handler.
   const onKeyDown = (event: React.KeyboardEvent): void => {
     const target = event.target as HTMLElement;
+    const command = editKeyOf(event);
+    if (command !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      refocus.current = true;
+      onCommand(command);
+      return;
+    }
     if (target.getAttribute('role') !== 'treeitem' || tree.current === null) return;
     const key = target.dataset['row'] ?? '';
+    // On an element's own row only: a file's row and the eye have nothing to delete.
+    if ((event.key === 'Delete' || event.key === 'Backspace') && target.dataset['name'] !== undefined && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      event.preventDefault();
+      refocus.current = true;
+      onCommand('remove');
+      return;
+    }
     const rows = [...tree.current.querySelectorAll<HTMLElement>('[role="treeitem"]')];
     const index = rows.indexOf(target);
     const expandedState = target.getAttribute('aria-expanded');
@@ -339,17 +416,94 @@ export function ElementTreeView({
     );
   };
 
+  // padlock
+  // A row's padlock: locks or unlocks the element against the canvas. As the
+  // eye, never a click on the row.
+  //   inLocked — the locked row it is nested in, if any
+  const padlock = (node: ElementNode, inLocked: string | undefined, tabbable: boolean): React.JSX.Element => {
+    const own = authorLocked.has(node.name);
+    const label = inLocked !== undefined ? `${node.name} is locked with ${inLocked}` : `${own ? 'Unlock' : 'Lock'} ${node.name}`;
+    return (
+      <button
+        type="button"
+        className="padlock"
+        aria-pressed={own}
+        aria-label={label}
+        title={inLocked !== undefined ? `Locked with ${inLocked}: unlock ${inLocked} to unlock it` : own ? 'Unlock: the canvas can select and change it again' : 'Lock: the canvas passes over it and does not change it'}
+        disabled={inLocked !== undefined}
+        tabIndex={tabbable ? 0 : -1}
+        onClick={(event) => {
+          event.stopPropagation();
+          designLocked.mark(file, [node.name], !own);
+        }}
+      >
+        <Icon name={own || inLocked !== undefined ? 'lock' : 'lock-open'} size={14} />
+      </button>
+    );
+  };
+
+  // placeAt
+  // Where a drag over a row would drop: before it in the row's top part, after
+  // it in the bottom part, and inside a container between the two. Undefined
+  // for a row that is dragged itself, or inside one that is.
+  //   node — the row's element
+  //   open — whether its children are shown, when below it is inside it
+  const placeAt = (event: React.DragEvent, node: ElementNode, open: boolean): RowPlace | undefined => {
+    const names = dragged.current;
+    if (names.length === 0 || names.includes(node.name) || descendantNames(nodes, new Set(names)).has(node.name)) return undefined;
+    const box = event.currentTarget.getBoundingClientRect();
+    const at = (event.clientY - box.top) / box.height;
+    const holds = node.children.length > 0 || node.tag === GROUP_TAG;
+    if (at < (holds ? 0.25 : 0.5)) return { where: 'before', row: node.name };
+    if (holds && at < 0.75) return { where: 'inside', row: node.name };
+    const [firstChild] = node.children;
+    return open && firstChild !== undefined ? (names.includes(firstChild.name) ? undefined : { where: 'before', row: firstChild.name }) : { where: 'after', row: node.name };
+  };
+
+  // dragging
+  // The drag and drop handlers of one element row.
+  const dragging = (node: ElementNode, open: boolean): React.HTMLAttributes<HTMLDivElement> => ({
+    draggable: true,
+    onDragStart: (event) => {
+      dragged.current = selectedSet.has(node.name) ? outermost(nodes, selected) : [node.name];
+      event.dataTransfer.effectAllowed = 'move';
+      // Firefox starts no drag without data. A type of its own, so nothing else takes it.
+      event.dataTransfer.setData(ROW_DRAG_TYPE, node.name);
+    },
+    onDragOver: (event) => {
+      const place = placeAt(event, node, open);
+      if (place?.row !== drop?.row || place?.where !== drop?.where) setDrop(place);
+      if (place === undefined) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    },
+    onDrop: (event) => {
+      const place = placeAt(event, node, open);
+      setDrop(undefined);
+      if (place === undefined) return;
+      event.preventDefault();
+      refocus.current = true;
+      onMove(dragged.current, place);
+    },
+    onDragEnd: () => {
+      dragged.current = [];
+      setDrop(undefined);
+    },
+  });
+
   // renderNodes
   // A level of rows, each with its children nested in a group.
   //   level    — 1 for the screen's top-level elements
   //   inHidden — the nearest enclosing row the author hid, if any
-  const renderNodes = (list: readonly ElementNode[], level: number, inHidden: string | undefined): React.JSX.Element[] =>
+  //   inLocked — the nearest enclosing row the author locked, if any
+  const renderNodes = (list: readonly ElementNode[], level: number, inHidden?: string, inLocked?: string): React.JSX.Element[] =>
     list.map((node) => {
       const hasChildren = node.children.length > 0;
       const open = hasChildren && !collapsed.has(node.name);
       const isSelected = selectedSet.has(node.name);
       const dimmed = hiddenHere.has(node.name);
       const hiddenFrom = inHidden ?? (authorHidden.has(node.name) ? node.name : undefined);
+      const lockedFrom = inLocked ?? (authorLocked.has(node.name) ? node.name : undefined);
       return (
         <li
           key={node.name}
@@ -366,7 +520,8 @@ export function ElementTreeView({
           }}
         >
           <div
-            className={`element-row${isSelected ? ' selected' : ''}${dimmed ? ' design-hidden' : ''}`}
+            className={`element-row${isSelected ? ' selected' : ''}${dimmed ? ' design-hidden' : ''}${drop?.row === node.name ? ` drop-${drop.where}` : ''}`}
+            {...dragging(node, open)}
             style={{ paddingLeft: ROW_START_PX + (level - 1) * INDENT_PX }}
             title={`${node.name} <${node.tag}>`}
             onClick={(event) => {
@@ -409,9 +564,10 @@ export function ElementTreeView({
                 <Icon name="circle-slash" size={12} />
               </span>
             )}
+            {padlock(node, inLocked, elementKey(node.name) === tabStop)}
             {eye(node, inHidden, elementKey(node.name) === tabStop)}
           </div>
-          {open && <ul role="group">{renderNodes(node.children, level + 1, hiddenFrom)}</ul>}
+          {open && <ul role="group">{renderNodes(node.children, level + 1, hiddenFrom, lockedFrom)}</ul>}
         </li>
       );
     });
@@ -500,7 +656,7 @@ export function ElementTreeView({
           No named elements
         </li>
       ) : (
-        renderNodes(nodes, 1, undefined)
+        renderNodes(nodes, 1)
       );
     }
     if (!groups.hasLayout && groups.sources.length === 0) {
@@ -511,13 +667,13 @@ export function ElementTreeView({
       );
     }
     const rows: React.JSX.Element[] = [];
-    if (groups.hasLayout) rows.push(groupRow('layout', 'Layout', groups.layoutOpen, nodes.length === 0, () => renderNodes(nodes, 2, undefined)));
+    if (groups.hasLayout) rows.push(groupRow('layout', 'Layout', groups.layoutOpen, nodes.length === 0, () => renderNodes(nodes, 2)));
     if (groups.sources.length > 0) rows.push(groupRow('source', 'Source', groups.sourceOpen, false, () => sourceRows(groups)));
     return rows;
   };
 
   return (
-    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} onKeyDown={onKeyDown}>
+    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} {...{ [CANVAS_KEYS]: '' }} tabIndex={-1} onKeyDown={onKeyDown}>
       {body()}
     </ul>
   );

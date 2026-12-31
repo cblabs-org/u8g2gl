@@ -375,6 +375,66 @@ Unreleased	tests only, no component version	U8G2GL
     harmless. Exhaustion still returns false; nothing is allocated.
     Built and tested against U8G2 2.36.18.
 
+2026-12-30	cli v1.1.xx	U8G2GL
+  * 1.1.0: Undo and redo from the canvas and the element tree, with no click
+    into the XML first: ⌘Z and ⌘⇧Z, or Ctrl+Z and Ctrl+Y, and Undo and Redo on
+    the canvas toolbar. They step the history of the screen or widget the
+    canvas shows, which the XML editor shares, so a step may take back typing
+    too. An undone delete comes back selected.
+    Copy, cut and paste elements, there and in the element tree: on the same
+    screen, on another screen or in another project. The clipboard holds their
+    XML as text, so it pastes into the XML editor too, and XML copied from
+    anywhere pastes on the canvas. A name in use gets a fresh one. What the
+    project lacks, such as a font or a widget, is named in a message on the
+    canvas and stays an error in Problems.
+    The canvas keeps drawing a screen that names something the project does not
+    have, where it froze on the last good picture: an unknown widget or a
+    missing image is a labelled box, a missing constant is 0, and a missing
+    subject, style or screen is as if not written. validate and generate refuse
+    each as before.
+    Select all with ⌘A or Ctrl+A, duplicate with ⌘D or Ctrl+D, and an Edit menu
+    on the canvas toolbar that holds every command with its keys
+    (docs/reference/designer-keys.md).
+    Zoom about the pointer with ⌘ or Ctrl and a scroll, or a pinch; by step with
+    + and -; and to fit with 0. Pan with Space and a drag, or the middle button.
+    A pixel grid from 4×, an 8-pixel tile grid and rulers, switched in a new View
+    menu. The browser remembers them and the zoom, and the status bar shows the
+    zoom and the pixel under the pointer.
+    On a screen scaled to 125% or 150%, the canvas's pixels are now all the same
+    size.
+    Change what is drawn over what with ] and [, and Shift for all the way, or by
+    dragging rows in the element tree, into and out of containers too. Group with
+    ⌘G or Ctrl+G, and ungroup with Shift as well: a group is an ordinary
+    container, so nothing moves on the display and the device needs no change.
+    Lock an element with the padlock beside its eye, and the canvas neither
+    selects nor changes it until it is unlocked. The browser remembers locks.
+    A click or a marquee on an element inside a container now picks the container
+    first, and the next click the element.
+    The align buttons work with one element selected: it lines up with its
+    container, or with the display. Hold Alt to resize from the middle, which
+    also resizes an element centred by hcenter or vcenter.
+    Save the screen as a PNG from the View menu, at 1, 4 or 8 times its size: the
+    picture u8g2gl render makes.
+    FIXED: with a container and an element inside it both selected, a move moved
+    the element twice.
+    FIXED: Delete and Backspace did nothing in the element tree.
+    FIXED: a copy made by dragging with Alt renamed the style its element
+    applies, so the copy lost it.
+    A coding agent can be told about U8G2GL once. u8g2gl skill install puts a
+    small skill where Claude Code or Antigravity looks for it, in the project or
+    with --global for every project; --dir names any other agent's folder. It
+    updates a copy nobody has edited and never replaces an edited one without
+    --force. The skill sends the agent to u8g2gl agent-guide, which prints the
+    guide for the version installed, so updating the package updates the guide.
+    The package's skills/u8g2gl/SKILL.md is now that small skill, and the guide
+    it held is docs/agents.md.
+    The guide has the agent ask what it needs before it starts, and offer the
+    designer once it has a draft, so you can move things by eye before the C++
+    is generated.
+    FIXED: two edits to sample rows, or to a widget frame's rows or values,
+    within about 20 ms lost the first. Typing and clicking seldom did; a script
+    could.
+
 2026-12-29	cli v1.0.xx	U8G2GL
   * 1.0.0: The first version with a promise: a project that passes validate keeps
     passing, and means the same, until 2.0. So do the commands, their exit

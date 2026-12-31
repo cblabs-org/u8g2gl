@@ -12,8 +12,9 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { addBanner, assembleSite, planSite, stageLanding } from './assemble-designer-site.mjs';
+import { addBanner, assembleSite, planSite, releaseHeldParts, stageLanding } from './assemble-designer-site.mjs';
 
 const PAGE = '<html><head></head><body><div id="root"></div></body></html>';
 
@@ -122,4 +123,34 @@ test('the landing site is copied without its tests, or a placeholder stands in',
   assert.equal(stageLanding({ source, out }), 'copied');
   assert.ok(existsSync(join(out, 'consent.js')));
   for (const file of ['README.md', 'consent.test.mjs', 'tests']) assert.ok(!existsSync(join(out, file)), file);
+});
+
+test('what needs 1.1.0 stays out of the landing site until a stable 1.1.0 is released', () => {
+  const source = fileURLToPath(new URL('../../landing', import.meta.url));
+  // Whether the page, its download and every mention of either were published.
+  const published = (versions) => {
+    const out = join(mkdtempSync(join(tmpdir(), 'u8g2gl-site-')), 'landing');
+    stageLanding({ source, out, versions });
+    const pages = ['index.html', 'privacy.html', 'terms.html', 'llms.txt'].map((file) => readFileSync(join(out, file), 'utf8'));
+    for (const page of pages) assert.doesNotMatch(page, /<!-- (from \d|end)/);
+    return {
+      page: existsSync(join(out, 'agents.html')),
+      skill: existsSync(join(out, 'skills/u8g2gl/SKILL.md')),
+      mentions: pages.filter((page) => /agents\.html|skill install/.test(page)).length,
+    };
+  };
+  const held = { page: false, skill: false, mentions: 0 };
+  const shown = { page: true, skill: true, mentions: 4 };
+  assert.deepEqual(published([]), held);
+  assert.deepEqual(published(['1.0.0', '1.1.0-beta.1']), held);
+  assert.deepEqual(published(['1.0.0', '1.1.0-rc.1']), held);
+  assert.deepEqual(published(['1.0.0', '1.1.0']), shown);
+  // A later beta, or a fix to 1.0, does not take it away again.
+  assert.deepEqual(published(['1.0.0', '1.1.0', '1.2.0-beta.1']), shown);
+  assert.deepEqual(published(['1.0.1', '1.1.0', '1.0.2']), shown);
+});
+
+test('a marker with no partner is refused', () => {
+  assert.throws(() => releaseHeldParts('<!-- from 1.1.0 -->\n<a>\n', ['1.1.0']), /no partner/);
+  assert.throws(() => releaseHeldParts('<a>\n<!-- end -->\n', ['1.1.0']), /no partner/);
 });

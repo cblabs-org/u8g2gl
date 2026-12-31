@@ -34,7 +34,7 @@ function cli(args: readonly string[], cwd: string): { code: number; stdout: stri
 describe('u8g2gl init, then validate and generate', () => {
   it('is listed by --help', () => {
     const help = cli(['--help'], makeTempDir('init-cli'));
-    expect(help.stdout).toContain('  init       Start a new project');
+    expect(help.stdout).toContain('  init         Start a new project');
     expect(help.stdout).toContain('u8g2gl init [dir]');
   });
 

@@ -22,7 +22,7 @@ designer**, and its second is to get them into tutorial 1.
 
 ### 1. Header
 
-Wordmark, "by CB Labs", then Tutorials, Reference and GitHub. It isn't sticky.
+Wordmark, "by CB Labs", then AI agents, Tutorials, Reference and GitHub. It isn't sticky.
 
 ### 2. Hero
 
@@ -65,6 +65,14 @@ Three steps side by side, all showing *the same label* from tutorial 1:
 
 The full designer screenshot follows, on wide screens and phones alike, with
 today's caption: "Edit the XML or drag on the canvas: the two stay in step."
+
+**Then the agent**, a short section of its own (from CLI 1.1.0):
+
+> **Or let your AI agent draft it**
+
+It says what the agent does and what is left to you, and its button goes to
+`agents.html`, which has the steps for Claude Code and Antigravity. The button is
+secondary, and the hero does not change.
 
 ### 4. Three ways in
 

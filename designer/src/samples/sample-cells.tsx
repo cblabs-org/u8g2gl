@@ -163,7 +163,8 @@ export function SubjectValueCell({
  * @param field    The field, its bounds resolved for the instance.
  * @param value    The row's value for it, as written.
  * @param row      The row's index, for the accessible label.
- * @param onCommit The field's new value.
+ * @param onCommit The field's change: its new value from the one now written,
+ *                 which can be newer than `value` (`RowsChange`).
  */
 export function FieldCell({
   field,
@@ -174,15 +175,16 @@ export function FieldCell({
   readonly field: SampleField;
   readonly value: unknown;
   readonly row: number;
-  readonly onCommit: (value: unknown) => void;
+  readonly onCommit: (change: (value: unknown) => unknown) => void;
 }): React.JSX.Element {
+  const set = (next: unknown): void => onCommit(() => next);
   const label = `${field.name} of row ${row + 1}`;
   // --- Step 1: A repeated field is its cells, each a string cell ---
   if (field.repeated) {
     return (
       <span className="sample-repeat">
         {repeatedCells(field, value).map((text, i) => (
-          <StringCell key={i} field={field} text={text} label={`${field.name}[${i}] of row ${row + 1}`} onCommit={(next) => onCommit(withRepeatedCell(value, i, next))} />
+          <StringCell key={i} field={field} text={text} label={`${field.name}[${i}] of row ${row + 1}`} onCommit={(next) => onCommit((current) => withRepeatedCell(current, i, next))} />
         ))}
       </span>
     );
@@ -190,12 +192,12 @@ export function FieldCell({
   // --- Step 2: A single field's control, by its type ---
   switch (field.type) {
     case 'bool':
-      return <input type="checkbox" aria-label={label} checked={value === true} onChange={(event) => onCommit(event.target.checked)} />;
+      return <input type="checkbox" aria-label={label} checked={value === true} onChange={(event) => set(event.target.checked)} />;
     case 'enum': {
       const current = typeof value === 'string' ? value : '';
       const options = field.values.includes(current) ? field.values : [current, ...field.values];
       return (
-        <select aria-label={label} value={current} onChange={(event) => onCommit(event.target.value)}>
+        <select aria-label={label} value={current} onChange={(event) => set(event.target.value)}>
           {options.map((option) => (
             <option key={option} value={option}>
               {option === '' ? '—' : option}
@@ -205,9 +207,9 @@ export function FieldCell({
       );
     }
     case 'int':
-      return <NumberCell field={field} text={typeof value === 'number' ? String(value) : String(value ?? '')} label={label} onCommit={onCommit} />;
+      return <NumberCell field={field} text={typeof value === 'number' ? String(value) : String(value ?? '')} label={label} onCommit={set} />;
     default:
-      return <StringCell field={field} text={typeof value === 'string' ? value : String(value ?? '')} label={label} onCommit={onCommit} />;
+      return <StringCell field={field} text={typeof value === 'string' ? value : String(value ?? '')} label={label} onCommit={set} />;
   }
 }
 

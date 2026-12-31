@@ -43,7 +43,7 @@ import { capacityLabel, newRow } from './grid-rules';
 import { pasteRows, type PasteResult } from './paste-rows';
 import { CONVENTIONAL_SETS, conventionalSets, FALLBACK_GLYPH, generateSampleSet, type GeneratedKind, type TextMeasure } from './generated-sets';
 import { FieldCell, SubjectValueCell } from './sample-cells';
-import { rowsIn, withRows, withValue } from './sample-sets';
+import { rowsIn, withRows, withValue, type RowsChange } from './sample-sets';
 import type { SampleBlock, SampleCollection, SampleShape } from '@u8g2gl/core/samples/sample-shape.js';
 import './samples.css';
 
@@ -432,7 +432,7 @@ function CollectionGrid({ workspace, collection, set }: { readonly workspace: Wo
       rows={rowsIn(document, collection.file, collection.element)}
       label={`${collection.element} rows in ${set}`}
       pasteLabel={`Paste rows into ${collection.element}`}
-      write={(next) => void workspace.samples.edit(set, (d) => withRows(d, collection.file, collection.element, next))}
+      write={(change) => void workspace.samples.edit(set, (d) => withRows(d, collection.file, collection.element, change))}
     />
   );
 }
@@ -448,7 +448,8 @@ function CollectionGrid({ workspace, collection, set }: { readonly workspace: Wo
  * @param props.rows       The rows as written.
  * @param props.label      The grid's accessible name.
  * @param props.pasteLabel The paste box's accessible name.
- * @param props.write      Writes the whole new list of rows.
+ * @param props.write      Applies a change to the rows as they are now, which can
+ *                         be newer than `rows` (`RowsChange`).
  */
 export function RowsGrid({
   block,
@@ -461,13 +462,16 @@ export function RowsGrid({
   readonly rows: readonly unknown[];
   readonly label: string;
   readonly pasteLabel: string;
-  readonly write: (rows: readonly unknown[]) => void;
+  readonly write: (change: RowsChange) => void;
 }): React.JSX.Element {
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
   const [report, setReport] = useState<PasteResult | undefined>(undefined);
   const full = block.capacity !== undefined && rows.length >= block.capacity;
   const rowOf = (row: unknown): Record<string, unknown> => (typeof row === 'object' && row !== null && !Array.isArray(row) ? (row as Record<string, unknown>) : {});
+  // Rows added at the end, as many as the capacity has room for by then.
+  const append = (added: readonly unknown[]): void =>
+    write((current) => [...current, ...(block.capacity === undefined ? added : added.slice(0, Math.max(0, block.capacity - current.length)))]);
 
   // The grid, its row actions, and paste with its report.
   return (
@@ -497,18 +501,18 @@ export function RowsGrid({
                     field={field}
                     row={index}
                     value={rowOf(row)[field.name]}
-                    onCommit={(value) => write(rows.map((r, i) => (i === index ? { ...rowOf(r), [field.name]: value } : r)))}
+                    onCommit={(change) => write((current) => current.map((r, i) => (i === index ? { ...rowOf(r), [field.name]: change(rowOf(r)[field.name]) } : r)))}
                   />
                 </td>
               ))}
               <td className="sample-row-actions">
-                <button type="button" aria-label={`Move row ${index + 1} up`} title="Move up" disabled={index === 0} onClick={() => write(moved(rows, index, -1))}>
+                <button type="button" aria-label={`Move row ${index + 1} up`} title="Move up" disabled={index === 0} onClick={() => write((current) => moved(current, index, -1))}>
                   ↑
                 </button>
-                <button type="button" aria-label={`Move row ${index + 1} down`} title="Move down" disabled={index === rows.length - 1} onClick={() => write(moved(rows, index, 1))}>
+                <button type="button" aria-label={`Move row ${index + 1} down`} title="Move down" disabled={index === rows.length - 1} onClick={() => write((current) => moved(current, index, 1))}>
                   ↓
                 </button>
-                <button type="button" aria-label={`Remove row ${index + 1}`} title="Remove" onClick={() => write(rows.filter((_, i) => i !== index))}>
+                <button type="button" aria-label={`Remove row ${index + 1}`} title="Remove" onClick={() => write((current) => current.filter((_, i) => i !== index))}>
                   ✕
                 </button>
               </td>
@@ -518,7 +522,7 @@ export function RowsGrid({
       </table>
       {rows.length === 0 && <p className="samples-hint">No rows: the widget draws empty.</p>}
       <div className="samples-actions">
-        <button type="button" className="action" disabled={full} title={full ? `At its capacity of ${block.capacity}` : 'Add a row of defaults'} onClick={() => write([...rows, newRow(block)])}>
+        <button type="button" className="action" disabled={full} title={full ? `At its capacity of ${block.capacity}` : 'Add a row of defaults'} onClick={() => append([newRow(block)])}>
           + Row
         </button>
         <button
@@ -547,7 +551,7 @@ export function RowsGrid({
               const room = block.capacity === undefined ? undefined : Math.max(0, block.capacity - rows.length);
               const result = pasteRows(pasted, block, room);
               setReport(result);
-              if (result.rows.length > 0) write([...rows, ...result.rows]);
+              if (result.rows.length > 0) append(result.rows);
             }}
           >
             Add rows
@@ -594,8 +598,9 @@ function PasteReport({ result }: { readonly result: PasteResult }): React.JSX.El
 }
 
 // moved
-// The rows with one moved by `by` places.
-function moved(rows: readonly unknown[], index: number, by: number): unknown[] {
+// The rows with one moved by `by` places; unchanged when either place is gone.
+function moved(rows: readonly unknown[], index: number, by: number): readonly unknown[] {
+  if (index >= rows.length || index + by < 0 || index + by >= rows.length) return rows;
   const next = [...rows];
   const [row] = next.splice(index, 1);
   next.splice(index + by, 0, row);

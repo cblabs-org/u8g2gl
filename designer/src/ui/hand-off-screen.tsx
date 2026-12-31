@@ -24,7 +24,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { saveDownload, useDemo } from './demo-bar';
+import { useDemo } from './demo-bar';
+import { saveDownload } from './save-download';
 import { DOWNLOAD_PROJECT } from './demo-text';
 import { handOffText, LOCAL_DESIGN_COMMAND, projectNeedsLocalBuild, type HandOffReason } from './hand-off';
 import { useObservable } from './use-observable';

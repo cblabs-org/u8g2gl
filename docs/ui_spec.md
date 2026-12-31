@@ -33,7 +33,7 @@ The designer is the point of the U8G2GL programme ([design_spec.md §1.2](design
 
 Monochrome UI work is **pixel work**. On a 128×64 panel an element one pixel out is visible and wrong, and fixing it is direct manipulation — nudge, align, compare — not description. The designer's job is to make that manipulation fast, exact and reversible.
 
-**The specific gap this fills.** LVGL Pro has a visual editor whose weakness is the property and settings surface: no guidance for a non-coding user. Lopaka has a good canvas, but its U8g2 guide says it does not generate navigation or application state (checked 2026-12-28). SquareLine Studio is capable but over-complex for a domain this size. The opportunity is a lean canvas *with* a property surface that teaches.
+**The specific gap this fills.** LVGL Pro has a visual editor whose weakness is the property and settings surface: no guidance for a non-coding user. The web drawing tools for U8g2 have a canvas, but leave navigation and application state to be written by hand. SquareLine Studio is capable but over-complex for a domain this size. The opportunity is a lean canvas *with* a property surface that teaches.
 
 ---
 
@@ -180,7 +180,7 @@ How an edit becomes pixels. Every surface in this document sits over this pipeli
 
 **Target: under 16 ms** from canvas drag to repaint, so dragging feels direct. Achievable at this scale — 5–20 objects and a framebuffer of 2 KB or less.
 
-**Degraded rendering.** If the document is structurally invalid mid-edit, the canvas keeps the last good frame, dimmed, rather than blanking. Losing the picture while typing an attribute is disorienting and unnecessary.
+**Degraded rendering.** If the document is structurally invalid mid-edit, the canvas keeps the last good frame, dimmed, rather than blanking. Losing the picture while typing an attribute is disorienting and unnecessary. A screen that only names something the project does not have is drawn live instead (§8, *Something missing*, C-1).
 
 ### 4.2 Animation in the canvas
 
@@ -195,7 +195,7 @@ The CST gives every element a source range and a stable identity.
 - **Project view ↔ canvas:** a row of the Project view's element tree (§6) selects its element, opening its screen on the canvas when another is drawn, and the XML reveals it as for a canvas selection; a selection made on the canvas or in the XML lights its rows and scrolls the first into view, without taking the keyboard.
 - **Neither direction rewrites the document.** Selection is never an edit.
 
-Hit-testing respects draw order ([D-4]): the topmost element under the cursor wins; repeated clicks at the same point cycle downward through overlaps.
+Hit-testing respects draw order ([D-4]): the topmost element under the cursor wins; repeated clicks at the same point cycle downward through overlaps. An element in a container answers with the container first, then itself (§8, *Selection*).
 
 ### 4.4 What runs where
 
@@ -274,7 +274,7 @@ Eight flows define the tool. **F2 runs dozens of times a session and must be the
 | **Editor area** | Tabs per document. Default split: canvas ∥ XML. Either pane collapsible; ratio draggable. The arrangement and its sizes are remembered (below) |
 | **Property panel** | Selection properties, grouped. With nothing selected, shows screen-level properties — or, in element context (§7.2), the element's `<api>` props and its free frame's values |
 | **Bottom panel** | Problems · Output · Budget. Collapsible; auto-opens to Problems on a failed build |
-| **Status bar** | Build state and duration · the editor Wasm and its toolchain (§6, *The toolchain*) · active target (a switch between targets when there are several, §6.4) · selection geometry · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
+| **Status bar** | Build state and duration · the editor Wasm and its toolchain (§6, *The toolchain*) · active target (a switch between targets when there are several, §6.4) · selection geometry · the pixel under the pointer · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
 
 **The editor area's arrangement.** *2026-12-29 (V-1, issue 216).* Tabs and groups are dragged to any side of one another, and dividers dragged, so an author can have the canvas above the XML. The arrangement and its sizes are remembered per browser, for every project alike (`u8g2gl.editor-layout`).
 
@@ -464,6 +464,19 @@ There are two kinds of hidden, and they never mix:
 - **Rename…** is on every subject, constant, style, font and image. The dialog takes the new name and, before anything is written, lists each file it changes with its number of changes, and the **generated symbols** whose names change, old → new: a subject's `ui_set_<name>()` and `ui_subject_<name>`, a font's `ui_font_<name>` (and a `<bdf>`'s `ui_fontdata_<name>`), an image's `ui_image_<name>`, a style's `ui_style_<name>`; a constant has none. It says that application code calling the old symbols is not changed and will not compile until it is updated by hand (U8G2GL never edits application code), and that each file is undone on its own. A global style's rename leaves the screens that shadow it alone, and lists them. It is refused, naming why, before any write: a name §13.4 forbids (the validator's own rule), or for a `<builtin>` a font U8G2 does not bundle, since its name is the font; a name the same kind already declares, a screen's own styles included; or a file it would touch that is not well-formed. It is applied as **one edit per document**, each one undo stop in that document's own history (§14).
 - **A name field asks.** Fields commit only on Enter or blur, so the question comes once per change. When a name with references is changed in its field (a `<builtin>`'s *Change font…* included), the same dialog opens, headed *You're renaming* **old***. Rename it in the files that reference it too?*, with the files and symbols, and three choices: **Rename everywhere**, the declaration and every reference; **Only here**, the one `globals.xml` edit, leaving the validator to flag the references; and **Cancel**, which writes nothing and shows the old name again. A name nothing references commits at once, with no question.
 
+### 6.5 Locking elements, and moving them in the tree
+
+*2026-12-30, C-3.* Beside the eye each element row has a **padlock**, which keeps the canvas from selecting or changing the element: a background, say, that every drag would otherwise catch.
+
+- **The canvas passes over it.** Clicks and marquees go to what is beneath, Select all leaves it out, and a drop goes into no locked container. Selected from the tree or the XML it is outlined without handles.
+- **No canvas command changes it**: not a drag, an arrow key, an align button, Cut, Delete, Duplicate, an order command, Group or Ungroup, nor a drag in the tree. With several selected, the others change and the canvas names the ones it left alone. A container that holds a locked element may be moved or reordered, which takes the element along, but not deleted, cut or ungrouped.
+- **Text still can.** The property panel and the XML editor edit it, Undo steps through its changes, and Copy copies it.
+- **Its contents are locked with it**, their padlocks disabled, as the eye's are.
+- **Never an edit, and remembered as the eye is** (§6.3): in this browser, by project and file, dropped with its name. Nothing is written to the project.
+- **The canvas says so**: **N locked · Unlock all** on its toolbar.
+
+**Dragging rows.** An element row dropped between two others moves the element's text there; a line shows where. Dropped on a container's row it goes inside, in front of what is there. A selected row takes the selection along. In the same container only the order changes. Into another container the element keeps its place on the display, its `x` and `y` rewritten, and the drop is refused, with the reason, where Group would refuse (§8).
+
 ---
 
 ## 7. Document Contexts
@@ -572,9 +585,39 @@ The most important surface.
 
 **Rendering.** The Wasm runtime draws the actual framebuffer. Scaled **nearest-neighbour** — never smoothed, because a blurred 1-bit pixel misrepresents the output. Presented on dark chrome so the display bounds read as a physical panel.
 
-**Zoom.** 1× · 2× · 4× · 8× · fit. Ctrl/⌘+scroll zooms about the cursor; space-drag pans. A **pixel grid** appears at 4× and above; an **8-pixel tile grid** toggles independently, because tile boundaries are real — partial refresh works in tiles.
+**Zoom and pan** (*2026-12-30, C-2*). Fit, or 1, 2, 3, 4, 6 or 8×, from **Zoom** and **View** on the canvas toolbar and by these, which also work during the input preview and never edit or select:
 
-**Selection.** Click selects; repeated clicks cycle down through overlaps; marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
+| Input | View menu | What it does |
+|---|---|---|
+| ⌘ or Ctrl + scroll, or a pinch | | Zooms one step at a time about the pointer |
+| `+` or `=`, `-` | **Zoom in**, **Zoom out** | One step, about the middle of the panel |
+| `0` | **Fit to panel** | The largest whole factor that fits, up to 8×, following the panel's size |
+| Space + drag, or a drag with the middle button | | Pans |
+| Scroll | | Pans |
+
+- **The keys have no modifier**, so the browser keeps its own page zoom. They are the canvas's while it has the keyboard, or while nothing has it and the pointer is over the canvas.
+- **A zoom keeps the pixel it is about in place**, and a pan goes only as far as there is display to see: a display smaller than the panel stays centred and does not move. During a drag neither does anything.
+- **Each display pixel is a whole number of screen pixels.** At a screen scaling such as 150%, where 5× would be 7½, the canvas is drawn at the nearest whole size, so no pixel is wider than another.
+- **The status bar** gives the zoom drawn and, while the pointer is over the display, the pixel under it.
+
+**Grids and rulers** (*2026-12-30, C-2*). Three switches in **View**, drawn over and round the frame and never in it, so test runs and saved frames are unaffected. At first the pixel grid is on and the others off.
+
+- **Pixel grid**: a line where each pixel begins, from 4×. Below that it would hide the pixels, and the menu says it is waiting.
+- **Tile grid**: a stronger line every 8 pixels from the display's top left, at any zoom, because tile boundaries are real — partial refresh works in tiles. A widget on its own is measured from its own top left, which says nothing of where the tiles fall once it is placed.
+- **Rulers** along the top and left of the display, in its pixels: a mark for each tile, one for each pixel from 4×, numbers as often as they fit, the pointer's pixel, and the selection's extent. They stay in view when the display is scrolled.
+
+The zoom and the switches are remembered in this browser, for every project.
+
+**Save as PNG** (*2026-12-30, C-4*). In **View**, at 1, 4 or 8 image pixels to a display pixel. The browser downloads it, named after the screen or the widget; nothing is written to the project.
+
+- **It is the picture `u8g2gl render` makes**: the same two colours, one bit a pixel, never smoothed. It has no grid, ruler, outline, handle or hatching.
+- **It is what the canvas shows now**: the sample set, the moment of an animation and the input preview's focus.
+- **Except the eye** (§6.3). An element hidden in the designer is in the picture, because it is on the device; the entry then reads **Save as PNG (with hidden elements)**.
+- **It is disabled** while the canvas shows no frame, or an old one.
+
+**Selection.** Click selects; repeated clicks cycle down through overlaps, a container before what is inside it (*Containers first*, below); marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
+
+**Containers first** (*2026-12-30, C-3*). A click or a marquee on an element in a container picks the container, the outermost first, so a group moves as one; the next click there picks the element inside. While a container, or anything in it, is selected it is *open*, and a click picks what is inside it directly. A click elsewhere closes it. A drag on a selected element moves it, so an element inside a container is dragged once it is selected. Shift+click adds or removes the topmost element and never cycles. Locked elements (§6.5) are passed over by all of these.
 
 **Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
 
@@ -594,6 +637,14 @@ The most important surface.
 
 Every attribute a handle writes must be an integer literal. A binding or an expression refuses that axis with its reason, shown beside the pointer during the drag and, while the element is selected, as **Can't resize: …** in the property panel; the other axis still follows. A line is asked only about its ends, so the panel never reports an axis it has no handle on, while a real refusal on an end, such as a bound `width`, still shows. A box, radius or radii stay at least one pixel; a triangle may become degenerate, as the validator allows. Each drag is one undo step.
 
+**Resizing from the middle** (*2026-12-30, C-4*). While Alt is held, a drag on a box handle, or on an end of an hline or a vline, moves the opposite edge out or in by the same whole number of pixels, so the middle stays where it is. Alt may be pressed and let go during the drag, and takes effect at once.
+
+- **Only the dragged edge snaps.** With Shift the ratio is kept, about the middle.
+- **A line or triangle** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
+- **An element centred by `hcenter` or `vcenter`** can be resized only this way, and only its size is written. Without Alt the refusal says to hold it.
+- **It keeps at least one pixel** of size, or two where the size is even.
+- **A vertex, a line's point and an arc's angle** have no opposite edge, and ignore Alt.
+
 **Movement.**
 
 | Input | Effect |
@@ -602,13 +653,53 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Arrow | **1 px** |
 | Shift + arrow | 8 px (one tile) |
 | Alt + drag | Duplicate |
-| Drag handle | Resize; Shift constrains ratio |
+| Drag handle | Resize; Shift constrains ratio, Alt resizes from the middle |
 | Drag vertex | Move one vertex of a line or triangle |
 | Drag end | Move one end of a line, hline or vline |
 | Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
 | Property field | Exact value; steppers ±1 |
 
-**Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.
+**Commands** (*2026-12-30, C-1*). They act on the screen or widget the canvas shows, from the canvas, from the Project view's element tree, and from **Edit** on the canvas toolbar, which holds every one with its keys; Undo and Redo have buttons as well. Either ⌘ or Ctrl works, except that the browser takes only its platform's own key for the clipboard. The user's page is [reference/designer-keys.md](reference/designer-keys.md).
+
+| On a Mac | On Windows and Linux | Edit menu | What it does |
+|---|---|---|---|
+| ⌘Z | Ctrl+Z | **Undo** | Takes back the last change |
+| ⌘⇧Z | Ctrl+Y or Ctrl+Shift+Z | **Redo** | Puts it back |
+| ⌘X | Ctrl+X | **Cut** | Copies the selection, then deletes it |
+| ⌘C | Ctrl+C | **Copy** | Copies the selection |
+| ⌘V | Ctrl+V | **Paste** | Pastes what was copied |
+| ⌘D | Ctrl+D | **Duplicate** | Puts a copy beside the selection, and selects the copy |
+| ⌫ | Delete or Backspace | **Delete** | Deletes the selection |
+| `]` | `]` | **Bring forward** | Draws the selection one element further to the front |
+| `[` | `[` | **Send backward** | One further to the back |
+| Shift + `]` | Shift + `]` | **Bring to front** | In front of everything in its container |
+| Shift + `[` | Shift + `[` | **Send to back** | Behind everything in its container |
+| ⌘G | Ctrl+G | **Group** | Puts the selection in a new container |
+| ⌘⇧G | Ctrl+Shift+G | **Ungroup** | Takes the container away and leaves what was in it |
+| | | **Lock**, **Unlock** | As the padlock in the element tree (§6.5) |
+| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye or locked |
+
+- **Each is one undo step.** A drag in progress ignores them. A text field, the XML editor and a dialog keep their own keys, and nothing edits during the input preview.
+- **Undo steps the document's one history** ([UD-3]), so it may take back typing in the XML. An open run of nudges is closed first. Elements a step brings back are selected.
+- **The clipboard holds XML as text**: the selected elements as written, with their children and comments, on the system clipboard. So a paste works in another tab, another project and the XML editor, and XML from anywhere pastes on the canvas.
+- **A paste keeps a name nothing in the project uses**, and gives a fresh one otherwise. It goes into the container it was copied from where that is on the screen shown, else the `<view>`, last, and is the selection. On another screen it lands exactly as copied. Where copies of the same elements are still on the screen, it lands 8 px right and down for each; an axis that is bound or an expression is not moved.
+- **A paste is refused only when it is impossible**: text that is not well-formed XML, something that is not an element for a screen, a document with no `<view>`, or a widget inside itself. The refusal says why, on the canvas, and changes nothing.
+- **Anything else is pasted and its problems reported**: *Pasted with 2 problems: no font "small_9", no style "alert"*, on the canvas and in Output, with the errors in Problems as ever. An unknown widget is pasted too, and the message says to add it or remove the element. No file or declaration is copied with an element. A drop from the Add view keeps its own, stricter check, since it creates something new and can choose valid values.
+- **Cut asks what Delete asks** when a widget's C++ uses the element (§7.2).
+- **Duplicate** puts each copy after its original, 8 px right and down on the axes a paste would move. **Select all** takes the view's top-level elements, without any hidden with the eye or locked.
+- **Order is document order** ([D-4]), so the order commands move the element's text, with the comments on it or directly above it, among its siblings. The bracket keys go by the character typed, since some keyboards need AltGr for it.
+- **Group writes an ordinary `<u8g2gl_obj>`**, named `group_1` and on, the size of what it holds, at the frontmost element's place in the order. The elements keep their order and their place on the display; one with `overflow="visible"` gives it to the group. The elements must share a container. An axis that is centred, held from a far edge, bound or computed refuses, with the reason, because its position would mean something else inside the group. On the device a group costs one object's RAM.
+- **Ungroup** takes away a container that only holds its children, and is refused, with the reason, where the container does something itself: a border, a style, a binding, an event, a place in the focus ring. It asks what Delete asks when a widget's C++ uses the container.
+- **Neither changes the picture.** The edited text is run through the pipeline first, and refused if it adds an error or moves or resizes any element.
+- **The menu's Cut, Copy and Paste** go through the browser's clipboard API, which may ask. If it refuses, a message says to use the keys, and a cut deletes nothing.
+
+**Something missing** (*2026-12-30, C-1*). A screen that names something the project does not have is drawn live, with stand-ins: an unknown element, or one whose image is missing, is a box of its size labelled with what is missing, holding nothing; a missing constant is 0; a binding or condition on a missing subject, a missing style and an event that loads a missing screen are as if not written; a missing font is the fallback (design_spec §9). Only the picture is lenient: each stays the error it was in Problems, `validate` and `generate`. The canvas still keeps the last good frame, dimmed (§4.1), for a value its attribute cannot take, a required coordinate left out, and an unknown element inside a layout + C++ widget whose class is loaded, because the class expects exactly the members it was built with.
+
+**Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on the selection:
+
+- **Several elements** line up with the box round them; distributing needs three.
+- **One element** (*2026-12-30, C-4*) lines up with the container it is in, or with the display when it is in none. The buttons' labels name which: *Align to the left edge of 'panel'*. It is written as a position, never as `hcenter` or `vcenter`, so it does not follow a later change of size. A centre that falls between two pixels is rounded.
+- **What cannot move stays**, and the toolbar names it with the reason: a position that is centred, bound or computed, or an element that is locked.
 
 **Overflow is an error; past the panel is a warning.** An element extending past its container, or starting before the display's origin, is drawn with a hatched indicator and raised in Problems as an error, because the generator rejects it. A screen's top-level element that runs past the display's far edge, right or bottom, is allowed (design_spec [D-20], *DB1-GAPS Q1a, 2026-12-04*): its part off the panel is hatched in the warning colour, in the overlay's margin, and it is a warning in Problems, `U8G2GL_OFF_PANEL`. It keeps its declared size, the frame stays live, and Run is not blocked; the device draws only its part on the panel.
 
@@ -616,7 +707,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Animation** runs live; the freeze toggle (§4.2) pins t=0.
 
-**Hidden in the designer.** While any element of the drawn screen is hidden with the Project view's eye (§6.3), the toolbar shows **N hidden · Show all**: the canvas is then not the exported view, and says so.
+**Hidden in the designer.** While any element of the drawn screen is hidden with the Project view's eye (§6.3), the toolbar shows **N hidden · Show all**: the canvas is then not the exported view, and says so. Locked elements show **N locked · Unlock all** (§6.5).
 
 **Input preview** (design_spec §12, PR-09). **◎ Preview input** on the toolbar runs the drawn screen's focus ring on the canvas through the editor Wasm — the device's own dispatch, focus and screen stack, not a model of them (ruling 7). Focus goes to the ring's first visible, enabled member, as on the device. Then:
 
@@ -1024,7 +1115,7 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 | **Sample data** | Named sets of design-time subject values, including collection rows. Never compiled | **Must add** ([U-6]) — *2026-10-26: not in schema 0.4; E-3's, outside the schema (E-D's leaning: `samples/*.json`). 2026-11-17: [U-6] closed by S1, `samples/<set>.json` outside the schema (§11); a collection's row shape is schema 0.7's `<data>` (design_spec §6.5). 2026-11-24: settled; E-3b specified the format, its checks and the view (§11)* |
 | **Stable element identity** | The editor must address elements across edits | **Settled** ([U-1], PR-03). `name` is required. The CLI errors on a missing name; the editor generates one and persists it on save |
 | **Round-trip fidelity** | Comments, attribute order and whitespace preserved. Not a schema feature but a parser contract ([UD-3]) | **Must state** — *2026-10-26: no CST exists yet; E-1a delivers it* |
-| **Editor view state** | Zoom, selection, panel sizes, active sample set | **Sidecar** `.u8g2gl-editor.json`, *not* project XML — per-user, and would otherwise make every pan a source-control change |
+| **Editor view state** | Zoom, grids, panel sizes, active sample set | **In the browser**, *not* the project — per-user, and would otherwise make every zoom a source-control change. *2026-12-30 (C-2): the `.u8g2gl-editor.json` sidecar first planned here was never built; each setting is kept in the browser's own storage* |
 
 ---
 

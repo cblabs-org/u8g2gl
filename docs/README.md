@@ -13,7 +13,7 @@ Where to find things, by what you want to do. New here? Start with the
 | [Tutorial 2: a departures board](tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
 | [Tutorial 3: a settings menu](tutorials/03-settings-menu.md) | Several screens, worked with buttons |
 | [Tutorial 4: a layout + C++ widget](tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
-| [Guide for coding agents](agents.md) | Everything an AI agent needs to build a screen with the command line |
+| [Guide for coding agents](agents.md) | What an AI agent follows to design your screens. [`u8g2gl skill install`](reference/cli.md#u8g2gl-skill) sends yours to it |
 | [Examples](../examples/README.md) | Each tutorial's finished project, for the Arduino IDE and PlatformIO |
 
 ## Look something up
@@ -21,6 +21,7 @@ Where to find things, by what you want to do. New here? Start with the
 | | |
 |---|---|
 | [Command line](reference/cli.md) | Every `u8g2gl` command and option |
+| [Editing on the canvas](reference/designer-keys.md) | The designer's undo, clipboard and selection commands, with their keys |
 | [Messages explained](reference/messages.md) | What each error and warning means, and how to fix it |
 | [Elements](reference/elements/README.md) | Every label, button, clock and shape |
 | [Project files](reference/project-files.md) | What goes in each XML file |

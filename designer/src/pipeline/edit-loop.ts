@@ -111,6 +111,8 @@
  *     - widget:           The widget shown in widget context, and its frames (ui_spec §7.2)
  *     - gallery:          Whether widget context shows every frame at once (ui_spec §7.2)
  *     - growFrameFor():   After a canvas edit, grow the free frame to fit what it put past its edge
+ *     - hiding:           Whether the frame leaves out what the author hid
+ *     - picture():        The frame as the device would show it, to save as a PNG
  *
  *     Input preview (§12):
  *     - preview:          The preview's state while it runs, observable
@@ -129,6 +131,7 @@
  *     - onFrame():        Subscribe to each run's timings
  */
 
+import type { DrawnFrame } from '../canvas/frame-png';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { Pixel } from '../test-run/verdict';
 import { DIAGNOSTIC_CODES } from '@u8g2gl/core/schema/diagnostic.js';
@@ -396,6 +399,8 @@ export class EditLoop {
       }),
       // Hiding is applied in the run, after its own applyScene.
       this.workspace.designHidden.hidden.subscribe(request),
+      // Its outline loses its handles or has them back; the frame is the same.
+      this.workspace.designLocked.marked.subscribe(() => this.highlightSelection()),
       this.workspace.documents.onDidChangeOnDisk((path) => {
         if (!this.workspace.documents.isDocument(path)) this.assets.assetChanged();
         request();
@@ -425,7 +430,7 @@ export class EditLoop {
   private highlightSelection(): void {
     const selection = this.workspace.selection.current.get();
     const drawn = selection.file !== undefined && selection.file === this.hitTargets.get().file;
-    const rects = drawn ? selectionOverlay(selection.names, this.bounds.get(), this.drawnPlacements, this.hiddenNow) : [];
+    const rects = drawn ? selectionOverlay(selection.names, this.bounds.get(), this.drawnPlacements, this.hiddenNow, this.workspace.lockedIn(selection.file ?? '')) : [];
     this.selectionRect.set(boundingBox(rects));
     this.selectionCount.set(rects.length);
     this.selectionRects = rects;
@@ -851,6 +856,32 @@ export class EditLoop {
     for (const listener of [...this.frameListeners]) listener(timings);
   }
 
+  /** Whether the frame leaves out elements the author hid with the eye. */
+  get hiding(): boolean {
+    return this.hiddenNow.size > 0;
+  }
+
+  /**
+   * @brief The frame as the device would show it now, for a picture: what the
+   *        canvas shows, with any element the author hid drawn again.
+   *
+   * @return The frame, copied, and the name of what it is of; undefined while
+   *         the canvas shows no frame, or an old one.
+   */
+  picture(): (DrawnFrame & { readonly name: string }) | undefined {
+    const module = this.applied;
+    const run = this.lastRun.get()?.result;
+    if (module === undefined || run === undefined || this.frameState.get().stale) return undefined;
+    const name = run.widget?.tag ?? this.frameState.get().screen;
+    if (name === undefined) return undefined;
+    const hidden = this.hiddenNow;
+    if (hidden.size > 0) module.setDesignHidden([]);
+    // Copied: the module draws its next frame into the same buffer.
+    const buffer = module.renderFrame(this.now())?.slice();
+    if (hidden.size > 0) module.setDesignHidden(bridgeNames(hidden, run.drawnBy));
+    return buffer === undefined ? undefined : { name, buffer, ...module.displaySize() };
+  }
+
   // hiddenFor
   // The drawn screen's effectively hidden names: what the author hid in its
   // file and everything nested under it. None when the loaded Wasm cannot
@@ -1026,12 +1057,15 @@ export class EditLoop {
  * @param names      The selected names, in the drawn screen's file.
  * @param bounds     The drawn elements' rectangles by name.
  * @param placements The drawn elements' placements by name.
+ * @param hidden     The names hidden in the designer: dashed, without handles.
+ * @param locked     The locked names: without handles.
  */
 export function selectionOverlay(
   names: readonly string[],
   bounds: ReadonlyMap<string, Rect>,
   placements: ReadonlyMap<string, Placement>,
   hidden: ReadonlySet<string> = NO_NAMES,
+  locked: ReadonlySet<string> = NO_NAMES,
 ): OverlayRect[] {
   const shown = names.filter((name) => bounds.has(name));
   const [only] = shown;
@@ -1040,7 +1074,7 @@ export function selectionOverlay(
     const rect = bounds.get(name);
     if (rect === undefined) return [];
     // Hidden in the designer: where it is, dashed, with nothing to grab.
-    return [hidden.has(name) ? { ...rect, kind: 'selection' as const, handles: false, dashed: true } : { ...rect, kind: 'selection' as const, handles }];
+    return [hidden.has(name) ? { ...rect, kind: 'selection' as const, handles: false, dashed: true } : { ...rect, kind: 'selection' as const, handles: handles && !locked.has(name) }];
   });
 }
 
