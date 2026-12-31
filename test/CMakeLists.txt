@@ -95,6 +95,22 @@ target_compile_options(test_obj PRIVATE
 
 u8g2gl_discover_tests(test_obj)
 
+# --- Series (design_spec §8.1): the ring, its types and who it tells ---
+add_executable(test_series
+    test_series.cpp
+)
+target_include_directories(test_series PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_series PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_series PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_series)
+
 # --- Collection storage (design_spec §9.2): the row view's layout and checks ---
 add_executable(test_rows
     test_rows.cpp
