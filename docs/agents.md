@@ -437,7 +437,7 @@ void loop() {
   (or `%i %u %x %X`) in it, never `%f`, and `%%` for a percent sign.
 - **A `<series>` holds a list of readings,** and no built-in element draws one. A
   widget class can: see
-  [draw a graph of readings](reference/customising-with-cpp.md#draw-a-graph-of-readings).
+  [draw a graph of readings](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/customising-with-cpp.md#draw-a-graph-of-readings).
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of
