@@ -1,6 +1,6 @@
 # Phase 2: a fuller palette
 
-**Status: 2.1 and 2.4 are merged into `phase-2`. 2.4's board test has not been run. The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
+**Status: 2.1 and 2.4 are merged into `phase-2`. Board tests wait for the end of the phase: [BOARD-TESTS.md](BOARD-TESTS.md). The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
 2026-12-30. Each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
@@ -119,7 +119,8 @@ replaces its estimates with measured firmware sizes on the three usual boards.
 - New pixels compared with real U8g2, not only the test stub.
 - Firmware size on ESP32, ESP32-C3 and RP2040, with and without the feature.
 - The browser canvas and generated firmware draw the same pixels.
-- One look on a real display, before the phase's beta. Flashing needs the owner's yes each time.
+- A row in [BOARD-TESTS.md](BOARD-TESTS.md). All board tests run together at the end of the
+  phase, before its beta. Flashing needs the owner's yes each time.
 
 ## What was checked, and what was not
 
@@ -171,3 +172,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Owner: start 2.4. Built; pull request into `phase-2` |
 | 2026-12-31 | Scroll wheel on the canvas: passed on by the phase 1 session. The owner is still choosing |
 | 2026-12-31 | Owner merged 2.4 |
+| 2026-12-31 | Owner: run all board tests together at the end of phase 2 |

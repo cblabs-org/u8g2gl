@@ -1,7 +1,8 @@
 # 2.4: checkbox, and adjusting a value
 
-**Status: built, in review.** The owner approved building it on 2026-12-31. Not yet tried
-on the real board, so WO1 is not finished. The test is ready in
+**Status: merged into `phase-2`.** The owner approved building it on 2026-12-31. Not yet
+tried on the real board: that waits for the end of the phase, with the other
+[board tests](../BOARD-TESTS.md). The sketch is ready in
 [`board-test/`](board-test/README.md): compiled for the board, not flashed.
 **Roadmap:** project 2.4 of [phase 2](../PLAN.md).
 **Branch:** `project/2.4-checkbox-adjusting`, one pull request into `phase-2`, merge commit.
@@ -111,8 +112,8 @@ sliders and lists (2.5, 2.6), touch, key repeat, new events for direction pads.
 
 - **A user widget that already acts on next and previous** by other means is unchanged,
   because it does not implement the hook. A test keeps a 1.0-style widget to that.
-- **This rule is hard to change later.** Sketches and habits will rely on it. Trying it
-  on the real board with an encoder and with buttons is part of WO1, not left to the end.
+- **This rule is hard to change later.** Sketches and habits will rely on it. It was
+  to be tried on the real board as part of WO1; the owner moved that to the end of the phase.
 
 ## Decisions for the owner
 
@@ -126,3 +127,4 @@ sliders and lists (2.5, 2.6), touch, key repeat, new events for direction pads.
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2026-12-31 | Owner: "Start 2.4". Built on `project/2.4-checkbox-adjusting` |
+| 2026-12-31 | Owner merged it, and moved the board test to the end of phase 2 |

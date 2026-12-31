@@ -60,7 +60,7 @@ changed by the buttons or encoder.
 
 ### WO4: designer and docs
 - Palette, panels, reference pages. An example settings screen using both, with input.
-- **Done when** the example works in input preview and on the board.
+- **Done when** the example works in input preview. The board follows at the end of the phase.
 
 ## Boundary
 
