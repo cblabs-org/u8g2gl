@@ -29,17 +29,16 @@ with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
 
 ## Get started
 
-You need [Node](https://nodejs.org/) 22.12 or newer. Start a project:
+You need [Node](https://nodejs.org/) 22.12 or newer. Install U8G2GL, start a
+project and open it in the designer:
 
 ```bash
-npx u8g2gl init my-display
+npm install -g u8g2gl
+u8g2gl init my-display
+u8g2gl design my-display
 ```
 
-Then open it in the designer:
-
-```bash
-npx u8g2gl design my-display
-```
+If you can't install globally, skip the first line and put `npx` in front of `u8g2gl`.
 
 What you make with 1.0 keeps working until 2.0:
 [what stays the same](docs/reference/compatibility.md). The **[quickstart](docs/quickstart.md)** takes you from there to C++ for your
