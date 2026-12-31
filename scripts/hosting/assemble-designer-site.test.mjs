@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { addBanner, assembleSite, planSite, releaseHeldParts, stageLanding } from './assemble-designer-site.mjs';
+import { assembleSite, planSite, releaseHeldParts, stageLanding } from './assemble-designer-site.mjs';
 
 const PAGE = '<html><head></head><body><div id="root"></div></body></html>';
 
@@ -22,7 +22,7 @@ const PAGE = '<html><head></head><body><div id="root"></div></body></html>';
 // planSite's answer as a plain object, for one comparison per case.
 const tree = (versions) => Object.fromEntries(planSite(versions).paths);
 
-test('before any stable, / and /beta/ serve the newest beta, with the banner', () => {
+test('before any stable, / and /beta/ serve the newest beta', () => {
   const versions = ['0.47.2-beta.1', '0.47.2-beta.2', '0.48.0-beta.1'];
   assert.deepEqual(tree(versions), {
     '/': '0.48.0-beta.1',
@@ -33,17 +33,15 @@ test('before any stable, / and /beta/ serve the newest beta, with the banner', (
     '/v0.47/': '0.47.2-beta.2',
     '/v0.48/': '0.48.0-beta.1',
   });
-  assert.equal(planSite(versions).banner, true);
 });
 
-test('a stable takes / and drops the banner; a newer beta takes only /beta/', () => {
+test('a stable takes /; a newer beta takes only /beta/', () => {
   const versions = ['0.47.2', '0.47.3-beta.1', '0.47.1'];
   const paths = tree(versions);
   assert.equal(paths['/'], '0.47.2');
   assert.equal(paths['/beta/'], '0.47.3-beta.1');
   assert.equal(paths['/v0.47/'], '0.47.2', 'a MINOR alias keeps its newest stable over a newer beta');
   assert.equal(paths['/v0.47.3-beta.1/'], '0.47.3-beta.1');
-  assert.equal(planSite(versions).banner, false);
 });
 
 test('/beta/ follows the stable when no pre-release is above it', () => {
@@ -85,7 +83,7 @@ function archive(versions) {
   return builds;
 }
 
-test('the tree on disk: each path holds its build, and only / has the banner', () => {
+test('the tree on disk: each path holds its build, as it was released', () => {
   const builds = archive(['0.47.1-beta.1', '0.47.2-beta.1']);
   const out = join(mkdtempSync(join(tmpdir(), 'u8g2gl-site-')), 'site');
   assembleSite({ builds, current: '0.47.1-beta.1', out });
@@ -94,12 +92,12 @@ test('the tree on disk: each path holds its build, and only / has the banner', (
   assert.equal(read('beta/assets/app.js'), '0.47.2-beta.1');
   assert.equal(read('v0.47.1-beta.1/assets/app.js'), '0.47.1-beta.1');
   assert.equal(read('v0.47/assets/app.js'), '0.47.2-beta.1');
-  assert.match(read('index.html'), /id="u8g2gl-beta"/);
+  assert.equal(read('index.html'), PAGE);
   assert.equal(read('beta/index.html'), PAGE);
   assert.equal(read('v0.47.2-beta.1/index.html'), PAGE);
 });
 
-test('a stable root has no banner, and a current build that is absent or dev is refused', () => {
+test('a stable root is served as it is, and a current build that is absent or dev is refused', () => {
   const builds = archive(['0.47.2', '0.47.3-dev.1']);
   const out = join(mkdtempSync(join(tmpdir(), 'u8g2gl-site-')), 'site');
   assembleSite({ builds, current: '0.47.2', out });
@@ -107,10 +105,6 @@ test('a stable root has no banner, and a current build that is absent or dev is 
   assert.ok(!existsSync(join(out, 'v0.47.3-dev.1')));
   assert.throws(() => assembleSite({ builds, current: '0.48.0', out }), /is not in/);
   assert.throws(() => assembleSite({ builds, current: '0.47.3-dev.1', out }), /never deployed/);
-});
-
-test('the banner is refused on a page it does not fit', () => {
-  assert.throws(() => addBanner('<html></html>'), /beta banner/);
 });
 
 test('the landing site is copied without its tests, or a placeholder stands in', () => {
