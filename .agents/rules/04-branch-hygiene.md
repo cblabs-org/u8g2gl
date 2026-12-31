@@ -66,32 +66,79 @@ problem.
 Say plainly what happened. A quietly repaired mistake is one nobody can learn
 from, and this rule exists only because the first incident was written down.
 
-## Branches: `next` for features, `main` for what is released
+## Branches: what is where
 
-- **Feature work goes to `next`.** Each roadmap project is its own small pull
-  request into `next`, tested locally. CI does not run on those, by the owner's
-  decision (2026-12-30).
-- **A draft pull request from `next` into `main` stays open**, titled
-  `[DO NOT MERGE YET]`, so the full CI run happens in the background after each
-  merge into `next`. Nothing waits for it, but a failure there is fixed before
-  the next project merges.
-- **When a phase is ready for beta**, that pull request is marked ready, takes a
-  full green CI run and is merged into `main`, which triggers the dev site
-  deploy. The owner then tags the beta. The next phase opens a new draft.
-- **Run the full local suite once per project**, before its pull request merges.
-- **Once a beta is out, fix it on `main`** and merge `main` into `next`. Work for
-  the following phase then never slips into the beta.
-- **Patches to the released version branch from `main`** until the next phase's
-  beta has merged there, and from the release's tag after that. Merge each one
-  into `next` as well.
+| Branch | Holds | Changes when |
+|---|---|---|
+| **`main`** | What the owner has chosen to ship | The owner merges a batch from `next` |
+| **`next`** | What ships next | Each small pull request merges |
+| **`phase-N`** | Finished projects of a phase being built early, while `next` finishes the one before | Each small pull request merges |
+
+Work moves one way, one step at a time: `phase-N` → `next` → `main`. Only fixes
+travel back: after a fix merges into `next`, merge `next` into `phase-N`, and on
+into any phase branch stacked on that.
+
+**Into `main`.** Every merge costs a full CI run and deploys the dev site, so it
+is a deliberate step and always the owner's.
+
+- Batch the tidy-ups and fixes in `next`, then take them to `main` in one pull
+  request. Fixes to a beta work the same way: batch, merge once, and the owner
+  tags the next beta.
+- While `next` holds something `main` does not, keep a draft pull request open
+  from `next` into `main`, titled `[DO NOT MERGE YET]`. It runs CI in the
+  background after each merge into `next`. Nothing waits for it, but fix a
+  failure there before the next project merges. For a release it is marked ready
+  and needs a green run.
+- An urgent patch to a released version, when `next` already holds newer work,
+  branches from the release's tag. Merge it into `next` as well.
+
+**Into `next` and `phase-N`.** Each roadmap project is its own small pull
+request, and so is each fix. CI does not run on these, by the owner's decision
+(2026-12-30), so run the full local suite once per project before it merges. A
+phase branch gets its first full CI run only after it reaches `next`.
+
+**Handover.** When the release in `next` is stable, `phase-N` merges into `next`
+by pull request and is then deleted. A phase branch stacked on it carries on from
+`next`; nothing is rebased.
+
+### How many phases at once
+
+| Stage | Limit |
+|---|---|
+| Finishing | One, in `next` |
+| Building | One. Two if the first is finished, or if the second does not depend on it |
+| Planning | Any number |
+
+- A second phase branches from the first if it depends on it, and from `next` if
+  it does not. Never stack more than two phase branches.
+- Plans are documents and ship in nothing, so they merge into `next` at any time.
+  Outline early, but write work orders just before the work starts: they name
+  files and code that earlier phases will change.
+- Version numbers follow the order phases ship, not their roadmap numbers.
+
+### Branch names
+
+| For | Name |
+|---|---|
+| A roadmap project | `project/<number>-<name>`, such as `project/2.1-colour` |
+| A fix or tidy-up | `fix/<name>`, such as `fix/font-chooser` |
+| Rules, plans and the roadmap | `docs/<name>`, such as `docs/phase-3-plan` |
+
+Use the number in `ROADMAP.md`, not a code of your own. It is fixed once the
+project starts, even if the roadmap is reordered. A project cannot be named
+`phase-2/...`, because Git cannot hold that beside a branch called `phase-2`.
+
+GitHub deletes a branch when its pull request merges. A repository ruleset keeps
+`next` and the current phase branch from being deleted. Add each new phase branch
+to it, and take one out before its handover merge.
 
 ## Never squash
 
-**Every pull request is merged with a merge commit**, into `next` and into
-`main`. Never squash, and never rebase-merge: both rewrite commits, which loses
-the small pull requests from the record, makes the next merge from `next`
-conflict, and can orphan a commit that something downstream pins. GitHub has
-both switched off for this repository.
+**Every pull request is merged with a merge commit**, whatever branch it goes
+into. Never squash, and never rebase-merge: both rewrite commits, which loses the
+small pull requests from the record, makes the next merge from `next` conflict,
+and can orphan a commit that something downstream pins. GitHub has both switched
+off for this repository.
 
 **If a squash ever becomes necessary**, stop and explain why, what it would lose
 and what the alternatives are. Do it only with the owner's explicit permission,

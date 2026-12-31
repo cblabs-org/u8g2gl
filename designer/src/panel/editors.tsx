@@ -302,6 +302,7 @@ function FontEditor(props: EditorProps & { readonly options: Observable<PanelOpt
     workspace.fontBrowse.set({
       target: `${names.length === 1 ? names[0] : `${names.length} elements`}.${props.spec.key}`,
       current: props.field.value,
+      fixedWidth: props.spec.fixedWidth === true,
       choose: (name) => void props.commit(name),
     });
   };

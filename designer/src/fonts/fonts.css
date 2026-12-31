@@ -19,11 +19,15 @@
 .font-project-row[aria-pressed='true'] { border-color: var(--accent); }
 .font-project-row code { font: 11px ui-monospace, Menlo, monospace; }
 .font-kind { font-size: 10px; color: var(--text-dim); }
+/* In sight however far the list below it scrolls, and never most of the panel. */
+.fonts-chosen { position: sticky; top: 0; z-index: 1; display: flex; flex-direction: column; gap: 6px; padding: 6px 0; background: var(--bg-raised); border-bottom: 1px solid var(--border); }
+.font-drawings { max-height: 40vh; overflow: auto; }
 .fonts-request { margin: 0 12px; padding: 4px 6px; border: 1px solid var(--accent); border-radius: 3px; font-size: 12px; }
 .fonts-request code, .font-detail h3 code { font: 11px ui-monospace, Menlo, monospace; }
 .font-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
 .fonts-view .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
-.fonts-view .action.primary { border-color: var(--accent); }
+.fonts-view .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fonts-view .action.primary:hover { filter: brightness(1.15); }
 .glyph-grid, .font-ruler { display: block; max-width: 100%; image-rendering: pixelated; background: #141414; zoom: 2; }
 .font-ruler-input input { width: 100%; box-sizing: border-box; }
 .font-ruler-reading { margin: 2px 0; font-size: 12px; }

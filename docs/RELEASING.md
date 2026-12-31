@@ -108,8 +108,8 @@ job waiting per workflow; a third cancels the second.
 
 ## Before any release
 
-1. The PR is merged to `main`, and `main`'s CI is green. For a phase's first beta
-   that is the PR from `next` (`.agents/rules/04-branch-hygiene.md`).
+1. The PR from `next` is merged to `main`, and `main`'s CI is green
+   (`.agents/rules/04-branch-hygiene.md`).
 2. From the **repository root** (not inside a subdirectory such as `infra/bootstrap`),
    you are at `main`'s tip, with a clean tree:
 
@@ -397,9 +397,9 @@ so it packs as stable.
 ## A fix before promotion
 
 A fix to a beta that has not been promoted keeps its PATCH and becomes the
-next beta, `-beta.2`. The fix PR leaves the component's files at `X.Y.Z`, and
-after it merges the owner tags `node scripts/release-version.mjs next
-<component> beta`.
+next beta, `-beta.2`. Fixes are batched in `next`, which stays at `X.Y.Z`,
+and after the batch merges into `main` the owner tags
+`node scripts/release-version.mjs next <component> beta`.
 
 There is one exception. If the fix changes generated output, CI's determinism
 check (§13.9) requires the CLI version to differ from the merge base. The fix
