@@ -150,6 +150,8 @@ export type IdentifierKind =
   | 'object'
   | 'subject'
   | 'subject_setter'
+  | 'series_adder'
+  | 'series_clearer'
   | 'subject_enum'
   | 'subject_enumerator'
   | 'font'
@@ -312,6 +314,16 @@ export function subjectIdentifier(subject: string): string {
 /** `ui_set_temperature`. */
 export function subjectSetterIdentifier(subject: string): string {
   return `ui_set_${subject}`;
+}
+
+/** `ui_add_outside`: adds a reading to a series (§8.1). */
+export function seriesAdderIdentifier(series: string): string {
+  return `ui_add_${series}`;
+}
+
+/** `ui_clear_outside`: empties a series. */
+export function seriesClearerIdentifier(series: string): string {
+  return `ui_clear_${series}`;
 }
 
 /**
@@ -627,6 +639,13 @@ export function mangleIdentifiers(input: MangleInput): IdentifierTable {
       const description = `subject '${subject.name}'`;
       global.push(makeEntry(subjectIdentifier(subject.name), 'subject', description, subject.loc, `subject:${subject.name}`));
       global.push(makeEntry(subjectSetterIdentifier(subject.name), 'subject_setter', description, subject.loc, `subject:${subject.name}`));
+      // No screen name is reserved for these two, as `set` is for the setters:
+      // reserving one now would refuse a project that has it. A clash needs a
+      // series, so only a new design can meet one, and is told here.
+      if (subject.type === 'series') {
+        global.push(makeEntry(seriesAdderIdentifier(subject.name), 'series_adder', description, subject.loc, `subject:${subject.name}`));
+        global.push(makeEntry(seriesClearerIdentifier(subject.name), 'series_clearer', description, subject.loc, `subject:${subject.name}`));
+      }
       // An enum subject's type and enumerators are declared in ui.hpp too,
       // each value keyed apart: two values spelling one enumerator collide.
       if (subject.values !== undefined) {

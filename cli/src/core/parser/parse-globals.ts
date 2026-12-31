@@ -154,6 +154,30 @@ function parseEnumSubject(child: RawXmlElement, filename: string, diagnostics: D
   };
 }
 
+// parseSeriesSubject
+// A `<series>` subject (§8.1). Its type is kept as written and its length as
+// read, with both places, so Pass 1 can say what is wrong with them.
+//   child — the `<series>` element
+function parseSeriesSubject(child: RawXmlElement, filename: string, diagnostics: Diagnostic[]): SubjectDecl {
+  const name = requireAttribute(child, 'name', filename, diagnostics)?.value ?? '';
+  const readingType = requireAttribute(child, 'type', filename, diagnostics)?.value ?? '';
+  const written = requireAttribute(child, 'length', filename, diagnostics);
+  const length = written === undefined ? undefined : getNumberAttribute(child, 'length', filename, diagnostics);
+  const typeLoc = getAttributeLocation(child, 'type');
+  const lengthLoc = getAttributeLocation(child, 'length');
+  return {
+    name,
+    type: 'series',
+    readingType,
+    ...(length !== undefined ? { length } : {}),
+    attributeLocs: {
+      ...(typeLoc ? { type: typeLoc } : {}),
+      ...(lengthLoc ? { length: lengthLoc } : {}),
+    },
+    loc: child.loc,
+  };
+}
+
 /**
  * Parses <subjects> block containing reactive variable declarations.
  */
@@ -168,6 +192,8 @@ function parseSubjects(
   for (const child of subjectsEl.children) {
     if (child.name === 'enum') {
       result.push(parseEnumSubject(child, filename, diagnostics));
+    } else if (child.name === 'series') {
+      result.push(parseSeriesSubject(child, filename, diagnostics));
     } else if (validTypes.has(child.name)) {
       const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
       const name = nameAttr?.value ?? '';

@@ -72,6 +72,22 @@ function createTypeDiagnostic(
   };
 }
 
+// seriesMisuse
+// A series named where one value is read. The message says what to do, because
+// showing the latest reading beside its chart is a natural thing to want.
+//   series — the series
+//   where  — what reads one value, as "'bind_text' on <u8g2gl_label> takes one value"
+//   loc    — where the series is named
+function seriesMisuse(series: SubjectDecl, where: string, loc: SourceLocation | undefined): Diagnostic {
+  return createTypeDiagnostic(
+    DIAGNOSTIC_CODES.TYPE_MISMATCH,
+    `${where}, and '${series.name}' is a series, a list of readings. To use the latest reading here, declare an <int> ` +
+      `for it as well, and set both when a reading arrives.`,
+    loc,
+    series.name,
+  );
+}
+
 // bindingsByAttribute
 // Groups an element's effective bindings by attribute name, so an attribute with
 // one `<bind>` per accepted subject type is checked once, not once per type.
@@ -193,6 +209,10 @@ function checkElement(
 
     // --- Step 2: Some <bind> of this name must declare the subject's type ---
     const accepted = distinct(overloads.map((b) => b.type));
+    if (subject.type === 'series' && !accepted.includes('series')) {
+      report(seriesMisuse(subject, `'${attrName}' on <${node.tag}> takes one value`, node.attributeLocs?.[attrName] ?? node.loc));
+      continue;
+    }
     if (!accepted.includes(subject.type)) {
       report(
         createTypeDiagnostic(
@@ -286,6 +306,10 @@ function checkElement(
           findClosest(child.type, variants),
         ),
       );
+      continue;
+    }
+    if (subject?.type === 'series') {
+      report(seriesMisuse(subject, `<${child.type}> on <${node.tag}> compares one value`, child.loc ?? node.loc));
       continue;
     }
     if (subject !== undefined && !comparison.subjectTypes.includes(subject.type)) {

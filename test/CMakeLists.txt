@@ -2381,6 +2381,47 @@ target_compile_options(test_enum_subjects PRIVATE
 )
 u8g2gl_discover_tests(test_enum_subjects)
 
+# --- Series: lists of readings and a widget that draws them (design_spec §8.1) ---
+# The CLI's series-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2, so a frame shows each reading.
+# cli/test/generator/series-golden.test.ts fails if regenerating the fixture
+# changes a committed byte.
+set(U8G2GL_SERIES_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/series-project)
+u8g2gl_stage_project(series
+    GENERATED ${U8G2GL_SERIES_DIR}/expected
+    EDITOR ${U8G2GL_SERIES_DIR}/expected_editor
+    WIDGETS ${U8G2GL_SERIES_DIR}/widgets/wd_trace
+)
+
+add_executable(test_series_fixture
+    test_series_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${series_STAGED}/generated/ui.cpp
+    ${series_STAGED}/generated/ui_fonts.cpp
+    ${series_STAGED}/generated/ui_images.cpp
+    ${series_STAGED}/generated/ui_screen_home.cpp
+    ${series_STAGED}/generated/ui_styles.cpp
+    ${series_STAGED}/generated/ui_subjects.cpp
+    ${series_STAGED}/widgets/wd_trace/wd_trace.cpp
+)
+u8g2gl_driver_includes(test_series_fixture.cpp ${series_STAGED} wd_trace)
+target_include_directories(test_series_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_series_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_series_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_series_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_series_fixture)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are

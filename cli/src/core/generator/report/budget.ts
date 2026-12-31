@@ -52,10 +52,11 @@
  * - buildGenerateReport():  The three reports for one successful build
  * - COLLECTION_STORAGE_ITEM: The item each collection's storage line carries
  * - BUFFER_STORAGE_ITEM:    The item each instance buffer's line carries
+ * - SERIES_STORAGE_ITEM:    The item each series's line carries
  */
 
 import type { DisplayRecord } from '../../schema/display-record.js';
-import type { Globals } from '../../schema/globals.js';
+import { seriesStorage, type Globals } from '../../schema/globals.js';
 import { variantOf, type ManifestRegistry } from '../../manifest/index.js';
 import type { Target } from '../../schema/project.js';
 import type { CompiledFont } from '../../fonts/index.js';
@@ -476,6 +477,30 @@ function bufferStorageLines(capacities: Capacities): readonly BudgetLine[] {
   }));
 }
 
+/** The item of each series's line, one per series, named for the same reason as {@link COLLECTION_STORAGE_ITEM}. */
+export const SERIES_STORAGE_ITEM = 'series readings';
+
+// seriesStorageLines
+// One line per series: the readings it holds room for (§8.1), exactly, from the
+// very type and length its template is generated with. What it takes beside them
+// is the runtime's, as every subject's own size is.
+//   capacities — [D-21]'s figures, as emitted
+function seriesStorageLines(capacities: Capacities): readonly BudgetLine[] {
+  return capacities.subjects.flatMap(({ subject }) => {
+    const storage = seriesStorage(subject);
+    if (storage === undefined) return [];
+    const { length, bytes } = storage;
+    return [
+      {
+        item: SERIES_STORAGE_ITEM,
+        count: length,
+        names: [subject.name],
+        figure: measured(length * bytes, `${length} readings × ${bytes} byte${bytes === 1 ? '' : 's'} (${subject.readingType})`),
+      },
+    ];
+  });
+}
+
 // ramLines
 // §18's static-RAM table: derived where the document or the catalogue settles the
 // figure, and unmeasured — with the reason — everywhere the size belongs to the
@@ -495,6 +520,7 @@ function ramLines(input: ReportInput): readonly BudgetLine[] {
     },
     ...collectionStorageLines(capacities),
     ...bufferStorageLines(capacities),
+    ...seriesStorageLines(capacities),
     {
       item: 'string subject storage',
       count: strings.declared.length,

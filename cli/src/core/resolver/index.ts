@@ -161,6 +161,8 @@ export {
   RUNTIME_HANDLER_FUNCTION,
   subjectIdentifier,
   subjectSetterIdentifier,
+  seriesAdderIdentifier,
+  seriesClearerIdentifier,
   subjectEnumIdentifier,
   subjectEnumeratorIdentifier,
   fontIdentifier,

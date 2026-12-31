@@ -32,8 +32,8 @@ feature button_shadows 20u8g2gl_shadow_button
 feature inverted_curves 19u8g2gl_invert_scope
 feature input u8g2gl_focus_(enter|leave)|u8g2gl_dispatch|u8g2gl_screen_(load|back|stack)
 feature timers u8g2gl_timer
-feature series 18u8g2gl_series_base
 feature printf_formats format_printf|10u8g2gl_log6printf|snprintf
+feature series 18u8g2gl_series_base
 
 scenario/smoke:
 scenario/console:
@@ -49,6 +49,7 @@ design/button_shadows: button_shadows
 design/inverted_curves: inverted_curves
 design/input: input
 design/printf_formats: printf_formats
+design/series: series
 design/unused_style:
 
 class/u8g2gl_obj:

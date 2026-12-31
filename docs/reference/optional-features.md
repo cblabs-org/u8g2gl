@@ -1,11 +1,11 @@
 # Optional features
 
-Seven parts of the U8G2GL runtime are in your firmware only if something uses
+Eight parts of the U8G2GL runtime are in your firmware only if something uses
 them. You switch nothing on or off: a design that uses a feature links it, and
 one that does not pays nothing for it. This page says what links each one, from
 a design and from C++, and what it costs.
 
-`u8g2gl generate` lists all seven in its report, under `OPTIONAL FEATURES`, with
+`u8g2gl generate` lists all eight in its report, under `OPTIONAL FEATURES`, with
 the elements, styles or bindings that link each one
 ([CLI](cli.md#u8g2gl-generate)). It can see only the design. What your C++ uses,
 including the class of a custom widget, is for you to know, and each section
@@ -24,6 +24,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
 | [Printf number formats](#printf-number-formats) | `printf_formats` | none | none | 1176 | 0 |
+| [Series](#series) | `series` | TBD | TBD | TBD | 24 and its readings, for each series |
 
 The first use of a feature costs this much. A second scrolling label, rounded
 box or timer adds only its own object and calls. The same feature costs a little
@@ -158,6 +159,20 @@ The cost is the C library's `snprintf()`. On ESP32 and ESP32-C3, Arduino's own
 code links that in every program, so a format adds nothing there; those builds
 came out 228 and 166 bytes *smaller*, because the small routine was no longer
 needed. RP2040 pays for it.
+
+## Series
+
+A list of readings that a chart or a widget of your own draws.
+
+- **In a design:** an element bound to a `<series>`, such as a widget with
+  `<bind type="series">`. A series that nothing is bound to is left out of the
+  firmware unless your sketch calls one of its functions.
+- **From C++:** a `u8g2gl_series_n`, or a call to `ui_add_<name>()`,
+  `ui_set_<name>()` or `ui_clear_<name>()`.
+
+The code is shared, so each further series adds only its own functions. The RAM
+is for the readings: 96 of `int16` are 192 bytes, and the series adds 24.
+`generate` reports the readings of each one.
 
 ## Screens: 8 bytes of RAM each
 

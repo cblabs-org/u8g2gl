@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="latest" />
+        <!-- Shown twice: on its own, and in the panel. -->
+        <series name="outside" type="int16" length="32" />
+        <series name="spectrum" type="uint8" length="8" />
+        <!-- Nothing shows it. -->
+        <series name="spare" type="int32" length="2" />
+    </subjects>
+</globals>

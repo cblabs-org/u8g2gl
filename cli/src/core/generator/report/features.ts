@@ -25,6 +25,8 @@
  *              - printf number formats: every int text binding emitted with a
  *                format (`bindingFormatOf()`)
  *              - timers: nothing a design can say starts one
+ *              - series: every binding emitted to a series, whose element
+ *                reads it
  *
  *              test/feature_link/ holds the answer to linked programs: its
  *              expected list is compared with this report by
@@ -118,6 +120,7 @@ const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
     note: 'no design links them: C++ does, by starting a u8g2gl_timer or a wall clock',
   },
   { id: 'printf_formats', name: 'printf number formats' },
+  { id: 'series', name: 'series' },
 ];
 
 /** What {@link optionalFeatures} reads: the part of the report's input that emission also read. */
@@ -256,7 +259,8 @@ function radiusCauses(element: RealisedElement, placement: Placement, looks: Pro
 }
 
 // bindingCauses
-// What an object links by a binding: a format string printed with snprintf().
+// What an object links by a binding: a format string printed with snprintf(),
+// or a series, which it reads.
 //   element   — the realised object
 //   placement — its placement
 //   add       — records a cause
@@ -265,6 +269,9 @@ function bindingCauses(element: RealisedElement, placement: Placement, add: AddC
     const declaration = binding.declaration;
     if (declaration === undefined) {
       continue; // a flag directive, which links nothing optional
+    }
+    if (declaration.type === 'series') {
+      add('series', `${binding.attribute}="${binding.subject}"`, 'binding', binding.loc);
     }
     const format = bindingFormatOf(binding, placement.absolute.node);
     if (declaration.setter === TEXT_BINDING_SETTER && declaration.type === 'int' && format !== undefined) {

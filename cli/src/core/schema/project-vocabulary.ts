@@ -52,6 +52,9 @@ import {
   BITMAP_MODE_VALUES,
   COLOR_VALUES,
   FONT_MODE_VALUES,
+  SERIES_MAX_LENGTH,
+  SERIES_MIN_LENGTH,
+  SERIES_READING_TYPES,
   STYLE_PROPERTIES,
   TIME_MAX,
   TEXT_ALIGN_VALUES,
@@ -114,6 +117,11 @@ export interface VocabularyElement {
   /** Why it has that minimum, for a refused removal to say. */
   readonly minimumReason?: string;
   readonly help: string;
+  /**
+   * The schema version that added the element, e.g. "1.2", as a manifest's
+   * `since` is for an element of a screen (§15.4). Absent when 1.0 has it.
+   */
+  readonly since?: string;
   readonly attributes: readonly VocabularyAttribute[];
 }
 
@@ -524,6 +532,44 @@ function enumSubjectElement(): VocabularyElement {
   };
 }
 
+// seriesSubjectElement
+// A `<series>` subject (§8.1): readings, not one value, so it has a type and a
+// length where the others have a value.
+function seriesSubjectElement(): VocabularyElement {
+  return {
+    id: 'subject-series',
+    file: 'globals.xml',
+    tag: 'series',
+    label: 'Series',
+    parent: 'subjects',
+    repeats: true,
+    since: '1.2',
+    help:
+      'A list of readings, such as a day of temperatures. The firmware adds one with ui_add_<name>(), and the oldest ' +
+      'drops off when it is full; ui_set_<name>() replaces them all and ui_clear_<name>() removes them. It starts empty.',
+    attributes: [
+      nameAttribute('series', 'Bindings name it bare, and the firmware fills it through ui_add_<name>() and ui_set_<name>().'),
+      {
+        name: 'type',
+        type: { kind: 'enum', values: SERIES_READING_TYPES },
+        required: true,
+        seed: 'int16',
+        help:
+          'How each reading is stored: int8 and uint8 take 1 byte, int16 takes 2 and int32 takes 4. Readings are whole ' +
+          'numbers, so hold 21.5 as 215. One outside the type becomes the nearest it holds. uint8 holds 0 to 255 and ' +
+          'cannot hold a missing reading; the others can.',
+      },
+      {
+        name: 'length',
+        type: { kind: 'int', min: SERIES_MIN_LENGTH, max: SERIES_MAX_LENGTH },
+        required: true,
+        seed: '64',
+        help: 'How many readings it holds. Each takes RAM all the time, which the budget report counts.',
+      },
+    ],
+  };
+}
+
 const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
   {
     id: 'globals',
@@ -541,6 +587,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
   subjectElement('bool', 'Bool subject', { kind: 'bool' }, 'true or false.'),
   subjectElement('time', 'Time subject', { kind: 'int', min: 0, max: TIME_MAX }, 'Unix seconds; a clock draws it.'),
   enumSubjectElement(),
+  seriesSubjectElement(),
   groupElement('fonts', 'Fonts', 'The fonts styles and elements may use.'),
   {
     id: 'font-builtin',
