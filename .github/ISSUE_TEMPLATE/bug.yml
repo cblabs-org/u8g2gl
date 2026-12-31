@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 #
 # File: .github/ISSUE_TEMPLATE/bug.yml
-# Purpose: The form the designer's Feedback opens for a bug. The link fills in
+# Purpose: The form the designer's Help menu opens for a bug. The link fills in
 #          'details' by its id (designer/src/ui/feedback-menu.ts), and the label
 #          is here because one in a link is ignored for most people.
 
@@ -22,7 +22,7 @@ body:
     id: details
     attributes:
       label: Version details
-      description: The designer's Feedback menu fills this in. You can also paste it from Help, About U8G2GL, Copy details, or give what "u8g2gl --version" prints.
+      description: The designer's Help menu fills this in. You can also paste it from Help, About U8G2GL, Copy details, or give what "u8g2gl --version" prints.
   - type: input
     id: display
     attributes:

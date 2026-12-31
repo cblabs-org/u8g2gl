@@ -40,7 +40,7 @@ step uses, outlined; click one to see it full size.
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…**, in the side bar's **Menu**, when you
+and open that file with **Open a zip…**, in the **File** menu, when you
 come back. Saving there opens a box that offers the same zip: press **Escape** to
 carry on. Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).

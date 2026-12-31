@@ -393,11 +393,11 @@ Unreleased	tests only, no component version	U8G2GL
     subject, style or screen is as if not written. validate and generate refuse
     each as before.
     Select all with ⌘A or Ctrl+A, duplicate with ⌘D or Ctrl+D, and an Edit menu
-    on the canvas toolbar that holds every command with its keys
+    that holds every command with its keys
     (docs/reference/designer-keys.md).
     Zoom about the pointer with ⌘ or Ctrl and a scroll, or a pinch; by step with
     + and -; and to fit with 0. Pan with Space and a drag, or the middle button.
-    A pixel grid from 4×, an 8-pixel tile grid and rulers, switched in a new View
+    A pixel grid from 4×, an 8-pixel tile grid and rulers, switched in the View
     menu. The browser remembers them and the zoom, and the status bar shows the
     zoom and the pixel under the pointer.
     On a screen scaled to 125% or 150%, the canvas's pixels are now all the same
@@ -413,8 +413,12 @@ Unreleased	tests only, no component version	U8G2GL
     The align buttons work with one element selected: it lines up with its
     container, or with the display. Hold Alt to resize from the middle, which
     also resizes an element centred by hcenter or vcenter.
-    Save the screen as a PNG from the View menu, at 1, 4 or 8 times its size: the
+    Save the screen as a PNG from the File menu, at 1, 4 or 8 times its size: the
     picture u8g2gl render makes.
+    The menus are now in one bar across the top: File, Edit, View, Arrange and
+    Help. They replace Menu, Feedback and Help in the side bar. F10 goes to them
+    from the keyboard. Edit acts on the XML if you were typing there last.
+    Right-click an element on the canvas for its commands.
     Choosing a font from Browse fonts… is quicker: the search has the keyboard at
     once, and Enter or a double click on a font uses it.
     Find a font by Width, fixed or proportional, and by Size, tiny to very large,

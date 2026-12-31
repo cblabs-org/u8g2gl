@@ -3,14 +3,15 @@
 Every command for the elements of a screen, with its keys, how to
 [select inside a group](#order-and-groups) or [lock an element](#locking), and how to
 [zoom, pan](#zooming-and-panning), show [grids and rulers](#grids-and-rulers) and
-[save a picture](#saving-a-picture).
+[save a picture](#saving-a-picture). The [menus](#the-menus-from-the-keyboard) have keys
+as well.
 The commands work while the
 canvas or the element tree in the Project panel has the keyboard: click either
 one first. While you type in a field or in the XML editor, the same keys do what
-they always do there. All of these are also in **Edit** on the canvas toolbar,
-which has buttons for Undo and Redo too.
+they always do there. All of these are also in **Edit** and **Arrange** at the top
+of the window. For the ones you use most, right-click an element on the canvas.
 
-| On a Mac | On Windows and Linux | Edit menu | What it does |
+| On a Mac | On Windows and Linux | Menu entry | What it does |
 |---|---|---|---|
 | ⌘Z | Ctrl+Z | **Undo** | Takes back the last change |
 | ⌘⇧Z | Ctrl+Y or Ctrl+Shift+Z | **Redo** | Puts it back |
@@ -91,7 +92,7 @@ missing. Each is an error in Problems until you add it or change the element, an
 Undo takes the whole paste back. Only the elements are copied, never the files or
 declarations they need.
 
-**From the Edit menu**, your browser may ask before it lets the designer read the
+**From a menu**, your browser may ask before it lets the designer read the
 clipboard. The keys never ask.
 
 ## Order and groups
@@ -117,7 +118,8 @@ padlock beside its eye in the element tree. The canvas then ignores it: clicks g
 to what is beneath, and no command on the canvas changes it. You can still edit it
 in the property panel and in the XML.
 
-The canvas toolbar shows how many elements are locked, and **Unlock all**. Your
+The canvas toolbar shows how many elements are locked, and **Unlock all**, which
+is in **Arrange** too. Your
 browser remembers locks. They are not part of the project, so nobody else sees
 them.
 
@@ -137,8 +139,8 @@ it is fixed.
 
 ## Zooming and panning
 
-These change only how you see the canvas, never the design. **View** on the
-canvas toolbar has the zoom commands too.
+These change only how you see the canvas, never the design. **View** has
+the zoom commands too.
 
 | Input | What it does |
 |---|---|
@@ -171,9 +173,23 @@ display. Your browser remembers them, and the zoom, for every project.
 
 ## Saving a picture
 
-**View**, then **Save as PNG**, downloads the screen as the canvas shows it now, at
+**File**, then **Save as PNG**, downloads the screen as the canvas shows it now, at
 1, 4 or 8 times its size. It is the same picture
 [`u8g2gl render`](cli.md#u8g2gl-render) makes, without grids, rulers or outlines.
 
 Elements hidden with the eye are in the picture, because they are on your display.
 The menu says so when there are any.
+
+## The menus from the keyboard
+
+| Key | What it does |
+|---|---|
+| F10 | Goes to the menus at the top of the window, and back |
+| ← and → | The menu to the left or right |
+| ↑ and ↓ | Along the open menu |
+| Enter | Chooses |
+| Esc | Closes the menu; again goes back to where you were |
+| Shift + F10, or the Menu key | Opens the right-click menu for the selection |
+
+**Edit** acts on the XML if you were typing there last, and on the canvas
+otherwise. When it is the XML, the menu says so.
