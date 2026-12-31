@@ -321,7 +321,7 @@ for it.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
@@ -625,7 +625,7 @@ it to `<display>`**, or choose any display.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />

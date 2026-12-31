@@ -352,7 +352,7 @@ describe('newerSchemaOf()', () => {
     ['<u8g2gl schema="0.4"/>', undefined],
     ['<u8g2gl schema="0.10"/>', undefined],
     ['<u8g2gl schema="1.0"/>', undefined],
-    ['<u8g2gl schema="1.2"/>', '1.2'],
+    ['<u8g2gl schema="1.9"/>', '1.9'],
     ['<?xml version="1.0"?>\n<!-- schema="9.9" -->\n<u8g2gl name="x" schema="2.0"><future/></u8g2gl>', '2.0'],
     ['<u8g2gl schema="99.0"><unclosed', '99.0'],
     ['<u8g2gl/>', undefined],
