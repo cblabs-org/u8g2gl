@@ -168,7 +168,7 @@ stable.
   can pin a runtime beta as soon as its tag is pushed. Nobody gets it without
   asking for it by name.
 
-### How you can tell a pre-release (**Not built yet**)
+### How you can tell a pre-release
 
 **Anything that is not a stable release says so, wherever it runs:** a banner across
 the top of the designer, with its version and a feedback link.
@@ -180,11 +180,8 @@ the top of the designer, with its version and a feedback link.
 | `npx u8g2gl@beta design`, on your own computer | `1.1.1-beta.1` | Yes |
 | Any stable release | `1.1.1` | No |
 
-The About box shows the same version, and the feedback link fills it into the
-report. Much of this exists: the About box and Feedback already share the version,
-and an unreleased build adds its commit. What is missing is the words "pre-release",
-and the banner. Today's only banner is on the main address before a first stable
-release, so it never appears now.
+The About box shows the same version, and the banner's link fills it into the
+report, with the commit of an unreleased build.
 
 ## Endpoints
 
@@ -337,7 +334,6 @@ refuses a second package under the same number. The fix is always a new number.
 
 | What | When | Until then |
 |---|---|---|
-| The pre-release version, banner and feedback link | For 1.1 | Dev shows a plain number and its commit in the About box, and no banner |
 | Documentation links that open the release's own documents | For 1.1 | Links open the documents on `main` |
 | PlatformIO examples that name a runtime release | For 1.1 | Examples use the runtime on `main` |
 | Deploying a chosen branch to the dev sites, and CI on `patch/` branches | Before phase 2 reaches `next` | An urgent patch cannot borrow the dev sites |
