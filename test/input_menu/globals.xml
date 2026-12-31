@@ -2,6 +2,7 @@
 <globals>
     <subjects>
         <bool name="wifi_enabled" value="false" />
+        <int name="level" value="0" />
     </subjects>
 
     <styles>

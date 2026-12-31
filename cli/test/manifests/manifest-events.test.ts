@@ -28,7 +28,7 @@ import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
 import { ADJUSTED_CLASSES, ELEMENT_EVENTS, VALUE_INPUT_CLASSES } from '../../src/core/schema/input-model.js';
-import { runtimeCode, runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
+import { runtimeBase, runtimeCode, runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 const parsed = parseFrameworkManifests(runtimeManifestTexts());
 const registry = buildManifestRegistry({ framework: parsed.manifests, project: [] });
@@ -45,12 +45,14 @@ function triggerEnum(): string[] {
   return [...body.matchAll(/^\s*(U8G2GL_TRIGGER_[A-Z_]+)/gm)].map((m) => m[1] ?? '');
 }
 
-/** The classes overriding a hook, from their headers. */
+/** The elements whose class, or a base of it that is no element, overrides a hook, from their headers. */
 function overriding(hook: RegExp): string[] {
-  return runtimeFiles('.h')
+  const classes = runtimeFiles('.h')
     .filter((f) => hook.test(runtimeCode(f)))
-    .map((f) => basename(f, '.h'))
-    .sort();
+    .map((f) => basename(f, '.h'));
+  const shared = classes.filter((cls) => !registry.has(cls));
+  const heirs = registry.tags.filter((tag) => shared.includes(runtimeBase(tag) ?? ''));
+  return [...classes.filter((cls) => !shared.includes(cls)), ...heirs].sort();
 }
 
 const valueInputClasses = (): string[] => overriding(/\bon_press_input\(\)\s*override\b/);

@@ -33,6 +33,8 @@ export interface SmallProject {
   readonly widgets?: readonly string[];
   /** The screen's name; `home` when absent. */
   readonly screen?: string;
+  /** The schema version the project declares; 1.0 when absent. */
+  readonly schema?: string;
   /** Further input the validator takes. */
   readonly input?: Partial<ValidateInput>;
 }
@@ -40,7 +42,7 @@ export interface SmallProject {
 /** @brief What the parsers and the validator report of a small project, in order. */
 export function checkSmall(parts: SmallProject): readonly Diagnostic[] {
   const project = parseProjectFile(
-    '<u8g2gl schema="1.0" name="small" version="1.0.0"><targets><target name="main">' +
+    `<u8g2gl schema="${parts.schema ?? '1.0'}" name="small" version="1.0.0"><targets><target name="main">` +
       '<display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
     'u8g2gl.xml',
   );

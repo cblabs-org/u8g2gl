@@ -797,6 +797,8 @@ C++.
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
+| `<u8g2gl_slider>` | A track and a thumb for a value in a range, across or upright, adjusted with next and previous (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `orientation` |
+| `<u8g2gl_spinbox>` | A number between two arrows, adjusted the same way. The designer calls it a number stepper (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `format`, `decimals`, `font` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -2492,7 +2494,7 @@ A screen declares an explicit, ordered focus ring.
 </u8g2gl_button>
 ```
 
-**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); the switch and the checkbox can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
+**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); the switch, the checkbox, the slider and the number stepper can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
 
 **A press, in order:** the focused element's own response first — **a focused switch or checkbox toggles**, and when bound to a bool subject it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
 
@@ -2539,7 +2541,13 @@ No transition animations. A full-screen transition on a monochrome SPI panel is 
 - **A step past the end is used up too**, so focus never moves by surprise. One event is one step; the framework does not time input (§12.1), so faster turning is the application sending more events.
 - **It ends** without a `FINISH` when the element is hidden, by itself or an ancestor, or disabled, or when the screen is left. The element is sent `STOP`. What it has written stays written.
 - **A ring of one** has nowhere to move to, so its member is asked as soon as it has focus and stays adjusting: a press finishes and carries on, and a long press puts back what was not chosen and still fires `long_press`, which is the way out of such a screen.
-- **No built-in element adjusts in 1.2.0.** The checkbox and the switch have two states, so a press is enough.
+- **The slider and the number stepper adjust.** Each step writes the bound int subject, or the element's own value when nothing is bound, so what it controls changes as the encoder turns. The checkbox and the switch have two states, so a press is enough.
+
+**The range.** Both have `min_value`, `max_value` and `step`, whole numbers, 0, 100 and 1 when left out. Steps count from the lowest value, and the last one stops at the highest even if it is short. A subject holding a value outside the range is shown at the nearest end and is not written back until a step moves it. The checks: a lowest value that is not below the highest, or a starting `value` outside them, is `U8G2GL_OUT_OF_BOUNDS`.
+
+**How each looks.** Focus inverts the element, as any other (§12.2), and adjusting adds a mark: the slider's thumb fills, and so do the stepper's arrows. The stepper shows arrows only while it has focus, and leaves one out where there is no further to go.
+
+**The number's format** (`format`) is text with one `%d` or `%i`, which may have `+`, `0` and a width; `%%` is a percent sign. `decimals` places a point: the value stays a whole number, so 215 with one decimal is 21.5. Anything else is `U8G2GL_FORMAT_MISMATCH`. This is less than `bind_text_fmt` takes, because the runtime writes these numbers itself and links no `snprintf()`. The widest number in the range has to fit beside its arrows (`U8G2GL_NUMBER_TOO_WIDE`, a warning).
 
 ---
 
@@ -2605,6 +2613,14 @@ The editor target exists because the designer must render arbitrary XML without 
 ```
 
 `class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+
+**`<range>`: three props that are one constant** (*2.5*). A framework manifest names the props that make up a range and the setter they share. The slider's:
+
+```xml
+<range setter="set_range" min="min_value" max="max_value" step="step" value="value" />
+```
+
+The generator writes one call for whichever of them the author wrote, `ui_obj_volume.set_range(u8g2gl_range_of<0, 10>);`, with the declared default for the rest, and no call when none is written. The constant is named by its numbers, so equal ranges anywhere in the firmware are one constant of 12 bytes in flash, and an element holds only a pointer. `step` is left out by an element that is not adjusted. `value` is the prop checked against the range. An extending widget inherits it; a prop of its own with one of the names and another setter is no longer part of the range. Like `<variant>` it is not part of the schema, and neither is `number_format` on a `<prop>`, which marks the format above and names the prop with its decimals.
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -3379,6 +3395,8 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_VIEW_BASE_INCLUDE` | A layout + C++ widget's class header (`<name>.hpp` beside its manifest) does not include its generated base by a quoted relative path that resolves to `<output dir>/<name>_view.hpp`, such as `"../../generated/<name>_view.hpp"` from `widgets/<name>/`. Error, at the first include naming `<name>_view.hpp` (or line 1 when there is none), giving the line to write as its suggestion: no build has `-I generated` (§16), so the class would compile nowhere. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
+   | `U8G2GL_NUMBER_TOO_WIDE` | The widest number an element with a `<range>` can show, written with its format and beside its arrows, is wider than the element. Warning, at `width`. Measured with the font's narrowest character, so it is never wrong but a proportional font may hide a near miss. Built-in fonts only |
+
    And those for an attribute that does nothing where it is written (§13.1, *V-1 WO2B*):
 
    | Code | When |

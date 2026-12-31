@@ -753,11 +753,14 @@ More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
 
 `U8G2GL_FORMAT_MISMATCH`, an error.
 
-`bind_text_fmt` does not suit the subject it formats.
+`bind_text_fmt` does not suit the subject it formats, or a number stepper's
+`format` is not one it can write.
 
 **Common cause:** `%s` or `%f` with an int subject, a percent sign written `%`
 rather than `%%`, two conversions where there is one value, or any format at all
-with a string subject, which is always shown as it is.
+with a string subject, which is always shown as it is. In a stepper's `format`,
+anything but one `%d`: it takes `+`, `0` and a width, but no precision, `-` or
+`%x`. For a decimal point, use `decimals`.
 
 **Fix:** use exactly one `%d`, `%i`, `%u`, `%x` or `%X` for an int subject. It may
 have flags, a width and a precision, as `%03d` has. Remove `bind_text_fmt` for a
@@ -823,6 +826,8 @@ size, or an element that runs past the edge of the element it is inside. Also: a
 `radius` more than half the element's shorter side, an arc's angle outside 0 to
 360, or a value outside the range its page gives: a progress bar's `value` is 0 to
 100, `padding` is never negative, and a string subject's `max_len` is 1 to 65534.
+On a slider or a number stepper, a `min_value` that is not below its `max_value`,
+or a starting `value` outside them.
 
 **Fix:** bring it inside the limits the message gives. A child can be sized by
 its container:
@@ -1155,14 +1160,15 @@ More: [focus ring](attributes.md#focus-ring).
 `U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning.
 
 A `value_changed` event is on an element whose value a press never changes, so it
-can never happen. A switch's and a checkbox's do, and so does a widget's whose
+can never happen. A switch's, a checkbox's, a slider's and a number stepper's
+do, and so does a widget's whose
 class changes it and whose file declares the event. A binding, or your firmware setting a
 subject, does not count.
 
 **Common cause:** `value_changed` on a progress bar or a label, to hear when its
 subject changes.
 
-**Fix:** use `trigger="press"`, or put the event on a switch or a checkbox. When
+**Fix:** use `trigger="press"`, or put the event on one of those. When
 your firmware sets the subject, it already knows the value has changed. For a
 widget of your own whose class returns `true` from `on_press_input()` or
 `on_adjust_input()`, add `<event name="value_changed" />` to its `<api>`.
@@ -1312,6 +1318,29 @@ filter, and `u8g2gl fonts --height 7-10` has a **Fixed width** column.
 ```
 
 More: [`<u8g2gl_log>`](elements/u8g2gl_log.md).
+
+### NUMBER_TOO_WIDE
+
+`U8G2GL_NUMBER_TOO_WIDE`, a warning.
+
+A number stepper is too narrow for the widest number in its range, so the number
+will be cut off or run into its arrows.
+
+**Common cause:** a `width` chosen for the number it starts at, with a negative
+`min_value` or a longer `max_value`.
+
+**Fix:** make it as wide as the message says, use a narrower font, or shorten the
+range or the text in `format`. The size is measured with the font's narrowest
+character, so with a proportional font leave a little more. A `<bdf>` font is not
+measured.
+
+<!-- check: view -->
+```xml
+<u8g2gl_spinbox name="offset" x="0" y="0" width="56" height="12" font="u8g2_font_6x10_tr"
+                min_value="-1000" max_value="1000" />
+```
+
+More: [adjusting a value](attributes.md#adjusting-a-value).
 
 ### IMAGE_CONVERT_FAILED
 

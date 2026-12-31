@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 6a25c8ab04f8ad72-2da
+// fingerprint: 7291e8ef5befe708-392
 
 #include "ui.hpp"
 
@@ -12,10 +12,17 @@
 // wifi_enabled: 3 observers; 3 object bindings; no frame-dirty observer.
 u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled(false);
 
+// level: 2 observers; 2 object bindings; no frame-dirty observer.
+u8g2gl_subject_int_n<2> ui_subject_level(0);
+
 // --- Setters ---
 
 void ui_set_wifi_enabled(bool value) {
     ui_subject_wifi_enabled.set(value);
+}
+
+void ui_set_level(int32_t value) {
+    ui_subject_level.set(value);
 }
 
 // --- Initial values ---

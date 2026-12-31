@@ -1,6 +1,7 @@
 # 2.5: slider and number stepper
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
+**Status: built, waiting for the owner to merge.** Decisions accepted 2026-12-30; the
+owner said to start 2026-12-31.
 **Roadmap:** project 2.5 of [phase 2](../PLAN.md). Needs 2.4.
 **Branch:** `project/2.5-slider-stepper`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -38,8 +39,10 @@ changed by the buttons or encoder.
    The track is a line, the part up to the thumb is thick, and the thumb is hollow
    when focused and solid when being adjusted.
 7. **Number stepper:** the number is centred. Arrows show only when focused, solid
-   while adjusting, and one disappears at its end of the range. `format` takes the
-   forms `bind_text_fmt` does; `decimals` places a point, so 215 can show as 21.5.
+   while adjusting, and one disappears at its end of the range. `format` takes one
+   `%d` with `+`, `0` and a width; `decimals` places a point, so 215 can show as 21.5.
+   This is less than `bind_text_fmt` takes, changed while building: the runtime writes
+   these numbers itself, so a stepper never links `snprintf()`.
 8. **Neither animates.** The value follows the input at once.
 
 ## Work orders
@@ -67,6 +70,28 @@ changed by the buttons or encoder.
 In: two widgets, the range rule, their CLI entries. Out: two-thumb sliders, editing a
 number digit by digit, floating-point values, animation.
 
+## What it cost, measured 2026-12-31
+
+Added to a screen with a bound label and a button in a focus ring:
+
+| | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
+|---|---:|---:|---:|---:|
+| First slider | 1732 | 1738 | 1540 | 64 |
+| First stepper | 2484 | 2454 | 2080 | 68 to 80 |
+| One of each | 3272 | 3292 | 2800 | 132 to 144 |
+| Each further slider | 84 | 128 | 84 | 64 |
+
+RAM is the object (36 or 40 bytes) and its binding (28). A design that uses neither is
+unchanged: apart from the designer's own code, no existing runtime source was edited.
+
+## Found while building
+
+- **The canvas and the firmware agree** after every step of the shared input script, which
+  now adjusts both controls.
+- **A solid thumb at the far end blends into the background** while the slider is
+  selected, because the slider's colours are swapped and the thumb is at its edge. It
+  can still be told from the hollow one. Put to the owner with a picture.
+
 ## Risks
 
 - **A press is easy to miss on a small slider.** The three looks are drawn for the
@@ -83,3 +108,4 @@ number digit by digit, floating-point values, animation.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2026-12-31 | Owner said to start. Built, with the example and board test in `board-test/` |

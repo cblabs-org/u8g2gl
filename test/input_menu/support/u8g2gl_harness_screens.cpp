@@ -14,6 +14,9 @@ const int32_t u8g2gl_harness_display_height = 64;
 
 // The project's <event_cb> callbacks, which ui.hpp declares and an
 // application would define: each records itself with the harness.
+void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
+    u8g2gl_harness_record_callback("on_level_changed", target, trigger);
+}
 void on_wifi_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     u8g2gl_harness_record_callback("on_wifi_changed", target, trigger);
 }

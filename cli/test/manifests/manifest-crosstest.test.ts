@@ -33,7 +33,7 @@ import { ROOT_CLASS_MANIFEST } from '../../src/core/manifest/manifest-registry.j
 import type { EffectiveManifest } from '../../src/core/manifest/index.js';
 import type { PropDef } from '../../src/core/schema/widget-manifest.js';
 import { type CppFunction, freeFunctionsOf, publicMethodsOf, subjectTypesOf } from './cpp-header.js';
-import { runtimeFile, runtimeManifestTexts } from '../helpers/runtime-tree.js';
+import { runtimeBase, runtimeFile, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 /** Header source for a class or module stem, or undefined if there is none. */
 function headerFor(stem: string): string | undefined {
@@ -56,13 +56,14 @@ const subjectTypes = subjectTypesOf(headerFor('u8g2gl_subject') ?? '');
 
 /**
  * Public methods of every class along an element's effective `extends` chain,
- * nearest first, after those of its own variants: a prop only a variant has a
- * setter for is set on that class alone. A chain member with no header (a classless drawing element)
+ * nearest first, after those of its own variants (a prop only a variant has a
+ * setter for is set on that class alone) and with a base class no manifest names. A chain member with no header (a classless drawing element)
  * contributes nothing.
  */
 function methodsAlongChain(manifest: EffectiveManifest): CppFunction[] {
   const variants = (manifest.declared.api.variants ?? []).map((variant) => variant.className);
-  return [...variants, ...manifest.chain].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
+  const base = runtimeBase(manifest.declared.name);
+  return [...variants, ...manifest.chain, ...(base === undefined ? [] : [base])].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
 }
 
 /** The style's own methods: a style property's setter is one of these, as no element has it. */

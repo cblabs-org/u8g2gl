@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="settings">
+    <view>
+        <u8g2gl_label name="cap_volume" x="0" y="2" width="48" height="10" font="u8g2_font_6x10_tf" text="Volume" />
+        <u8g2gl_slider name="volume" x="50" y="2" width="96" height="9" max_value="10" bind_value="volume">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_slider>
+        <u8g2gl_label name="lbl_volume" x="154" y="2" width="72" height="10" font="u8g2_font_6x10_tf" bind_text="volume" />
+
+        <u8g2gl_label name="cap_heat" x="0" y="18" width="48" height="10" font="u8g2_font_6x10_tf" text="Heating" />
+        <u8g2gl_spinbox name="heat" x="50" y="16" width="72" height="14" font="u8g2_font_6x10_tf"
+                        min_value="50" max_value="300" step="5" decimals="1" format="%d°C" bind_value="target">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_spinbox>
+        <u8g2gl_label name="lbl_mode" x="154" y="18" width="72" height="10" font="u8g2_font_6x10_tf" bind_text="mode" />
+
+        <u8g2gl_label name="cap_balance" x="0" y="35" width="48" height="10" font="u8g2_font_6x10_tf" text="Balance" />
+        <u8g2gl_spinbox name="balance" x="50" y="33" width="48" height="14" font="u8g2_font_6x10_tf"
+                        min_value="-5" max_value="5" format="%+d" bind_value="balance">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_spinbox>
+
+        <u8g2gl_slider name="brightness" x="240" y="0" width="11" height="64" orientation="vertical"
+                       max_value="255" step="25" bind_value="brightness">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_slider>
+
+        <u8g2gl_label name="cap_event" x="0" y="53" width="36" height="10" font="u8g2_font_6x10_tf" text="Event:" />
+        <u8g2gl_label name="lbl_last" x="42" y="53" width="184" height="10" font="u8g2_font_6x10_tf" bind_text="last" />
+
+        <focus_ring wrap="false">
+            <focus name="volume" />
+            <focus name="heat" />
+            <focus name="balance" />
+            <focus name="brightness" />
+        </focus_ring>
+    </view>
+</screen>

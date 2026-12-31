@@ -183,6 +183,26 @@ export const ELEMENT_EXAMPLES = {
       '</focus_ring>',
     ],
   },
+  u8g2gl_slider: {
+    globals: ['<subjects>', '    <int name="volume" value="4" />', '</subjects>'],
+    view: [
+      '<u8g2gl_slider name="level" x="0" y="0" width="60" height="8"',
+      '               max_value="10" bind_value="volume" />',
+      '<focus_ring>',
+      '    <focus name="level" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_spinbox: {
+    globals: ['<subjects>', '    <int name="target" value="215" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tf" />', '</fonts>'],
+    view: [
+      '<u8g2gl_spinbox name="heat" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tf"',
+      '                min_value="50" max_value="300" step="5" decimals="1" format="%d°C" bind_value="target" />',
+      '<focus_ring>',
+      '    <focus name="heat" />',
+      '</focus_ring>',
+    ],
+  },
   u8g2gl_checkbox: {
     globals: ['<subjects>', '    <bool name="sound_on" value="true" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
     view: [

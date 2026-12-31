@@ -35,9 +35,11 @@ TEST(Umbrella, ReachesEveryWidget) {
     u8g2gl_clock clock;
     u8g2gl_glyph glyph;
     u8g2gl_progress_bar bar;
+    u8g2gl_slider slider;
+    u8g2gl_spinbox number;
     u8g2gl_switch toggle;
     u8g2gl_xbm image;
-    u8g2gl_obj* all[] = {&label, &button, &checkbox, &clock, &glyph, &bar, &toggle, &image};
+    u8g2gl_obj* all[] = {&label, &button, &checkbox, &clock, &glyph, &bar, &slider, &number, &toggle, &image};
     for (u8g2gl_obj* obj : all) {
         EXPECT_FALSE(obj->is_hidden());
     }

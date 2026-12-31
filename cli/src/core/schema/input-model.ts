@@ -80,7 +80,7 @@ export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2g
  * and previous then change the value, so `value_changed` fires for them too.
  * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
  */
-export const ADJUSTED_CLASSES: readonly string[] = [];
+export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_slider', 'u8g2gl_spinbox'];
 
 /**
  * Every event an element can fire, by the name a manifest's `<event name>`

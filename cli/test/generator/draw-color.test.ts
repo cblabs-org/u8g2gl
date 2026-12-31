@@ -102,7 +102,7 @@ describe('draw_color on a drawing element', () => {
       capacities: result.capacities!,
       images: input.compiledAssets.images,
       compiledFonts: input.compiledAssets.fonts,
-      bdfLicenceFiles: [],
+      bdfLicenceFiles: new Map(),
       target: result.target ?? '',
     }).files.find((file) => file.path.endsWith('.json'))?.content ?? '';
     expect(scene.replace(/\s+/g, '')).toContain('{"name":"draw_color","value":"xor"}');

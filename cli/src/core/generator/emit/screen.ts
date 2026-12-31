@@ -146,6 +146,8 @@ import {
   staticChildCalls,
   styleOverridesOf,
   typed,
+  rangeCallOf,
+  rangeMemberOf,
   usedProperties,
   type FlagComparison,
   type InitStep,
@@ -347,10 +349,15 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 // (§13.7 "set properties"), then each static child as its access call; which
 // props and calls those are is screen-model.ts's answer.
 function propertyLines(object: RealisedElement, placement: Placement): string[] {
-  const own = usedProperties(placement).filter(({ prop }) => stylePropertyOf(prop) === undefined);
+  const own = usedProperties(placement).filter(
+    ({ prop }) => stylePropertyOf(prop) === undefined && rangeMemberOf(placement.manifest, prop) === undefined,
+  );
   const setters = own.map(
     ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
   );
+  // The range's props are one constant between them, so one call.
+  const range = rangeCallOf(placement);
+  if (range !== undefined) setters.push(`    ${cpp(object)}.${range.setter}(${range.argument});`);
   // Static children (§6.5) after the setters, one access call each in
   // document order, so a capacity a setter declares is already in force.
   const calls = staticChildCalls(placement).map(

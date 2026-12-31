@@ -734,7 +734,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 |---|---|---|
 | ◀ Prev | ← or ↑ | `BUTTON_PREV`: focus back |
 | Next ▶ | → or ↓ | `BUTTON_NEXT`: focus forward |
-| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles, writing its bound subject |
+| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles, writing its bound subject; a slider or number stepper starts and finishes being adjusted, with Prev and Next stepping its value between |
 | Long | Shift+Enter | `BUTTON_LONG_PRESS`: its `long_press` |
 | ↩ Back | Backspace | Back through the screen stack, as a `<screen_back_event>` does |
 | ◎ Stop preview | Esc | Leave the preview |
@@ -859,7 +859,7 @@ ring as written; a ring's `<focus>` entries are no rows of their own.
 
 **Problems where they are made.** Each event row and ring member shows the
 diagnostics located inside it: an unknown target screen or an invalid callback
-on its row; a ring member with no events that is not a switch or checkbox
+on its row; a ring member with no events whose value input does not change
 (`U8G2GL_INERT_FOCUS_STOP`, a warning — a highlight-only stop can be
 deliberate) or a duplicate on its member.
 

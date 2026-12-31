@@ -14,7 +14,7 @@ on the computer where it can be.
 |---|---|---|
 | 2.1 Colour, button shadow | `xor` on curved shapes, and the button's shadow, look as they do on the canvas | No sketch yet |
 | 2.4 Checkbox, adjusting | The 16 steps in [`board-test/`](2.4-checkbox-adjusting/board-test/README.md). Also: are "selected" and "adjusting" easy to tell apart, and does holding to stop feel right? | Ready: compiled, not flashed |
-| 2.5 Slider and stepper | The example works with the wired controls | Not built |
+| 2.5 Slider and stepper | The 13 steps in [`board-test/`](2.5-slider-stepper/board-test/README.md). Also: is a hollow thumb against a solid one easy to see? | Ready: compiled, not flashed |
 | 2.6 Choosing from a list | To be written with the project | Not built |
 | 2.8 Progress arc, gauge | To be written with the project | Not built |
 | 2.2 Turned and double-size text | To be written with the project | Not built |

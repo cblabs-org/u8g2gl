@@ -36,6 +36,7 @@
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_helpers.h"
+#include "core/u8g2gl_range.h"
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_state_saver.h"
@@ -63,6 +64,8 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/slider/u8g2gl_slider.h"
+#include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 

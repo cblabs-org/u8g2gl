@@ -50,6 +50,8 @@
 
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/slider/u8g2gl_slider.h"
+#include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_core.h"
 #include "draw/u8g2gl_draw.h"
@@ -193,11 +195,15 @@ enum element_kind : uint8_t {
     KIND_XBM,
     KIND_GLYPH,
     KIND_CHECKBOX,
+    KIND_SLIDER,
+    KIND_SPINBOX,
 };
 
 const element_kind kAllKinds[] = {
     KIND_OBJ, KIND_LABEL, KIND_BUTTON, KIND_SWITCH, KIND_PROGRESS_BAR, KIND_CLOCK, KIND_XBM, KIND_GLYPH,
     KIND_CHECKBOX,
+    KIND_SLIDER,
+    KIND_SPINBOX,
 };
 
 const char* kind_name(element_kind k) {
@@ -211,6 +217,8 @@ const char* kind_name(element_kind k) {
         case KIND_XBM: return "u8g2gl_xbm";
         case KIND_GLYPH: return "u8g2gl_glyph";
         case KIND_CHECKBOX: return "u8g2gl_checkbox";
+        case KIND_SLIDER: return "u8g2gl_slider";
+        case KIND_SPINBOX: return "u8g2gl_spinbox";
     }
     return "?";
 }
@@ -226,6 +234,8 @@ struct element_set {
     u8g2gl_xbm image;
     styled<u8g2gl_glyph> glyph;
     styled<u8g2gl_checkbox> checkbox;
+    u8g2gl_slider slider;
+    styled<u8g2gl_spinbox> spinbox;
 };
 
 // make_element
@@ -275,6 +285,14 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
             set.checkbox.set_text("Hi");
             set.checkbox.set_value(true);
             return set.checkbox;
+        case KIND_SLIDER:
+            set.slider.set_coords(kX, kY, kW, kH);
+            set.slider.set_value(50);
+            return set.slider;
+        case KIND_SPINBOX:
+            set.spinbox.set_coords(kX, kY, kW, kH);
+            set.spinbox.set_font(u8g2_font_6x10_tf);
+            return set.spinbox;
     }
     return set.obj;
 }

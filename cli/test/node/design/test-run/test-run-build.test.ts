@@ -105,7 +105,7 @@ describe.skipIf(toolchain === undefined)('the test-run harness build (needs Emsc
     const result = await build(input);
     expect(result.status, JSON.stringify(result.diagnostics)).not.toBe('failed');
     if (result.status === 'failed') return;
-    expect(result.layout.callbacks).toEqual(['on_wifi_changed', 'on_reset', 'on_factory_reset']);
+    expect(result.layout.callbacks).toEqual(['on_level_changed', 'on_wifi_changed', 'on_reset', 'on_factory_reset']);
 
     // --- Step 2: The script, as INPUT_EVENTS numbers it ---
     const script = JSON.parse(readFileSync(join(input, 'script.json'), 'utf-8')) as {
