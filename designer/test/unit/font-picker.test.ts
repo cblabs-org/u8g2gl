@@ -19,13 +19,14 @@
 import { expect, test } from '@playwright/test';
 import FONT_NAMES from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
+import FONT_WIDTHS from '@u8g2gl/data/u8g2-font-widths.json' with { type: 'json' };
 import LARGE_FONTS from '@u8g2gl/data/u8g2-large-fonts.json' with { type: 'json' };
 import { buildFormModel } from '../../src/forms/form-model';
-import { declaredBuiltins, factsLine, filterFonts, fontRows, heightRange, LARGE_FONT_BADGE, LARGE_FONT_TOOLTIP, NO_FILTER, setOptions } from '../../src/forms/font-picker-model';
+import { declaredBuiltins, factsLine, filterFonts, FONT_SIZES, fontRows, heightRange, isFixedWidth, LARGE_FONT_BADGE, LARGE_FONT_TOOLTIP, NO_FILTER, setOptions } from '../../src/forms/font-picker-model';
 import { decodeSampleBits, samplePixel } from '../../src/forms/font-samples';
 
 const HEIGHTS: Readonly<Record<string, number>> = FONT_HEIGHTS;
-const ROWS = fontRows(FONT_NAMES, HEIGHTS, new Set(['u8g2_font_helvR08_tr']));
+const ROWS = fontRows(FONT_NAMES, HEIGHTS, FONT_WIDTHS, new Set(['u8g2_font_helvR08_tr']));
 
 /** The `<builtin>` names a globals.xml text declares, as the form reads it. */
 function declaredIn(fonts: string): ReadonlySet<string> {
@@ -39,7 +40,7 @@ test('every built-in font is a row, with its height and decoded facts, and decla
   const helv = ROWS.find((row) => row.name === 'u8g2_font_helvR08_tr');
   expect(helv).toMatchObject({ height: HEIGHTS['u8g2_font_helvR08_tr'], box: { code: 't' }, set: { code: 'r' }, declared: true });
   expect(ROWS.filter((row) => row.declared).map((row) => row.name)).toEqual(['u8g2_font_helvR08_tr']);
-  expect(factsLine(helv ?? ROWS[0]!)).toBe(`${HEIGHTS['u8g2_font_helvR08_tr']} px · reduced (ASCII 32–127) · transparent`);
+  expect(factsLine(helv ?? ROWS[0]!)).toBe(`${HEIGHTS['u8g2_font_helvR08_tr']} px high · proportional, 2–11 px · reduced (ASCII 32–127) · transparent`);
 });
 
 test('an undecoded font says its set and box are unknown', () => {
@@ -88,12 +89,31 @@ test('the character-set filter keeps one set, and offers every set some font has
   expect(options.filter((option) => option.code.startsWith('symbol')).map((option) => option.label)).toEqual(['symbols (_symbol)', 'symbols (_symbols)']);
 });
 
-test('the box filter keeps monospace, proportional or one box', () => {
-  const mono = filterFonts(ROWS, '', { box: 'monospace' }, 5000);
-  for (const row of mono.rows) expect(['m', '8']).toContain(row.box?.code);
-  const proportional = filterFonts(ROWS, '', { box: 'proportional' }, 5000);
-  for (const row of proportional.rows) expect(['t', 'h']).toContain(row.box?.code);
-  expect(mono.total + proportional.total).toBe(FONT_NAMES.length - 19);
+test('the width filter goes by measured widths, so it finds fixed-width fonts whose names do not say so', () => {
+  const fixed = filterFonts(ROWS, '', { width: 'fixed' }, 5000);
+  const proportional = filterFonts(ROWS, '', { width: 'proportional' }, 5000);
+  expect(fixed.total + proportional.total).toBe(FONT_NAMES.length);
+  const names = fixed.rows.map((row) => row.name);
+  // Every font U8G2 names monospace or 8x8 is there, and others are too.
+  for (const row of ROWS) if (row.box?.monospace === true) expect(names).toContain(row.name);
+  for (const name of ['u8g2_font_4x6_tf', 'u8g2_font_5x7_tf', 'u8g2_font_micro_tr']) expect(names).toContain(name);
+  expect(names).not.toContain('u8g2_font_helvR08_tr');
+  // Its letters are 8 wide and its other characters 16: text in it need not line up.
+  expect(names).not.toContain('u8g2_font_unifont_t_symbols');
+  expect(factsLine(ROWS.find((row) => row.name === 'u8g2_font_5x7_tf')!)).toMatch(/^7 px high · fixed width, 5 px · /);
+  expect(isFixedWidth(undefined)).toBe(false);
+});
+
+test('the named sizes hold every font once, and "smallest first" orders by height, then width', () => {
+  const totals = FONT_SIZES.map(({ min, max }) => filterFonts(ROWS, '', { ...(min === undefined ? {} : { minHeight: min }), ...(max === undefined ? {} : { maxHeight: max }) }, 5000).total);
+  for (const total of totals) expect(total).toBeGreaterThan(0);
+  expect(totals.reduce((a, b) => a + b, 0)).toBe(FONT_NAMES.length);
+  const { rows } = filterFonts(ROWS, 'tr', { width: 'fixed' }, 5000, 'smallest');
+  const keys = rows.map((row) => row.height! * 1000 + row.widths![1]);
+  expect(keys).toEqual([...keys].sort((a, b) => a - b));
+});
+
+test('the box filter keeps one box', () => {
   const eight = filterFonts(ROWS, '', { box: '8' }, 5000);
   expect(eight.total).toBeGreaterThan(0);
   for (const row of eight.rows) expect(row.box?.code).toBe('8');

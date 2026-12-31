@@ -38,6 +38,7 @@ Where to find things, by what you want to do. New here? Start with the
 | [Contributing](../CONTRIBUTING.md) | Setting up, testing and opening a pull request |
 | [Testing](testing.md) | Every kind of test, what it proves and how to run it |
 | [Writing the tutorials](tutorials/README.md) | How the tutorials, their pictures and the examples are kept true |
+| [Release strategy](release_strategy.md) | Branches, version numbers, channels, and where each release goes |
 | [Releasing](RELEASING.md) | Tagging and publishing a release |
 | [Brand guidelines](brand/brand-guidelines.md) | How U8G2GL looks and sounds, and the [tutorial page template](brand/tutorial-template.md) |
 

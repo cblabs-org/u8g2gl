@@ -19,6 +19,8 @@ export interface FontBrowseRequest {
   readonly target: string;
   /** The field's font now. */
   readonly current: string | undefined;
+  /** Whether the field asks for a fixed-width font, as a log's does. */
+  readonly fixedWidth: boolean;
   /** Sets the field: one edit in the field's own document. */
   readonly choose: (name: string) => void;
 }
