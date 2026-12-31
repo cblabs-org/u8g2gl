@@ -221,15 +221,16 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project used something that its declared schema version does not have. Not
-reported now: `1.0` is the first version of schema 1, so there is nothing newer
-to use.
+The project uses an attribute that its declared schema version does not have.
+Schema `1.1` added `draw_color` on shapes and `shadow` on a button.
 
-**Common cause:** a widget copied from a newer project, with an older `u8g2gl`.
+**Common cause:** XML typed by hand or copied from a newer project. The designer
+changes the number itself when you set such an attribute in the property panel.
 
-**Fix:** declare the version the message names in `u8g2gl.xml`.
+**Fix:** write the version the message names on the `<u8g2gl>` line of
+`u8g2gl.xml`.
 
-More: [the manifest](project-files.md#the-manifest).
+More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
 ### OUTPUT_DIR_OUTSIDE_PROJECT
 

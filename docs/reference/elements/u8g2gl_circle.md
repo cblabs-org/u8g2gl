@@ -20,6 +20,7 @@ A circle or filled disc, whole or in quarters.
 | `radius` | [int](common.md#types) | **required** |  | Radius in pixels. |
 | `filled` | [bool](common.md#types) | `false` | `true`, `false` | false, as it starts, draws only the outline, as U8g2's drawCircle() does; true fills it, as drawDisc() does. |
 | `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the circle, or one quarter of it. |
+| `draw_color` | [color](common.md#types) | — | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it. Needs schema 1.1. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 
@@ -51,6 +52,7 @@ Inside a screen's `<view>`, this passes `validate`; it needs nothing declared in
 ```xml
 <u8g2gl_circle name="dot" x="10" y="10" radius="5" filled="true" />
 <u8g2gl_circle name="corner" x="40" y="10" radius="8" segments="upper_right" />
+<u8g2gl_circle name="over" x="14" y="10" radius="5" filled="true" draw_color="xor" />
 ```
 
 ## See also

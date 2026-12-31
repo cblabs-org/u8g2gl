@@ -51,9 +51,11 @@
 
 // --- Drawing primitives ([D-18]: free functions, not classes) ---
 #include "draw/u8g2gl_draw.h"
+#include "draw/u8g2gl_draw_color.h"
 
 // --- Widgets ---
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/button/u8g2gl_shadow_button.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_label.h"

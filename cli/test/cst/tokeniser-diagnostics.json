@@ -405,17 +405,17 @@
     },
     {
       "file": "src/draw/u8g2gl_box.xml",
-      "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
+      "sha256": "f5ceaa6f29613054a323c0942d9c3d4e625dd28b948379af0569b33a77e30c23",
       "diagnostics": []
     },
     {
       "file": "src/widgets/button/u8g2gl_button.xml",
-      "sha256": "9a066047df8eefe41a93f736b56b687982ae4bdd37bdfb0ec2a54e006951c86f",
+      "sha256": "d5729b0e76a15167d88a744f33c6f038b301a7b884b30ad18a15690ae70b20d3",
       "diagnostics": []
     },
     {
       "file": "src/draw/u8g2gl_circle.xml",
-      "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
+      "sha256": "ef069583745f9445118dbf76f872bfe7037e52085f7471addb105cd6f8b1c6f4",
       "diagnostics": []
     },
     {
@@ -425,7 +425,7 @@
     },
     {
       "file": "src/draw/u8g2gl_ellipse.xml",
-      "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
+      "sha256": "ca5f3abf8b92092bab6beb081c642a51b03dd84060a0b232864b5568d33e1371",
       "diagnostics": []
     },
     {
@@ -435,7 +435,7 @@
     },
     {
       "file": "src/draw/u8g2gl_hline.xml",
-      "sha256": "2b17dd65f23c3d784d3a7a5779ed948d1469e80336f17b9f786df358a1bf37cf",
+      "sha256": "fff174276ee6ef58a8d05585fdf6a2f6367021f5cdda85c6c695e80b68406350",
       "diagnostics": []
     },
     {
@@ -445,7 +445,7 @@
     },
     {
       "file": "src/draw/u8g2gl_line.xml",
-      "sha256": "49a43023c1bbb5a5cf9b8f468678ead316515e60fe92d62fa3ae988f9e3ef64e",
+      "sha256": "adab48dddd99a38d0e96a0b1ce73a8840f9d29a2219cf843c749db2f53e2c182",
       "diagnostics": []
     },
     {
@@ -455,7 +455,7 @@
     },
     {
       "file": "src/draw/u8g2gl_pixel.xml",
-      "sha256": "8459fc5ee66edc6dda9e29a0779e302294cac5cbc12f4e0a2f8d36b61e533333",
+      "sha256": "4c29a4d4370bd0b4f17001d6525d738d01b8421f305ea20e299f49cd3dfb4852",
       "diagnostics": []
     },
     {
@@ -470,12 +470,12 @@
     },
     {
       "file": "src/draw/u8g2gl_triangle.xml",
-      "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
+      "sha256": "ab96d88cd3a536931007dabe2add7f12299bdb0541286c09181c9f9b8bbb28ff",
       "diagnostics": []
     },
     {
       "file": "src/draw/u8g2gl_vline.xml",
-      "sha256": "1b5e4f14ddc68c00fc8d2fa045b0f4bca69e6ec9f265bb9f8dff696d2ef17147",
+      "sha256": "94ce83b2573d5054c43284484b242de451fafaf8db318340b13e34b5a9b7da9b",
       "diagnostics": []
     },
     {

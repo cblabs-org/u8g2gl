@@ -174,8 +174,8 @@ export const ELEMENT_EXAMPLES = {
       '</fonts>',
     ],
     view: [
-      '<u8g2gl_button name="ok" x="0" y="0" width="40" height="12"',
-      '               font="u8g2_font_6x10_tr" text="OK" focus_style="selected">',
+      '<u8g2gl_button name="ok" x="0" y="0" width="40" height="14"',
+      '               font="u8g2_font_6x10_tr" text="OK" shadow="1" focus_style="selected">',
       '    <event_cb trigger="press" callback="on_ok" />',
       '</u8g2gl_button>',
       '<focus_ring>',
@@ -187,6 +187,7 @@ export const ELEMENT_EXAMPLES = {
     view: [
       '<u8g2gl_circle name="dot" x="10" y="10" radius="5" filled="true" />',
       '<u8g2gl_circle name="corner" x="40" y="10" radius="8" segments="upper_right" />',
+      '<u8g2gl_circle name="over" x="14" y="10" radius="5" filled="true" draw_color="xor" />',
     ],
   },
   u8g2gl_clock: {
@@ -433,7 +434,7 @@ function propTable(props, cli) {
       throw new Error(`Prop '${prop.name}' has type '${prop.type}', which PROP_TYPES does not describe: add it.`);
     }
     rows.push(
-      `| ${code(prop.name)} | [${prop.type}](common.md#types) | ${defaultOf(prop)} | ${valuesOf(prop, cli)} | ${oneLine(prop.help)} |`,
+      `| ${code(prop.name)} | [${prop.type}](common.md#types) | ${defaultOf(prop)} | ${valuesOf(prop, cli)} | ${oneLine(prop.help)}${prop.since === undefined ? '' : ` Needs schema ${prop.since}.`} |`,
     );
   }
   return rows;
@@ -487,6 +488,23 @@ function classSection(element, cli) {
     return `[${code(`src/${header}`)}](../../../src/${header})`;
   };
   for (const variant of variants) {
+    if (variant.values.length === 0) {
+      const own = effective.api.props.find((candidate) => candidate.name === variant.when)?.default ?? '';
+      lines.push(
+        `One element, two classes, so a design links only the code it uses. The generator picks each instance's from its ${code(variant.when)}:`,
+        '',
+        `| ${code(variant.when)} | Class | Header |`,
+        '|---|---|---|',
+        `| ${code(own)}, or not written | ${code(effective.name)} | ${headerOf(effective.name)} |`,
+        `| Anything else, or passed through a widget's prop (${code(`${variant.when}="$name"`)}) | ${code(variant.className)}, derived from it | ${headerOf(variant.className)} |`,
+        '',
+        `**From C++**, only ${code(variant.className)} has ${code(`set_${variant.when}()`)}. To change it while the firmware runs, write ${code(variant.when)} in the XML with a value other than ${code(own)}, or declare a ${code(variant.className)} in hand-written code.`,
+        '',
+        `**A widget extending it**: with a ${code('<view>')}, the generated base is the class its instances need. Without one, derive from ${code(variant.className)} if it may take ${code(variant.when)}, and from ${code(effective.name)} if not.`,
+        '',
+      );
+      continue;
+    }
     const prop = effective.api.props.find((candidate) => candidate.name === variant.when);
     const plain = (prop?.values ?? '')
       .split(',')

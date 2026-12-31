@@ -208,11 +208,11 @@ other element has none, and a switch cannot have one.
 - **Half the box or more fills it.** A 10-pixel-high element with `border="5"` is
   solid.
 
-Stacking helpers (`<row>`, `<col>`) are not part of schema 1.0; the spec
+Stacking helpers (`<row>`, `<col>`) are not part of schema 1; the spec
 records them as deferred
 ([§7.2](../design_spec.md#72-build-time-layout-helpers)).
 
-**Per-target overrides are designed but not in schema 1.0.** §7.3 sketches a
+**Per-target overrides are designed but not in schema 1.** §7.3 sketches a
 `<target_override target="compact" height="18" />` child, for a layout that
 cannot scale between very different displays (256×64 against 128×32). It is
 not implemented: whether an override per attribute is enough, or a screen
@@ -221,6 +221,50 @@ until two real targets exist to test it against
 ([§7.3](../design_spec.md#73-multi-target-portability)). Until then, use
 anchors, centring and `#screen_width` / `#screen_height`, which already let
 one screen file serve several sizes.
+
+### Colour
+
+`draw_color` says what a shape does to the pixels it covers. All the drawing
+elements take it: box, line, horizontal and vertical line, circle, ellipse, arc,
+triangle and pixel.
+
+| Value | The shape |
+|---|---|
+| `1` | lights them |
+| `0` | clears them |
+| `xor` | inverts them: lit goes dark, and dark lights |
+
+Without it, a shape draws in the colour your sketch last set, which is 1 unless
+you change it. The colour is put back afterwards, so one shape's never reaches the
+next. Elements are drawn in the order they are written, so put the shape after
+what it clears or inverts:
+
+<!-- check: view -->
+```xml
+<u8g2gl_box name="bar" x="0" y="0" width="40" height="16" />
+<u8g2gl_box name="slot" x="4" y="4" width="12" height="8" draw_color="0" />
+<u8g2gl_circle name="ring" x="40" y="8" radius="6" filled="true" draw_color="xor" />
+```
+
+It needs `schema="1.1"`, which the designer writes for you. It cannot be bound.
+Labels, buttons and the other objects take `draw_color` from a [style](#styles)
+instead. Inverting a curve costs
+[a little flash](optional-features.md#inverted-curves).
+
+### Shadows
+
+`shadow` on a `<u8g2gl_button>` is the thickness of a drop shadow, in pixels. It
+lies along the right and bottom edges **inside** the button's box, a pixel clear of
+the button, so the button itself is drawn that much smaller. It follows `radius`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_button name="ok" x="4" y="4" width="48" height="20" font="u8g2_font_6x10_tr"
+               text="OK" radius="3" shadow="2" />
+```
+
+It needs `schema="1.1"` too, and
+[only buttons with one pay for it](optional-features.md#button-shadows).
 
 ## Bindings
 

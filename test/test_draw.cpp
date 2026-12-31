@@ -193,8 +193,9 @@ TEST(DrawBoxRadiusBound, SmallRuntimeSizeClampsTheRadius) {
 
 TEST(DrawBoxRadiusBound, RadiusClampingToZeroSelectsSquarePrimitive) {
     // w = 1: min(1, h) / 2 = 0, so the box is square, and it must be drawn with
-    // drawBox / drawFrame exactly as a literal radius of 0 is — never drawRBox
-    // with r = 0.
+    // drawBox exactly as a literal radius of 0 is — never drawRBox with r = 0.
+    // An outline one pixel tall is a box too: drawFrame draws its two sides on
+    // one row, which cancel in xor.
     U8G2 filled;
     u8g2gl_draw_box(filled, 2, 3, 1, 10, true, 4);
     const int32_t* args = only_call(filled, "drawBox");
@@ -206,7 +207,7 @@ TEST(DrawBoxRadiusBound, RadiusClampingToZeroSelectsSquarePrimitive) {
 
     U8G2 outline;
     u8g2gl_draw_box(outline, 2, 3, 10, 1, false, 4);
-    args = only_call(outline, "drawFrame");
+    args = only_call(outline, "drawBox");
     ASSERT_NE(args, nullptr);
     EXPECT_EQ(args[2], 10);
     EXPECT_EQ(args[3], 1);

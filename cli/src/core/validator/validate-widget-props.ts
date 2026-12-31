@@ -55,6 +55,7 @@ import { retiredAttribute, retiredValue } from '../schema/file-vocabulary.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
+import { newerAttributes } from './newer-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -626,13 +627,14 @@ function describeNode(node: WidgetNode): string {
 
 // checkEnumValue
 // The INVALID_ENUM_VALUE diagnostic for one attribute, if the manifest declares
-// it as an enum and its value is known and outside the declared set.
+// it as an enum or a colour and its value is known and outside the set.
 //   node      — the element
 //   attribute — the attribute to check
 //   manifest  — effective manifest for node.tag
 function checkEnumValue(node: WidgetNode, attribute: string, manifest: EffectiveManifest): Diagnostic | undefined {
   const prop = manifest.api.props.find((p) => p.name === attribute);
-  if (prop === undefined || prop.type !== 'enum' || !prop.values) {
+  const allowed = prop?.type === 'color' ? COLOR_VALUES : prop?.type === 'enum' ? prop.values?.split(',').map((member) => member.trim()) : undefined;
+  if (prop === undefined || allowed === undefined) {
     return undefined;
   }
   const rawVal = node.attributes[attribute];
@@ -642,7 +644,7 @@ function checkEnumValue(node: WidgetNode, attribute: string, manifest: Effective
   // The one rule (value-rules.ts), shared with a `<style>`'s own property.
   return enumValueError(
     rawVal,
-    prop.values.split(',').map((member) => member.trim()),
+    allowed,
     prop.name,
     `<${node.tag}>`,
     node.attributeLocs?.[prop.name] ?? node.loc,
@@ -772,13 +774,13 @@ function checkSubstitutedValues(input: ValidateInput, diagnostics: Diagnostic[])
  * `$prop` placeholder values are unknowable here and are skipped by the enum
  * check already; attribute *names* inside a template are literal and checked.
  *
- * @param input Validator input; only `screens` and `manifests` are read.
+ * @param input Validator input; `project`, `globals`, `screens` and `manifests` are read.
  * @return Diagnostics in screen order, then declared-composite order, each in
  *         document order.
  */
 export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  const { screens, manifests } = input;
+  const { screens, manifests, project } = input;
 
   // Which elements declare a binding attribute, or its format companion, for
   // the message about one written where it is not declared.
@@ -798,6 +800,7 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
     const manifest = manifests.get(node.tag);
     if (manifest) {
       diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles, bindingOwners, manifests));
+      if (project !== undefined) diagnostics.push(...newerAttributes(node, manifest, project.schema));
       diagnostics.push(...checkStaticChildren(node, manifest));
     }
   };

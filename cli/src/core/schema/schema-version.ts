@@ -20,7 +20,7 @@
  *              date, never read as if it said the same thing.
  *
  * Exports:
- * - CURRENT_SCHEMA_VERSION: The schema version this CLI writes for, e.g. "1.0"
+ * - CURRENT_SCHEMA_VERSION: The schema version this CLI writes for, e.g. "1.1"
  * - CURRENT_SCHEMA:         Its major and minor, as the version guard emits them
  * - SchemaStanding:         How a declared version stands to the current one
  * - schemaStanding():       Whether a declared version is accepted, and if not, why
@@ -34,9 +34,9 @@ import { compareSchemaVersions, parseSchemaVersion, type SchemaVersion } from '.
  * takes it. Must equal the runtime's `U8G2GL_SCHEMA_VERSION_MAJOR` / `_MINOR`
  * in the tree this CLI ships from; the C++ suite compiles the guard against them.
  */
-export const CURRENT_SCHEMA: SchemaVersion = { major: 1, minor: 0 };
+export const CURRENT_SCHEMA: SchemaVersion = { major: 1, minor: 1 };
 
-/** {@link CURRENT_SCHEMA} as `u8g2gl.xml` spells it, e.g. "1.0". Derived, so the two cannot disagree. */
+/** {@link CURRENT_SCHEMA} as `u8g2gl.xml` spells it, e.g. "1.1". Derived, so the two cannot disagree. */
 export const CURRENT_SCHEMA_VERSION = `${CURRENT_SCHEMA.major}.${CURRENT_SCHEMA.minor}`;
 
 /**

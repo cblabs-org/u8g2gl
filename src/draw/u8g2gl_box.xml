@@ -7,6 +7,7 @@
     <prop name="height" type="int" draw="u8g2gl_draw_box" help="Height in pixels." />
     <prop name="filled" type="bool" draw="u8g2gl_draw_box" default="true" help="true, as it starts, fills the box, as U8g2's drawBox() does; false draws only its one-pixel outline, as drawFrame() does." />
     <prop name="radius" type="int" draw="u8g2gl_draw_box" default="0" help="Corner radius in pixels; 2 × radius may not exceed the smaller of width and height" />
+    <prop name="draw_color" type="color" draw="u8g2gl_draw_box" overlaps="radius" since="1.1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it." />
     <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
     <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
     <bind name="bind_width" type="int" setter="width" help="Resizes it horizontally: the subject is its width." />

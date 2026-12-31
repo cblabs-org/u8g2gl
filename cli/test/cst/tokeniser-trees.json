@@ -12663,11 +12663,11 @@
   },
   {
    "file": "src/draw/u8g2gl_box.xml",
-   "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
+   "sha256": "f5ceaa6f29613054a323c0942d9c3d4e625dd28b948379af0569b33a77e30c23",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "15:1",
+    "endLoc": "16:1",
     "attributes": [
      [
       "name",
@@ -12681,7 +12681,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "14:3",
+      "endLoc": "15:3",
       "attributes": [
        [
         "label",
@@ -12921,33 +12921,45 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:99",
+        "endLoc": "10:281",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "int",
-          "10:31",
-          "10:25"
+          "color",
+          "10:35",
+          "10:29"
          ],
          [
-          "setter",
-          "x",
-          "10:44",
-          "10:36"
+          "draw",
+          "u8g2gl_draw_box",
+          "10:48",
+          "10:42"
+         ],
+         [
+          "overlaps",
+          "radius",
+          "10:75",
+          "10:65"
+         ],
+         [
+          "since",
+          "1.1",
+          "10:90",
+          "10:83"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its x.",
-          "10:53",
-          "10:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "10:101",
+          "10:95"
          ]
         ],
         "comments": [],
@@ -12956,11 +12968,11 @@
        {
         "name": "bind",
         "loc": "11:5",
-        "endLoc": "11:97",
+        "endLoc": "11:99",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "11:17",
           "11:11"
          ],
@@ -12972,13 +12984,13 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "11:44",
           "11:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its y.",
+          "Moves it horizontally: the subject is its x.",
           "11:53",
           "11:47"
          ]
@@ -12989,31 +13001,31 @@
        {
         "name": "bind",
         "loc": "12:5",
-        "endLoc": "12:113",
+        "endLoc": "12:97",
         "attributes": [
          [
           "name",
-          "bind_width",
+          "bind_y",
           "12:17",
           "12:11"
          ],
          [
           "type",
           "int",
-          "12:35",
-          "12:29"
+          "12:31",
+          "12:25"
          ],
          [
           "setter",
-          "width",
-          "12:48",
-          "12:40"
+          "y",
+          "12:44",
+          "12:36"
          ],
          [
           "help",
-          "Resizes it horizontally: the subject is its width.",
-          "12:61",
-          "12:55"
+          "Moves it vertically: the subject is its y.",
+          "12:53",
+          "12:47"
          ]
         ],
         "comments": [],
@@ -13022,31 +13034,64 @@
        {
         "name": "bind",
         "loc": "13:5",
-        "endLoc": "13:114",
+        "endLoc": "13:113",
         "attributes": [
          [
           "name",
-          "bind_height",
+          "bind_width",
           "13:17",
           "13:11"
          ],
          [
           "type",
           "int",
-          "13:36",
-          "13:30"
+          "13:35",
+          "13:29"
+         ],
+         [
+          "setter",
+          "width",
+          "13:48",
+          "13:40"
+         ],
+         [
+          "help",
+          "Resizes it horizontally: the subject is its width.",
+          "13:61",
+          "13:55"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "14:5",
+        "endLoc": "14:114",
+        "attributes": [
+         [
+          "name",
+          "bind_height",
+          "14:17",
+          "14:11"
+         ],
+         [
+          "type",
+          "int",
+          "14:36",
+          "14:30"
          ],
          [
           "setter",
           "height",
-          "13:49",
-          "13:41"
+          "14:49",
+          "14:41"
          ],
          [
           "help",
           "Resizes it vertically: the subject is its height.",
-          "13:63",
-          "13:57"
+          "14:63",
+          "14:57"
          ]
         ],
         "comments": [],
@@ -13059,11 +13104,11 @@
   },
   {
    "file": "src/widgets/button/u8g2gl_button.xml",
-   "sha256": "9a066047df8eefe41a93f736b56b687982ae4bdd37bdfb0ec2a54e006951c86f",
+   "sha256": "d5729b0e76a15167d88a744f33c6f038b301a7b884b30ad18a15690ae70b20d3",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "15:1",
+    "endLoc": "19:1",
     "attributes": [
      [
       "name",
@@ -13083,7 +13128,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "14:3",
+      "endLoc": "18:3",
       "attributes": [
        [
         "label",
@@ -13116,7 +13161,9 @@
         "3:124"
        ]
       ],
-      "comments": [],
+      "comments": [
+       " The class a button with a shadow compiles to, so a design with none\n         links no shadow code. Its header is beside this file. "
+      ],
       "children": [
        {
         "name": "prop",
@@ -13248,39 +13295,57 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "10:5",
-        "endLoc": "11:100",
+        "endLoc": "10:229",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "shadow",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "string",
-          "10:34",
-          "10:28"
+          "int",
+          "10:31",
+          "10:25"
          ],
          [
           "setter",
-          "bind_text",
-          "10:50",
-          "10:42"
+          "set_shadow",
+          "10:44",
+          "10:36"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "11:16",
-          "11:11"
+          "default",
+          "0",
+          "10:65",
+          "10:56"
+         ],
+         [
+          "min",
+          "0",
+          "10:73",
+          "10:68"
+         ],
+         [
+          "max",
+          "255",
+          "10:81",
+          "10:76"
+         ],
+         [
+          "since",
+          "1.1",
+          "10:93",
+          "10:86"
          ],
          [
           "help",
-          "Sets the caption shown to a string subject's value, as it is.",
-          "11:37",
-          "11:31"
+          "Thickness in pixels of a shadow along its right and bottom edges, inside its box: the button is drawn smaller to make room.",
+          "10:104",
+          "10:98"
          ]
         ],
         "comments": [],
@@ -13288,38 +13353,104 @@
        },
        {
         "name": "bind",
-        "loc": "12:5",
-        "endLoc": "13:135",
+        "loc": "11:5",
+        "endLoc": "12:100",
         "attributes": [
          [
           "name",
           "bind_text",
-          "12:17",
-          "12:11"
+          "11:17",
+          "11:11"
          ],
          [
           "type",
-          "int",
-          "12:34",
-          "12:28"
+          "string",
+          "11:34",
+          "11:28"
          ],
          [
           "setter",
           "bind_text",
-          "12:47",
-          "12:39"
+          "11:50",
+          "11:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "13:16",
+          "12:16",
+          "12:11"
+         ],
+         [
+          "help",
+          "Sets the caption shown to a string subject's value, as it is.",
+          "12:37",
+          "12:31"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "13:5",
+        "endLoc": "14:135",
+        "attributes": [
+         [
+          "name",
+          "bind_text",
+          "13:17",
           "13:11"
+         ],
+         [
+          "type",
+          "int",
+          "13:34",
+          "13:28"
+         ],
+         [
+          "setter",
+          "bind_text",
+          "13:47",
+          "13:39"
+         ],
+         [
+          "fmt",
+          "bind_text_fmt",
+          "14:16",
+          "14:11"
          ],
          [
           "help",
           "Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
-          "13:37",
-          "13:31"
+          "14:37",
+          "14:31"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "17:5",
+        "endLoc": "17:72",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_shadow_button",
+          "17:21",
+          "17:14"
+         ],
+         [
+          "when",
+          "shadow",
+          "17:49",
+          "17:43"
+         ],
+         [
+          "props",
+          "shadow",
+          "17:64",
+          "17:57"
          ]
         ],
         "comments": [],
@@ -13332,11 +13463,11 @@
   },
   {
    "file": "src/draw/u8g2gl_circle.xml",
-   "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
+   "sha256": "ef069583745f9445118dbf76f872bfe7037e52085f7471addb105cd6f8b1c6f4",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "12:1",
+    "endLoc": "13:1",
     "attributes": [
      [
       "name",
@@ -13350,7 +13481,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "11:3",
+      "endLoc": "12:3",
       "attributes": [
        [
         "label",
@@ -13575,33 +13706,45 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "9:5",
-        "endLoc": "9:106",
+        "endLoc": "9:284",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "9:17",
           "9:11"
          ],
          [
           "type",
-          "int",
-          "9:31",
-          "9:25"
+          "color",
+          "9:35",
+          "9:29"
          ],
          [
-          "setter",
-          "x",
-          "9:44",
-          "9:36"
+          "draw",
+          "u8g2gl_draw_circle",
+          "9:48",
+          "9:42"
+         ],
+         [
+          "overlaps",
+          "always",
+          "9:78",
+          "9:68"
+         ],
+         [
+          "since",
+          "1.1",
+          "9:93",
+          "9:86"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its centre x.",
-          "9:53",
-          "9:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "9:104",
+          "9:98"
          ]
         ],
         "comments": [],
@@ -13610,11 +13753,11 @@
        {
         "name": "bind",
         "loc": "10:5",
-        "endLoc": "10:104",
+        "endLoc": "10:106",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "10:17",
           "10:11"
          ],
@@ -13626,15 +13769,48 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "10:44",
           "10:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its centre y.",
+          "Moves it horizontally: the subject is its centre x.",
           "10:53",
           "10:47"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "11:5",
+        "endLoc": "11:104",
+        "attributes": [
+         [
+          "name",
+          "bind_y",
+          "11:17",
+          "11:11"
+         ],
+         [
+          "type",
+          "int",
+          "11:31",
+          "11:25"
+         ],
+         [
+          "setter",
+          "y",
+          "11:44",
+          "11:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its centre y.",
+          "11:53",
+          "11:47"
          ]
         ],
         "comments": [],
@@ -13989,11 +14165,11 @@
   },
   {
    "file": "src/draw/u8g2gl_ellipse.xml",
-   "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
+   "sha256": "ca5f3abf8b92092bab6beb081c642a51b03dd84060a0b232864b5568d33e1371",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "13:1",
+    "endLoc": "14:1",
     "attributes": [
      [
       "name",
@@ -14007,7 +14183,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "12:3",
+      "endLoc": "13:3",
       "attributes": [
        [
         "label",
@@ -14271,33 +14447,45 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:106",
+        "endLoc": "10:285",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "int",
-          "10:31",
-          "10:25"
+          "color",
+          "10:35",
+          "10:29"
          ],
          [
-          "setter",
-          "x",
-          "10:44",
-          "10:36"
+          "draw",
+          "u8g2gl_draw_ellipse",
+          "10:48",
+          "10:42"
+         ],
+         [
+          "overlaps",
+          "always",
+          "10:79",
+          "10:69"
+         ],
+         [
+          "since",
+          "1.1",
+          "10:94",
+          "10:87"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its centre x.",
-          "10:53",
-          "10:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "10:105",
+          "10:99"
          ]
         ],
         "comments": [],
@@ -14306,11 +14494,11 @@
        {
         "name": "bind",
         "loc": "11:5",
-        "endLoc": "11:104",
+        "endLoc": "11:106",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "11:17",
           "11:11"
          ],
@@ -14322,15 +14510,48 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "11:44",
           "11:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its centre y.",
+          "Moves it horizontally: the subject is its centre x.",
           "11:53",
           "11:47"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "12:5",
+        "endLoc": "12:104",
+        "attributes": [
+         [
+          "name",
+          "bind_y",
+          "12:17",
+          "12:11"
+         ],
+         [
+          "type",
+          "int",
+          "12:31",
+          "12:25"
+         ],
+         [
+          "setter",
+          "y",
+          "12:44",
+          "12:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its centre y.",
+          "12:53",
+          "12:47"
          ]
         ],
         "comments": [],
@@ -14604,11 +14825,11 @@
   },
   {
    "file": "src/draw/u8g2gl_hline.xml",
-   "sha256": "2b17dd65f23c3d784d3a7a5779ed948d1469e80336f17b9f786df358a1bf37cf",
+   "sha256": "fff174276ee6ef58a8d05585fdf6a2f6367021f5cdda85c6c695e80b68406350",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "11:1",
+    "endLoc": "12:1",
     "attributes": [
      [
       "name",
@@ -14622,7 +14843,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "10:3",
+      "endLoc": "11:3",
       "attributes": [
        [
         "label",
@@ -14751,33 +14972,39 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:99",
+        "endLoc": "7:265",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "7:17",
           "7:11"
          ],
          [
           "type",
-          "int",
-          "7:31",
-          "7:25"
+          "color",
+          "7:35",
+          "7:29"
          ],
          [
-          "setter",
-          "x",
-          "7:44",
-          "7:36"
+          "draw",
+          "u8g2gl_draw_hline",
+          "7:48",
+          "7:42"
+         ],
+         [
+          "since",
+          "1.1",
+          "7:74",
+          "7:67"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its x.",
-          "7:53",
-          "7:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "7:85",
+          "7:79"
          ]
         ],
         "comments": [],
@@ -14786,11 +15013,11 @@
        {
         "name": "bind",
         "loc": "8:5",
-        "endLoc": "8:97",
+        "endLoc": "8:99",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "8:17",
           "8:11"
          ],
@@ -14802,13 +15029,13 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "8:44",
           "8:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its y.",
+          "Moves it horizontally: the subject is its x.",
           "8:53",
           "8:47"
          ]
@@ -14819,31 +15046,64 @@
        {
         "name": "bind",
         "loc": "9:5",
-        "endLoc": "9:105",
+        "endLoc": "9:97",
         "attributes": [
          [
           "name",
-          "bind_width",
+          "bind_y",
           "9:17",
           "9:11"
          ],
          [
           "type",
           "int",
-          "9:35",
-          "9:29"
+          "9:31",
+          "9:25"
+         ],
+         [
+          "setter",
+          "y",
+          "9:44",
+          "9:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "9:53",
+          "9:47"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "10:5",
+        "endLoc": "10:105",
+        "attributes": [
+         [
+          "name",
+          "bind_width",
+          "10:17",
+          "10:11"
+         ],
+         [
+          "type",
+          "int",
+          "10:35",
+          "10:29"
          ],
          [
           "setter",
           "width",
-          "9:48",
-          "9:40"
+          "10:48",
+          "10:40"
          ],
          [
           "help",
           "Sets its length: the subject is its width.",
-          "9:61",
-          "9:55"
+          "10:61",
+          "10:55"
          ]
         ],
         "comments": [],
@@ -15461,11 +15721,11 @@
   },
   {
    "file": "src/draw/u8g2gl_line.xml",
-   "sha256": "49a43023c1bbb5a5cf9b8f468678ead316515e60fe92d62fa3ae988f9e3ef64e",
+   "sha256": "adab48dddd99a38d0e96a0b1ce73a8840f9d29a2219cf843c749db2f53e2c182",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "9:1",
+    "endLoc": "10:1",
     "attributes": [
      [
       "name",
@@ -15479,7 +15739,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "8:3",
+      "endLoc": "9:3",
       "attributes": [
        [
         "label",
@@ -15659,6 +15919,45 @@
           "End point, in pixels from its container's top edge.",
           "7:78",
           "7:72"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "8:5",
+        "endLoc": "8:264",
+        "attributes": [
+         [
+          "name",
+          "draw_color",
+          "8:17",
+          "8:11"
+         ],
+         [
+          "type",
+          "color",
+          "8:35",
+          "8:29"
+         ],
+         [
+          "draw",
+          "u8g2gl_draw_line",
+          "8:48",
+          "8:42"
+         ],
+         [
+          "since",
+          "1.1",
+          "8:73",
+          "8:66"
+         ],
+         [
+          "help",
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "8:84",
+          "8:78"
          ]
         ],
         "comments": [],
@@ -16678,11 +16977,11 @@
   },
   {
    "file": "src/draw/u8g2gl_pixel.xml",
-   "sha256": "8459fc5ee66edc6dda9e29a0779e302294cac5cbc12f4e0a2f8d36b61e533333",
+   "sha256": "4c29a4d4370bd0b4f17001d6525d738d01b8421f305ea20e299f49cd3dfb4852",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "9:1",
+    "endLoc": "10:1",
     "attributes": [
      [
       "name",
@@ -16696,7 +16995,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "8:3",
+      "endLoc": "9:3",
       "attributes": [
        [
         "label",
@@ -16792,33 +17091,39 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:99",
+        "endLoc": "6:265",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "6:17",
           "6:11"
          ],
          [
           "type",
-          "int",
-          "6:31",
-          "6:25"
+          "color",
+          "6:35",
+          "6:29"
          ],
          [
-          "setter",
-          "x",
-          "6:44",
-          "6:36"
+          "draw",
+          "u8g2gl_draw_pixel",
+          "6:48",
+          "6:42"
+         ],
+         [
+          "since",
+          "1.1",
+          "6:74",
+          "6:67"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its x.",
-          "6:53",
-          "6:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "6:85",
+          "6:79"
          ]
         ],
         "comments": [],
@@ -16827,11 +17132,11 @@
        {
         "name": "bind",
         "loc": "7:5",
-        "endLoc": "7:97",
+        "endLoc": "7:99",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "7:17",
           "7:11"
          ],
@@ -16843,15 +17148,48 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "7:44",
           "7:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its y.",
+          "Moves it horizontally: the subject is its x.",
           "7:53",
           "7:47"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "8:5",
+        "endLoc": "8:97",
+        "attributes": [
+         [
+          "name",
+          "bind_y",
+          "8:17",
+          "8:11"
+         ],
+         [
+          "type",
+          "int",
+          "8:31",
+          "8:25"
+         ],
+         [
+          "setter",
+          "y",
+          "8:44",
+          "8:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "8:53",
+          "8:47"
          ]
         ],
         "comments": [],
@@ -17419,11 +17757,11 @@
   },
   {
    "file": "src/draw/u8g2gl_triangle.xml",
-   "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
+   "sha256": "ab96d88cd3a536931007dabe2add7f12299bdb0541286c09181c9f9b8bbb28ff",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "12:1",
+    "endLoc": "13:1",
     "attributes": [
      [
       "name",
@@ -17437,7 +17775,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "11:3",
+      "endLoc": "12:3",
       "attributes": [
        [
         "label",
@@ -17738,6 +18076,51 @@
         ],
         "comments": [],
         "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "11:5",
+        "endLoc": "11:287",
+        "attributes": [
+         [
+          "name",
+          "draw_color",
+          "11:17",
+          "11:11"
+         ],
+         [
+          "type",
+          "color",
+          "11:35",
+          "11:29"
+         ],
+         [
+          "draw",
+          "u8g2gl_draw_triangle",
+          "11:48",
+          "11:42"
+         ],
+         [
+          "overlaps",
+          "!filled",
+          "11:80",
+          "11:70"
+         ],
+         [
+          "since",
+          "1.1",
+          "11:96",
+          "11:89"
+         ],
+         [
+          "help",
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "11:107",
+          "11:101"
+         ]
+        ],
+        "comments": [],
+        "children": []
        }
       ]
      }
@@ -17746,11 +18129,11 @@
   },
   {
    "file": "src/draw/u8g2gl_vline.xml",
-   "sha256": "1b5e4f14ddc68c00fc8d2fa045b0f4bca69e6ec9f265bb9f8dff696d2ef17147",
+   "sha256": "94ce83b2573d5054c43284484b242de451fafaf8db318340b13e34b5a9b7da9b",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "11:1",
+    "endLoc": "12:1",
     "attributes": [
      [
       "name",
@@ -17764,7 +18147,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "10:3",
+      "endLoc": "11:3",
       "attributes": [
        [
         "label",
@@ -17893,33 +18276,39 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:99",
+        "endLoc": "7:265",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "draw_color",
           "7:17",
           "7:11"
          ],
          [
           "type",
-          "int",
-          "7:31",
-          "7:25"
+          "color",
+          "7:35",
+          "7:29"
          ],
          [
-          "setter",
-          "x",
-          "7:44",
-          "7:36"
+          "draw",
+          "u8g2gl_draw_vline",
+          "7:48",
+          "7:42"
+         ],
+         [
+          "since",
+          "1.1",
+          "7:74",
+          "7:67"
          ],
          [
           "help",
-          "Moves it horizontally: the subject is its x.",
-          "7:53",
-          "7:47"
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it.",
+          "7:85",
+          "7:79"
          ]
         ],
         "comments": [],
@@ -17928,11 +18317,11 @@
        {
         "name": "bind",
         "loc": "8:5",
-        "endLoc": "8:97",
+        "endLoc": "8:99",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "8:17",
           "8:11"
          ],
@@ -17944,13 +18333,13 @@
          ],
          [
           "setter",
-          "y",
+          "x",
           "8:44",
           "8:36"
          ],
          [
           "help",
-          "Moves it vertically: the subject is its y.",
+          "Moves it horizontally: the subject is its x.",
           "8:53",
           "8:47"
          ]
@@ -17961,31 +18350,64 @@
        {
         "name": "bind",
         "loc": "9:5",
-        "endLoc": "9:108",
+        "endLoc": "9:97",
         "attributes": [
          [
           "name",
-          "bind_height",
+          "bind_y",
           "9:17",
           "9:11"
          ],
          [
           "type",
           "int",
-          "9:36",
-          "9:30"
+          "9:31",
+          "9:25"
+         ],
+         [
+          "setter",
+          "y",
+          "9:44",
+          "9:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "9:53",
+          "9:47"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "10:5",
+        "endLoc": "10:108",
+        "attributes": [
+         [
+          "name",
+          "bind_height",
+          "10:17",
+          "10:11"
+         ],
+         [
+          "type",
+          "int",
+          "10:36",
+          "10:30"
          ],
          [
           "setter",
           "height",
-          "9:49",
-          "9:41"
+          "10:49",
+          "10:41"
          ],
          [
           "help",
           "Sets its length: the subject is its height.",
-          "9:63",
-          "9:57"
+          "10:63",
+          "10:57"
          ]
         ],
         "comments": [],

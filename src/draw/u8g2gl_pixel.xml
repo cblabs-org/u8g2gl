@@ -3,6 +3,7 @@
   <api label="Pixel" category="Drawing" description="A single pixel." icon="dot">
     <prop name="x" type="int" draw="u8g2gl_draw_pixel" help="Its column, in pixels from its container's left edge." />
     <prop name="y" type="int" draw="u8g2gl_draw_pixel" help="Its row, in pixels from its container's top edge." />
+    <prop name="draw_color" type="color" draw="u8g2gl_draw_pixel" since="1.1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it." />
     <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
     <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
   </api>

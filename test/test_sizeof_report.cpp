@@ -51,6 +51,7 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/button/u8g2gl_shadow_button.h"
 #include "core/u8g2gl_config.h"
 #include "binding/u8g2gl_subject.h"
 #include "timing/u8g2gl_timer.h"
@@ -89,6 +90,7 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_switch);
     U8G2GL_REPORT_SIZE(u8g2gl_button);
+    U8G2GL_REPORT_SIZE(u8g2gl_shadow_button);
     U8G2GL_REPORT_SIZE(u8g2gl_log);
     U8G2GL_REPORT_SIZE(u8g2gl_screen);
     U8G2GL_REPORT_SIZE(u8g2gl_timer);
@@ -200,6 +202,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_clock), 40u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 28u);
     EXPECT_EQ(sizeof(u8g2gl_button), 28u);
+    EXPECT_EQ(sizeof(u8g2gl_shadow_button), 32u);
     // The log's 24-byte u8log_t is U8G2's own at this width.
     EXPECT_EQ(sizeof(u8g2gl_log), 56u);
     // One binding pool slot (§16): 20 bytes, which u8g2gl_obj.cpp also asserts

@@ -124,7 +124,14 @@ export interface BudgetLine {
 }
 
 /** The optional runtime features, by the name `--json` gives each. A public, stable API. */
-export type OptionalFeatureId = 'scrolling_labels' | 'rounded_shapes' | 'input' | 'timers' | 'printf_formats';
+export type OptionalFeatureId =
+  | 'scrolling_labels'
+  | 'rounded_shapes'
+  | 'button_shadows'
+  | 'inverted_curves'
+  | 'input'
+  | 'timers'
+  | 'printf_formats';
 
 /** One thing in the design that links an optional feature. */
 export interface FeatureCause {

@@ -44,7 +44,7 @@ describe('every number prop fits its setter', () => {
   it.each(props)('$where', ({ tag, prop }) => {
     // A class's own header first; the style's, for the ten style properties.
     const signature = new RegExp(`void ${prop.setter}\\((\\w+) \\w+\\)`);
-    const from = headers.filter((text) => new RegExp(`File: src/.*/(${tag}|u8g2gl_scroll_label|u8g2gl_style)\\.h`).test(text));
+    const from = headers.filter((text) => new RegExp(`File: src/.*/(${tag}|u8g2gl_scroll_label|u8g2gl_shadow_button|u8g2gl_style)\\.h`).test(text));
     const type = from.map((text) => signature.exec(text)?.[1]).find((found) => found !== undefined);
     expect(type, 'its setter, in the header').toBeDefined();
     if (type === 'int32_t') return;

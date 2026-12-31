@@ -2576,14 +2576,14 @@ The editor target exists because the designer must render arbitrary XML without 
 
 `bind_text` is declared by `u8g2gl_label.xml` and `u8g2gl_button.xml`, not by `u8g2gl_obj.xml` (§8.4), so an element extending `u8g2gl_obj` inherits only the geometry bindings.
 
-**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's is the only one:
+**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's:
 
 ```xml
 <variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
          props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
 ```
 
-`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -2619,6 +2619,27 @@ Otherwise a manifest names its own bindings freely. Both constraints are checked
 on widget and composite manifests alike, because a manifest is data ([D-17]) and
 unvalidated data is a crash with extra steps. The diagnostic is
 `U8G2GL_BINDING_ALIAS`; the type mismatch reuses `U8G2GL_TYPE_MISMATCH`.
+
+#### `type="color"` on a drawing element's `<prop>`
+
+The nine shapes take `draw_color` (*2.1*). It is not an argument of the shape's
+function. The generator writes a scope around the call, which sets the colour and
+puts the old one back:
+
+```cpp
+{
+    const u8g2gl_color_scope color(display, U8G2GL_COLOR_0);
+    u8g2gl_draw_box(display, 4, 4, 12, 8, true, 0);
+}
+```
+
+Left out, the call is as it was. In `xor`, a shape U8G2 draws with some pixels
+twice would put those back, so it gets `u8g2gl_invert_scope` instead: for each
+64x8 tile the shape touches it collects the pixels the shape draws, then flips each
+once. The manifest says which shapes those are, with `overlaps` on the prop:
+`always`, `radius` (when the corners are round) or `!filled` (an outline). `overlaps`
+is a framework manifest's only. The value is a literal, never bound, so a design
+that inverts no curve links none of that code.
 
 #### `prop=` on `<bind>` — a generated binding for a layout + C++ widget
 
@@ -3356,7 +3377,7 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 ### 15.4 Schema Versioning
 
-`u8g2gl.xml` declares `schema="1.0"`. The CLI compares it with the schema it knows (`schemaStanding()`, *V-1 WO3*):
+`u8g2gl.xml` declares `schema="1.0"`, or `"1.1"` to use what that added. The CLI compares it with the schema it knows (`schemaStanding()`, *V-1 WO3*):
 
 | The project declares | The CLI |
 |---|---|
@@ -3369,9 +3390,11 @@ So a minor version only ever adds, and a break needs a new major and its own lis
 
 **From 1.0** the rules a user can count on are in [Compatibility](reference/compatibility.md) (*V-1 WO2c*): a project that validates keeps validating, and code from any 1.x CLI compiles with any later 1.x runtime. The C++ suite holds the runtime to the second with `test/compatibility/`, a project whose generated code is committed and not regenerated. Five structures are filled by position in generated code, so they grow only at the end, each new field with a default: `u8g2gl_screen_desc`, `u8g2gl_focus_stop`, `u8g2gl_obj_event`, `u8g2gl_rows_field` and `u8g2gl_rows_layout`.
 
-**No version before 1.0 is accepted** (*V-1 WO2B, WO3*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.7 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated. While 1.0 is the only 1.x schema there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
+**No version before 1.0 is accepted** (*V-1 WO2B, WO3*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.7 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated.
 
-**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below.
+**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below; 1.1 `draw_color` on the nine drawing elements and `shadow` on the button (2.1).
+
+**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write. Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
 
 **0.7 → 1.0.** A project that uses none of these needs only the new number, and the message says so:
 
@@ -3637,7 +3660,7 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
 A figure is what the generator can work out: bytes of arrays it emits, statically declared capacities and, for the framebuffer, the exact tile dimensions in U8G2's buffer allocator ([D-14]). Anything else is `unmeasured`, with the reason, because only a linker knows it. What the runtime costs is measured from reference builds instead, in `test/footprint/RESULTS.md`. For a target with a `--ram-budget`, the report states it, gives no percentage because the total is not known, and warns only when the bytes it can derive already exceed it.
 
-**Optional features** *(2026-12-24, M-2).* Five parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
+**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Seven parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, button shadows, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
 
 **Collection storage is reported exactly, per instance** ([Q-19], PR-08). Each
 `<data>` of each instance is one `collection storage` line naming
