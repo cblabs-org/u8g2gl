@@ -1,6 +1,6 @@
 # A menu bar, and a right-click menu on the canvas
 
-**Status: PLANNED 2026-12-31, waiting for the owner's approval. No code written.**
+**Status: approved by the owner 2026-12-31, with all three recommendations; being built.**
 **Roadmap:** not on it. The owner asked for it on 2026-12-31, after trying phase 1.
 **Branch:** `fix/menu-bar`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
