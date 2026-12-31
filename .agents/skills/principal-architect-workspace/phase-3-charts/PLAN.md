@@ -81,7 +81,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 
 | New part | RAM | Flash | Basis |
 |---|---:|---:|---|
-| Series | 28 and its readings: 156 for 128 of `uint8`, 220 for 96 of `int16` | 350 to 560 | **compiled trial**, before linking |
+| Series | 24 and its readings: 152 for 128 of `uint8`, 216 for 96 of `int16` | 560 to 660, then 90 to 165 for each further one | **linked trial**, three boards |
 | Each chart showing a series | 20 for the binding, and 8 after the first | about 50 | RAM measured in 1.0; flash estimated |
 | Chart, one kind | 40 to 48 | 900 to 1500 | estimate: progress bar is 1147 |
 | Peak marks on bars | 1 for each bar | 200 | estimate |
@@ -122,13 +122,13 @@ The [roadmap's](../../../../ROADMAP.md#what-every-project-keeps-to), and phase 2
 ## What was checked, and what was not
 
 **Tried,** in a throwaway program outside the repository, against phase 2's runtime:
-adding, replacing, wrapping round and clamping, up to 65,535 readings, compared with a
-plain list; and its size with the compilers for ESP32, ESP32-C3 and RP2040.
+adding, replacing, wrapping round and clamping, missing readings, compared with a
+plain list; and its size, linked into a small program for ESP32, ESP32-C3 and RP2040.
 
 **Read in the source:** how values are bound, released, generated, reported and given
 sample data; and the files phase 2 has changed.
 
-**Not done:** no U8G2GL test was run, nothing was linked into firmware, drawn, or tried
+**Not done:** no U8G2GL test was run, nothing was linked into real firmware, drawn, or tried
 on a board. The costs marked "estimate" are judgements.
 
 ## Status log

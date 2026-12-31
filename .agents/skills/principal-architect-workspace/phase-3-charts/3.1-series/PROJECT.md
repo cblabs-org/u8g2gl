@@ -45,7 +45,8 @@ proves the series works end to end, as 2.4's volume bar did for adjusting.
    cannot be called the same. `name`, `type` and `length` are all required.
 2. **Types** `int8`, `uint8`, `int16`, `int32`. A reading that does not fit is held at the
    nearest end, never wrapped round.
-3. **Length** is 2 to 65535. One reading is an ordinary number, and the trial showed that
+3. **Length** is 2 to 16383, so that length and type fit in two bytes that are otherwise
+   wasted. That saves 4 bytes of RAM for each series. One reading is an ordinary number, and the trial showed that
    a length of 1 would miss changes.
 4. **It starts empty**, and knows how many readings it has. The oldest is number 0.
 5. **Adding always tells the charts.** Replacing tells them only if something changed.
@@ -80,17 +81,27 @@ proves the series works end to end, as 2.4's volume bar did for adjusting.
 | | RAM | Flash |
 |---|---:|---:|
 | A design with no series | 0 | 0 |
-| The first series | 28 and the readings | 350 to 560, and about 60 for its functions |
-| Each further series | 28 and the readings | about 60 |
+| The first series | 24 and the readings | 560 to 660, with its functions and one call to each |
+| Each further series | 24 and the readings | 90 to 125, or 140 to 165 if its type is different |
 | Each element bound to it | 20, and 8 after the first | about 50 (estimate) |
 
-A day of temperatures every 15 minutes, on one chart: 28 + 192 + 20 = **240 bytes of RAM**,
+A day of temperatures every 15 minutes, on one chart: 24 + 192 + 20 = **236 bytes of RAM**,
 before the chart itself. `generate` reports the readings of each series as a line of their
-own, with the sum. The 28 is the runtime's, so the report counts it only where it counts
+own, with the sum. The 24 is the runtime's, so the report counts it only where it counts
 other objects.
 
-From the trial, compiled with `-Os` and not linked: 451 bytes on ESP32, 558 on ESP32-C3,
-354 on RP2040. The 60s are estimates. The missing reading (ruling 7) is not in those figures.
+Measured in a small linked program (`-Os`, unused code removed), missing readings included:
+
+| Flash | ESP32 | ESP32-C3 | RP2040 |
+|---|---:|---:|---:|
+| First series | 612 | 654 | 564 |
+| Of that, for offering four types and not one | 152 | 158 | 124 |
+| A second, same type | 116 | 88 | 124 |
+| A second, different type | 156 | 142 | 164 |
+| The least a sketch would write by hand | 156 | 154 | 124 |
+
+The hand-written one is 196 bytes of RAM for 96 readings against 216. It tells nobody of a
+change, holds no gaps, does not limit values and cannot replace them all.
 
 ## Work orders
 
@@ -110,7 +121,7 @@ Each names what it may change. WO2 and WO3 can run side by side; the rest in ord
   storage, as the other values have. Add, replace, clear, read, count, length.
 - **Changes:** those two files, `u8g2gl.h`, `test/`. **Not** `u8g2gl_obj.cpp`.
 - **Done when** every type passes against a plain list through many wraps, at both ends of
-  its range, at lengths 2 and 65535, with missing readings; and the link test shows that no
+  its range, at lengths 2 and 16383, with missing readings; and the link test shows that no
   existing program gains a symbol or a byte.
 
 ### WO3: declare, check, generate, report
