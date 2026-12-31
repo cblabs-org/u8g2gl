@@ -2621,6 +2621,7 @@ add_executable(test_input_parity
     ${U8G2GL_INPUT_DIR}/generated/ui.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_fonts.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_images.cpp
+    ${U8G2GL_INPUT_DIR}/generated/ui_screen_choices.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_panel.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_settings.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_styles.cpp

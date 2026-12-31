@@ -734,7 +734,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 |---|---|---|
 | ◀ Prev | ← or ↑ | `BUTTON_PREV`: focus back |
 | Next ▶ | → or ↓ | `BUTTON_NEXT`: focus forward |
-| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles, writing its bound subject; a slider or number stepper starts and finishes being adjusted, with Prev and Next stepping its value between |
+| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles and a radio button is chosen, writing the bound subject; a slider, number stepper, selector or list starts and finishes being adjusted, with Prev and Next stepping through its values between |
 | Long | Shift+Enter | `BUTTON_LONG_PRESS`: its `long_press` |
 | ↩ Back | Backspace | Back through the screen stack, as a `<screen_back_event>` does |
 | ◎ Stop preview | Esc | Leave the preview |

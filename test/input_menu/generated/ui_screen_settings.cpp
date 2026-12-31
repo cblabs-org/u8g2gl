@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: f5684306783f1278-1e4d
+// fingerprint: 02908c43736fd739-1ec0
 
 #include "ui.hpp"
 
@@ -62,6 +62,7 @@ static const u8g2gl_focus_stop ui_screen_settings_ring[] = {
 // Each element event: { target screen, callback, object, trigger, action }.
 static const u8g2gl_obj_event ui_screen_settings_events[] = {
     {&ui_screen_panel, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display
+    {&ui_screen_choices, nullptr, 0, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display
     {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi
     {nullptr, on_reset, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset
     {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset
@@ -69,7 +70,7 @@ static const u8g2gl_obj_event ui_screen_settings_events[] = {
 };
 
 // { ring, its entries, wrap, events, their entries }.
-static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 5, true, ui_screen_settings_events, 5);
+static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 5, true, ui_screen_settings_events, 6);
 
 // --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_settings_init() {

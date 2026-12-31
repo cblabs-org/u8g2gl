@@ -33,7 +33,8 @@
 /**
  * @brief A u8g2gl_list whose rows the sketch adds.
  *
- * Written options are not drawn. Filling it again with fewer rows moves a
+ * With storage for rows, written options are not drawn; without any, it is a
+ * u8g2gl_list. Filling it again with fewer rows moves a
  * highlight past the last one onto it, and never changes the value.
  */
 class u8g2gl_row_list : public u8g2gl_list {
@@ -78,13 +79,13 @@ public:
     void attach_rows(uint8_t data_index, const u8g2gl_rows& rows) override;
 
 protected:
-    /** @brief How many rows were committed. */
+    /** @brief How many rows were committed, or written options without storage. */
     uint16_t count() const override;
 
     /**
      * @brief One row's text, where it is stored.
      * @param index  Which row.
-     * @param buffer Not used.
+     * @param buffer Used only for a written option.
      */
     const char* option_text(uint16_t index, char* buffer) const override;
 

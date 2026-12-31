@@ -85,6 +85,10 @@
 }
 .field-controls button:disabled { opacity: 0.4; cursor: default; }
 .field-controls .stepper { width: 22px; padding: 1px 0; }
+/* A selector's or a list's options, one a line (editors.tsx). */
+.option-list { margin: 0; padding: 0; list-style: none; }
+.option-list > li { flex-wrap: wrap; }
+.option-list .field-problem { flex-basis: 100%; }
 .field-actions { display: flex; gap: 6px; margin-top: 3px; }
 .field-actions .action { padding: 1px 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .field-tooltip-help { color: var(--text); line-height: 1.35; }

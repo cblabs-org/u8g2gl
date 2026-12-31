@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="choices">
+    <view>
+        <!-- Three controls on one enum subject. The selector has no options, so it
+             shows the subject's names; each radio button's value is one of them. -->
+        <u8g2gl_selector name="sel_fan" x="0" y="0" width="60" height="14" font="u8g2_font_6x10_mr"
+                         cycle="true" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_fan_changed" />
+            <screen_back_event trigger="long_press" />
+        </u8g2gl_selector>
+        <u8g2gl_radio name="rb_auto" x="0" y="18" width="60" height="12" font="u8g2_font_6x10_mr"
+                      text="Auto" value="Auto" bind_value="fan" />
+        <u8g2gl_radio name="rb_high" x="0" y="32" width="60" height="12" font="u8g2_font_6x10_mr"
+                      text="High" value="High" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_fan_changed" />
+        </u8g2gl_radio>
+
+        <!-- More rows than fit, one with a bar in it. -->
+        <u8g2gl_list name="ls_level" x="64" y="0" width="64" height="40" font="u8g2_font_6x10_mr"
+                     options="None|A little|Half|3\|4|Full" bind_value="level">
+            <event_cb trigger="value_changed" callback="on_level_changed" />
+        </u8g2gl_list>
+
+        <focus_ring wrap="false">
+            <focus name="sel_fan" />
+            <focus name="rb_high" />
+            <focus name="ls_level" />
+        </focus_ring>
+    </view>
+</screen>

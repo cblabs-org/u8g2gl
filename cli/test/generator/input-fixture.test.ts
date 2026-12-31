@@ -129,7 +129,7 @@ describe('the input fixture (§12)', () => {
     expect(settings).toContain('    {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi');
     expect(settings).toContain('    {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset');
     expect(settings).toContain(
-      'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 5, true, ui_screen_settings_events, 5);',
+      'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 5, true, ui_screen_settings_events, 6);',
     );
     expect(settings).toContain('    &ui_screen_settings_input,\n};\nu8g2gl_screen ui_screen_settings(ui_screen_settings_desc);');
     const display = file(firmware.files, 'ui_screen_panel.cpp');
@@ -188,14 +188,15 @@ describe('the input fixture (§12)', () => {
     ]);
     expect(settings.elements.find((element) => element.name === 'btn_display')?.events).toEqual([
       { trigger: 'press', action: 'screen_load', screen: 'panel' },
+      { trigger: 'long_press', action: 'screen_load', screen: 'choices' },
     ]);
     expect(settings.elements.find((element) => element.name === 'lbl_wifi')).not.toHaveProperty('events');
   });
 
   it('reports the new tables in §18 by entry, and the screen stack', async () => {
     const { flash, ram } = await budgetOf(FIXTURE);
-    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 8, names: ['panel', 'settings'] });
-    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 8, names: ['panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 11, names: ['choices', 'panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 13, names: ['choices', 'panel', 'settings'] });
     expect(ram.find((line) => line.item === 'screen stack entries')).toMatchObject({ count: 4 });
   });
 

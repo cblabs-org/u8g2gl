@@ -799,6 +799,9 @@ C++.
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
 | `<u8g2gl_slider>` | A track and a thumb for a value in a range, across or upright, adjusted with next and previous (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `orientation` |
 | `<u8g2gl_spinbox>` | A number between two arrows, adjusted the same way. The designer calls it a number stepper (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `format`, `decimals`, `font` |
+| `<u8g2gl_radio>` | One of several choices, a round mark and a caption; those bound to one subject are a group (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
+| `<u8g2gl_selector>` | One of several options at a time, between two arrows (schema 1.1) | `options`, `value`, `bind_value`, `cycle`, `font` |
+| `<u8g2gl_list>` | Options in rows that scroll, written or filled by the application (schema 1.1) | `options`, `rows`, `max_len`, `value`, `bind_value`, `cycle`, `font` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -2494,9 +2497,9 @@ A screen declares an explicit, ordered focus ring.
 </u8g2gl_button>
 ```
 
-**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); the switch, the checkbox, the slider and the number stepper can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
+**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); every built-in control but the button can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
 
-**A press, in order:** the focused element's own response first — **a focused switch or checkbox toggles**, and when bound to a bool subject it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
+**A press, in order:** the focused element's own response first — **a focused switch or checkbox toggles, and a radio button is chosen**, and when bound it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
 
 **`<screen_load_event screen>`** pushes the active screen and its focus position, then activates the target; its target must be a screen in the project (`U8G2GL_UNKNOWN_SCREEN`). **`<screen_back_event>`** pops the stack and activates that screen, restoring its focus position, or the ring's first focusable member if that one is no longer focusable; on an empty stack it does nothing. The stack is static, `U8G2GL_SCREEN_STACK_DEPTH` entries (default 4, set at compile time); a load onto a full stack drops the oldest. Deeper navigation is the application's. `u8g2gl_set_active_screen()` leaves the stack as it is, and `u8g2gl_screen_stack_clear()` forgets it.
 
@@ -2548,6 +2551,20 @@ No transition animations. A full-screen transition on a monochrome SPI panel is 
 **How each looks.** Focus inverts the element, as any other (§12.2), and adjusting adds a mark: the slider's thumb fills, and so do the stepper's arrows. While inverted the thumb is a pixel smaller on every side, so that a filled one at an end does not run into the background; a thumb that would be left under 3 by 3 keeps its size. The stepper shows arrows only while it has focus, and leaves one out where there is no further to go.
 
 **The number's format** (`format`) is text with one `%d` or `%i`, which may have `+`, `0` and a width; `%%` is a percent sign. `decimals` places a point: the value stays a whole number, so 215 with one decimal is 21.5. Anything else is `U8G2GL_FORMAT_MISMATCH`. This is less than `bind_text_fmt` takes, because the runtime writes these numbers itself and links no `snprintf()`. The widest number in the range has to fit beside its arrows (`U8G2GL_NUMBER_TOO_WIDE`, a warning).
+
+### 12.6 Choosing
+
+*2026-12-31, runtime 1.2.0.* Three elements choose one of several things and write an int subject, or an enum one (§8.1), which is an int subject holding its value's position.
+
+- **A radio button** has a `value` of its own and is on while the subject holds it; a press writes it. The buttons on one subject are the group, so none is declared, and exactly one is on, or none when the subject holds something else. A press on the one that is on fires `press` and no `value_changed`. It takes one press, so it is never adjusted.
+- **A selector and a list** hold the position of the chosen option, from 0, and are adjusted (§12.5). `UP` and `DOWN` move a highlight and write nothing. `FINISH` writes the subject, so `value_changed` fires only when the option is another one; `press` fires either way, before it, with the new value readable. `STOP` puts the highlight back. The ends stop, or lead round with `cycle`. A subject changed by the application moves the highlight, and one outside the options is shown at the nearest and written only by a choice.
+- **Options** are one string with a bar between them; `\|` is a bar in one and `\\` a backslash, and any other backslash is itself. The runtime reads them where they are, in flash, and holds no table of pointers. One longer than 63 bytes is refused.
+- **An enum subject's names** serve as the options when none are written, and may be written for `value`. Expansion replaces both (§13.6), so the passes after it, the firmware and the canvas see numbers and options.
+- **A list the application fills** has `rows` above 0. Its rows are the collection `items` (§9.2), one string of `max_len`, stored and filled as any widget's. It compiles to `u8g2gl_row_list`, so a list with written options links none of that. When it is filled again with fewer rows, a highlight past the last moves to it and the value stays. Rows belong to `<u8g2gl_list>` itself: `<data>` is not inherited, so a widget extending it cannot have them.
+
+**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it.
+
+The checks are `U8G2GL_CHOICE_OPTIONS`, `U8G2GL_CHOICE_UNBOUND` and, for a `value` outside the options, `U8G2GL_OUT_OF_BOUNDS`.
 
 ---
 

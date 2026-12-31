@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: c1a6627d50ab886c-a72
+// fingerprint: 8ded8c8b7740706d-a90
 
 #include "ui.hpp"
 
@@ -31,6 +31,7 @@ void ui_init() {
     ui_subjects_init();
 
     // --- Step 3: Every screen, in document order ---
+    ui_screen_choices_init();
     ui_screen_panel_init();
     ui_screen_settings_init();
 

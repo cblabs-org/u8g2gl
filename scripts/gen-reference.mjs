@@ -203,6 +203,41 @@ export const ELEMENT_EXAMPLES = {
       '</focus_ring>',
     ],
   },
+  u8g2gl_radio: {
+    globals: ['<subjects>', '    <enum name="fan" values="Auto,Low,High" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_radio name="fan_auto" x="0" y="0" width="60" height="12"',
+      '              font="u8g2_font_6x10_tr" text="Auto" value="Auto" bind_value="fan" />',
+      '<u8g2gl_radio name="fan_high" x="0" y="12" width="60" height="12"',
+      '              font="u8g2_font_6x10_tr" text="High" value="High" bind_value="fan" />',
+      '<focus_ring>',
+      '    <focus name="fan_auto" />',
+      '    <focus name="fan_high" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_selector: {
+    globals: ['<subjects>', '    <int name="units" value="0" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_selector name="unit" x="0" y="0" width="80" height="12"',
+      '                 font="u8g2_font_6x10_tr" options="Metric|Imperial" cycle="true" bind_value="units" />',
+      '<focus_ring>',
+      '    <focus name="unit" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_list: {
+    globals: ['<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_list name="menu" x="0" y="0" width="128" height="40"',
+      '             font="u8g2_font_6x10_tr" options="Clock|Sound|Network|About">',
+      '    <event_cb trigger="press" callback="on_menu" />',
+      '</u8g2gl_list>',
+      '<focus_ring>',
+      '    <focus name="menu" />',
+      '</focus_ring>',
+    ],
+  },
   u8g2gl_checkbox: {
     globals: ['<subjects>', '    <bool name="sound_on" value="true" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
     view: [

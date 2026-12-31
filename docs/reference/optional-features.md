@@ -20,6 +20,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
+| [Filled lists](#filled-lists) | `filled_lists` | TBD | TBD | TBD | 20 for each list, and its rows |
 | [Inverted curves](#inverted-curves) | `inverted_curves` | 700 | 752 | 520 | 0 |
 | [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
@@ -93,6 +94,18 @@ A drop shadow on a button.
 As with scrolling labels, the class is chosen when the code is generated, so C++
 cannot give a plain button a shadow. Write `shadow="1"` in the XML, and C++ can
 then change it with `set_shadow()`, to 0 included.
+
+## Filled lists
+
+A list whose rows your sketch adds while it runs.
+
+- **In a design:** a `<u8g2gl_list>` with `rows` above 0, or one that is not a plain
+  number. A list with written `options` links none of it. The rows themselves take
+  `rows` × (`max_len` + 1) bytes of RAM, each row rounded up to four, and the budget
+  report lists them.
+- **From C++:** declaring a `u8g2gl_row_list`, or deriving a class from it.
+
+As with scrolling labels, the class is chosen when the code is generated.
 
 ## Inverted curves
 

@@ -37,6 +37,7 @@
  */
 
 import type { ManifestRegistry } from '../manifest/manifest-registry.js';
+import { boundEnum, splitOptions } from '../schema/choice-options.js';
 import type { Globals, StyleDecl, SubjectDecl } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
@@ -128,10 +129,16 @@ export function staticTexts(screens: readonly Screen[], globals: Globals, manife
       const add = (attribute: string, text: string): void => {
         if (text !== '') texts.push({ element: node, screen, attribute, text, loc: node.attributeLocs?.[attribute], font });
       };
+      const { choice } = manifest.api;
+      // Options left out are an enum subject's names.
+      if (choice?.options !== undefined && (node.attributes[choice.options] ?? '') === '') {
+        add(choice.options, boundEnum(choice, node.attributes, globals.subjects ?? [])?.values.join('') ?? '');
+      }
       for (const prop of manifest.api.props) {
         if (prop.type !== 'string') continue;
         const value = literal(node.attributes[prop.name]);
-        if (value !== undefined) add(prop.name, value);
+        // The bars between options are not drawn.
+        if (value !== undefined) add(prop.name, prop.name === choice?.options ? splitOptions(value).join('') : value);
       }
       for (const binding of manifest.api.bindings) {
         if (binding.fmt === undefined) continue;

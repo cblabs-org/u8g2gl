@@ -827,7 +827,8 @@ size, or an element that runs past the edge of the element it is inside. Also: a
 360, or a value outside the range its page gives: a progress bar's `value` is 0 to
 100, `padding` is never negative, and a string subject's `max_len` is 1 to 65534.
 On a slider or a number stepper, a `min_value` that is not below its `max_value`,
-or a starting `value` outside them.
+or a starting `value` outside them. On a selector or a list, a starting `value`
+past the last option, and on a radio button one past its enum subject's names.
 
 **Fix:** bring it inside the limits the message gives. A child can be sized by
 its container:
@@ -1160,9 +1161,8 @@ More: [focus ring](attributes.md#focus-ring).
 `U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning.
 
 A `value_changed` event is on an element whose value a press never changes, so it
-can never happen. A switch's, a checkbox's, a slider's and a number stepper's
-do, and so does a widget's whose
-class changes it and whose file declares the event. A binding, or your firmware setting a
+can never happen. Every built-in control's but
+a button's does, and so does a widget's whose class changes it and whose file declares the event. A binding, or your firmware setting a
 subject, does not count.
 
 **Common cause:** `value_changed` on a progress bar or a label, to hear when its
@@ -1341,6 +1341,58 @@ measured.
 ```
 
 More: [adjusting a value](attributes.md#adjusting-a-value).
+
+### CHOICE_OPTIONS
+
+`U8G2GL_CHOICE_OPTIONS`, an error, or a warning when it only does less than you
+meant.
+
+The options of a selector or a list do not work:
+
+- **There are none** (a warning), so there is nothing to choose from.
+- **There are `options` and `rows`.** A list has rows you write or rows your
+  sketch adds, not both.
+- **Their number is not the enum subject's.** More options than it has values is
+  an error; with fewer, the last values cannot be chosen, a warning.
+- **One is longer than 63 bytes**, so its end would not be drawn.
+- **`rows` on a widget that extends the list.** Only `<u8g2gl_list>` itself can
+  hold rows.
+
+**Common cause:** a selector just added and not filled in, or a value added to an
+enum subject and not to the options.
+
+**Fix:** write `options`, with a bar between them and one for each value of an
+enum subject, in its order. Leave them out to show the enum's own names. For a
+list your sketch fills, write `rows` alone.
+
+<!-- check: view -->
+```xml
+<u8g2gl_selector name="mode" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr"
+                 options="Off|Low|High" />
+```
+
+More: [choosing from options](attributes.md#choosing-from-options).
+
+### CHOICE_UNBOUND
+
+`U8G2GL_CHOICE_UNBOUND`, a warning.
+
+A radio button has no `bind_value`, so it never gets its dot and nothing hears a
+press on it.
+
+**Common cause:** a radio button just added, or a group made without a subject to
+hold the choice.
+
+**Fix:** bind each of the choices to the same int or enum subject, and give each
+its own `value`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_radio name="clear" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr"
+              text="Clear" value="clear" bind_value="weather" />
+```
+
+More: [choosing from options](attributes.md#choosing-from-options).
 
 ### IMAGE_CONVERT_FAILED
 

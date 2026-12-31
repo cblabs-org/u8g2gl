@@ -64,12 +64,16 @@ void u8g2gl_row_list::attach_rows(uint8_t data_index, const u8g2gl_rows& rows) {
     commit();
 }
 
+// u8g2gl_row_list::count
+// With no storage it is a plain list: the designer builds every list as this
+// class, so that `rows` can be set while it runs.
 uint16_t u8g2gl_row_list::count() const {
-    return count_;
+    return rows_.capacity() == 0 ? u8g2gl_list::count() : count_;
 }
 
 // u8g2gl_row_list::option_text
-//   index — which row
-const char* u8g2gl_row_list::option_text(uint16_t index, char* /*buffer*/) const {
-    return rows_.get_string(index, 0);
+//   index  — which row
+//   buffer — U8G2GL_OPTION_TEXT_SIZE bytes, for a written option
+const char* u8g2gl_row_list::option_text(uint16_t index, char* buffer) const {
+    return rows_.capacity() == 0 ? u8g2gl_list::option_text(index, buffer) : rows_.get_string(index, 0);
 }
