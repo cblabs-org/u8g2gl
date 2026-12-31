@@ -13,6 +13,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { chooseFrom, menuName, openMenu } from './support/menu-bar';
 import { startDesign, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, openFile, openShell, selectedNames } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
@@ -41,12 +42,6 @@ async function open(page: Page): Promise<void> {
   await openFile(page, OTHER);
   await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.bounds.get().has('far'))).toBe(true);
   await page.getByRole('button', { name: /live/ }).click();
-}
-
-/** Chooses one entry of the Edit menu. */
-async function choose(page: Page, label: string): Promise<void> {
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('menu', { name: 'Edit' }).getByRole('menuitem', { name: label, exact: true }).click();
 }
 
 const text = (page: Page) => bufferText(page, OTHER);
@@ -80,30 +75,29 @@ test('every command from the Edit menu, the canvas keeping the keyboard @cross-b
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t: string) => void (held = t), readText: async () => held } });
   });
   await open(page);
-  await choose(page, 'Select all');
+  await chooseFrom(page, 'Edit', 'Select all');
   expect((await selectedNames(page)).names).toEqual(['near', 'far']);
   await expect(page.locator('.canvas-frame')).toBeFocused();
-  await choose(page, 'Delete');
+  await chooseFrom(page, 'Edit', 'Delete');
   expect(await text(page)).not.toContain('<u8g2gl_box');
-  await choose(page, 'Undo');
+  await chooseFrom(page, 'Edit', 'Undo');
   expect(await text(page)).toBe(SCREEN);
-  await choose(page, 'Redo');
+  await chooseFrom(page, 'Edit', 'Redo');
   expect(await text(page)).not.toContain('<u8g2gl_box');
   await page.keyboard.press('Control+z');
   expect(await text(page)).toBe(SCREEN);
   await clickCanvas(page, 20, 20);
-  await choose(page, 'Copy');
-  await choose(page, 'Paste');
+  await chooseFrom(page, 'Edit', 'Copy');
+  await chooseFrom(page, 'Edit', 'Paste');
   await expect.poll(() => text(page)).toContain('name="box_1" x="18" y="18"');
-  await choose(page, 'Cut');
+  await chooseFrom(page, 'Edit', 'Cut');
   await expect.poll(() => text(page)).toBe(SCREEN);
   await clickCanvas(page, 20, 20);
-  await choose(page, 'Duplicate');
+  await chooseFrom(page, 'Edit', 'Duplicate');
   expect((await selectedNames(page)).names).toEqual(['box_1']);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await openMenu(page, 'Edit');
   await expect(page.getByRole('menuitem', { name: 'Cut', exact: true })).toHaveAttribute('aria-disabled', 'true');
-  if (process.env.PEEK) await page.screenshot({ path: process.env.PEEK });
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeFocused();
+  await expect(menuName(page, 'Edit')).toBeFocused();
 });

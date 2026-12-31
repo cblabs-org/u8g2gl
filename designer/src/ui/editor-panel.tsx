@@ -46,6 +46,7 @@ import { elementAt } from '../documents/element-at';
 import { isFormFile } from '../forms/form-model';
 import { GLOBALS_PATH } from '../forms/globals-file';
 import type * as monaco from 'monaco-editor/editor/editor.api';
+import { TextEditing } from '../editing/text-editing';
 import { loadMonaco, monacoReady, THEME, type Monaco } from '../monaco/monaco';
 import type { OpenRequest } from '../workspace';
 import { useObservable } from './use-observable';
@@ -236,6 +237,20 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
     });
     const focusListener = editor.onDidFocusEditorText(activate);
 
+    // --- Step 6: The menu bar's Edit acts here once the editor has had the keyboard ---
+    const editing = new TextEditing(editor, {
+      file: path,
+      model,
+      step: (direction) => workspace.canvasEditor[direction](path),
+      readOnly: () => documents.readOnly.get() !== undefined,
+      clipboard: { write: async (text) => navigator.clipboard.writeText(text), read: async () => navigator.clipboard.readText() },
+      refused: (line) => {
+        workspace.log(line);
+        workspace.showOutput();
+      },
+    });
+    const editingListener = editor.onDidFocusEditorText(() => workspace.textEditing.set(editing));
+
     return () => {
       unsubscribeOpen();
       unsubscribeSelection();
@@ -245,6 +260,8 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
       caretListener.dispose();
       activeListener.dispose();
       focusListener.dispose();
+      editingListener.dispose();
+      if (workspace.textEditing.get() === editing) workspace.textEditing.set(undefined);
       if (diff !== undefined) {
         diff.dispose();
         original?.dispose();

@@ -18,7 +18,8 @@ import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { REPO, startDesign, type DesignSession } from './support/design-session';
 import { openFile, openShell } from './support/shell';
-import { chooseFromMenu, openProjectMenu, viewButton } from './support/side-bar';
+import { chooseFrom, openMenu } from './support/menu-bar';
+import { viewButton } from './support/side-bar';
 
 /** The first tutorial's project: one screen, one label, no widget. */
 const NO_CPP = join(REPO, 'examples', '01_FirstScreen', 'src', 'u8g2gl');
@@ -30,12 +31,12 @@ test.afterEach(async () => {
   session = undefined;
 });
 
-test('the local designer has no bar above it, and its menu saves all', async ({ page }) => {
+test('the local designer has no project bar, and its File menu saves all', async ({ page }) => {
   session = await startDesign({ fixture: NO_CPP });
   await openShell(page, session.url);
   await expect(page.locator('.demo-bar')).toHaveCount(0);
-  const entries = (await openProjectMenu(page)).getByRole('menuitem');
-  await expect(entries).toHaveText(['Save all', 'Generate', 'Reset layout']);
+  const entries = (await openMenu(page, 'File')).getByRole('menuitem');
+  await expect(entries).toHaveText(['Save all', 'Generate', 'Save as PNG›']);
   await expect(entries.first()).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
 
@@ -45,7 +46,7 @@ test('the local designer has no bar above it, and its menu saves all', async ({ 
   await page.keyboard.press('End');
   await page.keyboard.type(' ');
   await expect(page.locator('.unsaved-save')).toBeVisible();
-  await chooseFromMenu(page, 'Save all');
+  await chooseFrom(page, 'File', 'Save all');
   await expect(page.locator('.unsaved-save')).toHaveCount(0);
   await expect(page.getByRole('dialog'), 'only the demo has a box').toHaveCount(0);
 });

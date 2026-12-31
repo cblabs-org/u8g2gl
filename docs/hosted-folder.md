@@ -34,7 +34,7 @@ If you have a project open, it stays as it is.
 
 ## 2. Open a folder, or start a project in one
 
-Open **Menu**, at the top of the side bar on the far left.
+Open **File**, at the top left of the window.
 
 **For a new project:**
 
@@ -65,7 +65,7 @@ yours, and press **Use this display**.
 [Tutorial 1](tutorials/01-first-screen.md) shows how to build a screen, step by step.
 
 Nothing is saved until you save it. Press **⌘⌥S** (Ctrl-Alt-S on Windows and
-Linux), or choose **Save all** in **Menu**. The bar says “Unsaved changes” until you
+Linux), or choose **Save all** in **File**. The bar says “Unsaved changes” until you
 do, then “Saved”.
 
 You can edit the same files in another program while the designer is open. The
@@ -108,11 +108,11 @@ tutorial 1, explains each line of the starter.
 ## Come back later
 
 1. Open the designer. You are still signed in, unless you signed out.
-2. Open **Menu** and choose **Open a folder…**.
+2. Open **File** and choose **Open a folder…**.
 3. Press **Reopen** followed by your folder's name. The browser may ask again
    whether the page may edit it.
 
-**Forget this folder**, on the same page and in **Menu**, makes the browser forget
+**Forget this folder**, on the same page and in **File**, makes the browser forget
 it. Your files aren't touched.
 
 If the terms of service have changed, the designer asks you to agree to them before
@@ -148,7 +148,7 @@ instead:
 
 - **Use zips.** Design in the browser, and press **Download .zip with generated
   code** or, for the Arduino IDE, **Download Arduino sketch**. To carry on later,
-  choose **Open a zip…** in **Menu**.
+  choose **Open a zip…** in **File**.
 - **Use the local designer.** It works in every browser, and on the folder itself.
   The [quickstart](quickstart.md) has the steps.
 

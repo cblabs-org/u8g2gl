@@ -26,7 +26,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
+import { chooseFrom, openMenu } from '../support/menu-bar';
+import { generateButton } from '../support/side-bar';
 import { folder, outside, stubPicker, type StubWindow } from '../support/stub-folder';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -133,7 +134,7 @@ test.describe('in a browser that opens folders', () => {
     await drawn(page);
     const files = filesOf(PROJECT);
     await outside(page, files);
-    await chooseFromMenu(page, 'Open a folder…');
+    await chooseFrom(page, 'File', 'Open a folder…');
     await expect(page).toHaveURL(/\?open=folder$/);
     await choose(page);
     await drawn(page);
@@ -349,7 +350,7 @@ test.describe('in a browser that opens folders', () => {
     await expect(bar(page)).toContainText('sketch');
 
     // --- Forgotten: no button, and no database ---
-    await chooseFromMenu(page, 'Open a folder…');
+    await chooseFrom(page, 'File', 'Open a folder…');
     await page.getByRole('button', { name: 'Forget this folder' }).click();
     await expect(page.getByRole('button', { name: 'Reopen sketch' })).toHaveCount(0);
     expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
@@ -365,19 +366,19 @@ test.describe('in a browser that opens folders', () => {
     await expect(state).toHaveText('Saved');
     await expect(bar(page).getByRole('button')).toHaveText(['A']); // the account, and nothing else
     const entries = ['New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
-    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate', 'Reset layout']);
+    await expect((await openMenu(page, 'File')).getByRole('menuitem')).toHaveText([...entries, 'Generate', 'Save as PNG›']);
     await page.keyboard.press('Escape');
 
     // --- Reopened with an unsaved edit: the folder is read again and the edit stays ---
     await moveLabel(page, '7');
     await expect(state).toHaveText('Unsaved changes');
-    await chooseFromMenu(page, 'Reopen sketch');
+    await chooseFrom(page, 'File', 'Reopen sketch');
     await expect(bar(page).getByRole('status')).toContainText('read again');
     await expect(state).toHaveText('Unsaved changes');
 
     // --- Leaving by the menu asks; staying keeps the edit ---
     const asked = page.waitForEvent('dialog');
-    const leaving = chooseFromMenu(page, 'New');
+    const leaving = chooseFrom(page, 'File', 'New');
     const dialog = await asked;
     expect(dialog.type()).toBe('beforeunload');
     await dialog.dismiss();
@@ -385,18 +386,18 @@ test.describe('in a browser that opens folders', () => {
     await expect(state).toHaveText('Unsaved changes');
 
     // --- Save all, then Generate ---
-    await chooseFromMenu(page, 'Save all');
+    await chooseFrom(page, 'File', 'Save all');
     await expect(state).toHaveText('Saved');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await folder(page)).toEqual({ ...files, [SCREEN]: withY('7') });
-    await chooseFromMenu(page, 'Generate');
+    await chooseFrom(page, 'File', 'Generate');
     await expect(bar(page).getByRole('status')).toContainText(/^Generated into generated\//, { timeout: 20_000 });
 
     // --- Forgotten: nothing stored, the entry gone, the project still open ---
-    await chooseFromMenu(page, 'Forget this folder');
+    await chooseFrom(page, 'File', 'Forget this folder');
     await expect(bar(page).getByRole('status')).toContainText('forgotten');
     expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
-    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries.filter((entry) => !entry.startsWith('Forget')), 'Generate', 'Reset layout']);
+    await expect((await openMenu(page, 'File')).getByRole('menuitem')).toHaveText([...entries.filter((entry) => !entry.startsWith('Forget')), 'Generate', 'Save as PNG›']);
   });
 
   test('signing out leaves the folder and forgets it; with unsaved changes it asks first', async ({ page }) => {
@@ -639,7 +640,7 @@ test('where folders are not offered the menu has no such entry, and ?open=folder
   await drawn(page);
   const demo = page.getByRole('region', { name: 'Demo' });
   await expect(demo.locator('.project-name')).toHaveText('smoke');
-  const menu = await openProjectMenu(page);
+  const menu = await openMenu(page, 'File');
   await expect(menu.getByRole('menuitem', { name: 'Open a zip…' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   // This origin is the page's own here.

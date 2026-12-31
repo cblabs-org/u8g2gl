@@ -83,7 +83,7 @@ import { loadProject, type LoadedProject } from './load-project.js';
 import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
-import { AGENT_GUIDE_LINE, parseAgentGuideArgs, readAgentGuide, skillNote } from './agent-guide.js';
+import { agentGuideLine, parseAgentGuideArgs, readAgentGuide, skillNote } from './agent-guide.js';
 import { parseSkillArgs, runSkillCommand, terminalChoice } from './skill-command.js';
 import { parseElementsArgs, runElementsCommand } from './elements-command.js';
 import { parseFontsArgs, runFontsCommand } from './fonts-command.js';
@@ -429,7 +429,7 @@ Skill Options:
   --json: { "files": [{ "agent"?, "path", "action" }], "notes" }
           action is created | updated | unchanged. Refused: "files" is []
 
-${AGENT_GUIDE_LINE}`;
+${agentGuideLine()}`;
 }
 
 /**

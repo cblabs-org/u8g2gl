@@ -209,7 +209,7 @@ function readme(core, url) {
     '- Start from File > Examples > U8G2GL: one finished project per tutorial.',
     '',
     `Documentation, tutorials and the designer: ${url}`,
-    `Installing this library: ${url}/blob/main/docs/reference/arduino-library.md`,
+    `Installing this library: https://u8g2gl.com/docs/reference/arduino-library.md`,
     '',
   ].join('\n');
 }

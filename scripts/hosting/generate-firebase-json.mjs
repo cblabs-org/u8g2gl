@@ -21,12 +21,14 @@
  *              placeholder policy, which H9a replaces when it knows what the
  *              page loads, the `/designer` redirect to the designer's own
  *              domain, and `/help`, the address the CLI prints with a
- *              problem, which forwards to the manual's page of messages. The designer's `/api/events` goes to the
+ *              problem, which forwards to the manual's page of messages, and
+ *              `/docs/`, both at the ref document-links.mjs gives. The designer's `/api/events` goes to the
  *              usage-events service only when asked for, because a deploy
  *              that names a service the project does not have is refused.
  *              Usage: node scripts/hosting/generate-firebase-json.mjs
  *                       --landing-site ID --designer-site ID
  *                       --designer-origin https://design.example.com
+ *                       --documents-ref TAG-OR-COMMIT
  *                       [--landing-public DIR] [--designer-public DIR]
  *                       [--events-rewrite true|false] [--accounts true|false]
  *                       [--noindex true|false] [--out FILE]
@@ -35,7 +37,7 @@
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
  * - ACCOUNTS_CSP:         The same, where there are accounts
  * - LANDING_CSP:          The landing site's policy (its files and Google Analytics)
- * - HELP_PAGE:            Where `/help` forwards to
+ * - HELP_DOCUMENT:        The document `/help` forwards to
  * - designerHeaders():    The designer's header rules
  * - landingHeaders():     The landing site's header rules
  * - buildFirebaseJson():  The whole firebase.json, as an object
@@ -44,12 +46,13 @@
 
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { documentUrl } from '../../cli/src/core/version/documents.ts';
 
 /**
- * The manual's page of messages, which `/help` forwards to. Every release of
+ * The manual's page of messages, in the repository, which `/help` forwards to. Every release of
  * the CLI prints `/help#<code>` addresses; the browser carries the `#` part over.
  */
-export const HELP_PAGE = "https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/messages.md";
+export const HELP_DOCUMENT = "docs/reference/messages.md";
 
 /** Directives of the designer's policy, in 11.1's order, demo form. */
 const DESIGNER_CSP_DIRECTIVES = [
@@ -211,16 +214,18 @@ export function landingHeaders({ noindex = false } = {}) {
  * The whole firebase.json: one `hosting` entry per site, each named by site
  * ID so a single file serves both deploys. `eventsRewrite` is "true" once the
  * environment has its usage-events service, `accounts` once its designer has
- * accounts (designer/src/accounts/accounts-switch.ts); `noindex` is "true" on
+ * accounts (designer/src/accounts/accounts-switch.ts); `documentsRef` is the
+ * tag or commit whose documents the site opens; `noindex` is "true" on
  * dev sites.
  */
-export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false", accounts = "false", noindex = "false" }) {
-  for (const [name, value] of Object.entries({ landingSite, designerSite, designerOrigin })) {
+export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, documentsRef, eventsRewrite = "false", accounts = "false", noindex = "false" }) {
+  for (const [name, value] of Object.entries({ landingSite, designerSite, designerOrigin, documentsRef })) {
     if (typeof value !== "string" || value === "") throw new Error(`${name} is required`);
   }
   if (!/^https:\/\/[a-z0-9.-]+$/.test(designerOrigin)) {
     throw new Error("designerOrigin must be an https origin with no path or trailing slash");
   }
+  if (!/^[\w.-]+$/.test(documentsRef)) throw new Error("documentsRef must be a tag, a commit or a branch");
   // Settings typed by hand in GitHub/workflows: anything but the two words is a mistake.
   if (eventsRewrite !== "true" && eventsRewrite !== "false") throw new Error("eventsRewrite must be true or false");
   if (accounts !== "true" && accounts !== "false") throw new Error("accounts must be true or false");
@@ -239,7 +244,11 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
           { source: "/designer", destination: designerOrigin, type: 301 },
           { source: "/designer/**", destination: designerOrigin, type: 301 },
           // Temporary, so that no browser remembers it and the page can move.
-          { source: "/help", destination: HELP_PAGE, type: 302 },
+          { source: "/help", destination: documentUrl(HELP_DOCUMENT, documentsRef), type: 302 },
+          // The documents, for what cannot name a CLI release: the examples and
+          // the Arduino library ship with the runtime. Keep this address working.
+          { source: "/docs", destination: documentUrl("docs/README.md", documentsRef), type: 302 },
+          { source: "/docs/:path*", destination: documentUrl("docs/:path*", documentsRef), type: 302 },
         ],
       },
       {
@@ -264,6 +273,7 @@ export function parseArgs(argv) {
     "--designer-origin": "designerOrigin",
     "--landing-public": "landingPublic",
     "--designer-public": "designerPublic",
+    "--documents-ref": "documentsRef",
     "--events-rewrite": "eventsRewrite",
     "--accounts": "accounts",
     "--noindex": "noindex",

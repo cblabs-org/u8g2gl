@@ -35,6 +35,10 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
   `<!-- from 1.1.0 -->` and `<!-- end -->`, and name a whole file in `HELD_FILES` in
   `scripts/hosting/assemble-designer-site.mjs`. The deploy leaves both out until a stable 1.1.0 or
   later is released. The dev site shows them as soon as `cli/package.json` says that version.
+- **Links to the documents** are written to `blob/main`, which the tests check against the working
+  tree. The deploy points them at the newest stable release, or on dev at the commit deployed
+  (`scripts/hosting/document-links.mjs`). It stops if that release lacks one of them: put the link
+  between the same two markers, with the release that has it.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
   final frames (`test/scenarios/`) and the link-preview image. Run it when a frame changes, and
   commit the result.

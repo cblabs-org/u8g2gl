@@ -37,6 +37,7 @@ const config = buildFirebaseJson({
   landingSite: 'landing-site',
   designerSite: 'designer-site',
   designerOrigin: 'https://design.example.com',
+  documentsRef: 'cli-v1.1.1',
 });
 const designer = config.hosting.find((h) => h.site === 'designer-site');
 const landing = config.hosting.find((h) => h.site === 'landing-site');
@@ -113,7 +114,7 @@ test('the designer policy names no outside origin', () => {
 });
 
 test('accounts, only when asked for, add four origins to the designer policy and change nothing else', () => {
-  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com' };
+  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com', documentsRef: 'cli-v1.1.1' };
   assert.deepEqual(buildFirebaseJson({ ...sites, accounts: 'false' }), config);
   const on = buildFirebaseJson({ ...sites, ...parseArgs(['--accounts', 'true']), out: undefined });
   assert.equal(headerValue(on.hosting[1], '**', 'Content-Security-Policy'), ACCOUNTS_CSP);
@@ -163,6 +164,7 @@ test('noindex adds X-Robots-Tag to both dev sites and never to prod', () => {
     landingSite: 'landing-site',
     designerSite: 'designer-site',
     designerOrigin: 'https://design.dev.example.com',
+    documentsRef: 'cli-v1.1.1',
     noindex: 'true',
   });
   for (const site of dev.hosting) {
@@ -206,7 +208,7 @@ function helpProblems(redirects, printed) {
   const redirect = redirects.find((r) => r.source === pathname);
   if (redirect === undefined) return [...problems, `nothing forwards ${pathname}`];
   if (redirect.type !== 302) problems.push('the redirect is not temporary');
-  const main = 'https://github.com/cblabs-org/u8g2gl/blob/main/';
+  const main = 'https://github.com/cblabs-org/u8g2gl/blob/cli-v1.1.1/';
   const page = redirect.destination.slice(main.length);
   if (!redirect.destination.startsWith(main) || page !== 'docs/reference/messages.md' || !existsSync(join(repo, page))) {
     problems.push(`${redirect.destination} is not the page of messages`);
@@ -227,8 +229,20 @@ test('/help, the address the CLI prints, leads to the page of messages', () => {
   assert.deepEqual(helpProblems([{ ...help, destination: moved }], printed), [`${moved} is not the page of messages`]);
 });
 
+test('/docs/ leads to the same release\'s documents as /help, for good', () => {
+  const at = (source) => landing.redirects.find((r) => r.source === source);
+  assert.deepEqual([at('/docs'), at('/docs/:path*')], [
+    { source: '/docs', destination: 'https://github.com/cblabs-org/u8g2gl/blob/cli-v1.1.1/docs/README.md', type: 302 },
+    { source: '/docs/:path*', destination: 'https://github.com/cblabs-org/u8g2gl/blob/cli-v1.1.1/docs/:path*', type: 302 },
+  ]);
+  // What ships with the runtime links there, and to documents that exist.
+  const used = ['scripts/examples.mjs', 'scripts/build-arduino-library.mjs', 'cli/README.md'].map((file) => readFileSync(join(repo, file), 'utf8'));
+  for (const text of used) assert.match(text, /https:\/\/u8g2gl\.com\//);
+  for (const [, page] of used.join('\n').matchAll(/https:\/\/u8g2gl\.com\/(docs\/[\w./-]+\.md)/g)) assert.ok(existsSync(join(repo, page)), page);
+});
+
 test('usage events go to their service only when asked for, and nothing else changes', () => {
-  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com' };
+  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com', documentsRef: 'cli-v1.1.1' };
   assert.ok(config.hosting.every((site) => site.rewrites === undefined));
   assert.deepEqual(buildFirebaseJson({ ...sites, eventsRewrite: 'false' }), config);
   const on = buildFirebaseJson({ ...sites, ...parseArgs(['--events-rewrite', 'true']), out: undefined });
@@ -255,10 +269,12 @@ test('the deploys take the setting from their environment, and the rehearsal lea
 });
 
 test('bad inputs are refused', () => {
-  const ok = { landingSite: 'a', designerSite: 'b', designerOrigin: 'https://design.example.com' };
+  const ok = { landingSite: 'a', designerSite: 'b', designerOrigin: 'https://design.example.com', documentsRef: 'cli-v1.1.1' };
   assert.throws(() => buildFirebaseJson({ ...ok, landingSite: '' }), /landingSite is required/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'http://design.example.com' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'https://design.example.com/' }), /https origin/);
+  assert.throws(() => buildFirebaseJson({ ...ok, documentsRef: undefined }), /documentsRef is required/);
+  assert.throws(() => buildFirebaseJson({ ...ok, documentsRef: 'a/b' }), /must be a tag/);
   assert.throws(() => buildFirebaseJson({ ...ok, eventsRewrite: 'yes' }), /true or false/);
   assert.throws(() => buildFirebaseJson({ ...ok, accounts: 'yes' }), /true or false/);
   assert.throws(() => buildFirebaseJson({ ...ok, noindex: 'yes' }), /true or false/);
@@ -273,7 +289,7 @@ test('the command line writes the same file', () => {
     execFileSync(process.execPath, [
       join(here, 'generate-firebase-json.mjs'),
       '--landing-site', 'landing-site', '--designer-site', 'designer-site',
-      '--designer-origin', 'https://design.example.com', '--out', out,
+      '--designer-origin', 'https://design.example.com', '--documents-ref', 'cli-v1.1.1', '--out', out,
     ]);
     assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), config);
   } finally {

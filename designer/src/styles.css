@@ -42,6 +42,19 @@ button { font: inherit; color: inherit; }
 .session-banner { flex: none; }
 .session-banner code { font-family: ui-monospace, Menlo, monospace; }
 
+/* --- A build that is no stable release says so (ui/pre-release-banner.tsx) --- */
+.pre-release { flex: none; padding: 3px 12px; background: #fff3bf; color: #222; font-size: 12px; line-height: 18px; }
+.pre-release a { color: #0b4f9c; }
+
+/* --- The top row: the menu bar (ui/menu-bar.tsx), then the project and what its place says of it --- */
+.top-bar { flex: none; display: flex; align-items: center; min-height: 28px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); font-size: 12px; }
+.top-bar > .project-name { padding: 0 10px; color: var(--text-dim); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-bar { flex: none; }
+.menu-bar-names { display: flex; padding: 0 4px; }
+.menu-bar-name { padding: 5px 9px; border: 0; border-radius: 3px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: default; }
+.menu-bar-name:hover, .menu-bar-name[aria-expanded='true'] { background: #2f3a4d; }
+.menu-bar-name:focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+
 /* --- The ui_spec §6 grid: side bar, its panel, editor area, property panel; status bar below --- */
 .shell {
   display: grid;
@@ -62,8 +75,7 @@ button { font: inherit; color: inherit; }
   background: var(--bg-sunken);
   border-right: 1px solid var(--border);
 }
-.activity-group, .activity-foot { display: flex; flex-direction: column; }
-.activity-foot { margin-top: auto; }
+.activity-group { display: flex; flex-direction: column; }
 .activity-line { flex: none; height: 1px; margin: 4px 12px; background: var(--border); }
 .activity {
   height: 52px;
@@ -81,8 +93,7 @@ button { font: inherit; color: inherit; }
   line-height: 1;
   cursor: pointer;
 }
-.activity:hover, .activity.menu-open { color: var(--text); }
-.activity.menu-open { background: var(--bg-raised); }
+.activity:hover { color: var(--text); }
 .activity.active { color: var(--text); box-shadow: inset 2px 0 var(--accent); }
 .activity:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
 /* Generate is an action, not a view, and the one most worth finding: it alone has a colour of its own. */
@@ -537,7 +548,6 @@ button { font: inherit; color: inherit; }
   color: var(--text);
   cursor: pointer;
 }
-.edit-menu-button, .view-menu-button { width: auto; padding: 0 8px; }
 .align-button:disabled { opacity: 0.35; cursor: default; }
 .align-note { margin-left: 4px; color: var(--text-dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 .editor-loading { margin: 12px; color: var(--text-dim); font-size: 12px; }
@@ -579,7 +589,7 @@ button { font: inherit; color: inherit; }
 .new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }
 
 /* Demo mode (ui/demo-bar.tsx, H-1 H4): the project, "Nothing is kept" and the download, above the shell. */
-.demo-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 10px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); color: var(--text); font-size: 12px; }
+.demo-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 10px; color: var(--text); font-size: 12px; }
 .project-name { font-weight: 600; }
 .project-state { color: var(--text-dim); }
 .project-state[data-state='at-risk'] { color: var(--warning); }
@@ -596,7 +606,8 @@ button { font: inherit; color: inherit; }
 /* The account (ui/account-button.tsx, account-box.tsx, H-1 B3): at the bar's far right whatever else is on it. */
 .demo-bar > :not(.account-place, .demo-actions) { min-width: 0; }
 .demo-bar .project-state { min-width: min-content; }
-.demo-bar .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The menus share the row, so in a small window the note wraps before the name is cut. */
+.demo-bar .project-name { flex-shrink: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-place { flex: none; display: flex; align-items: center; gap: 6px; }
 .demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; }
 .demo-bar .account-button { border-color: var(--info); color: var(--info); }

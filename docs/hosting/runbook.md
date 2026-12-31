@@ -47,7 +47,7 @@ behave as written, stop and tell the Principal Architect.
 | Workflow | When | As | Deploys |
 |---|---|---|---|
 | `release-tag.yml` | any `runtime-v*` or `cli-v*` tag (including `dev`) | read-only (`GITHUB_TOKEN`) | nothing: runs tag checks and, for `cli-v*`, `check-package.mjs` |
-| `hosting-dev.yml` | every push to `main`, or by hand | dev deploy account | both dev sites, built from `main` |
+| `hosting-dev.yml` | every push to `main`, or by hand | dev deploy account | both dev sites, built from `main` or, by hand, a patch branch |
 | `hosting-release.yml` | a `cli-v*` tag (not `dev`) | prod deploy account, **after you approve** | both prod sites; the designer assembled from the release archive |
 | `runtime-release.yml` | a `runtime-v*` tag (not `dev`) | `GITHUB_TOKEN` (no extra secrets) | a **draft** GitHub Release carrying the Arduino library ZIP and notes |
 | `npm-release.yml` | a `cli-v*` tag (not `dev`) | npm Trusted Publishing (OIDC), **after you approve** (when `NPM_RELEASE_ENABLED=true`) | stages the packed `u8g2gl` tarball via `npm stage publish --provenance` for final passkey approval on npmjs.com |
@@ -108,6 +108,23 @@ Two limits to know:
   it instead, before it asks for your approval.
 - **The prod landing page deploys with a release**, from the tagged commit. A merge to `main`
   updates only the dev one.
+
+## Lend the dev sites to a patch
+
+For an urgent fix to a released version while `main` already holds the next phase
+([release strategy](../release_strategy.md#an-urgent-fix-to-a-released-version)). The run always
+starts from `main`; `ref` says what it builds, a `patch/X.Y` branch or a `cli-v*` tag:
+
+```bash
+gh workflow run hosting-dev.yml --ref main -f ref=patch/1.1
+```
+
+Hold merges into `main` meanwhile: each one deploys `main` over the patch. To give the dev sites
+back, run it without `ref`:
+
+```bash
+gh workflow run hosting-dev.yml --ref main
+```
 
 ## The first dev deploy
 
@@ -213,11 +230,13 @@ gcloud storage rm "gs://$BUCKET/complete/<bad version>"       # /v<bad version>/
 rm -rf build/archive build/hosting
 ACCESS_TOKEN=$(gcloud auth print-access-token) \
   node scripts/hosting/release-archive.mjs fetch --bucket "$BUCKET" --out build/archive
+DOCUMENTS_REF=$(node scripts/hosting/document-links.mjs ref --builds build/archive)
 node scripts/hosting/assemble-designer-site.mjs --builds build/archive --current "$GOOD" \
-  --out build/hosting/designer --landing landing --landing-out build/hosting/landing
+  --out build/hosting/designer --landing landing --landing-out build/hosting/landing \
+  --documents-ref "$DOCUMENTS_REF"
 node scripts/hosting/generate-firebase-json.mjs \
   --landing-site "$PROD-landing" --designer-site "$PROD-designer" \
-  --designer-origin https://design.u8g2gl.com \
+  --designer-origin https://design.u8g2gl.com --documents-ref "$DOCUMENTS_REF" \
   --landing-public landing --designer-public designer --out build/hosting/firebase.json \
   --events-rewrite "$(gh variable get HOSTING_EVENTS_REWRITE --env production 2>/dev/null || echo false)"
 (cd scripts/hosting/deploy-tools && npm ci --ignore-scripts)

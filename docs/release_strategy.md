@@ -1,7 +1,7 @@
 # Release strategy
 
-**Status: approved by the owner, 2026-12-31.** What is marked **Not built yet** is
-decided but does not work that way today; [the list](#still-to-build) is at the end.
+**Status: approved by the owner, 2026-12-31.** It is all built. [One practice run](#still-to-do)
+is left.
 
 How a change gets from a branch to the people who use U8G2GL: which branch holds
 what, what each version number means, and where each release goes.
@@ -168,7 +168,7 @@ stable.
   can pin a runtime beta as soon as its tag is pushed. Nobody gets it without
   asking for it by name.
 
-### How you can tell a pre-release (**Not built yet**)
+### How you can tell a pre-release
 
 **Anything that is not a stable release says so, wherever it runs:** a banner across
 the top of the designer, with its version and a feedback link.
@@ -180,11 +180,8 @@ the top of the designer, with its version and a feedback link.
 | `npx u8g2gl@beta design`, on your own computer | `1.1.1-beta.1` | Yes |
 | Any stable release | `1.1.1` | No |
 
-The About box shows the same version, and the feedback link fills it into the
-report. Much of this exists: the About box and Feedback already share the version,
-and an unreleased build adds its commit. What is missing is the words "pre-release",
-and the banner. Today's only banner is on the main address before a first stable
-release, so it never appears now.
+The About box shows the same version, and the banner's link fills it into the
+report, with the commit of an unreleased build.
 
 ## Endpoints
 
@@ -221,24 +218,29 @@ npm's `beta` is not moved by a stable release, so today it holds `1.0.0-beta.1`,
 which is older than the stable 1.0.0. The runtime is not in PlatformIO's registry
 or Arduino's Library Manager.
 
-### Straight from `main`
+### Whose documents and runtime people get
 
 `main` is ahead of what users have, from the moment a batch merges until it is
-stable. Two things point users at `main` instead of at their release:
+stable. So nothing we publish points at it:
 
-- **The documentation.** Documents travel with the code, through `next`, and that
-  is right. The fault is in the links: the website, the designer's Help menu and
-  the command line all open the documents on `main`. Today those describe 1.1.0,
-  while users have 1.0.0.
-- **The PlatformIO examples.** Their `platformio.ini` names the library with no
-  version, so building one fetches the runtime from `main`. That does no harm in
-  phase 1, which leaves the runtime alone. In phase 2 it would give people an
-  untested runtime.
+| From | Opens |
+|---|---|
+| A CLI release: its designer, its `--help`, its agent guide | The documents at its own tag |
+| `u8g2gl.com`, with its `/help` and `/docs/` | The documents of the newest stable release |
+| The dev sites | The documents at the commit deployed |
+| A checkout | The documents on `main` |
+| A PlatformIO example | The runtime release in `library.json` |
 
-**Not built yet:** each release links to the documents at its own tag, so 1.0.0 opens
-the 1.0.0 manual, and each example names a runtime release. Copies of 1.0.0 already
-installed keep their old links; the address its messages print,
-`u8g2gl.com/help`, can be pointed at the newest stable release for everyone.
+- **`u8g2gl.com/docs/…` must keep working.** It is for what cannot name a CLI
+  release: the examples and the Arduino library, which ship with the runtime, and
+  the npm page.
+- **A correction to a document reaches users with the next release,** not when it
+  merges.
+- **A deploy stops if the website links to a document the newest stable release
+  lacks.** Hold that part of the page back until the release that has it
+  ([how](../landing/README.md)).
+- Copies of 1.0.0 already installed keep their links to `main`, but the address
+  their messages print, `/help`, follows the newest stable release.
 
 ## How a release runs
 
@@ -262,13 +264,14 @@ in 1.1, so that the command exists when the page appears.
 - **If `next` holds nothing newer,** it is an ordinary batch: fix in `next`, merge
   into `main`, tag the next PATCH.
 - **If the next phase has already reached `next` or `main`,** the patch gets its own
-  branch, and borrows the dev sites (**Not built yet**):
+  branch, and borrows the dev sites:
 
   1. Branch `patch/1.1` from the tag that is in production. Fix the fault there, with
      the next unused 1.1 number.
-  2. Run the full CI on that branch.
-  3. Deploy the branch to the dev sites, by hand. 1.2 leaves the dev sites, but
-     **nothing is taken out of `main`**.
+  2. Push it. The full CI runs on every push to a `patch/` branch.
+  3. Deploy the branch to the dev sites, by hand
+     ([command](hosting/runbook.md#lend-the-dev-sites-to-a-patch)). 1.2 leaves the dev
+     sites, but **nothing is taken out of `main`**.
   4. Test it. When it is good, tag the branch as stable and approve it.
   5. Deploy `main` to the dev sites again, which brings 1.2 back.
   6. Merge `patch/1.1` into `next`, so the next phase has the fix.
@@ -279,9 +282,8 @@ in 1.1, so that the command exists when the page appears.
 **Never withdraw a phase by reverting it on `main`.** Git would then treat the phase
 as already merged, and it could not come back without reverting the revert.
 
-This needs two small changes: the dev deploy has to accept a branch to build, and CI
-has to run on `patch/` branches. The dev deploy would still start from `main`, the
-only place the hosting accounts trust, so no permission changes.
+The dev deploy always starts from `main`, the only place the hosting accounts trust.
+Only its build, which holds no credentials, runs the patch branch's code.
 
 ### Which versions get fixes
 
@@ -333,13 +335,7 @@ refuses a second package under the same number. The fix is always a new number.
 | Later fixes, as one batch | 1.1.3 | 1.1.2 until 1.1.3 is stable |
 | 1.1 is settled: `phase-2` merges into `next`, then a batch into `main` | 1.2.0 | 1.1.3 until a 1.2 is stable |
 
-## Still to build
+## Still to do
 
-| What | When | Until then |
-|---|---|---|
-| The pre-release version, banner and feedback link | For 1.1 | Dev shows a plain number and its commit in the About box, and no banner |
-| Documentation links that open the release's own documents | For 1.1 | Links open the documents on `main` |
-| PlatformIO examples that name a runtime release | For 1.1 | Examples use the runtime on `main` |
-| Deploying a chosen branch to the dev sites, and CI on `patch/` branches | Before phase 2 reaches `next` | An urgent patch cannot borrow the dev sites |
-
-Practise the last one on the dev sites before it is needed.
+Practise lending the dev sites to a patch branch once, before it is needed. The owner
+starts it.

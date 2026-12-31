@@ -17,6 +17,7 @@
 import { expect, test } from '@playwright/test';
 import { helpMenu } from '../../src/ui/help-menu';
 import type { MenuItem } from '../../src/ui/menu-item';
+import { buildFacts } from '../../src/host/build-facts';
 import { GENERATE_HINT, generateButton, projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
 
 /** Every command called, in order. */
@@ -49,71 +50,63 @@ const FOLDER = {
   generate: { state: 'ready', run: call('generate') },
 } as const satisfies ProjectOffer;
 
-/** The menu a place shows, its Reset layout among the commands called. */
-const menuOf = (offer: ProjectOffer): readonly MenuItem[] => projectMenu(offer, call('reset'));
+const FACTS = buildFacts({ place: 'hosted', core: '1.0.0', release: '1.0.0', commit: undefined }, 'Firefox/140.0 (Linux)');
 const labels = (items: readonly MenuItem[]): string[] => items.map((item) => item.label);
 const disabled = (items: readonly MenuItem[]): string[] => labels(items.filter((item) => item.disabled === true));
 
 test('the demo offers every opening, Save project… and the downloads, the sketch first, and no Generate', () => {
-  const menu = menuOf(DEMO);
+  const menu = projectMenu(DEMO);
   expect(labels(menu)).toEqual([
-    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code', 'Reset layout',
+    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code',
   ]);
   expect(labels(menu[2]?.items ?? [])).toEqual(['First screen', 'Departures board']);
   expect(disabled(menu)).toEqual([]);
 });
 
 test('a folder offers the same openings, its own, Save all and Generate', () => {
-  expect(labels(menuOf(FOLDER))).toEqual([
-    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Reopen my_sketch', 'Forget this folder', 'Save all', 'Save and generate', 'Reset layout',
+  expect(labels(projectMenu(FOLDER))).toEqual([
+    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Reopen my_sketch', 'Forget this folder', 'Save all', 'Save and generate',
   ]);
 });
 
 test('the local designer offers Save all and Generate, one at a time, and nothing that leaves the project', () => {
   const local = { place: 'local', unsaved: true, saveAll: call('save'), generate: { state: 'ready', run: call('generate') } } as const;
-  const menu = menuOf(local);
-  expect(labels(menu)).toEqual(['Save all', 'Save and generate', 'Reset layout']);
+  const menu = projectMenu(local);
+  expect(labels(menu)).toEqual(['Save all', 'Save and generate']);
   for (const item of menu) item.onSelect?.();
-  expect(called).toEqual(['save', 'generate', 'reset']);
-  const running = menuOf({ ...local, unsaved: false, generate: { state: 'busy' } });
-  expect(labels(running)).toEqual(['Save all', 'Generate', 'Reset layout']);
+  expect(called).toEqual(['save', 'generate']);
+  const running = projectMenu({ ...local, unsaved: false, generate: { state: 'busy' } });
+  expect(labels(running)).toEqual(['Save all', 'Generate']);
   expect(disabled(running)).toEqual(['Save all', 'Generate']);
-  expect(labels(menuOf({ ...local, generate: undefined }))).toEqual(['Save all', 'Reset layout']);
-});
-
-test('Reset layout ends the menu in every place, in a group of its own, and never disabled', () => {
-  for (const offer of [DEMO, FOLDER, { ...DEMO, unsaved: false }, { place: 'local', unsaved: false, saveAll: call('save'), generate: undefined }] as const) {
-    expect(menuOf(offer).at(-1)).toMatchObject({ label: 'Reset layout', startsGroup: true });
-    expect(menuOf(offer).at(-1)?.disabled).toBeUndefined();
-  }
+  expect(labels(projectMenu({ ...local, generate: undefined }))).toEqual(['Save all']);
 });
 
 test('each entry calls the command it names', () => {
-  for (const item of menuOf(DEMO)) item.onSelect?.();
-  for (const item of menuOf(DEMO)[2]?.items ?? []) item.onSelect?.();
-  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'save', 'sketch', 'download', 'reset', 'sample smoke', 'sample departures']);
+  for (const item of projectMenu(DEMO)) item.onSelect?.();
+  for (const item of projectMenu(DEMO)[2]?.items ?? []) item.onSelect?.();
+  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'save', 'sketch', 'download', 'sample smoke', 'sample departures']);
   called = [];
-  for (const item of menuOf(FOLDER)) item.onSelect?.();
-  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'reopen', 'forget', 'save', 'generate', 'reset']);
+  for (const item of projectMenu(FOLDER)) item.onSelect?.();
+  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'reopen', 'forget', 'save', 'generate']);
 });
 
 test('an entry with nothing to do is disabled, and one that cannot apply is not there', () => {
-  expect(disabled(menuOf({ ...DEMO, unsaved: false, downloadSketch: undefined, download: undefined }))).toEqual(['Save project…', 'Download Arduino sketch', 'Download .zip with generated code']);
+  expect(disabled(projectMenu({ ...DEMO, unsaved: false, downloadSketch: undefined, download: undefined }))).toEqual(['Save project…', 'Download Arduino sketch', 'Download .zip with generated code']);
   for (const generate of [{ state: 'busy' }, { state: 'waiting' }, { state: 'no-access', why: 'gone' }] as const) {
-    expect(disabled(menuOf({ ...FOLDER, unsaved: false, reopen: undefined, generate }))).toEqual(['Reopen my_sketch', 'Save all', 'Generate']);
+    expect(disabled(projectMenu({ ...FOLDER, unsaved: false, reopen: undefined, generate }))).toEqual(['Reopen my_sketch', 'Save all', 'Generate']);
   }
-  const noFolders = labels(menuOf({ ...DEMO, openings: { ...OPENINGS, openFolder: undefined, newFolder: undefined } }));
+  const noFolders = labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, openFolder: undefined, newFolder: undefined } }));
   expect(noFolders.filter((label) => /folder/.test(label))).toEqual([]);
-  expect(labels(menuOf({ ...DEMO, openings: { ...OPENINGS, samples: [] } }))).not.toContain('Open a sample');
-  const readOnly = labels(menuOf({ ...FOLDER, forget: undefined, generate: { state: 'read-only', why: 'newer' } }));
+  expect(labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, samples: [] } }))).not.toContain('Open a sample');
+  const readOnly = labels(projectMenu({ ...FOLDER, forget: undefined, generate: { state: 'read-only', why: 'newer' } }));
   expect(readOnly).not.toContain('Forget this folder');
-  expect(readOnly.at(-2)).toBe('Save all');
+  expect(readOnly.at(-1)).toBe('Save all');
 });
 
 test('the Generate button runs what the menu runs, says when it saves first, and why it cannot run', () => {
   const button = generateButton(FOLDER);
   expect(button).toEqual({ hint: GENERATE_HINT.unsaved, busy: false, opensBox: false, run: FOLDER.generate.run });
-  expect(menuOf(FOLDER).at(-2)?.onSelect).toBe(button?.run);
+  expect(projectMenu(FOLDER).at(-1)?.onSelect).toBe(button?.run);
   expect(generateButton({ ...FOLDER, unsaved: false })?.hint).toBe(GENERATE_HINT.ready);
   expect(generateButton({ ...FOLDER, generate: { state: 'busy' } })).toEqual({ hint: GENERATE_HINT.busy, busy: true, opensBox: false, run: undefined });
   expect(generateButton({ ...FOLDER, generate: { state: 'waiting' } })).toMatchObject({ busy: false, run: undefined });
@@ -127,10 +120,10 @@ test('in the demo the Generate button opens the box, and a host that cannot gene
   expect(generateButton({ place: 'local', unsaved: false, saveAll: call('save'), generate: undefined })).toBeUndefined();
 });
 
-test('Help is links to the manual or the repository, then About, which opens here', () => {
-  const help = helpMenu(call('about'));
-  expect(labels(help)).toEqual(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'About U8G2GL']);
-  for (const item of help.slice(0, -1)) expect(item.href, item.label).toMatch(/^https:\/\/(github\.com\/cblabs-org\/u8g2gl\/|u8g2gl\.com\/help$)/);
+test('Help is links to the manual of the release or to the repository, then About, which opens here', () => {
+  const help = helpMenu(FACTS, 'cli-v1.0.0', call('about'));
+  expect(labels(help)).toEqual(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'Keyboard shortcuts', 'Report a bug', 'Suggest a feature', 'About U8G2GL']);
+  for (const item of help.slice(0, -1)) expect(item.href, item.label).toMatch(/^https:\/\/github\.com\/cblabs-org\/u8g2gl\/(blob\/cli-v1\.0\.0\/docs|issues\/new)/);
   expect(help.at(-1)?.href).toBeUndefined();
   help.at(-1)?.onSelect?.();
   expect(called).toEqual(['about']);

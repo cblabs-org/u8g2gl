@@ -19,6 +19,8 @@
 
 import { useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { documentUrl } from '@u8g2gl/core/version/documents.js';
+import { documentsRef } from '../host/build-facts';
 import { namedAndCounted, type ReplaceQuestion } from '../project/replace-guard';
 import { useModal } from './use-modal';
 import { useObservable } from './use-observable';
@@ -27,8 +29,8 @@ import { useWorkspace } from './workspace-context';
 /** True of a file that will be replaced and of one that will be deleted. */
 const LOST = 'If you go on, your changes will be lost.';
 
-/** The guide to code of the author's own, as last released. */
-const CPP_GUIDE = 'https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/customising-with-cpp.md';
+/** The guide to code of the author's own. */
+const CPP_GUIDE = 'docs/reference/customising-with-cpp.md';
 
 /** @brief The replace guard's question, or nothing while none is open. */
 export function ReplaceDialog(): React.JSX.Element | null {
@@ -40,6 +42,7 @@ export function ReplaceDialog(): React.JSX.Element | null {
 // The open question itself; a component of its own so it has the keyboard only
 // while it shows.
 function Question({ question }: { readonly question: ReplaceQuestion }): React.JSX.Element {
+  const { host } = useWorkspace();
   const box = useRef<HTMLDivElement>(null);
   const cancel = useCallback(() => question.answer(false), [question]);
   useModal(box, 'question', cancel);
@@ -71,7 +74,7 @@ function Question({ question }: { readonly question: ReplaceQuestion }): React.J
           )}
           <p>
             To keep your code, press Cancel and move it into your own files, which Generate never changes:{' '}
-            <a href={CPP_GUIDE} target="_blank" rel="noopener noreferrer">
+            <a href={documentUrl(CPP_GUIDE, documentsRef(host.build))} target="_blank" rel="noopener noreferrer">
               Customise with C++
               <span className="visually-hidden"> (opens in a new tab)</span>
             </a>

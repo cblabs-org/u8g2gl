@@ -1,12 +1,13 @@
 name: CI
 on:
+  # patch/X.Y: an urgent fix to a released version (docs/release_strategy.md).
   push:
-    branches: [main]
+    branches: [main, 'patch/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'patch/**']
 
 # A new commit on a pull request cancels the run of the one before it. Each run
-# on main is a group of its own, so none is cancelled or replaced in the queue.
+# on main or a patch branch is a group of its own, so none is cancelled or replaced in the queue.
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

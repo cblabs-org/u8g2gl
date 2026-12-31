@@ -259,7 +259,7 @@ uses the same port each time. A second project open at once gets another port, s
 its designer starts with the default arrangement. To have it remembered there
 too, give that project a `--port` of its own.
 
-**Generate**, in the designer's side bar and its **Menu**, writes what
+**Generate**, in the designer's side bar and its **File** menu, writes what
 [`u8g2gl generate`](#u8g2gl-generate) writes for the first target, byte for
 byte, into the project's output directory. It saves your edits first. The status
 bar says how many files it wrote, and **Output** what became of each. It is stricter than the command: it

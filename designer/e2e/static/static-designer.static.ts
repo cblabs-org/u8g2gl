@@ -28,7 +28,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { canvasPixels, dropTag } from '../support/shell';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { openProjectMenu, viewButton } from '../support/side-bar';
+import { openMenu } from '../support/menu-bar';
+import { viewButton } from '../support/side-bar';
 
 /** The repository root. */
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -211,15 +212,14 @@ test('nothing leaves the page origin, with the XML editor, every view, every men
     await viewButton(page, view).click();
     await expect(page.getByRole('complementary', { name: view, exact: true })).toBeVisible();
   }
-  // Help's and Feedback's links lead away, and only when one is chosen.
-  await openProjectMenu(page);
+  // Help's links lead away, and only when one is chosen.
+  await openMenu(page, 'File');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await openMenu(page, 'Help');
   await page.getByRole('menuitem', { name: 'About U8G2GL' }).click();
   await expect(page.getByRole('dialog', { name: 'About U8G2GL' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Feedback', exact: true }).click();
-  await expect(page.getByRole('menu', { name: 'Feedback' })).toBeVisible();
+  await openMenu(page, 'Help');
   await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
 });

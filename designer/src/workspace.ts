@@ -92,8 +92,10 @@ import { EMPTY_GLOBALS, GLOBALS_PATH, globalsMissing } from './forms/globals-fil
 import { ProjectDocuments, type SaveOutcome } from './documents/project-documents';
 import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
+import { AlignCommands } from './editing/align-commands';
 import { CanvasCommands } from './editing/canvas-commands';
 import { CanvasEditor, type AlongsideEdit } from './editing/canvas-editor';
+import type { TextEditing } from './editing/text-editing';
 import { MemberGuard } from './editing/member-guard';
 import { schemaRaise } from './editing/schema-raise';
 import { classifyProjectFile } from './project/project-model';
@@ -258,6 +260,15 @@ export class Workspace {
   readonly canvasEditor: CanvasEditor;
   /** The commands on what the canvas shows, for its keys, the element tree's and the toolbar. */
   readonly commands: CanvasCommands;
+  /** Aligning and distributing the selection, for the toolbar and every menu. */
+  readonly align: AlignCommands;
+  /**
+   * The XML editor that had the keyboard last, which the menu bar's Edit then
+   * acts on; undefined once the canvas or the element tree has had it since.
+   */
+  readonly textEditing = new Observable<TextEditing | undefined>(undefined);
+  /** The element that has the canvas's keys, for a menu to give the keyboard to. */
+  readonly canvasElement = new Observable<HTMLElement | undefined>(undefined);
   /** The guard on Generate replacing a generated file the author has edited, in a folder or on the host. */
   readonly replaceGuard = new ReplaceGuard();
 
@@ -340,6 +351,17 @@ export class Workspace {
       canvasEditing: () => this.loop.canvasEditing.get(),
       guardDelete: (path, names) => this.memberGuard.check(path, names, 'delete'),
       log: (line) => this.log(line),
+    });
+    this.align = new AlignCommands({
+      selection: this.selection,
+      editor: this.canvasEditor,
+      textOf: (path) => this.documents.textOf(path),
+      tree: (path) => this.elementTrees.get().get(path) ?? [],
+      locked: (path) => this.lockedIn(path),
+      bounds: () => this.loop.bounds.get(),
+      placements: () => this.loop.placements,
+      display: () => this.loop.frameState.get().display,
+      canvasEditing: () => this.loop.canvasEditing.get(),
     });
     // An edit made anywhere may have settled what a command's note says.
     this.documents.onDidChangeContent(() => this.commands.note.set(undefined));

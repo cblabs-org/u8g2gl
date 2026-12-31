@@ -16,11 +16,13 @@
  *
  * Exports:
  * - packedRuntimeTag():  The runtime's release tag, or undefined from a checkout
+ * - documentsRef():      Where this CLI's own documents are: its tag, or main from a checkout
  */
 
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
-import type { FileReader } from './generator-version.js';
+import { MAIN, releaseRef } from '../core/version/documents.js';
+import { getGeneratorVersion, type FileReader } from './generator-version.js';
 
 /** A runtime release tag (.agents/rules/03-versioning.md), the only thing ever put after `#`. */
 const RUNTIME_TAG = /^runtime-v\d+\.\d+\.\d+(-(dev|beta|rc)\.\d+)?$/;
@@ -45,4 +47,15 @@ export function packedRuntimeTag(read: FileReader = (path) => readFileSync(path,
     throw new Error(`'${path}' names '${String(tag)}' as the runtime's release, which is not a release tag. Reinstall the CLI.`);
   }
   return tag;
+}
+
+/**
+ * @brief The ref of the repository that holds this CLI's own documents.
+ *
+ * @param read Optional file reader, for tests. Defaults to `node:fs`.
+ * @return The tag it was packed as, or `main` from a checkout, whose version is
+ *         only the next one's.
+ */
+export function documentsRef(read?: FileReader): string {
+  return packedRuntimeTag(read) === undefined ? MAIN : releaseRef(getGeneratorVersion(read));
 }
