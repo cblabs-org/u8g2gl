@@ -602,7 +602,8 @@ button { font: inherit; color: inherit; }
 /* The account (ui/account-button.tsx, account-box.tsx, H-1 B3): at the bar's far right whatever else is on it. */
 .demo-bar > :not(.account-place, .demo-actions) { min-width: 0; }
 .demo-bar .project-state { min-width: min-content; }
-.demo-bar .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The menus share the row, so in a small window the note wraps before the name is cut. */
+.demo-bar .project-name { flex-shrink: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-place { flex: none; display: flex; align-items: center; gap: 6px; }
 .demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; }
 .demo-bar .account-button { border-color: var(--info); color: var(--info); }
