@@ -23,7 +23,7 @@ import { DragEdit, type DragKind } from '../../src/editing/drag-edit';
 import { planInsert } from '../../src/editing/insert-element';
 import { runTextPipeline, type Rect, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
-import { viewMenu, type PictureSaver } from '../../src/ui/view-menu-items';
+import { pictureEntry, type PictureSaver } from '../../src/ui/view-menu-items';
 import { ViewSettings } from '../../src/canvas/view-settings';
 import { FakeModel } from './support/fake-model';
 
@@ -264,7 +264,7 @@ test('the picture is the one the command line makes, at each size and at a width
 test('the menu offers three sizes, says when hidden elements are in the picture, and is off with no frame', () => {
   const saved: number[] = [];
   const entry = (picture: Partial<PictureSaver>) =>
-    viewMenu(new ViewSettings(), { size: { width: 128, height: 64 }, hiding: false, save: (scale) => saved.push(scale), ...picture }, () => {}).find((item) => item.id === 'png')!;
+    pictureEntry({ size: { width: 128, height: 64 }, hiding: false, save: (scale) => saved.push(scale), ...picture }, () => {});
   const sizes = entry({}).items!;
   expect(sizes.map((item) => item.label)).toEqual(['1× (128 × 64 pixels)', '4× (512 × 256 pixels)', '8× (1024 × 512 pixels)']);
   for (const item of sizes) item.onSelect?.();

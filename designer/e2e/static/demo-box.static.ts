@@ -19,7 +19,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
+import { chooseFrom, openMenu } from '../support/menu-bar';
+import { generateButton } from '../support/side-bar';
 
 const DOWNLOAD = 'Download .zip with generated code';
 const SKETCH = 'Download Arduino sketch';
@@ -95,7 +96,7 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await page.keyboard.press('Escape');
   await expect(install).toHaveCount(0);
   await expect(generate).toBeFocused();
-  expect(sketch.equals(await downloaded(page, () => chooseFromMenu(page, SKETCH)))).toBe(true);
+  expect(sketch.equals(await downloaded(page, () => chooseFrom(page, 'File', SKETCH)))).toBe(true);
   await install.getByRole('button', { name: 'Got it' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -169,7 +170,7 @@ test('every Save opens the box, stays live until the changes are downloaded, and
   // --- Nothing to save: nothing opens ---
   await expect(canvasSave(page)).toBeDisabled();
   await expect(statusSave(page)).toHaveCount(0);
-  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: 'Save project…' })).toHaveAttribute('aria-disabled', 'true');
+  await expect((await openMenu(page, 'File')).getByRole('menuitem', { name: 'Save project…' })).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+s');
   await page.keyboard.press('ControlOrMeta+Alt+KeyS');
@@ -184,7 +185,7 @@ test('every Save opens the box, stays live until the changes are downloaded, and
     ['⌘⌥S', () => page.keyboard.press('ControlOrMeta+Alt+KeyS')],
     ['the toolbar', () => canvasSave(page).click()],
     ['the status bar', () => statusSave(page).click()],
-    ['the Menu', () => chooseFromMenu(page, 'Save project…')],
+    ['the Menu', () => chooseFrom(page, 'File', 'Save project…')],
   ];
   for (const [way, press] of ways) {
     await press();

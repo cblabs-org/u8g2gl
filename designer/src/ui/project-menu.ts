@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/project-menu.ts
- * Purpose: What the side bar's Menu holds (ui_spec §6), and its Generate button: what can be done with
- *          the whole project, in one place, and only what works where the
+ * Purpose: What the File menu holds (ui_spec §6), and the side bar's Generate
+ *          button: what can be done with the whole project, in one place, and only what works where the
  *          project is — in the demo's tab, in a folder of the author's, or
  *          behind `u8g2gl design`. One pure function, so what each place
  *          offers is a table a unit test reads.
  * Description: Each place says what it offers as data and commands
  *              (`ProjectOffer`), published by whatever holds them: the demo's
  *              bar, the folder's bar, or nothing for the local designer,
- *              whose offer the button makes itself. The commands are the ones
+ *              whose offer is made where it is shown (`use-project-offer.ts`). The commands are the ones
  *              those places already had, with their own warnings. An entry
  *              that would do nothing now, such as Save all with nothing
  *              unsaved, keeps its place, disabled. Generate is one offer with
@@ -27,7 +27,7 @@
  * - GENERATE_HINT:        The Generate button's tooltips
  * - GenerateButtonState:  What the Generate button shows
  * - generateButton():     That, for an offer
- * - projectMenu():        The menu for an offer
+ * - projectMenu():        The File menu's entries for an offer
  * - ProjectOfferContext:  Where the shown bar publishes its offer
  * - useProjectOffer():    Publish it
  */
@@ -97,7 +97,6 @@ export type ProjectOffer =
 
 /** The entries' words, where no other control has them already. */
 export const PROJECT_MENU = {
-  name: 'Project menu',
   create: 'New',
   sample: 'Open a sample',
   saveAll: 'Save all',
@@ -105,7 +104,6 @@ export const PROJECT_MENU = {
   forget: 'Forget this folder',
   generate: 'Generate',
   saveAndGenerate: 'Save and generate',
-  resetLayout: 'Reset layout',
 } as const;
 
 /** The Generate button's tooltips; a place that can't generate gives its own reason. */
@@ -143,21 +141,12 @@ export function generateButton(offer: ProjectOffer): GenerateButtonState | undef
 }
 
 /**
- * @brief The menu for what a place offers, top to bottom: open something else,
- *        save this, what makes code of it, then, in every place, the window's
- *        own Reset layout, apart from what is done with the project.
+ * @brief The File menu's entries for what a place offers, top to bottom: open
+ *        something else, save this, what makes code of it.
  *
- * @param offer       What the place offers.
- * @param resetLayout Puts the editor area's panels back where they started.
+ * @param offer What the place offers.
  */
-export function projectMenu(offer: ProjectOffer, resetLayout: () => void): readonly MenuItem[] {
-  return [...projectItems(offer), { id: 'reset-layout', label: PROJECT_MENU.resetLayout, startsGroup: true, onSelect: resetLayout }];
-}
-
-// projectItems
-// The entries about the project.
-//   offer — what the place offers
-function projectItems(offer: ProjectOffer): readonly MenuItem[] {
+export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
   const save: MenuItem = { id: 'save-all', label: offer.place === 'demo' ? PROJECT_MENU.saveProject : PROJECT_MENU.saveAll, disabled: !offer.unsaved, onSelect: offer.saveAll };
   if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate, offer.unsaved)];
 

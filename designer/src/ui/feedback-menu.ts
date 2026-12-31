@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/feedback-menu.ts
- * Purpose: What the side bar's Feedback holds (ui_spec §6): a bug to report or
+ * Purpose: What the Help menu holds for feedback (ui_spec §6): a bug to report or
  *          a feature to suggest, each a GitHub issue form with the build's
  *          facts filled in, so that nobody has to look them up.
  * Description: Links, each to a new tab, so nothing is sent until the author
@@ -15,14 +15,17 @@
  *              (test/unit/feedback-menu.test.ts holds the two together).
  *
  * Exports:
+ * - REPOSITORY:      The project on GitHub
  * - FEEDBACK_NOTE:   What the menu says under its entries
  * - DETAILS_FIELD:   The field of both forms that takes the facts
  * - feedbackMenu():  The entries
  */
 
 import { factsText, type BuildFact } from '../host/build-facts';
-import { REPOSITORY } from './help-menu';
 import type { MenuItem } from './menu-item';
+
+/** The project on GitHub, whose docs/ is the manual. */
+export const REPOSITORY = 'https://github.com/cblabs-org/u8g2gl';
 
 /** Said under the entries, before anybody follows one. */
 export const FEEDBACK_NOTE = 'Issues are public, and need a GitHub account.';

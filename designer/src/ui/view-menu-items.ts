@@ -4,16 +4,19 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/view-menu-items.ts
- * Purpose: What the canvas toolbar's View menu holds (ui_spec §8): how the
- *          canvas is looked at, each entry with its key. Apart from the
+ * Purpose: What the menu bar's View holds (ui_spec §6): how the canvas is
+ *          looked at, each entry with its key, and which panels show; and
+ *          Save as PNG, for File. Apart from the
  *          component, so a test can check it without a browser.
  * Description: The entries are made when the menu opens, so each says whether
  *              it applies then.
  *
  * Exports:
- * - PictureSaver: What Save as PNG needs
- * - viewMenu():  The menu's entries
- * - viewNote():  What only the pointer does, for the menu's foot
+ * - PictureSaver:   What Save as PNG needs
+ * - ShellView:      What the menu shows and hides besides the canvas's view
+ * - viewMenu():     The menu's entries
+ * - pictureEntry(): Save as PNG, which is in the File menu
+ * - viewNote():     What only the pointer does, for the menu's foot
  */
 
 import { PIXEL_GRID_FROM } from '../canvas/canvas-grid';
@@ -35,14 +38,26 @@ export interface PictureSaver {
   readonly save: (scale: number) => void;
 }
 
+/** What the menu shows and hides besides the canvas's own view. */
+export interface ShellView {
+  /** Whether every element's box is drawn. */
+  readonly outlines: Observable<boolean>;
+  /** Shows what the eye hid on the drawn screen; undefined when nothing is hidden. */
+  readonly showHidden: (() => void) | undefined;
+  /** The side panels, in the side bar's order. */
+  readonly panels: ReadonlyArray<{ readonly id: string; readonly label: string; readonly open: boolean; readonly press: () => void }>;
+  /** Puts the editor area's panels back where they started. */
+  readonly resetLayout: () => void;
+}
+
 /**
  * @brief The View menu's entries as they apply now.
  *
  * @param view     The canvas's view, which they change.
- * @param picture  How a picture of the screen is saved.
+ * @param shell    What else it shows and hides.
  * @param onChosen Called first, to give the canvas the keyboard.
  */
-export function viewMenu(view: ViewSettings, picture: PictureSaver, onChosen: () => void): MenuItem[] {
+export function viewMenu(view: ViewSettings, shell: ShellView, onChosen: () => void): MenuItem[] {
   // entry
   // One action's entry.
   const entry = (id: string, label: string, keys: string, enabled: boolean, run: () => void): MenuItem => ({
@@ -76,13 +91,28 @@ export function viewMenu(view: ViewSettings, picture: PictureSaver, onChosen: ()
     toggle('pixelGrid', waiting ? `Pixel grid (shows from ${PIXEL_GRID_FROM}×)` : 'Pixel grid', view.pixelGrid, true),
     toggle('tileGrid', 'Tile grid (8 pixels)', view.tileGrid),
     toggle('rulers', 'Rulers', view.rulers),
-    pictureEntry(picture, onChosen),
+    toggle('outlines', 'Outlines', shell.outlines, true),
+    {
+      id: 'show-hidden',
+      label: 'Show all hidden elements',
+      disabled: shell.showHidden === undefined,
+      onSelect: () => {
+        onChosen();
+        shell.showHidden?.();
+      },
+    },
+    ...shell.panels.map(({ id, label, open, press }, index): MenuItem => ({ id: `panel-${id}`, label: `${label} panel`, checked: open, startsGroup: index === 0, onSelect: press })),
+    { id: 'reset-layout', label: 'Reset layout', startsGroup: true, onSelect: shell.resetLayout },
   ];
 }
 
-// pictureEntry
-// Save as PNG, whose submenu is the sizes; with no frame to save, disabled.
-function pictureEntry(picture: PictureSaver, onChosen: () => void): MenuItem {
+/**
+ * @brief Save as PNG, whose submenu is the sizes; with no frame to save, disabled.
+ *
+ * @param picture  How a picture of the screen is saved.
+ * @param onChosen Called first, to give the canvas the keyboard.
+ */
+export function pictureEntry(picture: PictureSaver, onChosen: () => void): MenuItem {
   const { size } = picture;
   // The picture is of the device's screen, which knows nothing of the eye.
   const label = picture.hiding ? 'Save as PNG (with hidden elements)' : 'Save as PNG';

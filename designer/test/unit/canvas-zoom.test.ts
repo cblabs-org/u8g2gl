@@ -17,7 +17,8 @@ import { expect, test } from '@playwright/test';
 import { drawnScale, FIT, fitZoom, PinchSteps, WheelSteps, zoomStep } from '../../src/canvas/canvas-zoom';
 import { VIEW_KEY, ViewSettings } from '../../src/canvas/view-settings';
 import type { SettingStorage } from '../../src/state/setting-storage';
-import { viewMenu } from '../../src/ui/view-menu-items';
+import { Observable } from '../../src/state/observable';
+import { viewMenu, type ShellView } from '../../src/ui/view-menu-items';
 
 // storageOf
 // Storage that holds one value under the view's key, or nothing.
@@ -111,9 +112,31 @@ test('storage that is missing or refuses is no error', () => {
   }
 });
 
+/** What the View menu shows and hides besides the canvas's view: one panel open, nothing hidden. */
+const SHELL: ShellView = {
+  outlines: new Observable(false),
+  showHidden: undefined,
+  panels: [{ id: 'explorer', label: 'Project', open: true, press: () => undefined }],
+  resetLayout: () => undefined,
+};
+
+test('the View menu switches outlines and panels, and shows what is hidden only when something is', () => {
+  const shown: string[] = [];
+  const item = (id: string, shell = SHELL) => viewMenu(new ViewSettings(null), shell, () => {}).find((entry) => entry.id === id)!;
+  expect(item('outlines').checked).toBe(false);
+  item('outlines').onSelect?.();
+  expect(item('outlines').checked).toBe(true);
+  expect(item('panel-explorer')).toMatchObject({ label: 'Project panel', checked: true });
+  expect(item('show-hidden').disabled).toBe(true);
+  const hiding = item('show-hidden', { ...SHELL, showHidden: () => shown.push('all') });
+  expect(hiding.disabled).toBe(false);
+  hiding.onSelect?.();
+  expect(shown).toEqual(['all']);
+});
+
 test('the View menu zooms, and says what does not apply at each end', () => {
   const view = new ViewSettings(null);
-  const item = (id: string) => viewMenu(view, { size: { width: 128, height: 64 }, hiding: false, save: () => {} }, () => {}).find((entry) => entry.id === id)!;
+  const item = (id: string) => viewMenu(view, SHELL, () => {}).find((entry) => entry.id === id)!;
   expect(item('fit').disabled, 'already fitted').toBe(true);
   view.drawnZoom.set(8);
   expect(item('zoomIn').disabled).toBe(true);

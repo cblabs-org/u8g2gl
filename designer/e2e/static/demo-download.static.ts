@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { chooseFromMenu, openProjectMenu } from '../support/side-bar';
+import { chooseFrom, openMenu } from '../support/menu-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -187,7 +187,7 @@ test('the demo bar and its menu: the project, the openings, "Nothing is kept", a
   await expect(bar.locator('.project-name')).toHaveText('settings');
   await expect(bar.locator('.project-state')).toHaveText('No changes');
   // The bundled samples in the index's order; the empty project is New.
-  const menu = await openProjectMenu(page);
+  const menu = await openMenu(page, 'File');
   await expect(menu.getByRole('menuitem')).toHaveText([
     'New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code', 'Reset layout',
   ]);
@@ -210,10 +210,10 @@ test('the demo bar and its menu: the project, the openings, "Nothing is kept", a
   await expect(keep).toHaveCount(0);
 
   // --- The menu opens another sample, and a new project, by the URL ---
-  await chooseFromMenu(page, 'Open a sample', 'First screen');
+  await chooseFrom(page, 'File', 'Open a sample', 'First screen');
   await expect(page).toHaveURL(/\?sample=smoke$/);
   await expect(bar.locator('.project-name')).toHaveText('smoke');
-  await chooseFromMenu(page, 'New');
+  await chooseFrom(page, 'File', 'New');
   await expect(page).toHaveURL(/\?sample=empty$/);
   await expect(bar.locator('.project-name')).toHaveText('my_project');
 });
@@ -264,13 +264,13 @@ function picture(file: string): string {
   return parts.join(' ');
 }
 
-test('a screen saved as a PNG from the View menu is the picture u8g2gl render makes @cross-browser', async ({ page }) => {
+test('a screen saved as a PNG from the File menu is the picture u8g2gl render makes @cross-browser', async ({ page }) => {
   await openDemo(page, 'departures');
   await openScreen(page, 'main');
   // Render's defaults: the moment the screen appears, and no sample set.
   await page.getByRole('button', { name: /live/ }).click();
   await page.locator('.sample-switcher select').selectOption({ label: 'no sample set' });
-  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await openMenu(page, 'File');
   await page.getByRole('menuitem', { name: 'Save as PNG', exact: true }).click();
   const started = page.waitForEvent('download');
   await page.getByRole('menuitem', { name: /^4×/ }).click();
@@ -324,7 +324,7 @@ for (const sample of ['smoke', 'departures', 'settings']) {
     await downloadAndUnpack(page, download, 'first');
 
     // --- Opened again, from the menu ---
-    await chooseFromMenu(page, 'Open a zip…');
+    await chooseFrom(page, 'File', 'Open a zip…');
     await chooseZip(page, savedZip('first'));
     await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
     await expect(page).toHaveURL(/\?open=zip$/);
@@ -342,7 +342,7 @@ for (const sample of ['smoke', 'departures', 'settings']) {
     expectGeneratedMatchesCli(root, sample);
 
     // --- On to a new project from the menu ---
-    await chooseFromMenu(page, 'New');
+    await chooseFrom(page, 'File', 'New');
     await expect(page).toHaveURL(/\?sample=empty$/);
   });
 }
@@ -394,7 +394,7 @@ test('changes not downloaded are asked about before the zip page', async ({ page
     resolve(dialog.type());
     void dialog.dismiss();
   }));
-  await chooseFromMenu(page, 'Open a zip…');
+  await chooseFrom(page, 'File', 'Open a zip…');
   expect(await asked).toBe('beforeunload');
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   await expect(page).toHaveURL(/sample=smoke/);

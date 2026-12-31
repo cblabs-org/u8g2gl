@@ -24,6 +24,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { REPO } from './design-session';
+import { menuName, openMenu } from './menu-bar';
 
 /** @brief The version in cli/package.json, which a checkout's CLI prints. */
 export function committedVersion(): string {
@@ -48,7 +49,7 @@ export function copied(page: Page): Promise<string | undefined> {
 
 /** @brief Opens Help's About from the keyboard, and returns the box. */
 export async function openAbout(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'Help', exact: true }).focus();
+  await menuName(page, 'Help').focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Quickstart' })).toBeFocused();
   await page.keyboard.press('End');
@@ -84,7 +85,7 @@ export async function expectAboutKeyboard(page: Page, box: Locator): Promise<voi
   }
   await page.keyboard.press('Escape');
   await expect(box).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Help', exact: true })).toBeFocused();
+  await expect(menuName(page, 'Help')).toBeFocused();
 }
 
 /**
@@ -92,9 +93,8 @@ export async function expectAboutKeyboard(page: Page, box: Locator): Promise<voi
  * @param details The facts as Copy details copies them.
  */
 export async function expectFeedback(page: Page, details: string): Promise<void> {
-  await page.getByRole('button', { name: 'Feedback', exact: true }).click();
-  const menu = page.getByRole('menu', { name: 'Feedback' });
-  const entries = menu.getByRole('menuitem');
+  const menu = await openMenu(page, 'Help');
+  const entries = menu.getByRole('menuitem', { name: /^(Report|Suggest) / });
   await expect(entries).toHaveText(['Report a bug', 'Suggest a feature']);
   await expect(menu).toHaveAccessibleDescription('Issues are public, and need a GitHub account.');
   for (const [index, form] of ['bug.yml', 'feature.yml'].entries()) {
@@ -108,5 +108,5 @@ export async function expectFeedback(page: Page, details: string): Promise<void>
     expect(url.hash).toBe('');
   }
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Feedback', exact: true })).toBeFocused();
+  await expect(menuName(page, 'Help')).toBeFocused();
 }

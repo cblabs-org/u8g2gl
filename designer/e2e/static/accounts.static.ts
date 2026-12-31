@@ -23,7 +23,8 @@ import { NOT_INVITED } from '../../src/accounts/account-problem';
 import { TERMS_CHANGE, TERMS_VERSION } from '../../src/accounts/account-provider';
 import { ANN, ANN_AGREED_BEFORE, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
+import { chooseFrom, openMenu } from '../support/menu-bar';
+import { generateButton } from '../support/side-bar';
 
 const bar = (page: Page): Locator => page.getByRole('region', { name: 'Demo' });
 const signIn = (page: Page): Locator => bar(page).getByRole('button', { name: 'Sign in', exact: true });
@@ -486,14 +487,14 @@ test('a folder takes an account: asked for signed out, it opens once joined; a b
     await page.keyboard.press('Escape');
     for (const [entry, heading] of [['Open a folder…', 'Open a folder'], ['New project in a folder…', 'New project in a folder']] as const) {
       await openDemo(page);
-      await chooseFromMenu(page, entry);
+      await chooseFrom(page, 'File', entry);
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await expect(page.locator('main')).toContainText('Chrome and Edge can');
       await expect(page.getByRole('button')).toHaveCount(0);
     }
     return;
   }
-  await chooseFromMenu(page, 'Open a folder…');
+  await chooseFrom(page, 'File', 'Open a folder…');
   await expect(signInBox(page)).toBeVisible();
   await expect(signInBox(page)).not.toContainText('can’t open a folder');
   await press(page, 'GitHub');
@@ -519,7 +520,7 @@ test('a new project in a folder takes an account too, from the menu and by its a
   for (const arrive of [
     async () => {
       await openDemo(page);
-      await chooseFromMenu(page, 'New project in a folder…');
+      await chooseFrom(page, 'File', 'New project in a folder…');
     },
     async () => {
       await setWorld(page, { current: null });
@@ -645,7 +646,7 @@ test('the live designer offers accounts and fetches nothing of them unasked; wit
   const ofSignIn = (): string[] => asked.filter((url) => /firebase|account-box|\/__\//.test(url));
   await openDemo(page, `https://${host}/?sample=smoke`);
   await expect(signIn(page)).toBeVisible();
-  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: /folder/ })).toHaveText(['New project in a folder…', 'Open a folder…']);
+  await expect((await openMenu(page, 'File')).getByRole('menuitem', { name: /folder/ })).toHaveText(['New project in a folder…', 'Open a folder…']);
   await page.keyboard.press('Escape');
   await edit(page);
   await page.waitForLoadState('networkidle');
@@ -681,7 +682,7 @@ test('a copy at any other address is the demo alone: no sign of accounts or fold
   const asked = await atHost(page, baseURL, host);
   await openDemo(page, `https://${host}/?open=folder`);
   await expect(page.getByRole('button', { name: /sign in|your account/i })).toHaveCount(0);
-  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
+  await expect((await openMenu(page, 'File')).getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
     ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],

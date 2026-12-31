@@ -17,7 +17,8 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { openProjectMenu, viewButton } from '../support/side-bar';
+import { menuName, openMenu } from '../support/menu-bar';
+import { viewButton } from '../support/side-bar';
 
 /** A small laptop's window. */
 const SMALL_WINDOW = { width: 1024, height: 768 };
@@ -48,16 +49,16 @@ function tooWide(page: Page, selector: string): Promise<string[]> {
 
 test('the menu is worked from the keyboard: arrows, Home, End, a submenu, Escape, and focus back on its button @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
-  const button = page.getByRole('button', { name: 'Menu', exact: true });
+  const button = menuName(page, 'File');
   await expect(button).toHaveAttribute('aria-haspopup', 'menu');
   await button.focus();
   await page.keyboard.press('Enter');
-  const menu = page.getByRole('menu', { name: 'Project menu' });
+  const menu = page.getByRole('menu', { name: 'File' });
   await expect(menu).toBeVisible();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => focused(page)).toBe('New');
   await page.keyboard.press('ArrowUp');
-  expect(await focused(page)).toBe('Reset layout');
+  expect(await focused(page)).toBe('Save as PNG›');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('New project in a folder…');
@@ -71,22 +72,21 @@ test('the menu is worked from the keyboard: arrows, Home, End, a submenu, Escape
   expect(await focused(page)).toBe('Open a sample›');
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
-  expect(await focused(page)).toBe('Menu');
+  expect(await focused(page)).toBe('File');
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(page).toHaveURL(/sample=smoke$/);
 });
 
 test('the button closes the menu it opened, and Help is links that open apart from this page @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
-  const menu = await openProjectMenu(page);
-  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  const menu = await openMenu(page, 'File');
+  await menuName(page, 'File').click();
   await expect(menu).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
-  const entries = page.getByRole('menu', { name: 'Help' }).getByRole('menuitem');
-  await expect(entries).toHaveText(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'About U8G2GL']);
+  const entries = (await openMenu(page, 'Help')).getByRole('menuitem');
+  await expect(entries).toHaveText(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'Keyboard shortcuts', 'Report a bug', 'Suggest a feature', 'About U8G2GL']);
   const links = entries.and(page.locator('a'));
-  await expect(links).toHaveCount(4);
+  await expect(links).toHaveCount(7);
   for (const link of await links.all()) {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);
@@ -152,7 +152,7 @@ test('a sample with no C++ says the built-in renderer is all it needs, with no w
   await expect(page.getByRole('button', { name: /Install/ })).toHaveCount(0);
 });
 
-test('the side bar fits: Generate above the line, Feedback and Help in reach at the foot, down to the shortest window, with wide fonts @cross-browser', async ({ page }) => {
+test('the side bar fits: Generate above the line and every view in reach, down to the shortest window, with wide fonts @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
   // Letter spacing widens every font alike, so this does not depend on which are installed.
   await page.addStyleTag({ content: '* { letter-spacing: 1px !important; }' });
@@ -167,20 +167,17 @@ test('the side bar fits: Generate above the line, Feedback and Help in reach at 
         const [inner, outer] = [text.getBoundingClientRect(), button.getBoundingClientRect()];
         return inner.left < outer.left || inner.right > outer.right || inner.top < outer.top || inner.bottom > outer.bottom;
       });
-      const [help, feedback, last] = [-1, -2, -3].map((at) => buttons.at(at)?.getBoundingClientRect());
       const line = document.querySelector('.activity-line')?.getBoundingClientRect();
       return {
         names: buttons.map((button) => button.textContent),
         cut: cut.map((button) => button.textContent),
-        lineAfterGenerate: line !== undefined && line.top >= (buttons[1]?.getBoundingClientRect().bottom ?? Infinity),
-        spare: (feedback?.top ?? 0) - (last?.bottom ?? 0),
-        over: (help?.bottom ?? Infinity) - (bar?.getBoundingClientRect().bottom ?? 0),
+        lineAfterGenerate: line !== undefined && line.top >= (buttons[0]?.getBoundingClientRect().bottom ?? Infinity),
+        over: (buttons.at(-1)?.getBoundingClientRect().bottom ?? Infinity) - (bar?.getBoundingClientRect().bottom ?? 0),
       };
     });
-    expect(fit.names).toEqual(['Menu', 'Generate', 'Project', 'Add', 'Data', 'Fonts', 'Feedback', 'Help']);
+    expect(fit.names).toEqual(['Generate', 'Project', 'Add', 'Data', 'Fonts']);
     expect(fit.cut).toEqual([]);
     expect(fit.lineAfterGenerate).toBe(true);
-    expect(fit.spare, `the foot is clear of the views at ${size.height}`).toBeGreaterThanOrEqual(0);
     expect(fit.over).toBeLessThanOrEqual(0);
   }
 });
@@ -188,10 +185,8 @@ test('the side bar fits: Generate above the line, Feedback and Help in reach at 
 test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker fit @cross-browser', async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
   await openDemo(page, 'departures');
-  expect(await tooWide(page, '.demo-bar')).toEqual([]);
+  expect(await tooWide(page, '.top-bar')).toEqual([]);
   expect(await tooWide(page, '.activity-bar')).toEqual([]);
-  const help = await page.getByRole('button', { name: 'Help', exact: true }).boundingBox();
-  expect((help?.y ?? 0) + (help?.height ?? 0)).toBeLessThanOrEqual(SMALL_WINDOW.height);
   await viewButton(page, 'Fonts').click();
   await expect(page.locator('.font-option').first()).toBeVisible();
   expect((await tooWide(page, '.fonts-view')).filter((entry) => !entry.startsWith('input'))).toEqual([]);

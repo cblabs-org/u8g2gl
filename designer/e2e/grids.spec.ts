@@ -14,6 +14,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './support/menu-bar';
 import { startDesign, type DesignSession } from './support/design-session';
 import { canvasPixels, clickCanvas, devicePoint, nextFrames, openFile, openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
@@ -148,7 +149,7 @@ test('the switches are in the View menu, and the grids and rulers leave the fram
   await page.getByLabel('Zoom').selectOption('4');
   const before = await canvasPixels(page);
   const choose = async (name: RegExp): Promise<void> => {
-    await page.getByRole('button', { name: 'View', exact: true }).click();
+    await openMenu(page, 'View');
     await page.getByRole('menuitemcheckbox', { name }).click();
   };
   // On at first: the pixel grid alone.
@@ -165,7 +166,7 @@ test('the switches are in the View menu, and the grids and rulers leave the fram
   await page.reload();
   await expect(page.locator('.ruler.left')).toBeVisible();
   await expect(page.locator('canvas.grid.columns')).toBeVisible();
-  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await openMenu(page, 'View');
   await expect(page.getByRole('menuitemcheckbox', { name: /^Pixel grid/ })).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('menuitemcheckbox', { name: /^Tile grid/ })).toHaveAttribute('aria-checked', 'true');
 });
