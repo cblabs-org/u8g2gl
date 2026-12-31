@@ -58,6 +58,7 @@ const RENAMABLE: Readonly<Record<string, ReferenceKind>> = {
   'subject-bool': 'subject',
   'subject-time': 'subject',
   'subject-enum': 'subject',
+  'subject-series': 'subject',
   'const-int': 'const',
   'const-string': 'const',
   style: 'style',

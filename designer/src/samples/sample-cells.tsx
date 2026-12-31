@@ -23,13 +23,14 @@
  *
  * Exports:
  * - DraftInput:        A text or number input that commits on Enter or blur
- * - SubjectValueCell:  One subject's value in one set
+ * - SubjectValueCell:  One subject's value in one set, or a series's readings
  * - FieldCell:         One field of one row
  */
 
 import { useEffect, useState } from 'react';
 import { heldInteger, numberProblem, repeatedCells, stringCount, withRepeatedCell } from './grid-rules';
 import { subjectValueProblem } from '@u8g2gl/core/samples/sample-set.js';
+import { SeriesReadingsCell } from './series-cell';
 import type { SampleField, SampleSubject } from '@u8g2gl/core/samples/sample-shape.js';
 import './samples.css';
 
@@ -110,7 +111,9 @@ export function SubjectValueCell({
   const label = `${subject.name} in ${set}`;
   // --- Step 2: The control, by the subject's type ---
   const control =
-    subject.values !== undefined ? (
+    subject.type === 'series' ? (
+      <SeriesReadingsCell subject={subject} label={label} value={value} onCommit={onCommit} />
+    ) : subject.values !== undefined ? (
       // An enum subject: a choice of its values, by name (§8.1); empty inherits.
       <select aria-label={label} value={inherited ? '' : String(value)} onChange={(event) => onCommit(event.target.value === '' ? undefined : event.target.value)}>
         <option value="">{subject.initial ?? subject.values[0] ?? ''} (inherited)</option>
@@ -140,7 +143,7 @@ export function SubjectValueCell({
     <span className="sample-value" data-inherited={inherited} data-set={set} data-subject={subject.name} data-problem={problem !== undefined}>
       {control}
       {inherited ? (
-        <span className="sample-inherited" title="This set leaves the subject out, so it has its initial value">
+        <span className="sample-inherited" title={subject.type === 'series' ? 'This set leaves the series out, so it has no readings' : 'This set leaves the subject out, so it has its initial value'}>
           inherited
         </span>
       ) : (

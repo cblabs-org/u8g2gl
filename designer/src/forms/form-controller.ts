@@ -106,7 +106,9 @@ export class ProjectFormController {
   constructor(workspace: Workspace, file: FormFile) {
     this.workspace = workspace;
     this.file = file;
-    this.editor = new CanvasEditor((path) => workspace.documents.open(path));
+    this.editor = new CanvasEditor((path) => workspace.documents.open(path), {
+      alongside: (path, text, edits) => workspace.schemaRaiseFor(path, text, edits),
+    });
     this.state = new Observable<FormViewState>({ model: undefined, problems: NO_PROBLEMS, options: NO_OPTIONS });
     this.refresh();
   }

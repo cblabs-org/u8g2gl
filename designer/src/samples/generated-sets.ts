@@ -20,10 +20,13 @@
  *                the font that draws it, which the real renderer measures
  *                (`measureText`, the bridge's).
  *              A number takes `min`, else 0 within its bounds; an enum its
- *              first value; a bool false.
+ *              first value; a bool false. A series is empty in *empty*, and
+ *              in *full* has every reading, swinging between the lowest and
+ *              the highest its type holds.
  *
  *              The conventional sets (Q3a, ui_spec §11): **typical** (the
- *              initial values written out, and one row per collection),
+ *              initial values written out, a wave for a series, which has no
+ *              initial value, and one row per collection),
  *              **empty**, **longest-plausible** (a copy of typical, for the
  *              author to lengthen) and **worst-case** (*full, longest*). They
  *              are named for files a shell needs no quoting for.
@@ -44,7 +47,8 @@
  */
 
 import { defaultCell } from './grid-rules';
-import { SAMPLE_SET_VERSION, type SampleCell, type SampleRow, type SampleScalar, type SampleSetDocument } from '@u8g2gl/core/samples/sample-set.js';
+import { shapeReadings } from './series-readings';
+import { SAMPLE_SET_VERSION, type SampleCell, type SampleRow, type SampleSetDocument, type SampleValue } from '@u8g2gl/core/samples/sample-set.js';
 import { stringCapacity } from '@u8g2gl/core/schema/project-vocabulary.js';
 import type { SampleBlock, SampleField, SampleShape, SampleSubject } from '@u8g2gl/core/samples/sample-shape.js';
 
@@ -125,7 +129,7 @@ export function generateSampleSet(kind: GeneratedKind, shape: SampleShape, measu
   };
 
   // --- Step 2: The subjects ---
-  const values: Record<string, SampleScalar> = {};
+  const values: Record<string, SampleValue> = {};
   if (kind !== 'one') {
     for (const subject of shape.subjects) values[subject.name] = subjectValue(subject, kind, () => glyphFor(subject.fonts));
   }
@@ -154,7 +158,7 @@ export function conventionalSets(shape: SampleShape, measure: TextMeasure): { re
   // typical: the initial values written out, so a set can be edited from
   // them, and one row per collection so the widgets show something.
   const one = generateSampleSet('one', shape, measure).document;
-  const values: Record<string, SampleScalar> = {};
+  const values: Record<string, SampleValue> = {};
   for (const subject of shape.subjects) {
     const initial = initialValue(subject);
     if (initial !== undefined) values[subject.name] = initial;
@@ -176,11 +180,12 @@ export function conventionalSets(shape: SampleShape, measure: TextMeasure): { re
 // subjectValue
 // A subject's value in an empty or full set: a string empty, or at its
 // max_len of the widest glyph; a number at 0; a bool false; an enum its first
-// value, or in full its last.
+// value, or in full its last; a series with no readings, or in full every one,
+// from end to end of its type.
 //   subject — the subject
 //   kind    — empty or full
 //   glyph   — the widest glyph of the fonts drawing it, asked for only when needed
-function subjectValue(subject: SampleSubject, kind: GeneratedKind, glyph: () => string): SampleScalar {
+function subjectValue(subject: SampleSubject, kind: GeneratedKind, glyph: () => string): SampleValue {
   // An enum subject is set by name (§8.1): its first value, or in full its last.
   if (subject.values !== undefined) {
     return (kind === 'full' ? subject.values[subject.values.length - 1] : subject.values[0]) ?? '';
@@ -190,6 +195,10 @@ function subjectValue(subject: SampleSubject, kind: GeneratedKind, glyph: () => 
       return kind === 'full' ? glyph().repeat(stringCapacity(subject.maxLen)) : '';
     case 'bool':
       return false;
+    case 'series': {
+      const { series } = subject;
+      return kind === 'full' && series !== undefined ? Array.from({ length: series.length }, (_, i) => (i % 2 === 0 ? series.min : series.max)) : [];
+    }
     default:
       return 0;
   }
@@ -222,8 +231,14 @@ function nameText(field: SampleField): string {
 }
 
 // initialValue
-// A subject's initial value as a set's JSON value; undefined when none is declared.
-function initialValue(subject: SampleSubject): SampleScalar | undefined {
+// A subject's initial value as a set's JSON value; undefined when none is
+// declared. A series's is a wave.
+function initialValue(subject: SampleSubject): SampleValue | undefined {
+  if (subject.type === 'series') {
+    // A series boots empty, which would show the author nothing: a wave, in
+    // a range every type holds.
+    return subject.series === undefined ? undefined : shapeReadings('wave', subject.series.length, 0, 100);
+  }
   if (subject.initial === undefined) return undefined;
   if (subject.values !== undefined) return subject.initial;
   if (subject.type === 'bool') return subject.initial === 'true';
