@@ -149,6 +149,9 @@ test('the View menu zooms, and says what does not apply at each end', () => {
   expect(item('pixelGrid')).toMatchObject({ checked: true, label: 'Pixel grid (shows from 4×)' });
   item('pixelGrid').onSelect?.();
   expect(item('pixelGrid')).toMatchObject({ checked: false, label: 'Pixel grid' });
+  expect(item('tileGrid').label).toBe('Tile grid (shows from 3×)');
+  view.drawnZoom.set(3);
+  expect(item('tileGrid').label).toBe('Tile grid');
   item('tileGrid').onSelect?.();
   item('rulers').onSelect?.();
   expect([view.tileGrid.get(), view.rulers.get()]).toEqual([false, false]);

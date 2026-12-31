@@ -96,13 +96,16 @@ async function checkLines(page: Page, density: number): Promise<void> {
       expect(lines, `${across ? 'columns' : 'rows'} at ${zoom}×`).toEqual(edges);
     }
   }
-  // Tiles alone, at zooms where no pixel grid shows: some of the edges, 8 pixels apart.
-  for (const zoom of [1, 2, 3]) {
-    await look(page, zoom, { pixels: false, tiles: false });
-    const { edges, lines } = await edgesAndLines(page, true, zoom, { pixels: true, tiles: true });
-    expect(lines.length, `tiles at ${zoom}×`).toBeGreaterThanOrEqual(2);
-    expect(edges).toEqual(expect.arrayContaining(lines));
-    expect(lines[1]! - lines[0]!).toBe(8 * Math.round(zoom * density));
+  // Tiles alone, at 3×, where no pixel grid shows: some of the edges, 8 pixels apart.
+  await look(page, 3, { pixels: false, tiles: false });
+  const { edges, lines } = await edgesAndLines(page, true, 3, { pixels: true, tiles: true });
+  expect(lines.length, 'tiles at 3×').toBeGreaterThanOrEqual(2);
+  expect(edges).toEqual(expect.arrayContaining(lines));
+  expect(lines[1]! - lines[0]!).toBe(8 * Math.round(3 * density));
+  // Smaller, neither: the lines would crowd the text.
+  for (const zoom of [1, 2]) {
+    await look(page, zoom, { pixels: true, tiles: true });
+    await expect(page.locator('canvas.grid.columns'), `at ${zoom}×`).toBeHidden();
   }
 }
 

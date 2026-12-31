@@ -46,7 +46,7 @@ export const ViewToggles = memo(function ViewToggles(): React.JSX.Element {
   return (
     <span className="view-toggles" role="group" aria-label="Show on the canvas">
       <Toggle icon="outlines" label="Outlines" title="Show every element's box" on={outlines} set={(on) => loop.outlines.set(on)} />
-      <Toggle icon="grid" label="Grid" title="Show the pixel and tile grids" on={grid} set={setGrids} />
+      <Toggle icon="grid" label="Grid" title="Show the tile grid from 3× zoom, and the pixel grid from 4×" on={grid} set={setGrids} />
       <Toggle icon="rulers" label="Rulers" title="Show the rulers" on={rulers} set={(on) => view.rulers.set(on)} />
     </span>
   );

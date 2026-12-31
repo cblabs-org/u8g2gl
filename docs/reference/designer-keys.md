@@ -163,7 +163,7 @@ These are all on at first. Turn them off and on in **View**, or with
 the three buttons at the end of the canvas toolbar, where **Grid** is both grids:
 
 - **Pixel grid**: a line at every pixel, from 4× zoom.
-- **Tile grid**: a stronger line every 8 pixels. Displays that can refresh part
+- **Tile grid**: a stronger line every 8 pixels, from 3× zoom. Displays that can refresh part
   of the screen do it in these tiles, so lining elements up with them can make
   updates quicker.
 - **Rulers**: the display's pixels along the top and left, with the pointer and
