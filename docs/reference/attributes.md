@@ -613,8 +613,8 @@ when left out. For tenths of a degree, count in tenths: 215 with
 <!-- check: view -->
 ```xml
 <u8g2gl_slider name="volume" x="0" y="0" width="80" height="8" max_value="10" />
-<u8g2gl_spinbox name="heat" x="0" y="12" width="64" height="12" font="u8g2_font_6x10_tf"
-                min_value="50" max_value="300" step="5" decimals="1" format="%d°C" value="215" />
+<u8g2gl_spinbox name="heat" x="0" y="12" width="64" height="12" font="u8g2_font_6x10_tr"
+                min_value="50" max_value="300" step="5" decimals="1" format="%d C" value="215" />
 <focus_ring>
     <focus name="volume" />
     <focus name="heat" />
