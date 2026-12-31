@@ -312,6 +312,7 @@ export function parseWidgetManifest(
     data,
     buffers,
     ...(variants.length > 0 ? { variants } : {}),
+    ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     ...(apiEl ? parseUnused(apiEl) : {}),

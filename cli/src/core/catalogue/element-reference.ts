@@ -217,7 +217,7 @@ export function describeElement(registry: ManifestRegistry, tag: string): Elemen
     ({ name }) =>
       COMMON_ATTRIBUTES.includes(name) && (rectangular || !ANCHORS.includes(name)) && (!drawing || !STYLING.includes(name)),
   );
-  const changes = producesValueChanged(manifest.chain);
+  const changes = producesValueChanged(manifest);
   const events = drawing ? [] : EVENT_TRIGGERS.filter((trigger) => isPressTrigger(trigger) || changes);
   const example = HELP.elementExamples[tag];
 

@@ -46,6 +46,7 @@
 #include "memory_display.h"
 #include "scene_json.h"
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
@@ -146,6 +147,7 @@ std::vector<std::string> s_firmware_calls;
 // The firmware handle an object is, by address, for the recorded call.
 std::string name_of(const u8g2gl_obj& target) {
     if (&target == &ui_settings_sw_wifi) return "sw_wifi";
+    if (&target == &ui_settings_chk_wifi) return "chk_wifi";
     if (&target == &ui_settings_btn_reset) return "btn_reset";
     if (&target == &ui_settings_btn_display) return "btn_display";
     return "?";
@@ -175,6 +177,7 @@ std::string focused_name() {
     const u8g2gl_obj* focused = u8g2gl_get_focused();
     if (focused == &ui_settings_btn_display) return "btn_display";
     if (focused == &ui_settings_sw_wifi) return "sw_wifi";
+    if (focused == &ui_settings_chk_wifi) return "chk_wifi";
     if (focused == &ui_settings_btn_reset) return "btn_reset";
     if (focused == &ui_settings_lbl_about) return "lbl_about";
     if (focused == &ui_panel_btn_back) return "btn_back";
@@ -313,6 +316,7 @@ TEST(InputParity, FirmwareAndEditorAgreeAfterEveryStep) {
     EXPECT_NE(firmware[2].frame, firmware[1].frame);  // the switch toggled
     EXPECT_NE(firmware[6].frame, firmware[5].frame);  // the about label's focus style drew
     EXPECT_EQ(firmware[7].frame, firmware[6].frame);  // a press on the about label does nothing
-    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the display screen loaded
-    EXPECT_EQ(firmware[11].frame, firmware[8].frame); // back: settings, focus on btn_display again
+    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the checkbox changed, and the switch with it
+    EXPECT_NE(firmware[11].frame, firmware[10].frame);  // the display screen loaded
+    EXPECT_EQ(firmware[13].frame, firmware[10].frame);  // back: settings, focus on btn_display again
 }

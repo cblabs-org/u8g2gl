@@ -104,7 +104,12 @@ Unreleased	tests only, no component version	U8G2GL
     curves and outlines come out whole where U8g2 alone draws some pixels twice.
     u8g2gl_shadow_button is a button with a drop shadow inside its box, set with
     set_shadow(). It is 32 bytes; a plain button stays 28.
-    A firmware that uses none of these is the same size as before.
+    u8g2gl_checkbox is a box with a caption that a press ticks and clears. It
+    writes its bound subject, as a switch does, and is 32 bytes.
+    Next and previous can change the focused element's value: a press starts it
+    and a press finishes it. A class takes part by overriding on_adjust_input();
+    is_adjusting() says when to draw it differently. No built-in class does yet.
+    No RAM.
     The schema is 1.1. The number skips 1.1, so the runtime and the CLI share one.
     U8G2 2.36.18.
 
@@ -390,7 +395,11 @@ Unreleased	tests only, no component version	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0
     clears it and xor inverts it. shadow on a button, its thickness in pixels.
     Both are in the property panel.
-    Both are new in schema 1.1. A 1.0 project stays valid and generates the same
+    <u8g2gl_checkbox>, in the Add panel, the property panel and the canvas.
+    A widget whose class changes its own value declares
+    <event name="value_changed">, and is no longer warned that it cannot.
+    Preview input says when an element is being adjusted.
+    All of these are new in schema 1.1. A 1.0 project stays valid and generates the same
     code. One that uses either gets U8G2GL_NEWER_SCHEMA_REQUIRED, naming the
     line to change; the designer changes it for you, and undo takes that back
     with the edit.

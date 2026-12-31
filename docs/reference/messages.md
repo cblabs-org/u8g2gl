@@ -1155,14 +1155,17 @@ More: [focus ring](attributes.md#focus-ring).
 `U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning.
 
 A `value_changed` event is on an element whose value a press never changes, so it
-can never happen. Only a switch's does. A binding, or your firmware setting a
+can never happen. A switch's and a checkbox's do, and so does a widget's whose
+class changes it and whose file declares the event. A binding, or your firmware setting a
 subject, does not count.
 
 **Common cause:** `value_changed` on a progress bar or a label, to hear when its
 subject changes.
 
-**Fix:** use `trigger="press"`, or put the event on a switch. When your firmware
-sets the subject, it already knows the value has changed.
+**Fix:** use `trigger="press"`, or put the event on a switch or a checkbox. When
+your firmware sets the subject, it already knows the value has changed. For a
+widget of your own whose class returns `true` from `on_press_input()` or
+`on_adjust_input()`, add `<event name="value_changed" />` to its `<api>`.
 
 <!-- check: view -->
 ```xml

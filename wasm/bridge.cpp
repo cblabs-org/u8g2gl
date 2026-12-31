@@ -2349,9 +2349,10 @@ int previewBack() {
 
 /**
  * @brief The input preview's state, as JSON: `{ "preview", "screen", "focused",
- *        "depth", "callbacks": [{ "callback", "element", "trigger" }] }`.
+ *        "adjusting", "depth", "callbacks": [{ "callback", "element", "trigger" }] }`.
  *
  * `screen` is the built screen; `focused` the focused element's name or null;
+ * `adjusting` whether next and previous change its value (design_spec §12.5);
  * `depth` the screen stack's; `callbacks` what the last dispatch reached. Valid
  * until the next call.
  */
@@ -2373,6 +2374,8 @@ const char* getInputState() {
         }
     }
     json += focused_name.empty() ? "null" : "\"" + json_escape(focused_name) + "\"";
+    json += ",\"adjusting\":";
+    json += focused != nullptr && focused->is_adjusting() ? "true" : "false";
     json += ",\"depth\":" + std::to_string(u8g2gl_screen_stack_depth());
     json += ",\"callbacks\":[";
     for (size_t i = 0; i < s_callbacks.size(); ++i) {

@@ -41,6 +41,7 @@
 #include "core/u8g2gl_types.h"
 #include "style/u8g2gl_style.h"
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_label.h"
@@ -289,6 +290,13 @@ void setup_button(styled<u8g2gl_button>& btn) {
     btn.set_text("OK");
 }
 
+void setup_checkbox(styled<u8g2gl_checkbox>& box) {
+    box.set_coords(kX, kY, kW, kH);
+    box.set_font(u8g2_font_6x10_tf);
+    box.set_text("Hi");
+    box.set_value(true);
+}
+
 void setup_switch_on(styled<u8g2gl_switch>& sw) {
     sw.set_coords(kX, kY, kW, kH);
     sw.set_value(true);
@@ -332,6 +340,10 @@ TEST(FocusRule, ProgressBar) {
 
 TEST(FocusRule, Button) {
     check_focus_rule<styled<u8g2gl_button>>(setup_button, kBox, false);
+}
+
+TEST(FocusRule, Checkbox) {
+    check_focus_rule<styled<u8g2gl_checkbox>>(setup_checkbox, kBox, true);
 }
 
 TEST(FocusRule, SwitchOn) {

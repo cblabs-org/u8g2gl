@@ -796,6 +796,7 @@ C++.
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
+| `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -2426,10 +2427,10 @@ ui_dispatch(U8G2GL_EVENT_BUTTON_LONG_PRESS);
 
 | Event | Does |
 |---|---|
-| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward |
-| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back |
-| `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press` |
-| `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press` |
+| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward, or raise the value being adjusted (§12.5) |
+| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back, or lower the value being adjusted |
+| `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press`, or start or finish adjusting it |
+| `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press`, or stop adjusting it |
 
 **The application times long presses**; the framework never times input. `ui_dispatch()` is generated in `ui.cpp` for a project with a ring or an event, and calls the runtime's `u8g2gl_dispatch()`. Dispatch is synchronous, allocates nothing, and returns whether the event did something (focus moved, or a press reached a focused element). It is not re-entrant: a callback must not dispatch.
 
@@ -2471,7 +2472,7 @@ A screen declares an explicit, ordered focus ring.
   | disabled | never inverted |
 
   *2026-12-24, D-1 WO5c (owner's decision, runtime 0.28.3):* focus alone inverts every built-in, not only the button and the switch, and a `focus_style` decides the focused look alone. It replaces the rule of Q3a, under which only a button or switch inverted on focus, with or without a `focus_style`: a button or switch whose `focus_style` does not set `invert` now stops inverting when focused.
-- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events that is not a switch is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
+- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events, whose value input does not change, is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
 
 *Rationale for an explicit ring rather than inferred tab order:* with absolute positioning there is no reliable reading order to infer from, and an explicit list is both readable and diffable.
 
@@ -2491,9 +2492,9 @@ A screen declares an explicit, ordered focus ring.
 </u8g2gl_button>
 ```
 
-**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); in schema 0.7 only the switch can, so `value_changed` elsewhere is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
+**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); the switch and the checkbox can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
 
-**A press, in order:** the focused element's own response first — **a focused switch toggles**, and when bound to a bool subject it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
+**A press, in order:** the focused element's own response first — **a focused switch or checkbox toggles**, and when bound to a bool subject it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
 
 **`<screen_load_event screen>`** pushes the active screen and its focus position, then activates the target; its target must be a screen in the project (`U8G2GL_UNKNOWN_SCREEN`). **`<screen_back_event>`** pops the stack and activates that screen, restoring its focus position, or the ring's first focusable member if that one is no longer focusable; on an empty stack it does nothing. The stack is static, `U8G2GL_SCREEN_STACK_DEPTH` entries (default 4, set at compile time); a load onto a full stack drops the oldest. Deeper navigation is the application's. `u8g2gl_set_active_screen()` leaves the stack as it is, and `u8g2gl_screen_stack_clear()` forgets it.
 
@@ -2520,6 +2521,25 @@ void ui_screen_home_render(U8G2& d);
 ```
 
 No transition animations. A full-screen transition on a monochrome SPI panel is slow enough to look worse than an instant cut.
+
+### 12.5 Adjusting
+
+*2026-12-31, runtime 1.2.0.* Next and previous can change the focused element's value instead of moving focus. A press starts it and a press finishes it.
+
+| Event | Focus is moving | The element is being adjusted |
+|---|---|---|
+| Next, encoder clockwise | Next member | `U8G2GL_ADJUST_UP` |
+| Previous, encoder anticlockwise | Previous member | `U8G2GL_ADJUST_DOWN` |
+| Press | `U8G2GL_ADJUST_START`; if the element answers false, an ordinary press (§12.3) | `U8G2GL_ADJUST_FINISH`, then `press`, then `value_changed` if it was written |
+| Long press | `long_press` | `U8G2GL_ADJUST_STOP`; no event |
+
+- **One hook.** `virtual bool u8g2gl_obj::on_adjust_input(u8g2gl_adjust_t what)`, false by default, so an element that does not override it behaves as before. For `UP`, `DOWN` and `FINISH` it returns whether the value was written, and `value_changed` fires each time it was. A slider writes on each step; a list moves a highlight and writes on `FINISH`.
+- **The state is the screen's**, `u8g2gl_screen::adjusting`, in a byte that was padding: there is one focused element, so one flag. No RAM. An element asks `is_adjusting()` to draw itself differently.
+- **The press that starts it is used up**: it fires no `press`.
+- **A step past the end is used up too**, so focus never moves by surprise. One event is one step; the framework does not time input (§12.1), so faster turning is the application sending more events.
+- **It ends** without a `FINISH` when the element is hidden, by itself or an ancestor, or disabled, or when the screen is left. The element is sent `STOP`. What it has written stays written.
+- **A ring of one** has nowhere to move to, so its member is asked as soon as it has focus and stays adjusting: a press finishes and carries on, and a long press puts back what was not chosen and still fires `long_press`, which is the way out of such a screen.
+- **No built-in element adjusts in 1.2.0.** The checkbox and the switch have two states, so a press is enough.
 
 ---
 

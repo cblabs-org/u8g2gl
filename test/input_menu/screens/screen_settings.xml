@@ -23,11 +23,17 @@
             <style name="quiet" />
         </u8g2gl_label>
 
+        <u8g2gl_checkbox name="chk_wifi" x="84" y="50" width="44" height="12"
+                         font="u8g2_font_6x10_mr" text="Wi-Fi" bind_value="wifi_enabled">
+            <event_cb trigger="value_changed" callback="on_wifi_changed" />
+        </u8g2gl_checkbox>
+
         <focus_ring wrap="true">
             <focus name="btn_display" />
             <focus name="sw_wifi" />
             <focus name="btn_reset" />
             <focus name="lbl_about" />
+            <focus name="chk_wifi" />
         </focus_ring>
     </view>
 </screen>

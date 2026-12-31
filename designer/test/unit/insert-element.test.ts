@@ -67,6 +67,12 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
+test('an element that a later schema added is not refused for the number that lands with it', () => {
+  const texts = project(BOX);
+  const { plan } = drop(texts, 'u8g2gl_checkbox', 30, 20);
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))[0]).toContain('<u8g2gl_checkbox name="checkbox_1" x="30" y="20"');
+});
+
 test('a label dropped on the screen is one new line: name, drop point, the default width, the first global font and its height', () => {
   const texts = project(BOX);
   const { plan } = drop(texts, 'u8g2gl_label', 30, 20);

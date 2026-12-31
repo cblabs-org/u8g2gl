@@ -363,3 +363,8 @@ test('the right-click menu is for the selection, or on empty canvas for the scre
   left?.onSelect?.();
   expect(ran).toEqual(['canvas', 'left']);
 });
+
+test('words a later schema added are no problem in a 1.0 project: its number lands with the paste', () => {
+  const planned = plan('<u8g2gl_box name="b" x="0" y="0" width="8" height="8" draw_color="xor" />\n<u8g2gl_checkbox name="c" x="0" y="20" width="60" height="12" font="u8g2_font_6x10_mr" />');
+  expect(planned).toMatchObject({ kind: 'paste', problems: [] });
+});

@@ -21,7 +21,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
 | [Inverted curves](#inverted-curves) | `inverted_curves` | 700 | 752 | 520 | 0 |
-| [Focus and input](#focus-and-input) | `input` | 1720 | 1858 | 1288 | 32 to 40 |
+| [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
 | [Printf number formats](#printf-number-formats) | `printf_formats` | none | none | 1176 | 0 |
 
@@ -43,6 +43,12 @@ timer and its callback.
 Button shadows and inverted curves were measured the same way on 2026-12-31, with
 runtime 1.2.0 and CLI 1.2.0: a button with `shadow="2"` less the same button
 without it, and a circle with `draw_color="xor"` less the same circle without it.
+
+Focus and input includes [adjusting a value](attributes.md#adjusting-a-value),
+added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 bytes
+more than the same two-button screen with the runtime before it, and no RAM, and
+is added to the figure of 2026-12-24. A design with no focus ring grew by 6 to 32
+bytes.
 
 ## Scrolling labels
 

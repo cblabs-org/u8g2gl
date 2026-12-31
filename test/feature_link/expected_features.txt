@@ -54,6 +54,7 @@ class/u8g2gl_obj:
 class/u8g2gl_label:
 class/u8g2gl_scroll_label: scrolling_labels
 class/u8g2gl_button:
+class/u8g2gl_checkbox:
 class/u8g2gl_shadow_button: button_shadows
 class/u8g2gl_clock:
 class/u8g2gl_glyph:

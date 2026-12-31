@@ -160,6 +160,12 @@ export interface ApiBlock {
    */
   readonly variants?: readonly ClassVariant[];
   /**
+   * The schema version that added the element, e.g. "1.1", as PropDef's `since`
+   * is for one prop. Absent for an element schema 1.0 has. A framework
+   * manifest's only, and the element's own: read it along the `extends` chain.
+   */
+  readonly since?: string;
+  /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.
    *

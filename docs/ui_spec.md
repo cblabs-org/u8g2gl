@@ -734,12 +734,12 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 |---|---|---|
 | ◀ Prev | ← or ↑ | `BUTTON_PREV`: focus back |
 | Next ▶ | → or ↓ | `BUTTON_NEXT`: focus forward |
-| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch toggles, writing its bound subject |
+| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles, writing its bound subject |
 | Long | Shift+Enter | `BUTTON_LONG_PRESS`: its `long_press` |
 | ↩ Back | Backspace | Back through the screen stack, as a `<screen_back_event>` does |
 | ◎ Stop preview | Esc | Leave the preview |
 
-The keys are the preview's while it runs, except where the author is typing (a form control or the XML editor). A `<screen_load_event>` or a back switches the canvas to the screen it lands on. A callback is never run: the toolbar shows it, with its target and trigger — `callback on_reset(btn_reset, press)`. The toolbar names the focused element. Any edit to the text ends the preview; stopping it applies the scene afresh and returns to the screen it began on, so a toggled subject goes back to what the text and the sample set say.
+The keys are the preview's while it runs, except where the author is typing (a form control or the XML editor). A `<screen_load_event>` or a back switches the canvas to the screen it lands on. A callback is never run: the toolbar shows it, with its target and trigger — `callback on_reset(btn_reset, press)`. The toolbar names the focused element: `focus: volume`, or `adjusting: volume` while next and previous change its value (design_spec §12.5). Any edit to the text ends the preview; stopping it applies the scene afresh and returns to the screen it began on, so a toggled subject goes back to what the text and the sample set say.
 
 ---
 
@@ -859,7 +859,7 @@ ring as written; a ring's `<focus>` entries are no rows of their own.
 
 **Problems where they are made.** Each event row and ring member shows the
 diagnostics located inside it: an unknown target screen or an invalid callback
-on its row; a ring member with no events that is not a switch
+on its row; a ring member with no events that is not a switch or checkbox
 (`U8G2GL_INERT_FOCUS_STOP`, a warning — a highlight-only stop can be
 deliberate) or a duplicate on its member.
 

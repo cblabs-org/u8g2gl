@@ -9,7 +9,9 @@
  *          and back, so the author can step focus through a screen, toggle a
  *          bound switch and follow a load to another screen and back, all on
  *          the canvas, running the device's own code through the bridge. A
- *          callback is shown (its name, target and trigger), never run.
+ *          callback is shown (its name, target and trigger), never run. While
+ *          an element is being adjusted, the group says so beside its name,
+ *          because next and previous then change its value.
  * Description: The state is the edit loop's (`EditLoop.preview`); this renders
  *              it and sends each action to the loop. While the preview runs,
  *              the keys are taken in the capture phase, before the canvas's
@@ -117,8 +119,8 @@ export function InputPreviewControls(): React.JSX.Element {
       <button type="button" aria-label="Back" title={`Back (${PREVIEW_KEYS.back})`} disabled={preview.depth === 0} onClick={() => loop.back()}>
         ↩ Back
       </button>
-      <span className="input-preview-state" data-focused={preview.focused ?? ''} data-screen={preview.screen ?? ''} data-depth={preview.depth}>
-        {preview.focused === null ? 'nothing focused' : `focus: ${preview.focused}`}
+      <span className="input-preview-state" data-focused={preview.focused ?? ''} data-screen={preview.screen ?? ''} data-depth={preview.depth} data-adjusting={preview.adjusting}>
+        {preview.focused === null ? 'nothing focused' : `${preview.adjusting ? 'adjusting' : 'focus'}: ${preview.focused}`}
       </span>
       {calls.length > 0 && (
         <span className="input-preview-callbacks" role="status" title="Recorded, not run: the device would call these">

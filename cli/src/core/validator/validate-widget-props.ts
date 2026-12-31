@@ -800,7 +800,7 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
     const manifest = manifests.get(node.tag);
     if (manifest) {
       diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles, bindingOwners, manifests));
-      if (project !== undefined) diagnostics.push(...newerAttributes(node, manifest, project.schema));
+      if (project !== undefined) diagnostics.push(...newerAttributes(node, manifest, manifests, project.schema));
       diagnostics.push(...checkStaticChildren(node, manifest));
     }
   };

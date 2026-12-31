@@ -68,6 +68,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_progress_bar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_button.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_shadow_button.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/log/u8g2gl_log.cpp

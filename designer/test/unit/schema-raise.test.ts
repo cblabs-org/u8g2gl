@@ -38,6 +38,12 @@ test('so does an element pasted with a shadow', () => {
   expect(after([{ start: at, end: at, text: button }])).toBe(project('1.1'));
 });
 
+test('so does an element that schema 1.1 added', () => {
+  const at = SCREEN.indexOf('  </view>');
+  const checkbox = '    <u8g2gl_checkbox name="c" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr" />\n';
+  expect(after([{ start: at, end: at, text: checkbox }])).toBe(project('1.1'));
+});
+
 test('an attribute schema 1.0 has does not, nor the new word in a text', () => {
   expect(after(attributeEdits(SCREEN, FILE, ['a'], 'x', '5'))).toBe(project('1.0'));
   const at = SCREEN.indexOf('  </view>');

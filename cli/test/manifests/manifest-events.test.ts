@@ -27,7 +27,7 @@
 import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
-import { ELEMENT_EVENTS, VALUE_INPUT_CLASSES } from '../../src/core/schema/input-model.js';
+import { ADJUSTED_CLASSES, ELEMENT_EVENTS, VALUE_INPUT_CLASSES } from '../../src/core/schema/input-model.js';
 import { runtimeCode, runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 const parsed = parseFrameworkManifests(runtimeManifestTexts());
@@ -45,13 +45,16 @@ function triggerEnum(): string[] {
   return [...body.matchAll(/^\s*(U8G2GL_TRIGGER_[A-Z_]+)/gm)].map((m) => m[1] ?? '');
 }
 
-/** The classes overriding on_press_input(), from their headers. */
-function valueInputClasses(): string[] {
+/** The classes overriding a hook, from their headers. */
+function overriding(hook: RegExp): string[] {
   return runtimeFiles('.h')
-    .filter((f) => /\bon_press_input\(\)\s*override\b/.test(runtimeCode(f)))
+    .filter((f) => hook.test(runtimeCode(f)))
     .map((f) => basename(f, '.h'))
     .sort();
 }
+
+const valueInputClasses = (): string[] => overriding(/\bon_press_input\(\)\s*override\b/);
+const adjustedClasses = (): string[] => overriding(/\bon_adjust_input\([^)]*\)\s*override\b/);
 
 /** What each runtime class fires, from the firing sites. */
 function firedByClass(): Map<string, Set<string>> {
@@ -69,9 +72,9 @@ function firedByClass(): Map<string, Set<string>> {
       if (cls === 'u8g2gl_input') {
         // The dispatcher fires for the pressed object, whatever its class.
         if (literals.includes('value_changed')) {
-          for (const valueClass of valueInputClasses()) add(valueClass, 'value_changed');
+          for (const valueClass of [...valueInputClasses(), ...adjustedClasses()]) add(valueClass, 'value_changed');
         } else {
-          // `pressed->offer_child_event(trigger)`, trigger PRESS or LONG_PRESS.
+          // `target.offer_child_event(trigger)`, trigger PRESS or LONG_PRESS.
           expect(site[1]?.trim()).toBe('trigger');
           add('u8g2gl_obj', 'press');
           add('u8g2gl_obj', 'long_press');
@@ -126,12 +129,13 @@ describe('manifest <event> declarations against the runtime (§6.5)', () => {
     expect([...all].sort()).toEqual(ELEMENT_EVENTS.map((event) => event.name).sort());
   });
 
-  it('VALUE_INPUT_CLASSES is exactly the manifests declaring value_changed', () => {
+  it('VALUE_INPUT_CLASSES and ADJUSTED_CLASSES are exactly the manifests declaring value_changed', () => {
     const declaring = registry.tags.filter((tag) =>
       (registry.get(tag)?.declared.api.events ?? []).some((event) => event.name === 'value_changed'),
     );
-    expect([...declaring].sort()).toEqual([...VALUE_INPUT_CLASSES].sort());
+    expect([...declaring].sort()).toEqual([...VALUE_INPUT_CLASSES, ...ADJUSTED_CLASSES].sort());
     expect(valueInputClasses()).toEqual([...VALUE_INPUT_CLASSES].sort());
+    expect(adjustedClasses()).toEqual([...ADJUSTED_CLASSES].sort());
   });
 
   it('an element inherits its ancestors’ events: a label fires press and scroll_cycle', () => {

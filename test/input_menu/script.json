@@ -9,10 +9,12 @@
     { "event": "button_long_press", "screen": "settings", "focused": "btn_reset", "callbacks": ["on_factory_reset btn_reset long_press"] },
     { "event": "encoder_cw", "screen": "settings", "focused": "lbl_about", "callbacks": [] },
     { "event": "encoder_click", "screen": "settings", "focused": "lbl_about", "callbacks": [] },
+    { "event": "encoder_cw", "screen": "settings", "focused": "chk_wifi", "callbacks": [] },
+    { "event": "encoder_click", "screen": "settings", "focused": "chk_wifi", "callbacks": ["on_wifi_changed chk_wifi value_changed"] },
     { "event": "encoder_cw", "screen": "settings", "focused": "btn_display", "callbacks": [] },
     { "event": "button_press", "screen": "panel", "focused": "btn_back", "callbacks": [] },
     { "event": "button_next", "screen": "panel", "focused": "btn_back", "callbacks": [] },
     { "event": "button_press", "screen": "settings", "focused": "btn_display", "callbacks": [] },
-    { "event": "encoder_ccw", "screen": "settings", "focused": "lbl_about", "callbacks": [] }
+    { "event": "encoder_ccw", "screen": "settings", "focused": "chk_wifi", "callbacks": [] }
   ]
 }
