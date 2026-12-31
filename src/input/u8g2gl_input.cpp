@@ -22,7 +22,7 @@
  * Description: Focusability, focus movement with and without wrap, the press
  *              path (an element's own response, then its events, then its
  *              ancestors' child-event hooks), the child-event scopes input
- *              runs in, adjusting the focused element's value (§12.4), and the
+ *              runs in, adjusting the focused element's value (§12.5), and the
  *              fixed-depth stack of (screen, focus position)
  *              behind load and back
  *
@@ -143,7 +143,7 @@ void settle_adjusting(u8g2gl_screen& screen) {
 // that held it. set_focused() marks each object dirty, so both repaint. Each
 // call is made while focus_pos is that object's own entry, because the object
 // reads its focus style through it. Adjusting belongs to the focused member, so
-// it ends first; a ring's only member starts being adjusted on arrival (§12.4).
+// it ends first; a ring's only member starts being adjusted on arrival (§12.5).
 //   screen — the screen whose focus changes
 //   pos    — new ring position, or U8G2GL_NO_FOCUS
 void focus_at(u8g2gl_screen& screen, uint8_t pos) {

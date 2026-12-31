@@ -39,6 +39,7 @@
  * - isPressTrigger():          Whether a trigger needs focus to fire
  * - isAdjusted():              Whether next and previous change an element's value
  * - valueInputNames():         The elements whose value input changes, for a message
+ * - ValueChangedManifest:      What producesValueChanged() reads of a manifest
  * - producesValueChanged():    Whether an element's input can fire value_changed
  * - eventsOf():                An element's event children, in document order
  * - callbackIdentifierProblem(): Why a callback name cannot be declared, if it cannot
@@ -75,7 +76,7 @@ export const ACTION_ENUMERATORS: Readonly<Record<EventChild['type'], string>> = 
 export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2gl_switch'];
 
 /**
- * The runtime classes that are adjusted (§12.4): a press starts it, and next
+ * The runtime classes that are adjusted (§12.5): a press starts it, and next
  * and previous then change the value, so `value_changed` fires for them too.
  * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
  */
@@ -119,20 +120,39 @@ export function isPressTrigger(trigger: EventTrigger): boolean {
   return trigger === 'press' || trigger === 'long_press';
 }
 
+/** What producesValueChanged() reads of an `EffectiveManifest`. */
+export interface ValueChangedManifest {
+  /** The element's tag, then each tag it extends. */
+  readonly chain: readonly string[];
+  /** Its API, with the events it and its ancestors declare. */
+  readonly api: { readonly events?: readonly { readonly name: string }[] };
+}
+
 /**
  * @brief Whether an element's input can change its value, and so fire
  *        `value_changed` (§12.3).
  *
- * @param chain The element's effective manifest chain, its own tag first
- *              (`EffectiveManifest.chain`); empty for an unknown tag.
+ * A widget with a class of its own says so by declaring the event
+ * (`<event name="value_changed">`): its C++ is not the CLI's to read.
+ *
+ * @param manifest The element's effective manifest, whose `chain` has its own
+ *                 tag first and whose `api.events` include the inherited ones;
+ *                 undefined for an unknown tag.
  */
-export function producesValueChanged(chain: readonly string[]): boolean {
-  return chain.some((tag) => VALUE_INPUT_CLASSES.includes(tag)) || isAdjusted(chain);
+export function producesValueChanged(manifest: ValueChangedManifest | undefined): boolean {
+  if (manifest === undefined) {
+    return false;
+  }
+  return (
+    manifest.chain.some((tag) => VALUE_INPUT_CLASSES.includes(tag)) ||
+    isAdjusted(manifest.chain) ||
+    (manifest.api.events ?? []).some((event) => event.name === 'value_changed')
+  );
 }
 
 /**
  * @brief Whether an element is adjusted: next and previous change its value
- *        once a press has started it (§12.4).
+ *        once a press has started it (§12.5).
  * @param chain The element's effective manifest chain, its own tag first.
  */
 export function isAdjusted(chain: readonly string[]): boolean {

@@ -1,6 +1,6 @@
 # Phase 2: a fuller palette
 
-**Status: 2.1 is built and in review. The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
+**Status: 2.1 is merged into `phase-2`. 2.4 is built and in review. The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
 2026-12-30. Each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
@@ -157,3 +157,5 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-30 | Owner: project 2.1 waits until phase 1 is finished |
 | 2026-12-31 | Moved to the new branch rules: `phase-2`, and roadmap numbers for projects |
 | 2026-12-31 | Owner: start 2.1. Built; pull request into `phase-2` |
+| 2026-12-31 | Owner merged 2.1. `next` brought into `phase-2` |
+| 2026-12-31 | Owner: start 2.4. Built; pull request into `phase-2` |

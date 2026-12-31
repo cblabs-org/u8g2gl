@@ -1,6 +1,6 @@
 # 2.1: drawing colour and button shadow
 
-**Status: built, in review.** The owner approved building it on 2026-12-31.
+**Status: merged into `phase-2` on 2026-12-31.** The owner approved building it on 2026-12-31.
 **Roadmap:** project 2.1 of [phase 2](../PLAN.md).
 **Branch:** `project/2.1-colour`, one pull request into `phase-2`, merge commit.
 **Ships:** CLI 1.2.0, runtime 1.2.0, schema 1.1.
@@ -124,3 +124,4 @@ patterns, shadows on anything but a button.
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2026-12-30 | Owner: wait until phase 1 is finished. Building still needs their go-ahead |
 | 2026-12-31 | Owner: "Start 2.1". Built on `project/2.1-colour` |
+| 2026-12-31 | Owner merged it into `phase-2` |

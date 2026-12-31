@@ -667,7 +667,7 @@ function eventSection(element, cli) {
     );
     return lines;
   }
-  const changes = cli.inputModel.producesValueChanged(effective.chain);
+  const changes = cli.inputModel.producesValueChanged(effective);
   lines.push(
     `An event child — ${list(Object.keys(cli.inputModel.ACTION_ENUMERATORS).map((t) => `<${t}>`))} — runs on one of these triggers ([§12.3](${SPEC}#123-actions)):`,
     '',
@@ -912,7 +912,7 @@ function eventsCommonSection(cli) {
   }
   lines.push(
     '',
-    `\`press\` and \`long_press\` reach only the focused element, so only a member of the screen's \`<focus_ring>\` ([§12.2](${SPEC}#122-focus-ring)). \`value_changed\` fires only on an element whose input changes its value: ${list(cli.inputModel.VALUE_INPUT_CLASSES)}, and elements extending it.`,
+    `\`press\` and \`long_press\` reach only the focused element, so only a member of the screen's \`<focus_ring>\` ([§12.2](${SPEC}#122-focus-ring)). \`value_changed\` fires only on an element whose input changes its value: ${list([...cli.inputModel.VALUE_INPUT_CLASSES, ...cli.inputModel.ADJUSTED_CLASSES])}, elements extending them, and a widget whose own class declares the event.`,
   );
   return lines;
 }

@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 604e6e042ab5864d-a8c
+// fingerprint: 982efea9dad1d6b9-aa8
 
 #include "ui.hpp"
 
@@ -34,6 +34,7 @@ void ui_init() {
     ui_screen_details_init();
     ui_screen_gauge_init();
     ui_screen_main_init();
+    ui_screen_sound_init();
 
     // --- Step 4: One frame-dirty observer per subject a draw call reads ---
     // A draw call reads its subject at draw time and has no object observing

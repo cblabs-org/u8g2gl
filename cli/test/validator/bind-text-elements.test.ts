@@ -57,7 +57,7 @@ describe('bind_text is only for elements that draw bound text (D-1 WO2b)', () =>
       const body = `<${tag} name="e" x="0" y="0" width="40" height="10" ${attributes} bind_text="msg" />`;
       const diagnostics = validate(project(body)).diagnostics;
       expect(diagnostics.map((d) => `${d.code} ${d.offendingText}`)).toEqual(['U8G2GL_UNKNOWN_ATTRIBUTE bind_text']);
-      expect(diagnostics[0]?.message).toContain("'bind_text' is declared only by <u8g2gl_button>, <u8g2gl_label>");
+      expect(diagnostics[0]?.message).toContain("'bind_text' is declared only by <u8g2gl_button>, <u8g2gl_checkbox>, <u8g2gl_label>");
       expect(diagnostics[0]?.message).toContain(`<${tag}> binds bind_x`);
     });
   }
@@ -65,7 +65,7 @@ describe('bind_text is only for elements that draw bound text (D-1 WO2b)', () =>
   it('says the same of bind_text_fmt', () => {
     const body = `<u8g2gl_obj name="e" x="0" y="0" width="40" height="10" bind_text_fmt="%d" />`;
     const [diagnostic] = validate(project(body)).diagnostics;
-    expect(diagnostic?.message).toContain("'bind_text_fmt' is declared only by <u8g2gl_button>, <u8g2gl_label>");
+    expect(diagnostic?.message).toContain("'bind_text_fmt' is declared only by <u8g2gl_button>, <u8g2gl_checkbox>, <u8g2gl_label>");
   });
 
   it('keeps the bare message for an attribute no element declares', () => {

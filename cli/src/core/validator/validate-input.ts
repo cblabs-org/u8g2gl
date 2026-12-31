@@ -58,6 +58,7 @@ import type { FocusRing } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isDrawingElement } from '../manifest/manifest-registry.js';
 import { isElementNode, type EventChild, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
+import type { EffectiveManifest } from '../manifest/manifest-registry.js';
 import type { ValidateInput } from './validate.js';
 
 // diagnostic
@@ -112,12 +113,12 @@ function nameOf(node: WidgetNode): string {
 // The ring's own checks: a repeated member, and a member that does nothing.
 //   ring     — the screen's focus ring
 //   byName   — elements written in the screen, by name
-//   chainOf  — an element's manifest chain
+//   manifestOf — an element's effective manifest
 //   out      — collector
 function checkRing(
   ring: FocusRing,
   byName: ReadonlyMap<string, WidgetNode>,
-  chainOf: (node: WidgetNode) => readonly string[],
+  manifestOf: (node: WidgetNode) => EffectiveManifest | undefined,
   screenName: string,
   out: Diagnostic[],
 ): void {
@@ -141,7 +142,7 @@ function checkRing(
     }
     seen.add(entry.name);
     const node = byName.get(entry.name);
-    if (node !== undefined && eventsOf(node).length === 0 && !producesValueChanged(chainOf(node))) {
+    if (node !== undefined && eventsOf(node).length === 0 && !producesValueChanged(manifestOf(node))) {
       out.push(
         diagnostic(
           DIAGNOSTIC_CODES.INERT_FOCUS_STOP,
@@ -164,14 +165,14 @@ function checkRing(
 //   node     — the element carrying it
 //   inRing   — whether a ring lists the element
 //   screens  — every screen name in the project
-//   chain    — the element's manifest chain
+//   manifest — the element's effective manifest
 //   out      — collector
 function checkEvent(
   event: EventChild,
   node: WidgetNode,
   inRing: boolean,
   screens: readonly string[],
-  chain: readonly string[],
+  manifest: EffectiveManifest | undefined,
   out: Diagnostic[],
 ): void {
   const where = event.loc ?? node.loc;
@@ -225,7 +226,7 @@ function checkEvent(
   }
 
   // --- Step 3: Whether the trigger can ever fire here ---
-  if (event.trigger === 'value_changed' && !producesValueChanged(chain)) {
+  if (event.trigger === 'value_changed' && !producesValueChanged(manifest)) {
     out.push(
       diagnostic(
         DIAGNOSTIC_CODES.VALUE_CHANGED_UNREACHABLE,
@@ -293,7 +294,7 @@ function checkFocusStyle(node: WidgetNode, inRing: boolean, drawing: boolean, wh
 export function validateInput(input: ValidateInput): readonly Diagnostic[] {
   const out: Diagnostic[] = [];
   const screenNames = (input.screens ?? []).map((screen) => screen.name).filter((name) => name !== '');
-  const chainOf = (node: WidgetNode): readonly string[] => input.manifests.get(node.tag)?.chain ?? [];
+  const manifestOf = (node: WidgetNode): EffectiveManifest | undefined => input.manifests.get(node.tag);
   const drawing = (node: WidgetNode): boolean => isDrawingElement(input.manifests.get(node.tag)?.declared);
 
   // --- Step 1: Each screen's ring, then each element's events ---
@@ -309,12 +310,12 @@ export function validateInput(input: ValidateInput): readonly Diagnostic[] {
     const ring = screen.view?.focusRing;
     const members = new Set((ring?.entries ?? []).map((entry) => entry.name));
     if (ring !== undefined) {
-      checkRing(ring, byName, chainOf, screen.name, out);
+      checkRing(ring, byName, manifestOf, screen.name, out);
     }
     for (const node of elements) {
       const inRing = nameOf(node) !== '' && members.has(nameOf(node));
       for (const event of eventsOf(node)) {
-        checkEvent(event, node, inRing, screenNames, chainOf(node), out);
+        checkEvent(event, node, inRing, screenNames, manifestOf(node), out);
       }
       checkFocusStyle(node, inRing, drawing(node), `in screen '${screen.name}'`, out);
     }
@@ -324,7 +325,7 @@ export function validateInput(input: ValidateInput): readonly Diagnostic[] {
   for (const composite of input.manifests.declaredComposites) {
     for (const node of elementsOf(composite.view?.children ?? [])) {
       for (const event of eventsOf(node)) {
-        checkEvent(event, node, false, screenNames, chainOf(node), out);
+        checkEvent(event, node, false, screenNames, manifestOf(node), out);
       }
       checkFocusStyle(node, false, drawing(node), `(it is in the <view> of <${composite.name}>, which no ring can name)`, out);
     }

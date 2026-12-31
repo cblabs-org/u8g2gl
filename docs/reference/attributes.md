@@ -512,7 +512,7 @@ element never draws inverted.
 </focus_ring>
 ```
 
-**Gotchas.** A stop with no events that is not a switch is
+**Gotchas.** A stop with no events that is not a switch or a checkbox is
 `U8G2GL_INERT_FOCUS_STOP`, a warning: focus stops on it and a press does
 nothing, which is right only for a highlight-only stop. A stop listed twice is
 `U8G2GL_DUPLICATE_FOCUS_ENTRY`, an error.
@@ -572,6 +572,37 @@ input that the design does not declare, such as a focus ring written by hand. It
 does the same and is always there, but calling it links the input code even when
 the UI has no input ([what that costs](optional-features.md#focus-and-input)).
 
+## Adjusting a value
+
+Next and previous usually move between the elements of the ring. A control with
+a range, such as a volume, needs them for its own value. It takes them over
+between two presses ([§12.5](../design_spec.md#125-adjusting)):
+
+| Event | Usually | While adjusting |
+|---|---|---|
+| Next, or the encoder clockwise | The next element | The value goes up a step |
+| Previous, or the encoder anticlockwise | The previous element | The value goes down a step |
+| Press | Starts adjusting, if the element can | Finishes, then runs the `press` events |
+| Long press | Runs the `long_press` events | Stops, and runs nothing |
+
+**The application does nothing for this.** It passes the same events to
+`ui_dispatch()`, and the runtime decides what each one does.
+
+- **At either end of the range** a step does nothing. Focus never moves because
+  someone turned too far.
+- **The press that starts it runs no `press` event.** The one that finishes does.
+- **It stops by itself** when the element is hidden or disabled, or another
+  screen is shown. Whatever was already written stays.
+- **An element alone in its ring** is adjusted from the start, because there is
+  nowhere else to go. A long press there still runs its `long_press` events, so
+  a screen with one control can have a way out.
+
+**No built-in element is adjusted yet.** A switch and a checkbox have two states,
+so a press changes them at once. A widget with a class of its own can be:
+[make a control the encoder can turn](customising-with-cpp.md#make-a-control-the-encoder-can-turn).
+In the designer, **Preview input** shows `adjusting:` and the element's name
+while it is.
+
 ## Events
 
 An event is a child of a class-backed element that does something on a trigger
@@ -582,7 +613,7 @@ An event is a child of a class-backed element that does something on a trigger
 |---|---|
 | `press` (the default) | A press reaches the element while it has focus |
 | `long_press` | A long press reaches it while it has focus |
-| `value_changed` | **Input** changes the element's value: only a switch does. Never a binding, and never the application's own `ui_set_…()` |
+| `value_changed` | **Input** changes the element's value: a switch or a checkbox does, and a [widget that says so](#adjusting-a-value). Never a binding, and never the application's own `ui_set_…()` |
 
 | Element | Does |
 |---|---|
@@ -591,7 +622,7 @@ An event is a child of a class-backed element that does something on a trigger
 | `<event_cb callback="name">` | Calls your C++ function |
 
 **A press, in order:** the focused element's own response first (a switch
-toggles, and writes a bound bool subject, so every other binding of it updates),
+or a checkbox toggles, and writes a bound bool subject, so every other binding of it updates),
 then its `press` events, then its `value_changed` events if the press changed
 its value, so a `press` callback already sees the new value. Events run in
 document order and stop as soon as one changes the screen.
@@ -645,7 +676,7 @@ calls `on_reset` on a long press.
 
 **Gotchas.** `press` or `long_press` on an element no ring lists can never fire
 (`U8G2GL_PRESS_UNREACHABLE`, a warning), and nor can `value_changed` on an
-element other than a switch (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning). A
+element whose value input never changes (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning). A
 `screen` names the screen's `name`, not its file: `screen_settings` is
 `U8G2GL_UNKNOWN_SCREEN`.
 

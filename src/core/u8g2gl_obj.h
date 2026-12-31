@@ -79,7 +79,7 @@
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
  *     - on_adjust_input():   (virtual) next and previous are to change this
- *                            focused object's value (§12.4)
+ *                            focused object's value (§12.5)
  *     - is_adjusting():      Whether they do so now
  *     - draws_inverted():    (protected) whether render() draws the inverted
  *                            look now: `invert`, or focus with no focus
@@ -743,7 +743,7 @@ public:
 
     /**
      * @brief This object is being adjusted, or is asked whether it can be
-     *        (§12.4).
+     *        (§12.5).
      *
      * Override it in a control whose value next and previous change: a slider,
      * a list. u8g2gl_dispatch() asks with U8G2GL_ADJUST_START when a press

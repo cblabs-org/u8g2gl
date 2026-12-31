@@ -20,7 +20,7 @@
  *          the screen's u8g2gl_screen_desc points at. Nothing is registered at
  *          run time and nothing allocates ([D-1]); the only mutable state is the
  *          focus position in each u8g2gl_screen, whether its focused element is
- *          being adjusted (§12.4), and the fixed-depth screen stack here.
+ *          being adjusted (§12.5), and the fixed-depth screen stack here.
  *
  * Description: The ring and event table types the generator emits, the
  *              `<event_cb>` callback signature, dispatch, and the screen stack
@@ -178,7 +178,7 @@ struct u8g2gl_screen_input {
  *   PRESS or LONG_PRESS, then VALUE_CHANGED when the press changed the value.
  *   A focus move offers FOCUS_LOST and FOCUS_GAINED the same way.
  *
- * **Adjusting (§12.4).** When the focused element answers a press with "I can be
+ * **Adjusting (§12.5).** When the focused element answers a press with "I can be
  * adjusted" (u8g2gl_obj::on_adjust_input()), that press starts adjusting and
  * fires nothing. From then on:
  *

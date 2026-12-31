@@ -70,7 +70,7 @@ An event is a child element of a class-backed element, run on a trigger ([§12.3
 | `<screen_back_event>` | None but `trigger`. Returns to the screen that opened this one; does nothing when there is none. |
 | `<event_cb>` | `callback`: a C++ function you define, `void f(u8g2gl_obj& target, u8g2gl_trigger_t trigger)`, declared for you in `ui.hpp`. |
 
-`press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>` ([§12.2](../../design_spec.md#122-focus-ring)). `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, and elements extending it.
+`press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>` ([§12.2](../../design_spec.md#122-focus-ring)). `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, elements extending them, and a widget whose own class declares the event.
 
 ## Child events
 

@@ -17,10 +17,12 @@
  * Exports:
  * - UndoGroup:     Marks edits to several documents as one step to undo
  * - schemaRaise(): The edit to `u8g2gl.xml` that a change to a document needs
+ * - withSchemaRaised(): The project's texts as they are once that edit lands
  */
 
 import { applyEdits, parseCst, replaceAttributeValue, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
+import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
 import { elementSince } from '@u8g2gl/core/validator/newer-attributes.js';
 import { compareSchemaVersions, parseSchemaVersion, type SchemaVersion } from '@u8g2gl/core/version/semver.js';
 
@@ -103,8 +105,33 @@ export function schemaRaise(
   if (!edits.some((edit) => [...newer].some((name) => edit.text.includes(name)))) return [];
 
   // --- Step 2: What the document needs after it, against what is declared ---
-  const needed = newestIn(applyEdits(text, edits), file, manifests);
-  const schema = parseCst(project, 'u8g2gl.xml').cst.root?.attributes.find((attribute) => attribute.name === 'schema');
+  return raiseTo(newestIn(applyEdits(text, edits), file, manifests), project);
+}
+
+/**
+ * @brief The project's texts with the schema number `file` needs, for judging
+ *        an edit before it is made: `schemaRaise()` lands the number with it,
+ *        so an edit must not be refused for the number it is about to change.
+ *
+ * @param texts     Every document's text, the edit in `file` made.
+ * @param file      The document edited.
+ * @param manifests Every element's manifest.
+ * @return The texts; the same map when nothing needs raising.
+ */
+export function withSchemaRaised(texts: ReadonlyMap<string, string>, file: string, manifests: ManifestRegistry): ReadonlyMap<string, string> {
+  const text = texts.get(file);
+  const project = texts.get(PROJECT_FILE);
+  if (text === undefined || project === undefined || file === PROJECT_FILE) return texts;
+  const edits = raiseTo(newestIn(text, file, manifests), project);
+  return edits.length === 0 ? texts : new Map(texts).set(PROJECT_FILE, applyEdits(project, edits));
+}
+
+// raiseTo
+// The edit that makes the project declare a schema, when it declares an older one.
+//   needed  — the schema wanted, or undefined for any
+//   project — the text of u8g2gl.xml
+function raiseTo(needed: string | undefined, project: string): readonly TextEdit[] {
+  const schema = parseCst(project, PROJECT_FILE).cst.root?.attributes.find((attribute) => attribute.name === 'schema');
   if (needed === undefined || schema === undefined) return [];
   const declared = parseSchemaVersion(schema.value);
   const wanted = parseSchemaVersion(needed);

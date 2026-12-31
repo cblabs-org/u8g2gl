@@ -32,7 +32,7 @@
  * - u8g2gl_scroll_mode_t: The label modes that scroll, which only u8g2gl_scroll_label takes
  * - u8g2gl_event_t: The input events an application dispatches (§12.1)
  * - u8g2gl_trigger_t: What an element's event fires on (§12.3)
- * - u8g2gl_adjust_t: What an element being adjusted is told (§12.4)
+ * - u8g2gl_adjust_t: What an element being adjusted is told (§12.5)
  *
  * Exported Constants:
  * - U8G2GL_IDLE: The deadline that means "no deadline"
@@ -166,7 +166,7 @@ inline uint32_t u8g2gl_min(uint32_t a, uint32_t b) {
  * the same three actions: CW and NEXT move focus forward, CCW and PREV move it
  * back, CLICK and PRESS fire the focused element's `press` events, and the two
  * long events fire its `long_press` events. While the focused element is being
- * adjusted (§12.4) they change its value instead: see u8g2gl_adjust_t.
+ * adjusted (§12.5) they change its value instead: see u8g2gl_adjust_t.
  *
  * The first five values keep the numbers they had before dispatch existed; the
  * rest are appended, so no existing value changes meaning.
@@ -211,7 +211,7 @@ enum u8g2gl_trigger_t : uint8_t {
 
 /**
  * @brief What u8g2gl_dispatch() tells an element whose value is adjusted with
- *        next and previous (§12.4), through u8g2gl_obj::on_adjust_input().
+ *        next and previous (§12.5), through u8g2gl_obj::on_adjust_input().
  *
  * An element that can be adjusted hears START once, any number of UP and DOWN,
  * then one FINISH or STOP. New kinds are appended; an override must ignore one

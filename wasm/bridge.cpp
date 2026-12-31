@@ -2352,7 +2352,7 @@ int previewBack() {
  *        "adjusting", "depth", "callbacks": [{ "callback", "element", "trigger" }] }`.
  *
  * `screen` is the built screen; `focused` the focused element's name or null;
- * `adjusting` whether next and previous change its value (design_spec §12.4);
+ * `adjusting` whether next and previous change its value (design_spec §12.5);
  * `depth` the screen stack's; `callbacks` what the last dispatch reached. Valid
  * until the next call.
  */

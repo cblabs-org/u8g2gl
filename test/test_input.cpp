@@ -26,7 +26,7 @@
  *                callback receiving its target and trigger;
  *              - the switch: a press toggles it and writes its bound subject,
  *                and value_changed fires for input, never for a setter;
- *              - adjusting (§12.4): started, stepped, finished and stopped, its
+ *              - adjusting (§12.5): started, stepped, finished and stopped, its
  *                ends, a control hidden, disabled or left meanwhile, a ring's
  *                only member, and a control that is not adjusted;
  *              - the screen stack: load, back, back on an empty stack, and a
@@ -847,7 +847,7 @@ TEST_F(Input, ADisabledButtonIsNeverDrawnFocused) {
     u8g2gl_set_active_screen(nullptr);
 }
 
-// --- Adjusting a value (§12.4) ---
+// --- Adjusting a value (§12.5) ---
 
 namespace {
 

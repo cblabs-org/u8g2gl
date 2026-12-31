@@ -316,6 +316,7 @@ TEST(InputParity, FirmwareAndEditorAgreeAfterEveryStep) {
     EXPECT_NE(firmware[2].frame, firmware[1].frame);  // the switch toggled
     EXPECT_NE(firmware[6].frame, firmware[5].frame);  // the about label's focus style drew
     EXPECT_EQ(firmware[7].frame, firmware[6].frame);  // a press on the about label does nothing
-    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the display screen loaded
-    EXPECT_EQ(firmware[11].frame, firmware[8].frame); // back: settings, focus on btn_display again
+    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the checkbox changed, and the switch with it
+    EXPECT_NE(firmware[11].frame, firmware[10].frame);  // the display screen loaded
+    EXPECT_EQ(firmware[13].frame, firmware[10].frame);  // back: settings, focus on btn_display again
 }

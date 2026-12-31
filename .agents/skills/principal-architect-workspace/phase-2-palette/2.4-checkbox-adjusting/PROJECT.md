@@ -1,6 +1,7 @@
 # 2.4: checkbox, and adjusting a value
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
+**Status: built, in review.** The owner approved building it on 2026-12-31. Not yet tried
+on the real board, so WO1 is not finished.
 **Roadmap:** project 2.4 of [phase 2](../PLAN.md).
 **Branch:** `project/2.4-checkbox-adjusting`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -55,6 +56,28 @@ that do.
    `bind_text`. The mark is a square as tall as the font's capitals, holding a tick,
    with the caption to its right. Too long a caption is clipped.
 
+## What it cost, measured 2026-12-31
+
+| | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
+|---|---:|---:|---:|---:|
+| Any design (a label and two buttons) | 32 | 6 | 20 | 0 |
+| Adjusting, beyond that, in a design with a focus ring | 380 | 344 | 272 | 0 |
+| First checkbox, bound to a bool | 1304 | 1328 | 1072 | 48 to 64 |
+
+About 800 of the checkbox's bytes on ESP32 are its own class. The rest is the two-way
+binding, which a bound switch shares, and the element's own setup. The estimates were
+200 to 300 for adjusting and 600 to 700 for the checkbox, so both came out higher.
+
+## Found while building
+
+- The spec's new section is §12.5. §12.4 is named in generated code, which must not move.
+- A widget with a class of its own could not say that input changes its value, so it was
+  always warned. It now declares `<event name="value_changed">`.
+- The designer refused to drop a checkbox into a schema 1.0 project: it judged the drop
+  before raising the number. Paste reported a false problem for the same reason. Fixed for
+  both; this was in 2.1's work too, for a pasted shape with a colour.
+- No built-in control adjusts until 2.5, so the browser test uses the guide's volume bar.
+
 ## Work orders
 
 ### WO1: adjusting in the runtime
@@ -101,3 +124,4 @@ sliders and lists (2.5, 2.6), touch, key repeat, new events for direction pads.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2026-12-31 | Owner: "Start 2.4". Built on `project/2.4-checkbox-adjusting` |

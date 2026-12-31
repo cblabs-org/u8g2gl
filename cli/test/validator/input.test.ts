@@ -199,6 +199,15 @@ describe('Pass 11: focus rings and events (§12)', () => {
     expect(summary(project)).toEqual([]);
   });
 
+  it('counts a widget of its own class that declares value_changed, and not one that does not', () => {
+    const widget = (events: string) =>
+      parseWidgetManifestFile(`<widget name="wd_dial" extends="u8g2gl_obj"><api>${events}</api></widget>`, 'widgets/wd_dial/wd_dial.xml').value!;
+    const dial = `        <wd_dial name="d" x="0" y="0" width="24" height="12"><event_cb trigger="value_changed" callback="on_d" /></wd_dial>`;
+    const project = (events: string) => inputWith([['s', [dial, ring(['d'])].join('\n')]], [widget(events)]);
+    expect(summary(project('<event name="value_changed" help="A step changed it." />'))).toEqual([]);
+    expect(summary(project(''))).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
+  });
+
   it('warns of a ring member with no events that is not a switch, and not of a switch', () => {
     const project = inputWith([
       [

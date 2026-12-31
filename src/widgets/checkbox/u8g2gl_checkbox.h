@@ -10,7 +10,7 @@
  *
  * Purpose: A checkbox: a square that is ticked or empty, with a caption to its
  *          right. A press ticks or clears it, as a press toggles a switch, so
- *          it is never adjusted (§12.4). Allocates nothing ([D-1]) and never
+ *          it is never adjusted (§12.5). Allocates nothing ([D-1]) and never
  *          animates ([D-15]).
  *
  * Description: The u8g2gl_checkbox class: its caption, its state, the two-way

@@ -485,6 +485,146 @@ main one.
   [tutorial 4](../tutorials/04-layout-cpp-widget.md). For everything a widget can
   take, see [project files](project-files.md#widgets).
 
+### Make a control the encoder can turn
+
+A widget class can take part in [adjusting](attributes.md#adjusting-a-value): a
+press starts it, next and previous then change its value instead of moving to
+another element, and a press finishes. This one is a volume bar, and it takes
+four new files.
+
+`src/u8g2gl/widgets/wd_volume/wd_volume.xml` says that input changes its value:
+
+<!-- sample: src/u8g2gl/widgets/wd_volume/wd_volume.xml -->
+<!-- check: widget -->
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_volume" extends="u8g2gl_obj">
+    <api label="Volume" description="A bar that next and previous turn up and down.">
+        <prop name="level" type="int" default="5" setter="set_level" help="How loud it starts, 0 to 10." />
+        <event name="value_changed" help="A step changed the level." />
+    </api>
+</widget>
+```
+
+`src/u8g2gl/widgets/wd_volume/wd_volume.hpp` is its class:
+
+<!-- sample: src/u8g2gl/widgets/wd_volume/wd_volume.hpp -->
+```cpp
+#ifndef WD_VOLUME_HPP
+#define WD_VOLUME_HPP
+
+#include "core/u8g2gl_obj.h"
+
+class wd_volume : public u8g2gl_obj {
+public:
+    void set_level(int32_t level);          // 0 to 10
+    int32_t get_level() const { return level_; }
+    void render(U8G2& display) override;
+    bool on_adjust_input(u8g2gl_adjust_t what) override;
+
+private:
+    int32_t level_ = 5;  // the default in the widget file
+};
+
+#endif
+```
+
+`src/u8g2gl/widgets/wd_volume/wd_volume.cpp` answers each step and draws it:
+
+<!-- sample: src/u8g2gl/widgets/wd_volume/wd_volume.cpp -->
+```cpp
+#include <U8g2lib.h>
+#include "wd_volume.hpp"
+
+void wd_volume::set_level(int32_t level) {
+    if (level < 0) level = 0;
+    if (level > 10) level = 10;
+    if (level == level_) return;
+    level_ = level;
+    mark_dirty();
+}
+
+bool wd_volume::on_adjust_input(u8g2gl_adjust_t what) {
+    if (what == U8G2GL_ADJUST_START) return true;  // yes, it can be adjusted
+    const int32_t before = level_;
+    if (what == U8G2GL_ADJUST_UP) set_level(level_ + 1);
+    if (what == U8G2GL_ADJUST_DOWN) set_level(level_ - 1);
+    return level_ != before;  // true runs its value_changed events
+}
+
+void wd_volume::render(U8G2& display) {
+    display.setDrawColor(1);
+    display.drawFrame(get_x(), get_y(), get_width(), get_height());
+    const int32_t filled = (get_width() - 4) * level_ / 10;
+    if (filled > 0) {
+        display.drawBox(get_x() + 2, get_y() + 2, filled, get_height() - 4);
+    }
+    if (is_focused() && !is_adjusting()) {  // selected, but next would leave it
+        display.setDrawColor(2);
+        display.drawBox(get_x(), get_y(), get_width(), get_height());
+    }
+}
+```
+
+`src/u8g2gl/screens/screen_sound.xml` puts one on a screen, in its focus ring:
+
+<!-- sample: src/u8g2gl/screens/screen_sound.xml -->
+<!-- check: screen -->
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="sound">
+    <view>
+        <wd_volume name="volume" x="0" y="0" width="128" height="14">
+            <event_cb trigger="value_changed" callback="on_volume" />
+        </wd_volume>
+        <u8g2gl_button name="done" x="0" y="20" width="60" height="14" font="u8g2_font_6x10_tr" text="Done">
+            <screen_back_event />
+        </u8g2gl_button>
+
+        <focus_ring>
+            <focus name="volume" />
+            <focus name="done" />
+        </focus_ring>
+    </view>
+</screen>
+```
+
+Run `u8g2gl generate` again. In the sketch, add the class's header under the
+line that includes `ui.hpp`:
+
+<!-- sample: samples/volume_include.inc -->
+```cpp
+#include "src/u8g2gl/widgets/wd_volume/wd_volume.hpp"
+```
+
+and this above `setup()`:
+
+<!-- sample: samples/volume.inc -->
+```cpp
+int volume = 5;
+
+void on_volume(u8g2gl_obj&, u8g2gl_trigger_t) {
+    volume = ui_sound_volume.get_level();
+}
+```
+
+**Try it:** call `u8g2gl_screen_load(&ui_screen_sound);` at the end of
+`setup()`, press, then turn. In the designer, **Preview input** does the same
+without a board.
+
+- **Answer `true` to `START` only.** That is the question; the rest are news.
+  Ignore any kind you don't know, because a later version may add one.
+- **Return whether the value changed.** At the end of the range nothing changes,
+  so return `false`. The step is still used up: focus doesn't jump to the next
+  element because someone turned too far.
+- **Show the difference.** `is_adjusting()` is true while next and previous
+  belong to this element. Here the bar stops being inverted.
+- **To keep the old value until the press,** change only what you draw on `UP`
+  and `DOWN`, write it on `FINISH`, and put the drawing back on `STOP`. `STOP`
+  also comes when the element is hidden, or its screen is left.
+- **For a control with only two states,** override `on_press_input()` instead:
+  change the value and return `true`.
+
 ### What a widget class can use
 
 These stay as they are until version 2.0:
@@ -502,6 +642,7 @@ These stay as they are until version 2.0:
 | `draws_inverted()`, `begin_inverted_box()` | Draw the focused look as the built-in elements do |
 | `bound_text()` | The text a `bind_text` shows now |
 | `add_value_binding()`, `binding_object()`, `binding_subject()`, `bound_value_subject()` | Write a `bind_` function of your own |
+| `on_press_input()`, `on_adjust_input()` | Functions to override, to [change your value from a press or a turn](#make-a-control-the-encoder-can-turn) |
 | `offer_child_event()` | Tell the widget this one is inside that something happened |
 | `on_text_binding_changed()`, `on_size_changed()`, `on_font_changed()` | Functions to override, to throw away something you measured |
 

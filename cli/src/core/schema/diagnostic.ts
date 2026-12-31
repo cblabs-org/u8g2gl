@@ -581,8 +581,8 @@ export const DIAGNOSTIC_CODES = {
   UNKNOWN_TRIGGER: 'U8G2GL_UNKNOWN_TRIGGER',
   /**
    * A `value_changed` event on an element whose input never changes its value
-   * (§12.3): only input fires it, never a binding or a setter, and in schema
-   * 0.7 only the switch's press changes a value. A warning, located at the
+   * (§12.3): only input fires it, never a binding or a setter
+   * (producesValueChanged() has the elements it can change). A warning, located at the
    * event, naming the element: the event is valid but can never fire.
    */
   VALUE_CHANGED_UNREACHABLE: 'U8G2GL_VALUE_CHANGED_UNREACHABLE',
