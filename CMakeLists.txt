@@ -60,6 +60,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_obj.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_format.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_options.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_range.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
@@ -70,6 +71,11 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/range_control/u8g2gl_range_control.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/slider/u8g2gl_slider.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinbox/u8g2gl_spinbox.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/choice/u8g2gl_choice.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/radio/u8g2gl_radio.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/selector/u8g2gl_selector.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_row_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
@@ -82,6 +88,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_core.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/input/u8g2gl_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw_arrows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw_color.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_timer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_wall_clock.cpp

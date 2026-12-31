@@ -19,13 +19,13 @@
  * - text_buffer: Characters written one at a time, cut to fit (file scope)
  * - write_number(): The number, with its point, sign and width (file scope)
  * - write_text(): The number inside its format (file scope)
- * - draw_arrow(): One arrow, hollow or solid (file scope)
  * - u8g2gl_spinbox: set_format(), get_format(), set_decimals(), get_decimals()
  * - u8g2gl_spinbox: render() [u8g2gl_obj]
  */
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_format_private.h"
+#include "draw/u8g2gl_draw_arrows.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -133,28 +133,6 @@ void write_text(text_buffer& out, const char* format, int32_t value, uint8_t dec
     }
 }
 
-// draw_arrow
-// A triangle pointing left or right, one vertical line in each column, so it
-// links no more of U8G2 than a text does. Each column is one pixel taller at
-// both ends than the one before it.
-//   display — U8G2 display driver instance, the draw colour set
-//   tip     — the column of the point
-//   middle  — the row the point is on
-//   columns — how many columns it has
-//   right   — whether it points right
-//   solid   — filled, or only its edge
-void draw_arrow(U8G2& display, int16_t tip, int16_t middle, int16_t columns, bool right, bool solid) {
-    for (int16_t i = 0; i < columns; ++i) {
-        const u8g2_uint_t x = u8g2gl_coord_pos(right ? tip - i : tip + i);
-        if (solid || i == 0 || i == columns - 1) {
-            display.drawVLine(x, u8g2gl_coord_pos(middle - i), static_cast<u8g2_uint_t>(2 * i + 1));
-        } else {
-            display.drawVLine(x, u8g2gl_coord_pos(middle - i), 1);
-            display.drawVLine(x, u8g2gl_coord_pos(middle + i), 1);
-        }
-    }
-}
-
 }  // namespace
 
 // u8g2gl_spinbox
@@ -210,8 +188,7 @@ void u8g2gl_spinbox::render(U8G2& display) {
     const int32_t value = get_value();
     write_text(out, format_, value, decimals_);
     buffer[out.length] = '\0';
-    const int ascent = static_cast<int>(display.getAscent());
-    const int font_height = ascent - static_cast<int>(display.getDescent());
+    const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     const int16_t text_y = static_cast<int16_t>(y_ + (h_ - font_height) / 2);
     const int16_t text_w = static_cast<int16_t>(display.getUTF8Width(buffer));
     display.drawUTF8(u8g2gl_coord_pos(x_ + (w_ - text_w) / 2), u8g2gl_coord_pos(text_y), buffer);
@@ -220,17 +197,8 @@ void u8g2gl_spinbox::render(U8G2& display) {
     if (!is_focused() || is_disabled()) {
         return;
     }
-    // As tall as a capital letter, but odd, so that the point is on one row,
-    // and at least 5 pixels, the smallest with a hole in it.
-    const int16_t capital = display.getU8g2()->font_info.ascent_A;
-    const int16_t columns = static_cast<int16_t>(capital > 5 ? (capital + 1) / 2 : 3);
-    const int16_t middle = static_cast<int16_t>(text_y + ascent - 1 - (capital - 1) / 2);
-    const bool solid = is_adjusting();
     const u8g2gl_range& range = get_range();
-    if (value > range.min_value) {
-        draw_arrow(display, static_cast<int16_t>(x_ + style.padding), middle, columns, false, solid);
-    }
-    if (value < range.max_value) {
-        draw_arrow(display, static_cast<int16_t>(x_ + w_ - 1 - style.padding), middle, columns, true, solid);
-    }
+    u8g2gl_draw_adjust_arrows(display, static_cast<int16_t>(x_ + style.padding),
+                              static_cast<int16_t>(x_ + w_ - 1 - style.padding), text_y, value > range.min_value,
+                              value < range.max_value, is_adjusting());
 }
