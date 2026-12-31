@@ -20,12 +20,18 @@
  *              font injected as the canvas's are, so what the view shows is
  *              what the device draws, and the ruler's width is the canvas's.
  *
+ *              The list is thousands of rows long, so what is chosen and what
+ *              to do with it stay at the top of the panel as it scrolls. The
+ *              glyphs and ruler are there too, folded away while the view is
+ *              choosing for a field, when the author is comparing the rows.
+ *
  *              "Add to project" writes `<builtin name="…">` into globals.xml
  *              through the form's own edit path, as one undo stop
  *              (`declareBuiltinFont()`), creating globals.xml first when the
  *              project has none. A
  *              "Browse fonts…" request (`workspace.fontBrowse`) adds a "Use"
- *              button for its field. Choosing a font the project has not
+ *              button for its field, which Enter or a double click on a font
+ *              does too, and puts the cursor in the search. Choosing a font the project has not
  *              declared is two edits in two documents — the `<builtin>` in
  *              globals.xml, then the field — and each is undone in its own
  *              document (ui_spec §14), which the view says before the choice.
@@ -143,27 +149,84 @@ export function FontsView(): React.JSX.Element {
   const [selected, setSelected] = useState<Selected | undefined>(() =>
     request?.current === undefined ? undefined : { name: request.current, kind: fonts.find((font) => font.name === request.current)?.kind ?? 'builtin' },
   );
+  const [showDrawings, setShowDrawings] = useState(request === undefined);
+  // A request that comes while the view is already open starts as one that opened it.
+  const [served, setServed] = useState(request);
+  if (request !== served) {
+    setServed(request);
+    setShowDrawings(request === undefined);
+    if (request?.current !== undefined) setSelected({ name: request.current, kind: fonts.find((font) => font.name === request.current)?.kind ?? 'builtin' });
+  }
+  const using = useRef(false);
   const isDeclared = (name: string): boolean => fonts.some((font) => font.name === name);
 
   // use
   // Returns the chosen font to the requesting field: declaring it first, as its
   // own edit in globals.xml, when the project has not.
   const use = async (name: string): Promise<void> => {
-    if (request === undefined) return;
-    if (!isDeclared(name) && !(await declareBuiltinFont(workspace, name))) return;
-    request.choose(name);
-    workspace.fontBrowse.set(undefined);
+    // A held Enter asks again before the first answer is written.
+    if (request === undefined || using.current) return;
+    using.current = true;
+    try {
+      if (!isDeclared(name) && !(await declareBuiltinFont(workspace, name))) return;
+      request.choose(name);
+      workspace.fontBrowse.set(undefined);
+    } finally {
+      using.current = false;
+    }
+  };
+
+  // choose
+  // Selects a font, noting for doubleClick that a click may have done it.
+  const chose = useRef(false);
+  const choose = (font: Selected): void => {
+    chose.current = true;
+    setSelected(font);
+  };
+
+  // doubleClick
+  // A double click on a font uses it. Seen here and not on the row: the first
+  // click can grow what is above the list, which puts something else under the
+  // pointer for the second, and that must not be pressed.
+  const doubleClick = (event: React.MouseEvent): void => {
+    if (event.detail < 2) {
+      chose.current = false;
+      return;
+    }
+    if (!chose.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.detail === 2 && selected !== undefined) void use(selected.name);
   };
 
   return (
-    <aside className="sidebar fonts-view" aria-label={VIEW_NAME.fonts}>
+    <aside className="sidebar fonts-view" aria-label={VIEW_NAME.fonts} onClickCapture={doubleClick}>
       <header className="sidebar-title">{VIEW_NAME.fonts}</header>
-      {request !== undefined && (
-        <div className="fonts-request" role="status">
-          Choosing the font for <code>{request.target}</code>.{' '}
-          <button type="button" className="action" onClick={() => workspace.fontBrowse.set(undefined)}>
-            Cancel
-          </button>
+      {(request !== undefined || selected !== undefined) && (
+        <div className="fonts-chosen">
+          {request !== undefined && (
+            <div className="fonts-request">
+              <span role="status">
+                Choosing the font for <code>{request.target}</code>.
+              </span>{' '}
+              <button type="button" className="action" onClick={() => workspace.fontBrowse.set(undefined)}>
+                Cancel
+              </button>
+            </div>
+          )}
+          {selected !== undefined && (
+            <FontDetail
+              key={selected.name}
+              font={selected}
+              declared={isDeclared(selected.name)}
+              assets={run?.assets}
+              request={request}
+              showDrawings={showDrawings}
+              onShowDrawings={setShowDrawings}
+              onAdd={() => void declareBuiltinFont(workspace, selected.name)}
+              onUse={() => void use(selected.name)}
+            />
+          )}
         </div>
       )}
       <section className="fonts-section" aria-label="Project fonts">
@@ -176,7 +239,12 @@ export function FontsView(): React.JSX.Element {
                 className="font-project-row"
                 data-font={font.name}
                 aria-pressed={selected?.name === font.name}
-                onClick={() => setSelected({ name: font.name, kind: font.kind })}
+                onClick={() => choose({ name: font.name, kind: font.kind })}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || request === undefined) return;
+                  event.preventDefault();
+                  void use(font.name);
+                }}
               >
                 <code>{font.name}</code> <span className="font-kind">{font.kind === 'bdf' ? 'BDF' : 'built-in'}</span>
               </button>
@@ -185,32 +253,32 @@ export function FontsView(): React.JSX.Element {
           {fonts.length === 0 && <li className="form-empty">globals.xml declares no fonts.</li>}
         </ul>
       </section>
-      {selected !== undefined && (
-        <FontDetail
-          key={selected.name}
-          font={selected}
-          declared={isDeclared(selected.name)}
-          assets={run?.assets}
-          request={request}
-          onAdd={() => void declareBuiltinFont(workspace, selected.name)}
-          onUse={() => void use(selected.name)}
-        />
-      )}
       <section className="fonts-section" aria-label="Built-in fonts">
-        <FontPicker label="Built-in fonts" current={selected?.name} declared={declared} onChoose={(name) => setSelected({ name, kind: 'builtin' })} browse />
+        <FontPicker
+          key={request === undefined ? 'browsing' : 'choosing'}
+          label="Built-in fonts"
+          current={selected?.name}
+          declared={declared}
+          onChoose={(name) => choose({ name, kind: 'builtin' })}
+          onUse={request === undefined ? undefined : (name) => void use(name)}
+          focusSearch={request !== undefined}
+          browse
+        />
       </section>
     </aside>
   );
 }
 
 // FontDetail
-// One font: its glyph grid and the string ruler, both drawn by the editor Wasm,
-// and the actions that add it to the project or return it to a field.
+// The chosen font: the actions that add it to the project or return it to a
+// field, and its drawings unless they are folded away.
 function FontDetail({
   font,
   declared,
   assets,
   request,
+  showDrawings,
+  onShowDrawings,
   onAdd,
   onUse,
 }: {
@@ -218,16 +286,53 @@ function FontDetail({
   readonly declared: boolean;
   readonly assets: CompiledAssets | undefined;
   readonly request: FontBrowseRequest | undefined;
+  readonly showDrawings: boolean;
+  readonly onShowDrawings: (show: boolean) => void;
   readonly onAdd: () => void;
   readonly onUse: () => void;
 }): React.JSX.Element {
+  const known = font.kind === 'bdf' || (FONT_NAMES as readonly string[]).includes(font.name);
+  return (
+    <section className="fonts-section font-detail" aria-label={`Font ${font.name}`} data-font={font.name}>
+      <h3>
+        <code>{font.name}</code>
+      </h3>
+      {!known && <p className="field-problem warning">U8G2 bundles no font of this name.</p>}
+      <div className="font-actions">
+        {request !== undefined && (
+          <button type="button" className="action primary" data-action="use-font" onClick={onUse}>
+            Use for {request.target}
+          </button>
+        )}
+        {font.kind === 'builtin' && !declared && (
+          <button type="button" className="action" data-action="add-font" onClick={onAdd}>
+            Add to project
+          </button>
+        )}
+        {declared && <span className="font-declared">in this project</span>}
+        <button type="button" className="action" data-action="font-drawings" aria-expanded={showDrawings} onClick={() => onShowDrawings(!showDrawings)}>
+          {showDrawings ? 'Hide glyphs' : 'Show glyphs'}
+        </button>
+      </div>
+      {request !== undefined && !declared && (
+        <p className="field-reason" data-note="two-edits">
+          Not in this project yet, so using it is two edits: a {'<builtin>'} in globals.xml, then {request.target}. Each is undone in its own file.
+        </p>
+      )}
+      {showDrawings && <FontDrawings font={font} declared={declared} assets={assets} />}
+    </section>
+  );
+}
+
+// FontDrawings
+// A font's glyph grid and the string ruler, both drawn by the editor Wasm.
+function FontDrawings({ font, declared, assets }: { readonly font: Selected; readonly declared: boolean; readonly assets: CompiledAssets | undefined }): React.JSX.Element {
   const workspace = useWorkspace();
   const grid = useRef<HTMLCanvasElement>(null);
   const ruler = useRef<HTMLCanvasElement>(null);
   const [text, setText] = useState(DEFAULT_RULER);
   const [gridDrawing, setGridDrawing] = useState<{ drawing: Drawing; cells: number; total: number } | undefined>(undefined);
   const [rulerDrawing, setRulerDrawing] = useState<{ drawing: Drawing; box: InkBox | undefined } | undefined>(undefined);
-  const known = font.kind === 'bdf' || (FONT_NAMES as readonly string[]).includes(font.name);
 
   // The view projects declare the font as the project would: its own
   // globals.xml when declared there, else one with this built-in alone.
@@ -276,30 +381,7 @@ function FontDetail({
 
   const box = rulerDrawing?.box;
   return (
-    <section className="fonts-section font-detail" aria-label={`Font ${font.name}`} data-font={font.name}>
-      <h3>
-        <code>{font.name}</code>
-      </h3>
-      {!known && <p className="field-problem warning">U8G2 bundles no font of this name.</p>}
-      <div className="font-actions">
-        {font.kind === 'builtin' && !declared && (
-          <button type="button" className="action" data-action="add-font" onClick={onAdd}>
-            Add to project
-          </button>
-        )}
-        {declared && <span className="font-declared">in this project</span>}
-        {request !== undefined && (
-          <button type="button" className="action primary" data-action="use-font" onClick={onUse}>
-            Use for {request.target}
-          </button>
-        )}
-      </div>
-      {request !== undefined && !declared && (
-        <p className="field-reason" data-note="two-edits">
-          The project does not declare this font. Using it is two edits: a {'<builtin>'} in globals.xml, then {request.target}. Each is undone
-          in its own file.
-        </p>
-      )}
+    <div className="font-drawings">
       <h4>Glyphs</h4>
       {gridDrawing !== undefined && 'problem' in gridDrawing.drawing ? (
         <p className="field-problem">{gridDrawing.drawing.problem}</p>
@@ -325,6 +407,6 @@ function FontDetail({
       ) : (
         <canvas ref={ruler} className="font-ruler" aria-label={`${text} in ${font.name}`} />
       )}
-    </section>
+    </div>
   );
 }

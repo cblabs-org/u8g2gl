@@ -9,7 +9,8 @@
  *          the project as one undo stop; the string ruler's width is the
  *          width the canvas draws the same text at; and "Browse
  *          fonts…" from a label's font field, choosing a font the project has
- *          not declared, changes two documents, each undone on its own.
+ *          not declared, changes two documents, each undone on its own. What
+ *          is chosen, and the button that uses it, stay in sight.
  * Description: Against the real `u8g2gl design` on a copy of the departures
  *              project, with no toolchain: the framework editor Wasm draws
  *              every font by injection. Undo is each Monaco model's own,
@@ -159,4 +160,79 @@ test('"Browse fonts…" from a label, choosing an undeclared font, is two edits 
   expect(await bufferText(page, 'globals.xml')).not.toBe(globalsBefore);
   await undo(page, 'globals.xml');
   await expect.poll(() => bufferText(page, 'globals.xml')).toBe(globalsBefore);
+});
+
+/** Opens the view for plat_label's font, selecting the label first. */
+async function browseForLabel(page: Page): Promise<void> {
+  await openFile(page, SCREEN);
+  await clickCanvas(page, 12, 12); // plat_label
+  await browseAgain(page);
+}
+
+/** Opens the view for plat_label's font, the label still selected. */
+async function browseAgain(page: Page): Promise<void> {
+  await page.getByRole('complementary', { name: 'Properties' }).locator('[data-field="font"]').getByRole('button', { name: 'Browse fonts…' }).click();
+  await expect(fontsView(page).locator('.fonts-request')).toContainText('plat_label.font');
+}
+
+/** plat_label's font, as its document has it. */
+const labelFont = async (page: Page): Promise<string | undefined> => /name="plat_label"[^>]* font="([^"]*)"/.exec(await bufferText(page, SCREEN))?.[1];
+
+test('a font chosen far down the list is named beside its button, both in sight, and the search has the keyboard at first @cross-browser', async ({ page }) => {
+  session = await startDesign();
+  await openShell(page, session.url);
+  await browseForLabel(page);
+  await expect(fontsView(page).getByRole('textbox', { name: 'Search fonts' })).toBeFocused();
+
+  // --- The glyphs are folded away while the rows are compared, and open on request ---
+  await expect(fontsView(page).locator('canvas.glyph-grid')).toHaveCount(0);
+  const row = fontsView(page).locator('.font-option').nth(1000);
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  const name = await row.getAttribute('data-font');
+  await expect(fontsView(page).locator('.font-detail h3')).toHaveText(name!);
+  const use = fontsView(page).getByRole('button', { name: 'Use for plat_label.font' });
+  await expect(use).toBeInViewport({ ratio: 1 });
+  await fontsView(page).getByRole('button', { name: 'Show glyphs' }).click();
+  await expect(fontsView(page).locator('canvas.glyph-grid')).toBeInViewport();
+  await expect(use).toBeInViewport({ ratio: 1 });
+
+  await use.click();
+  await expect.poll(() => labelFont(page)).toBe(name);
+  await expect(fontsView(page)).toHaveCount(0);
+});
+
+test('Enter or a double click on a font uses it for the field, as one edit in each document @cross-browser', async ({ page }) => {
+  session = await startDesign();
+  await openShell(page, session.url);
+  await openFile(page, 'globals.xml');
+  await browseForLabel(page);
+  for (const [name, take] of [
+    ['u8g2_font_5x8_tr', 'Enter'],
+    ['u8g2_font_6x12_tr', 'double click'],
+  ] as const) {
+    if (take !== 'Enter') await browseAgain(page);
+    await fontsView(page).getByRole('textbox', { name: 'Search fonts' }).fill(name);
+    const row = fontsView(page).locator(`.font-option[data-font="${name}"]`);
+    if (take === 'Enter') await row.press('Enter');
+    else await row.dblclick();
+    await expect.poll(() => labelFont(page), take).toBe(name);
+    expect((await bufferText(page, 'globals.xml')).split(`<builtin name="${name}" />`), take).toHaveLength(2);
+    await expect(fontsView(page), take).toHaveCount(0);
+  }
+});
+
+test('browsing with no field to choose for, a double click only selects, and Add to project stays in sight', async ({ page }) => {
+  session = await startDesign();
+  await openShell(page, session.url);
+  await openFile(page, 'globals.xml');
+  const before = await bufferText(page, 'globals.xml');
+  await openFontsView(page);
+  const row = fontsView(page).locator('.font-option').nth(1000);
+  await row.scrollIntoViewIfNeeded();
+  await row.dblclick();
+  await expect(fontsView(page).locator('.font-detail h3')).toHaveText((await row.getAttribute('data-font'))!);
+  await expect(fontsView(page).getByRole('button', { name: 'Add to project' })).toBeInViewport({ ratio: 1 });
+  await expect(fontsView(page).locator('canvas.glyph-grid')).toBeInViewport();
+  expect(await bufferText(page, 'globals.xml')).toBe(before);
 });
