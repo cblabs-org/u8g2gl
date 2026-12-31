@@ -140,3 +140,4 @@ on a board. The costs marked "estimate" are judgements.
 |---|---|
 | 2026-12-31 | Drafted for the owner's review |
 | 2026-12-31 | The owner approved building 3.1 before phase 2 is finished, with decisions 1 to 5 as recommended. Decisions 6 to 9 stay open |
+| 2026-12-31 | 3.1 finished: [pull request 281](https://github.com/cblabs-org/u8g2gl/pull/281) into `phase-3`, for the owner to merge |
