@@ -17,7 +17,9 @@ Two more version numbers exist, and **neither is tagged**:
 - The **designer and the editor Wasm** ship only inside the CLI package, so they
   carry the CLI's version.
 
-How to cut a release, step by step, is in `docs/RELEASING.md`.
+The whole picture, with every site and package a release reaches, is in
+`docs/release_strategy.md`. How to cut a release, step by step, is in
+`docs/RELEASING.md`.
 
 ## Tags
 
@@ -43,9 +45,9 @@ them.
 | Tier | When | Who tags |
 |---|---|---|
 | `-dev.N` | An in-flight build within a PR, or a downstream pin to an unreleased commit | **Agents, without asking** |
-| `-beta.N` | After the PR merges into `main`: for a phase, the one from `next`. `beta.2` and on for a fix before promotion | **The owner** |
+| `-beta.N` | A batch on `main` that outside testers are invited to try. The dev sites need no tag | **The owner** |
 | `-rc.N` | Optionally, a release candidate after beta | **The owner** |
-| stable | Promoted from beta (or rc) once validated | **The owner, never an agent** |
+| stable | A batch that has proved good on the dev sites, or as a beta or rc | **The owner, never an agent** |
 
 **Once a PATCH has a beta, all its `dev` tags are superseded,** and new work
 targets the next PATCH. An agent never creates a `dev` tag in a PATCH that
@@ -57,27 +59,27 @@ commit pins a `dev` tag, never a bare SHA (`04-branch-hygiene.md`).
 
 ## Numbering
 
-- **Each roadmap phase is a MINOR, set by the owner.** Phase 1 is CLI 1.1.0; it
-  ships no runtime change, so the runtime stays on 1.0.x. Phase 2 is 1.2.0 for
-  both components: the runtime skips 1.1 so that 1.2.0 means one release. Later
+- **Each roadmap phase is a MINOR, set by the owner.** Phase 1 is CLI 1.1; it
+  ships no runtime change, so the runtime stays on 1.0.x. Phase 2 is 1.2 for
+  both components: the runtime skips 1.1 so that 1.2 means one phase. Later
   phases have no number until the owner gives one.
-- **On `next` and on a phase branch, the version does not move with each PR.** The
-  first PR of a phase that changes a component sets its files to the phase's
-  version, and they stay there until it is stable (`04-branch-hygiene.md` says
-  what each branch holds).
-- **After that, PATCH goes up once per batch merged into `main`** that changes
-  what a component ships. The first PR into `next` that needs it raises it, and
-  the rest of the batch keeps it. A batch
-  that touches only one component bumps only that one. Documentation, agent
-  files and tests that ship in neither component bump nothing.
-- **That PR sets the files to the next unreleased PATCH**, once: the
-  PATCH after the highest one that has a beta or stable tag, or after the files'
-  current PATCH if that has been merged untagged. Every later commit in the
-  batch keeps that PATCH.
-- **A fix to a beta that has not been promoted keeps its PATCH** and becomes the
-  next beta (`-beta.2`), as in the foundation. The exception is a fix that
-  changes generated output: the determinism check below then forces a new CLI
-  PATCH, whose first release is its `-beta.1`.
+- **Every batch the owner merges from `next` into `main` has a new number,** for
+  each component whose shipped files it changes. So the dev sites see every
+  `X.Y.Z`. Production sees every `X.Y`, at whichever `Z` proves good, unless the
+  owner decides otherwise.
+- **The first PR into `next` that needs the new number sets it,** and the rest of
+  the batch keeps it. To see whether that is done, compare the component's files
+  on `next` with `main`: if they are equal, raise PATCH by one.
+- **On a phase branch, the first PR that changes a component sets it to the
+  phase's `X.Y.0`,** and it stays there until the phase has reached `main`.
+- **A component that a batch does not change keeps its number,** except that a
+  runtime change raises the CLI too (below). Documentation, agent files and tests
+  that ship in neither component raise nothing.
+- **A fix to a beta is part of the next batch,** so it has the next PATCH.
+  `-beta.2` is only for tagging the same number again.
+- **An urgent patch on a `patch/X.Y` branch** takes the next unused PATCH of that
+  `X.Y` (`04-branch-hygiene.md`).
+- **A tag that has been pushed is never moved or reused.** The fix is a new number.
 - **MINOR and MAJOR bumps are the owner's decision.** Propose one in the plan;
   never make it.
 - The numbers carry on from where they were before this scheme (runtime 0.11,
@@ -237,7 +239,7 @@ and again at VER-1 (runtime 0.11.1, CLI 0.15.2).
 | Action | Agent may do it |
 |---|---|
 | Set a component's files to the phase's version, in the phase's first PR that changes it | ✅ Yes, once the owner has given the phase its number |
-| Set a component's files to the next unreleased PATCH, once per batch into `main` that changes it | ✅ Yes |
+| Raise a component's PATCH, once per batch into `main` that changes it | ✅ Yes |
 | Bump the CLI's PATCH for a determinism-affecting change, or because the runtime moved | ✅ Yes. It is *required*, not optional |
 | Create a `dev` tag in a PATCH with no beta, rc or stable tag, and push it for a downstream pin | ✅ Yes, without asking |
 | Create a `dev` tag in a PATCH that already has a beta, rc or stable tag | ❌ No. Stop and ask |

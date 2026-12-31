@@ -70,8 +70,8 @@ from, and this rule exists only because the first incident was written down.
 
 | Branch | Holds | Changes when |
 |---|---|---|
-| **`main`** | What the owner has chosen to ship | The owner merges a batch from `next` |
-| **`next`** | What ships next | Each small pull request merges |
+| **`main`** | The latest batch: on the dev sites, not yet released | The owner merges a batch from `next` |
+| **`next`** | The batch being gathered, under the number after `main`'s | Each small pull request merges |
 | **`phase-N`** | Finished projects of a phase being built early, while `next` finishes the one before | Each small pull request merges |
 
 Work moves one way, one step at a time: `phase-N` → `next` → `main`. Only fixes
@@ -82,15 +82,20 @@ into any phase branch stacked on that.
 is a deliberate step and always the owner's.
 
 - Batch the tidy-ups and fixes in `next`, then take them to `main` in one pull
-  request. Fixes to a beta work the same way: batch, merge once, and the owner
-  tags the next beta.
+  request, with a new version number (`03-versioning.md`). Faults found on the dev
+  sites or in a beta are fixed the same way, in the next batch.
 - While `next` holds something `main` does not, keep a draft pull request open
   from `next` into `main`, titled `[DO NOT MERGE YET]`. It runs CI in the
   background after each merge into `next`. Nothing waits for it, but fix a
   failure there before the next project merges. For a release it is marked ready
   and needs a green run.
-- An urgent patch to a released version, when `next` already holds newer work,
-  branches from the release's tag. Merge it into `next` as well.
+- We patch whatever is in production, until something newer replaces it there.
+- An urgent patch, when `next` or `main` already holds the next phase, gets a branch
+  `patch/X.Y` from the tag in production. It borrows the dev sites for testing, is
+  tagged from its branch, and merges into `next` as well. The steps, and what is
+  not built yet, are in `docs/release_strategy.md`.
+- Never take a phase off the dev sites by reverting it on `main`. Git would treat
+  it as already merged when it came back.
 
 **Into `next` and `phase-N`.** Each roadmap project is its own small pull
 request, and so is each fix. CI does not run on these, by the owner's decision
@@ -122,6 +127,7 @@ by pull request and is then deleted. A phase branch stacked on it carries on fro
 |---|---|
 | A roadmap project | `project/<number>-<name>`, such as `project/2.1-colour` |
 | A fix or tidy-up | `fix/<name>`, such as `fix/font-chooser` |
+| An urgent patch to production | `patch/<X.Y>`, such as `patch/1.1` |
 | Rules, plans and the roadmap | `docs/<name>`, such as `docs/phase-3-plan` |
 
 Use the number in `ROADMAP.md`, not a code of your own. It is fixed once the
