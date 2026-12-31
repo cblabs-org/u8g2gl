@@ -64,12 +64,15 @@ async function outlineState(page: Page): Promise<{ boxes: number; outlines: numb
 
 const toggle = (page: Page) => page.getByRole('button', { name: 'Outlines' });
 
-test('the Outlines toggle on boxes every drawn element on the overlay, and the frame and its lit count are unchanged', async ({ page }) => {
+test('the Outlines toggle, on at first, boxes every drawn element on the overlay, and the frame and its lit count are unchanged', async ({ page }) => {
   session = await startDesign({ toolchain: false });
   await open(page, session.url);
 
-  // --- Off by default: no outline composed, nothing on the overlay ---
+  // --- On by default; turned off: no outline composed, nothing on the overlay ---
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
+  await toggle(page).click();
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
+  await nextFrames(page, 2);
   await expect(toggle(page)).toHaveAttribute('title', "Show every element's box");
   const off = await outlineState(page);
   expect(off.boxes).toBeGreaterThan(5);
@@ -96,6 +99,8 @@ test('the Outlines toggle on boxes every drawn element on the overlay, and the f
 test('the Outlines toggle survives a reload, and off draws none', async ({ page }) => {
   session = await startDesign({ toolchain: false });
   await open(page, session.url);
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false');
   await toggle(page).click();
   await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true');
 

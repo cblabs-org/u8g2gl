@@ -18,6 +18,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { BUILTIN_FONTS } from '../../src/core/catalogue/font-list.js';
+import { fontWidths } from '../../src/core/catalogue/font-widths.js';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
 import {
   parseGlobalsFile,
@@ -27,7 +29,7 @@ import {
 } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
 import { propBoundsOf, propBoundsText, type WidgetManifest } from '../../src/core/schema/widget-manifest.js';
-import { isFixedWidthBuiltinName, validate, type ValidateInput } from '../../src/core/validator/index.js';
+import { validate, type ValidateInput } from '../../src/core/validator/index.js';
 import { CATALOGUE } from '../../src/data/catalogue.js';
 import { FRAMEWORK_MANIFESTS } from '../../src/data/manifests.js';
 
@@ -174,16 +176,21 @@ describe('an instance outside its prop bounds', () => {
   });
 });
 
-describe('isFixedWidthBuiltinName: U8G2 marks a fixed-width font in its mode letter', () => {
-  it('takes m and 8 as fixed-width, whatever follows', () => {
-    for (const name of ['u8g2_font_5x7_mf', 'u8g2_font_6x10_mr', 'u8g2_font_amstrad_cpc_extended_8f', 'u8g2_font_6x12_m_symbols']) {
-      expect(isFixedWidthBuiltinName(name), name).toBe(true);
-    }
+describe('fontWidths: a built-in is measured, whatever its name says', () => {
+  const fixed = (name: string): boolean | undefined => {
+    const widths = fontWidths(name);
+    return widths && widths.narrowest === widths.widest;
+  };
+
+  it('finds a fixed-width font by its characters', () => {
+    for (const name of ['u8g2_font_5x7_mf', 'u8g2_font_6x12_m_symbols', 'u8g2_font_5x7_tf', 'u8g2_font_6x10_tr']) expect(fixed(name), name).toBe(true);
+    expect(fixed('u8g2_font_helvB08_tr')).toBe(false);
+    expect(fontWidths('u8g2_font_not_there')).toBeUndefined();
   });
 
-  it('takes t and h as proportional', () => {
-    for (const name of ['u8g2_font_5x7_tf', 'u8g2_font_6x12_t_symbols', 'u8g2_font_helvB08_tr', 'u8g2_font_logisoso16_tn']) {
-      expect(isFixedWidthBuiltinName(name), name).toBe(false);
-    }
+  it('never contradicts a name that says fixed-width, so no project gains a warning', () => {
+    const named = BUILTIN_FONTS.filter((font) => /_[m8](?:[a-z]|_[a-z0-9]+)$/.test(font.name));
+    expect(named.length).toBeGreaterThan(400);
+    expect(named.filter((font) => !font.fixedWidth)).toEqual([]);
   });
 });

@@ -449,6 +449,13 @@ Unreleased	tests only, no component version	U8G2GL
     with the smallest first if you like. Width is measured from each font, so it
     finds the 468 fixed-width fonts whose names do not say so. For an element
     that needs a fixed-width font, such as a log, the list starts with those.
+    The rulers, the tile grid and Outlines are on at first, as the pixel grid was.
+    The tile grid shows from 3× zoom, so it never crowds a small display's text.
+    View turns each off, and so do three new buttons on the canvas toolbar, where
+    Outlines was. The canvas's zoom starts again from fit, once.
+    FIXED: a log given a fixed-width font whose name does not say so, such as
+    u8g2_font_5x7_tf, was warned that it is proportional. The check measures the
+    font now, and so does u8g2gl fonts, whose fixedWidth is always true or false.
     FIXED: a font chosen far down the Fonts view's list left its Use for button
     out of sight. The chosen font and its buttons now stay in view.
 

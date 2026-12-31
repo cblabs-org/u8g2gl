@@ -53,6 +53,9 @@ describe('u8g2gl fonts', () => {
     // The number in the name is not the height.
     expect(BUILTIN_FONTS.find(({ name }) => name === 'u8g2_font_logisoso24_tn')?.height).toBe(29);
     expect(run(['--height', '10'])).toMatch(/^10 +u8g2_font_6x10_mf +full +yes$/m);
+    expect(run(['--height', '10'])).toMatch(/^10 +u8g2_font_6x10_tf +full +yes$/m);
+    expect(ten.find(({ name }) => name === 'u8g2_font_6x10_tf')?.fixedWidth).toBe(true);
+    expect(BUILTIN_FONTS.find(({ name }) => name === 'u8g2_font_helvB08_tf')?.fixedWidth).toBe(false);
     expect(run(['--height', '9999'])).toBe('No built-in font matches.');
   });
 

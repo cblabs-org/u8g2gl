@@ -58,7 +58,7 @@
  */
 
 import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
-import { CanvasGrid, PIXEL_GRID_FROM, type GridChoice } from './canvas-grid';
+import { CanvasGrid, PIXEL_GRID_FROM, TILE_GRID_FROM, type GridChoice } from './canvas-grid';
 import { drawnScale } from './canvas-zoom';
 
 /**
@@ -328,7 +328,10 @@ export class CanvasView {
   // drawGrids
   // The grids, at the size and density the frame was last drawn at.
   private drawGrids(): void {
-    this.grid?.draw(this.frame.width, this.frame.height, this.zoom, this.ratio, { ...this.grids, pixels: this.grids.pixels && this.factor >= PIXEL_GRID_FROM });
+    this.grid?.draw(this.frame.width, this.frame.height, this.zoom, this.ratio, {
+      pixels: this.grids.pixels && this.factor >= PIXEL_GRID_FROM,
+      tiles: this.grids.tiles && this.factor >= TILE_GRID_FROM,
+    });
   }
 
   // drawOverlay

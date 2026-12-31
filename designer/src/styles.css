@@ -454,8 +454,9 @@ button { font: inherit; color: inherit; }
 .canvas-toolbar .canvas-save:disabled { cursor: default; opacity: 0.5; }
 /* The Outlines toggle keeps one label, so its state shows in the border and the
    amber of the outlines it draws (canvas-view.ts). */
-.canvas-toolbar .outlines-toggle { cursor: pointer; white-space: nowrap; }
-.canvas-toolbar .outlines-toggle[aria-pressed='true'] { border-color: rgb(255, 191, 0); color: rgb(255, 191, 0); }
+.canvas-toolbar .view-toggles { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.canvas-toolbar .view-toggle { display: inline-flex; align-items: center; padding: 2px 4px; color: var(--text-dim); cursor: pointer; }
+.canvas-toolbar .view-toggle[aria-pressed='true'] { border-color: var(--accent); color: var(--text); }
 .after-pause { display: inline-flex; align-items: center; gap: 3px; color: var(--text-dim); white-space: nowrap; }
 .verdict { white-space: nowrap; color: var(--text-dim); }
 .verdict-parity { color: #7fd17f; }

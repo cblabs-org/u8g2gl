@@ -344,8 +344,8 @@ is what the next step gives you.
 **Gotchas:**
 
 - **An empty label is easy to lose.** You can still find it: select
-  `label_1` in the Project panel, or press **⬚ Outlines** on the canvas toolbar to
-  draw every element's box.
+  `label_1` in the Project panel, or look for its dashed box on the canvas. The
+  **Outlines** button on the canvas toolbar turns the boxes on and off.
 
 <!-- step: smoke/sample-set -->
 ## 6. Give the subject a sample value
