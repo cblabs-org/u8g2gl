@@ -61,19 +61,19 @@ commit pins a `dev` tag, never a bare SHA (`04-branch-hygiene.md`).
   ships no runtime change, so the runtime stays on 1.0.x. Phase 2 is 1.2.0 for
   both components: the runtime skips 1.1 so that 1.2.0 means one release. Later
   phases have no number until the owner gives one.
-- **On `next`, the version does not move with each PR.** The first PR of a phase
-  that changes a component sets its files to the phase's version, and they stay
-  there until its beta. The rules below about raising PATCH are for work that
-  goes straight to `main`.
-- **PATCH goes up once per merged PR into `main`** that changes what a component
-  ships. The PR that brings `next` into `main` is the exception: it carries the
-  phase's version. A PR
+- **On `next` and on a phase branch, the version does not move with each PR.** The
+  first PR of a phase that changes a component sets its files to the phase's
+  version, and they stay there until it is stable (`04-branch-hygiene.md` says
+  what each branch holds).
+- **After that, PATCH goes up once per batch merged into `main`** that changes
+  what a component ships. The first PR into `next` that needs it raises it, and
+  the rest of the batch keeps it. A batch
   that touches only one component bumps only that one. Documentation, agent
   files and tests that ship in neither component bump nothing.
-- **The PR sets its component's files to the next unreleased PATCH**, once: the
+- **That PR sets the files to the next unreleased PATCH**, once: the
   PATCH after the highest one that has a beta or stable tag, or after the files'
-  current PATCH if that has been merged untagged. Every later commit in the PR
-  keeps that PATCH.
+  current PATCH if that has been merged untagged. Every later commit in the
+  batch keeps that PATCH.
 - **A fix to a beta that has not been promoted keeps its PATCH** and becomes the
   next beta (`-beta.2`), as in the foundation. The exception is a fix that
   changes generated output: the determinism check below then forces a new CLI
@@ -236,8 +236,8 @@ and again at VER-1 (runtime 0.11.1, CLI 0.15.2).
 
 | Action | Agent may do it |
 |---|---|
-| Set a component's files to the phase's version, in the phase's first PR into `next` that changes it | ✅ Yes, once the owner has given the phase its number |
-| Set a component's files to the next unreleased PATCH, once per PR into `main` that changes it | ✅ Yes |
+| Set a component's files to the phase's version, in the phase's first PR that changes it | ✅ Yes, once the owner has given the phase its number |
+| Set a component's files to the next unreleased PATCH, once per batch into `main` that changes it | ✅ Yes |
 | Bump the CLI's PATCH for a determinism-affecting change, or because the runtime moved | ✅ Yes. It is *required*, not optional |
 | Create a `dev` tag in a PATCH with no beta, rc or stable tag, and push it for a downstream pin | ✅ Yes, without asking |
 | Create a `dev` tag in a PATCH that already has a beta, rc or stable tag | ❌ No. Stop and ask |
