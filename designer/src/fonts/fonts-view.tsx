@@ -208,6 +208,7 @@ export function FontsView(): React.JSX.Element {
             <div className="fonts-request">
               <span role="status">
                 Choosing the font for <code>{request.target}</code>.
+                {request.fixedWidth && ' It lines text up in columns, so the list starts with fixed-width fonts.'}
               </span>{' '}
               <button type="button" className="action" onClick={() => workspace.fontBrowse.set(undefined)}>
                 Cancel
@@ -261,6 +262,7 @@ export function FontsView(): React.JSX.Element {
           declared={declared}
           onChoose={(name) => choose({ name, kind: 'builtin' })}
           onUse={request === undefined ? undefined : (name) => void use(name)}
+          fixedWidth={request?.fixedWidth === true}
           focusSearch={request !== undefined}
           browse
         />

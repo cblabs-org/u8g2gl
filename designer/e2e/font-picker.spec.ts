@@ -122,7 +122,7 @@ test('Cancel closes the picker and adds nothing', async ({ page }) => {
   await expect(globalsForm(page).locator('.form-section > h3').nth(1)).toHaveText('Fonts (2)');
 });
 
-test('"Change font…" swaps a <builtin>’s name, filtered by height and set, as one undo stop; the name stays typeable', async ({ page }) => {
+test('"Change font…" swaps a <builtin>’s name, filtered by height, set and width, as one undo stop; the name stays typeable', async ({ page }) => {
   session = await startDesign();
   await openShell(page, session.url);
   await openFile(page, 'globals.xml');
@@ -136,7 +136,7 @@ test('"Change font…" swaps a <builtin>’s name, filtered by height and set, a
   await picker.getByRole('textbox', { name: 'Minimum height' }).fill('9');
   await picker.getByRole('textbox', { name: 'Maximum height' }).fill('9');
   await picker.getByRole('combobox', { name: 'Character set' }).selectOption('n');
-  await picker.getByRole('combobox', { name: 'Glyph box' }).selectOption('monospace');
+  await picker.getByRole('combobox', { name: 'Width' }).selectOption('fixed');
   await picker.getByRole('textbox', { name: 'Search fonts' }).fill('6x10');
   await picker.locator('.font-option[data-font="u8g2_font_6x10_mn"]').click();
   // The font is used, so its name field asks first (ui_spec §6.4); Only here is the one globals.xml edit.

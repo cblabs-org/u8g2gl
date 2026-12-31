@@ -81,6 +81,8 @@ export interface FieldSpec {
   readonly unused?: true;
   /** The props that cannot be written beside this one (`excludes`, either way round). */
   readonly excludes?: readonly string[];
+  /** A font whose element lays text out in columns (`fixed_width`). */
+  readonly fixedWidth?: true;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -196,6 +198,7 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
+    ...(prop.fixedWidth === true ? { fixedWidth: true as const } : {}),
     source: manifest.propSources[i] ?? manifest.name,
   }));
   const bindings = bindingSpecs(manifest).filter((spec) => image === undefined || !isSize(spec.key.replace(/^bind_/, '')));

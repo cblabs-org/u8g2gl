@@ -32,6 +32,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import FONT_NAMES from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
+import FONT_WIDTHS from '@u8g2gl/data/u8g2-font-widths.json' with { type: 'json' };
 import { fontFacts } from '@u8g2gl/core/catalogue/index.js';
 import { FieldTextControl } from './form-controls';
 import type { FormField } from './form-model';
@@ -39,14 +40,17 @@ import { decodeSampleBits, loadedFontSamples, loadFontSamples, samplePixel, type
 import {
   factsLine,
   filterFonts,
+  FONT_SIZES,
   fontRows,
   heightRange,
   LARGE_FONT_BADGE,
   LARGE_FONT_TOOLTIP,
   NO_FILTER,
   setOptions,
+  widthsOf,
   U8G2_FONT_LIST_WIKI,
   type FontFilter,
+  type FontOrder,
   type FontRow,
 } from './font-picker-model';
 
@@ -135,7 +139,7 @@ function parseBound(text: string): number | undefined {
 }
 
 /**
- * @brief The font picker: a search, filters for height, set, box and size,
+ * @brief The font picker: a search, filters for size, width, set and box,
  *        and the matching fonts, each with its facts and sample.
  *
  * @param current   The font chosen now, marked in the list.
@@ -147,6 +151,8 @@ function parseBound(text: string): number | undefined {
  *                  sixty, each sample drawn as its row scrolls into view.
  * @param onUse     Called with the font to take at once, on Enter; omitted,
  *                  Enter chooses, as a click does.
+ * @param fixedWidth  Whether it opens showing fixed-width fonts alone, for a
+ *                  field that asks for one; the author can change it.
  * @param focusSearch Whether the search has the keyboard on mount; unless
  *                  `browse`, it does.
  */
@@ -158,6 +164,7 @@ export function FontPicker({
   label,
   browse = false,
   onUse,
+  fixedWidth = false,
   focusSearch = !browse,
 }: {
   readonly current: string | undefined;
@@ -167,17 +174,20 @@ export function FontPicker({
   readonly label: string;
   readonly browse?: boolean;
   readonly onUse?: ((name: string) => void) | undefined;
+  readonly fixedWidth?: boolean;
   readonly focusSearch?: boolean;
 }): React.JSX.Element {
   const { samples, failed } = useFontSamples(true);
-  const rows = useMemo(() => fontRows(FONT_NAMES, HEIGHTS, declared), [declared]);
+  const rows = useMemo(() => fontRows(FONT_NAMES, HEIGHTS, FONT_WIDTHS, declared), [declared]);
   const range = useMemo(() => heightRange(rows), [rows]);
   const sets = useMemo(() => setOptions(rows), [rows]);
   const [query, setQuery] = useState('');
   const [minText, setMinText] = useState('');
   const [maxText, setMaxText] = useState('');
   const [set, setSet] = useState('');
+  const [width, setWidth] = useState<'' | NonNullable<FontFilter['width']>>(fixedWidth ? 'fixed' : '');
   const [box, setBox] = useState('');
+  const [order, setOrder] = useState<FontOrder>('name');
   const [hideLarge, setHideLarge] = useState(false);
   const filter = useMemo<FontFilter>(() => {
     const min = parseBound(minText);
@@ -187,11 +197,20 @@ export function FontPicker({
       ...(min !== undefined ? { minHeight: min } : {}),
       ...(max !== undefined ? { maxHeight: max } : {}),
       ...(set !== '' ? { set } : {}),
+      ...(width !== '' ? { width } : {}),
       ...(box !== '' ? { box: box as NonNullable<FontFilter['box']> } : {}),
       ...(hideLarge ? { hideLarge } : {}),
     };
-  }, [minText, maxText, set, box, hideLarge]);
-  const found = useMemo(() => filterFonts(rows, query, filter, browse ? Infinity : undefined), [rows, query, filter, browse]);
+  }, [minText, maxText, set, width, box, hideLarge]);
+  const found = useMemo(() => filterFonts(rows, query, filter, browse ? Infinity : undefined, order), [rows, query, filter, browse, order]);
+  // A size is a range of heights, so choosing one fills the two boxes, and
+  // typing another range there leaves it reading "other".
+  const size = minText.trim() === '' && maxText.trim() === '' ? '' : (FONT_SIZES.find(({ min, max }) => min === filter.minHeight && max === filter.maxHeight)?.id ?? 'other');
+  const chooseSize = (id: string): void => {
+    const chosen = FONT_SIZES.find((one) => one.id === id);
+    setMinText(chosen?.min?.toString() ?? '');
+    setMaxText(chosen?.max?.toString() ?? '');
+  };
 
   return (
     <div className="font-picker" role="group" aria-label={label}>
@@ -212,6 +231,26 @@ export function FontPicker({
         <input type="text" aria-label="Search fonts" placeholder="helv 10" value={query} spellCheck={false} autoFocus={focusSearch} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <div className="font-filters">
+        <label title="Fixed: every character is equally wide, so text lines up in columns. Measured from each font's own data.">
+          Width{' '}
+          <select aria-label="Width" value={width} onChange={(event) => setWidth(event.target.value as typeof width)}>
+            <option value="">any</option>
+            <option value="fixed">fixed</option>
+            <option value="proportional">proportional</option>
+          </select>
+        </label>
+        <label>
+          Size{' '}
+          <select aria-label="Size" value={size} onChange={(event) => chooseSize(event.target.value)}>
+            <option value="">any</option>
+            {FONT_SIZES.map((one) => (
+              <option key={one.id} value={one.id}>
+                {one.label}
+              </option>
+            ))}
+            {size === 'other' && <option value="other">other</option>}
+          </select>
+        </label>
         <label>
           Height{' '}
           <input type="text" inputMode="numeric" aria-label="Minimum height" placeholder={String(range.min)} value={minText} onChange={(event) => setMinText(event.target.value)} />
@@ -230,15 +269,20 @@ export function FontPicker({
           </select>
         </label>
         <label>
-          Glyphs{' '}
+          U8G2 type{' '}
           <select aria-label="Glyph box" value={box} onChange={(event) => setBox(event.target.value)}>
             <option value="">any</option>
-            <option value="monospace">monospace (m, 8)</option>
-            <option value="proportional">proportional (t, h)</option>
             <option value="t">transparent (t)</option>
             <option value="h">common height (h)</option>
             <option value="m">monospace (m)</option>
             <option value="8">8×8 (8)</option>
+          </select>
+        </label>
+        <label>
+          Order{' '}
+          <select aria-label="Order" value={order} onChange={(event) => setOrder(event.target.value as FontOrder)}>
+            <option value="name">by name</option>
+            <option value="smallest">smallest first</option>
           </select>
         </label>
         <label title={LARGE_FONT_TOOLTIP}>
@@ -350,7 +394,7 @@ export function BuiltinFontField({
       <div className="display-current">
         {known && facts !== undefined ? (
           <>
-            <span className="display-facts">{factsLine({ height: HEIGHTS[current], set: facts.set, box: facts.box })}</span>
+            <span className="display-facts">{factsLine({ height: HEIGHTS[current], widths: widthsOf(FONT_WIDTHS, current), set: facts.set, box: facts.box })}</span>
             {facts.large && <LargeFontBadge />}
           </>
         ) : current !== undefined && current !== '' ? (
