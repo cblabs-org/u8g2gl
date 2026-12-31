@@ -17,8 +17,7 @@
  *              guide and the note are two fields of one object.
  *
  * Exports:
- * - AGENT_GUIDE_URL:       The guide online
- * - AGENT_GUIDE_LINE:      The last line of `--help`, which names the command
+ * - agentGuideLine():      The last line of `--help`, which names the command
  * - AgentGuideArgs:        The parsed command line
  * - parseAgentGuideArgs(): Parse it, or say why it is wrong
  * - readAgentGuide():      The guide's text, or undefined when this copy lacks it
@@ -27,15 +26,19 @@
 
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { documentUrl, MAIN } from '../core/version/documents.js';
 import { CLI_PACKAGE_ROOT } from './design/package-copy.js';
 import { cliCommand } from './init-command.js';
+import { documentsRef } from './runtime-release.js';
 import { SKILL_NAME, SKILL_REVISION } from './skill-file.js';
 
-/** The guide online, on the released branch. */
-export const AGENT_GUIDE_URL = 'https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md';
+/** The guide, in the repository. */
+const GUIDE = 'docs/agents.md';
 
-/** The last line of `--help`: what an agent that has read only the help should do. */
-export const AGENT_GUIDE_LINE = `Coding agents: run 'u8g2gl agent-guide' and follow it (online: ${AGENT_GUIDE_URL})`;
+/** @brief The last line of `--help`: what an agent that has read only the help should do. */
+export function agentGuideLine(): string {
+  return `Coding agents: run 'u8g2gl agent-guide' and follow it (online: ${documentUrl(GUIDE, documentsRef())})`;
+}
 
 /** The parsed `agent-guide` command line. */
 export interface AgentGuideArgs {
@@ -75,7 +78,8 @@ export function readAgentGuide(packageRoot: string = CLI_PACKAGE_ROOT): string |
   // The package's copy first, then the page itself, beside the CLI in a checkout.
   for (const place of [resolve(packageRoot, 'docs', 'agents.md'), resolve(packageRoot, '..', 'docs', 'agents.md')]) {
     try {
-      return readFileSync(place, 'utf8');
+      // Its links open the documents of the release it came in.
+      return readFileSync(place, 'utf8').replaceAll(documentUrl('', MAIN), documentUrl('', documentsRef()));
     } catch {
       // Not there: try the next.
     }

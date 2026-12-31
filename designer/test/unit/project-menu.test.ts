@@ -120,10 +120,10 @@ test('in the demo the Generate button opens the box, and a host that cannot gene
   expect(generateButton({ place: 'local', unsaved: false, saveAll: call('save'), generate: undefined })).toBeUndefined();
 });
 
-test('Help is links to the manual or the repository, then About, which opens here', () => {
-  const help = helpMenu(FACTS, call('about'));
+test('Help is links to the manual of the release or to the repository, then About, which opens here', () => {
+  const help = helpMenu(FACTS, 'cli-v1.0.0', call('about'));
   expect(labels(help)).toEqual(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'Keyboard shortcuts', 'Report a bug', 'Suggest a feature', 'About U8G2GL']);
-  for (const item of help.slice(0, -1)) expect(item.href, item.label).toMatch(/^https:\/\/(github\.com\/cblabs-org\/u8g2gl\/|u8g2gl\.com\/help$)/);
+  for (const item of help.slice(0, -1)) expect(item.href, item.label).toMatch(/^https:\/\/github\.com\/cblabs-org\/u8g2gl\/(blob\/cli-v1\.0\.0\/docs|issues\/new)/);
   expect(help.at(-1)?.href).toBeUndefined();
   help.at(-1)?.onSelect?.();
   expect(called).toEqual(['about']);

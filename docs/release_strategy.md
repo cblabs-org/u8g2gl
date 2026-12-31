@@ -218,24 +218,29 @@ npm's `beta` is not moved by a stable release, so today it holds `1.0.0-beta.1`,
 which is older than the stable 1.0.0. The runtime is not in PlatformIO's registry
 or Arduino's Library Manager.
 
-### Straight from `main`
+### Whose documents and runtime people get
 
 `main` is ahead of what users have, from the moment a batch merges until it is
-stable. Two things point users at `main` instead of at their release:
+stable. So nothing we publish points at it:
 
-- **The documentation.** Documents travel with the code, through `next`, and that
-  is right. The fault is in the links: the website, the designer's Help menu and
-  the command line all open the documents on `main`. Today those describe 1.1.0,
-  while users have 1.0.0.
-- **The PlatformIO examples.** Their `platformio.ini` names the library with no
-  version, so building one fetches the runtime from `main`. That does no harm in
-  phase 1, which leaves the runtime alone. In phase 2 it would give people an
-  untested runtime.
+| From | Opens |
+|---|---|
+| A CLI release: its designer, its `--help`, its agent guide | The documents at its own tag |
+| `u8g2gl.com`, with its `/help` and `/docs/` | The documents of the newest stable release |
+| The dev sites | The documents at the commit deployed |
+| A checkout | The documents on `main` |
+| A PlatformIO example | The runtime release in `library.json` |
 
-**Not built yet:** each release links to the documents at its own tag, so 1.0.0 opens
-the 1.0.0 manual, and each example names a runtime release. Copies of 1.0.0 already
-installed keep their old links; the address its messages print,
-`u8g2gl.com/help`, can be pointed at the newest stable release for everyone.
+- **`u8g2gl.com/docs/…` must keep working.** It is for what cannot name a CLI
+  release: the examples and the Arduino library, which ship with the runtime, and
+  the npm page.
+- **A correction to a document reaches users with the next release,** not when it
+  merges.
+- **A deploy stops if the website links to a document the newest stable release
+  lacks.** Hold that part of the page back until the release that has it
+  ([how](../landing/README.md)).
+- Copies of 1.0.0 already installed keep their links to `main`, but the address
+  their messages print, `/help`, follows the newest stable release.
 
 ## How a release runs
 
@@ -334,7 +339,6 @@ refuses a second package under the same number. The fix is always a new number.
 
 | What | When | Until then |
 |---|---|---|
-| Documentation links that open the release's own documents | For 1.1 | Links open the documents on `main` |
 | PlatformIO examples that name a runtime release | For 1.1 | Examples use the runtime on `main` |
 | Deploying a chosen branch to the dev sites, and CI on `patch/` branches | Before phase 2 reaches `next` | An urgent patch cannot borrow the dev sites |
 

@@ -67,7 +67,8 @@ const REFRESH = 'node scripts/examples.mjs';
 const HAND_WRITTEN = ['README.md'];
 
 const TUTORIALS = 'docs/tutorials';
-const TUTORIALS_URL = `https://github.com/cblabs-org/u8g2gl/blob/main/${TUTORIALS}`;
+/** The newest stable release's (scripts/hosting/generate-firebase-json.mjs): an example ships with the runtime, so it knows no CLI release. */
+const TUTORIALS_URL = `https://u8g2gl.com/${TUTORIALS}`;
 
 const OLED_128X64 = [
   'Display: an SSD1306 128x64 OLED on I2C, on the board\'s own I2C pins (on most',

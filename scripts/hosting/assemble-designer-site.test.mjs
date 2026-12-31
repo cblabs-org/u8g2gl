@@ -9,7 +9,7 @@
  */
 
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,6 +117,19 @@ test('the landing site is copied without its tests, or a placeholder stands in',
   assert.equal(stageLanding({ source, out }), 'copied');
   assert.ok(existsSync(join(out, 'consent.js')));
   for (const file of ['README.md', 'consent.test.mjs', 'tests']) assert.ok(!existsSync(join(out, file)), file);
+});
+
+test("the website's links open the ref it is staged for, never main", () => {
+  const source = fileURLToPath(new URL('../../landing', import.meta.url));
+  const out = join(mkdtempSync(join(tmpdir(), 'u8g2gl-site-')), 'landing');
+  stageLanding({ source, out, versions: ['1.1.1'], documentsRef: 'cli-v1.1.1' });
+  const pages = readdirSync(out).filter((name) => /\.(html|txt)$/.test(name));
+  assert.ok(pages.length >= 5);
+  for (const page of pages) {
+    const text = readFileSync(join(out, page), 'utf8');
+    assert.doesNotMatch(text, /u8g2gl\/(blob|tree)\/main/, page);
+    assert.match(text, /u8g2gl\/blob\/cli-v1\.1\.1\//, page);
+  }
 });
 
 test('what needs 1.1.0 stays out of the landing site until a stable 1.1.0 is released', () => {

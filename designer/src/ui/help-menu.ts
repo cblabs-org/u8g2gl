@@ -17,25 +17,23 @@
  * - helpMenu():  The entries
  */
 
-import { HELP_PAGE_URL } from '@u8g2gl/core/schema/problem-codes.js';
+import { documentUrl } from '@u8g2gl/core/version/documents.js';
 import type { BuildFact } from '../host/build-facts';
-import { feedbackMenu, REPOSITORY } from './feedback-menu';
+import { feedbackMenu } from './feedback-menu';
 import type { MenuItem } from './menu-item';
-
-/** The manual's pages, as last released. */
-const DOCS = `${REPOSITORY}/blob/main/docs`;
 
 /**
  * @brief Help's entries, top to bottom.
  * @param facts     The build's facts, which a report carries.
+ * @param ref       Where the build's own documents are (`documentsRef()`).
  * @param openAbout Opens the box that says which build this is.
  */
-export const helpMenu = (facts: readonly BuildFact[], openAbout: () => void): readonly MenuItem[] => [
-  { id: 'quickstart', label: 'Quickstart', href: `${DOCS}/quickstart.md` },
-  { id: 'tutorials', label: 'Tutorials', href: `${DOCS}/README.md#use-u8g2gl` },
-  { id: 'reference', label: 'Reference', href: `${DOCS}/reference/README.md` },
-  { id: 'messages', label: 'Messages explained', href: HELP_PAGE_URL },
-  { id: 'keys', label: 'Keyboard shortcuts', href: `${DOCS}/reference/designer-keys.md` },
+export const helpMenu = (facts: readonly BuildFact[], ref: string, openAbout: () => void): readonly MenuItem[] => [
+  { id: 'quickstart', label: 'Quickstart', href: documentUrl('docs/quickstart.md', ref) },
+  { id: 'tutorials', label: 'Tutorials', href: documentUrl('docs/README.md#use-u8g2gl', ref) },
+  { id: 'reference', label: 'Reference', href: documentUrl('docs/reference/README.md', ref) },
+  { id: 'messages', label: 'Messages explained', href: documentUrl('docs/reference/messages.md', ref) },
+  { id: 'keys', label: 'Keyboard shortcuts', href: documentUrl('docs/reference/designer-keys.md', ref) },
   ...feedbackMenu(facts).map((item, index) => (index === 0 ? { ...item, startsGroup: true } : item)),
   { id: 'about', label: 'About U8G2GL', onSelect: openAbout, startsGroup: true },
 ];

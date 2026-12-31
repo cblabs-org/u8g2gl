@@ -21,7 +21,7 @@
  * A list of greenhouse zones that turns its own pages. The list is a widget
  * with a C++ class: src/u8g2gl/widgets/wd_zone_list/.
  * This is the finished project of the tutorial that builds it step by step:
- * https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/04-layout-cpp-widget.md
+ * https://u8g2gl.com/docs/tutorials/04-layout-cpp-widget.md
  *
  * Display: an SSD1306 128x64 OLED on I2C, on the board's own I2C pins (on most
  * ESP32 boards GPIO 22 is SCL and GPIO 21 is SDA), with no reset pin.

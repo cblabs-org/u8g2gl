@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { layoutFiles, U8G2GL_LIB_DEP } from '../../src/core/init/init-files.js';
-import { packedRuntimeTag } from '../../src/node/runtime-release.js';
+import { documentsRef, packedRuntimeTag } from '../../src/node/runtime-release.js';
 
 const packed = (runtimeTag: unknown) => () => JSON.stringify({ version: '0.47.24-beta.1', u8g2gl: { runtimeTag } });
 
@@ -28,6 +28,13 @@ describe('packedRuntimeTag', () => {
 
   it.each(['cli-v0.47.24', 'main', '', 'runtime-v0.29', 'runtime-v0.29.10\n[env]', 7])('refuses %j, which is not a runtime release', (tag) => {
     expect(() => packedRuntimeTag(packed(tag))).toThrow(/not a release tag/);
+  });
+});
+
+describe('documentsRef', () => {
+  it('is the tag a packed CLI was packed as, and main from a checkout', () => {
+    expect(documentsRef(packed('runtime-v0.29.10'))).toBe('cli-v0.47.24-beta.1');
+    expect(documentsRef()).toBe('main');
   });
 });
 
