@@ -778,6 +778,8 @@ CLI is 0.45.5).
   "Beta: things may change. Report a problem". `/beta/` serves the same build.
 - When the first stable tag is deployed, `/` switches to it automatically, and the banner goes.
   `/beta/` keeps following the beta channel.
+- *2026-12-31:* the deploy no longer adds a banner. Any build that is not a stable release shows
+  its own, at every address and on people's own computers (ui_spec §6).
 - Nothing deploys to production until the owner creates the first beta tag,
   `cli-v<next>-beta.1`, when H-1's demo is ready. Dev already receives every merge to `main` (Q6).
 

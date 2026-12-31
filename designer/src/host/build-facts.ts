@@ -22,6 +22,7 @@
  * - HOSTED_BUILD:    The static designer's
  * - UNPACKED_BUILD:  The local designer's, in a checkout
  * - localBuild():    The local designer's, wherever it came from
+ * - preRelease():    What a build that is no stable release calls itself
  * - BuildFact:       One fact: its name and value
  * - buildFacts():    Every fact, in the order shown
  * - factsText():     The facts as plain text
@@ -78,6 +79,18 @@ async function stampedVersion(): Promise<string | undefined> {
   }
 }
 
+/**
+ * @brief What a build that is no stable release calls itself.
+ * @param build Which build.
+ * @return `1.1.1-beta.1` for a tagged one, `1.1.1 pre-release` for one between
+ *         releases, and undefined for a stable release.
+ */
+export function preRelease(build: DesignerBuild): string | undefined {
+  if (build.release === undefined) return `${build.core} pre-release`;
+  // Only a pre-release's version has a hyphen (rule 03).
+  return build.release.includes('-') ? build.release : undefined;
+}
+
 /** One fact, as shown: `Version`, `0.47.44-beta.1`. */
 export interface BuildFact {
   readonly name: string;
@@ -92,7 +105,7 @@ export interface BuildFact {
 export function buildFacts(build: DesignerBuild, userAgent: string): readonly BuildFact[] {
   const { major, minor, patch } = RUNTIME_VERSION;
   return [
-    { name: 'Version', value: build.release ?? build.core },
+    { name: 'Version', value: preRelease(build) ?? build.release ?? build.core },
     // A release is known by its version; two merges between releases may share one.
     ...(build.release === undefined && build.commit !== undefined ? [{ name: 'Build', value: build.commit }] : []),
     { name: 'Runtime', value: `${major}.${minor}.${patch}` },

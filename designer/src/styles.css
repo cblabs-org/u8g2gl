@@ -42,6 +42,10 @@ button { font: inherit; color: inherit; }
 .session-banner { flex: none; }
 .session-banner code { font-family: ui-monospace, Menlo, monospace; }
 
+/* --- A build that is no stable release says so (ui/pre-release-banner.tsx) --- */
+.pre-release { flex: none; padding: 3px 12px; background: #fff3bf; color: #222; font-size: 12px; line-height: 18px; }
+.pre-release a { color: #0b4f9c; }
+
 /* --- The top row: the menu bar (ui/menu-bar.tsx), then the project and what its place says of it --- */
 .top-bar { flex: none; display: flex; align-items: center; min-height: 28px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); font-size: 12px; }
 .top-bar > .project-name { padding: 0 10px; color: var(--text-dim); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -439,6 +439,8 @@ Unreleased	tests only, no component version	U8G2GL
     View on the canvas toolbar. F10 goes to them from the keyboard. Edit acts on
     the XML if you were typing there last. Save as PNG is in File. Right-click
     an element on the canvas for its commands.
+    A build that is not a stable release says so across the top, with its version
+    and a link to report a problem.
     Choosing a font from Browse fonts… is quicker: the search has the keyboard at
     once, and Enter or a double click on a font uses it.
     Find a font by Width, fixed or proportional, and by Size, tiny to very large,

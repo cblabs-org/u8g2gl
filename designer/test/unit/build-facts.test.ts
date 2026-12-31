@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { buildIdOf, releaseOf } from '../../scripts/build-id';
-import { buildFacts, factsText, type DesignerBuild } from '../../src/host/build-facts';
+import { buildFacts, factsText, preRelease, type DesignerBuild } from '../../src/host/build-facts';
 
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
 const RELEASE: DesignerBuild = { place: 'hosted', core: '0.47.44', release: '0.47.44-beta.1', commit: '1234abcd' };
@@ -32,9 +32,18 @@ test('a release is known by its full version; any other build by its commit too'
   expect(factsOf(RELEASE)).toMatchObject({ Version: '0.47.44-beta.1', Designer: 'hosted' });
   expect(factsOf(RELEASE)).not.toHaveProperty('Build');
   const merge = { ...RELEASE, release: undefined };
-  expect(factsOf(merge)).toMatchObject({ Version: '0.47.44', Build: '1234abcd' });
+  expect(factsOf(merge)).toMatchObject({ Version: '0.47.44 pre-release', Build: '1234abcd' });
   expect(factsOf({ ...merge, commit: 'ffff0000' })).not.toEqual(factsOf(merge));
   expect(factsOf({ ...merge, commit: undefined })).not.toHaveProperty('Build');
+});
+
+test('every build but a stable release calls itself a pre-release, and About says the same', () => {
+  const named = (release: string | undefined): string | undefined => preRelease({ ...RELEASE, release });
+  expect(named('0.47.44')).toBeUndefined();
+  expect(named('0.47.44-beta.1')).toBe('0.47.44-beta.1');
+  expect(named('0.47.44-rc.2')).toBe('0.47.44-rc.2');
+  expect(named(undefined)).toBe('0.47.44 pre-release');
+  expect(factsOf({ ...RELEASE, release: '0.47.44' }).Version).toBe('0.47.44');
 });
 
 test('the text has one fact to a line', () => {

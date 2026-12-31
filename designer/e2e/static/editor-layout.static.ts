@@ -78,7 +78,8 @@ test('a layout from a large window has every panel in reach in a small one, and 
   await dragTab(page, XML, 'bottom', CANVAS);
   // Problems and the XML at their least, which is a sliver of a window this tall.
   const { height } = (await groups(page))[0] ?? { height: 0 };
-  await dragDivider(page, CANVAS, 1500 - height - 260);
+  const { height: room } = (await page.locator('main.editor-area').boundingBox()) ?? { height: 0 };
+  await dragDivider(page, CANVAS, room - height - 210);
   const large = await groups(page);
   const kept = await page.evaluate((key) => localStorage.getItem(key), KEY);
 

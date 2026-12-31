@@ -60,6 +60,7 @@ import { useWorkspace, WorkspaceContext } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
 import { MenuBar } from './menu-bar';
+import { PreReleaseBanner } from './pre-release-banner';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { ReplaceDialog } from './replace-dialog';
@@ -244,6 +245,7 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
       <AccountContext.Provider value={account}>
       <ProjectOfferContext.Provider value={offer}>
       <div className="window">
+        <PreReleaseBanner />
         <SessionBanner />
         <div className="top-bar">
           <MenuBar sideBar={sideBar} onPressPanel={press} onResetLayout={() => dock.current?.editor.resetLayout()} />

@@ -30,7 +30,7 @@ test('About tells one build from the next, Copy details copies it, and Feedback 
   expect(facts.Designer).toBe('hosted');
   // Built at a release's tag it gives the tag's version, and needs no commit.
   if (facts.Build === undefined) expect(facts.Version?.split('-')[0]).toBe(committedVersion());
-  else expect([facts.Version, facts.Build]).toEqual([committedVersion(), expect.stringMatching(/^[0-9a-f]{8}$/)]);
+  else expect([facts.Version, facts.Build]).toEqual([`${committedVersion()} pre-release`, expect.stringMatching(/^[0-9a-f]{8}$/)]);
   await box.getByRole('button', { name: 'Copy details' }).click();
   await expect(box.getByRole('status')).toHaveText('Copied to the clipboard.');
   const details = (await copied(page)) ?? '';
@@ -39,6 +39,32 @@ test('About tells one build from the next, Copy details copies it, and Feedback 
   await page.keyboard.press('Escape');
   await expectAboutKeyboard(page, await openAbout(page));
   await expectFeedback(page, details);
+});
+
+test('a build that is no stable release says so across the top, with the version About gives and a way to report a problem @cross-browser', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openDemo(page);
+  const facts = await factsShown(await openAbout(page));
+  await page.keyboard.press('Escape');
+  const banner = page.getByRole('complementary', { name: 'Pre-release' });
+  // Built at a stable release's tag, which this may be, there is none.
+  if (/^\d+\.\d+\.\d+$/.test(facts.Version ?? '')) {
+    await expect(banner).toHaveCount(0);
+    return;
+  }
+  await expect(banner).toHaveText(`${facts.Version} Things may change. Report a problem`);
+  // The same form, and the same facts, as Help's own entry.
+  const link = banner.getByRole('link', { name: 'Report a problem' });
+  await expect(link).toHaveAttribute('target', '_blank');
+  const href = new URL((await link.getAttribute('href')) ?? '');
+  expect([href.origin, href.pathname, href.searchParams.get('template')]).toEqual(['https://github.com', '/cblabs-org/u8g2gl/issues/new', 'bug.yml']);
+  expect(href.searchParams.get('details')).toBe(Object.entries(facts).map(([name, value]) => `${name}: ${value}`).join('\n'));
+  // It takes one line above the menus, and the page still fits the window.
+  const [top, menus] = [await banner.boundingBox(), await page.getByRole('menubar', { name: 'Main menu' }).boundingBox()];
+  expect(top?.y).toBe(0);
+  expect(top?.height).toBeLessThan(30);
+  expect(menus?.y).toBeGreaterThanOrEqual(top?.height ?? Infinity);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight)).toBe(true);
 });
 
 test('a browser that refuses the clipboard is told so, and the box fits the shortest window @cross-browser', async ({ page }) => {

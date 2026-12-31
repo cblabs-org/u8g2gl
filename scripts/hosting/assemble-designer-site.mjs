@@ -14,14 +14,13 @@
  *              - `/vX.Y/`: the newest stable of that MINOR, or its newest
  *                pre-release while it has no stable;
  *              - `/`: the newest stable; while there is none, the newest beta
- *                (the newest rc if there is no beta either), with the beta
- *                banner;
+ *                (the newest rc if there is no beta either);
  *              - `/beta/`: the newest beta or rc above the newest stable,
  *                else the newest stable.
  *              Precedence is the CLI's own version module, imported as
  *              TypeScript (Node strips the types), never a second copy.
- *              The banner is added here, to the page at `/` only: the build
- *              in the archive stays exactly as released.
+ *              Each build is served exactly as released. One that is no stable
+ *              release says so itself (designer/src/ui/pre-release-banner.tsx).
  *              Also stages the landing site: `landing/` as it is, without its
  *              tests and README, or a placeholder page while there is none.
  *              Usage: node scripts/hosting/assemble-designer-site.mjs
@@ -31,9 +30,7 @@
  *              version.
  *
  * Exports:
- * - BETA_BANNER_TEXT:  The banner's sentence (Q9)
  * - planSite():        Versions in, the site's paths out
- * - addBanner():       The banner, added to a page
  * - assembleSite():    The tree on disk
  * - releaseHeldParts(): A landing file as published, given what is released
  * - stageLanding():    The landing site's public directory
@@ -43,15 +40,6 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { compareVersions, parseVersion } from '../../cli/src/core/version/semver.ts';
-
-/** What the page at `/` says until a stable release exists. */
-export const BETA_BANNER_TEXT = 'Beta: things may change.';
-
-/** Where "Report a problem" goes. */
-const REPORT_URL = 'https://github.com/cblabs-org/U8G2GL/issues';
-
-/** The banner's height, taken off the designer's full-height root. */
-const BANNER_HEIGHT = '26px';
 
 // parseBuild
 // A build's version, refused if it is not one: a stray directory in the
@@ -64,9 +52,8 @@ function parseBuild(name) {
 }
 
 /**
- * The site's paths, as `{ paths: Map<path, version>, banner, versions }`, for a
- * list of full versions. `banner` is true when `/` serves a pre-release, and
- * `versions` are the ones served, dev builds left out.
+ * The site's paths, as `{ paths: Map<path, version>, versions }`, for a list of
+ * full versions. `versions` are the ones served, dev builds left out.
  */
 export function planSite(versions) {
   const released = versions
@@ -95,22 +82,7 @@ export function planSite(versions) {
     if (held === undefined || version.channel === 'stable' || held.channel !== 'stable') minors.set(key, version);
   }
   for (const [key, version] of minors) paths.set(`/v${key}/`, version.name);
-  return { paths, banner: root.channel !== 'stable', versions: released.map((v) => v.name) };
-}
-
-/**
- * The page with the beta banner. It is inline, which the designer's policy
- * allows for style (11.1), and adds no script and no request.
- */
-export function addBanner(html) {
-  const style = `<style>#u8g2gl-beta{box-sizing:border-box;height:${BANNER_HEIGHT};overflow:hidden;white-space:nowrap;padding:4px 10px;`
-    + 'font:12px/18px system-ui,sans-serif;background:#fff3bf;color:#222}#u8g2gl-beta a{color:#0b4f9c}'
-    + `#root{height:calc(100% - ${BANNER_HEIGHT})}</style>`;
-  const banner = `<div id="u8g2gl-beta">${BETA_BANNER_TEXT} <a href="${REPORT_URL}" target="_blank" rel="noopener noreferrer">Report a problem</a></div>`;
-  if (!html.includes('</head>') || !html.includes('<div id="root">')) {
-    throw new Error('the designer page has no </head> or #root to put the beta banner by');
-  }
-  return html.replace('</head>', `${style}</head>`).replace('<div id="root">', `${banner}<div id="root">`);
+  return { paths, versions: released.map((v) => v.name) };
 }
 
 /**
@@ -126,16 +98,10 @@ export function assembleSite({ builds, current, out }) {
     if (!existsSync(join(builds, version, 'index.html'))) throw new Error(`build ${version} has no index.html`);
   }
 
-  // --- Step 1: `/` first, so that nothing copied later is overwritten ---
+  // --- `/` first, so that nothing copied later is overwritten ---
   rmSync(out, { recursive: true, force: true });
   for (const [path, version] of plan.paths) {
     cpSync(join(builds, version), join(out, path), { recursive: true });
-  }
-
-  // --- Step 2: The banner, on the page at `/` alone ---
-  if (plan.banner) {
-    const page = join(out, 'index.html');
-    writeFileSync(page, addBanner(readFileSync(page, 'utf8')));
   }
   return plan;
 }
@@ -214,7 +180,6 @@ function main(argv) {
   }
   const plan = assembleSite(options);
   for (const [path, version] of plan.paths) console.log(`${path} -> ${version}`);
-  console.log(`beta banner at /: ${plan.banner ? 'on' : 'off'}`);
   if (options.landing !== undefined && options['landing-out'] !== undefined) {
     console.log(`landing: ${stageLanding({ source: options.landing, out: options['landing-out'], versions: plan.versions })}`);
   }

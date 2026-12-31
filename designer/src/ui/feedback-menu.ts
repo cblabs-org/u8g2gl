@@ -18,6 +18,7 @@
  * - REPOSITORY:      The project on GitHub
  * - FEEDBACK_NOTE:   What the menu says under its entries
  * - DETAILS_FIELD:   The field of both forms that takes the facts
+ * - bugReportUrl():  A new bug report, the facts filled in
  * - feedbackMenu():  The entries
  */
 
@@ -41,10 +42,15 @@ function issueUrl(form: string, facts: readonly BuildFact[]): string {
   return `${REPOSITORY}/issues/new?${new URLSearchParams({ template: form, [DETAILS_FIELD]: factsText(facts) })}`;
 }
 
+/** @brief A new bug report on GitHub, a build's facts filled in. */
+export function bugReportUrl(facts: readonly BuildFact[]): string {
+  return issueUrl('bug.yml', facts);
+}
+
 /** @brief Feedback's entries, for a build's facts. */
 export function feedbackMenu(facts: readonly BuildFact[]): readonly MenuItem[] {
   return [
-    { id: 'bug', label: 'Report a bug', href: issueUrl('bug.yml', facts) },
+    { id: 'bug', label: 'Report a bug', href: bugReportUrl(facts) },
     { id: 'feature', label: 'Suggest a feature', href: issueUrl('feature.yml', facts) },
   ];
 }
