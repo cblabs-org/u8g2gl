@@ -304,9 +304,9 @@ For every one, also set **y** `0` and **height** `10`, set **style** to
 choose **from prop**, then the prop. Then save with **⌘⌥S**.
 
 <p>
-<a href="img/departures/row-labels.v9.png"><img src="img/departures/row-labels.v9.png" width="240" alt="1. The style field, row_text chosen, outlined"></a>
-<a href="img/departures/row-labels.v10.png"><img src="img/departures/row-labels.v10.png" width="240" alt="2. The font field's reset button, outlined"></a>
-<a href="img/departures/row-labels.v41.png"><img src="img/departures/row-labels.v41.png" width="240" alt="3. The align field, right pressed, outlined"></a>
+<a href="img/departures/row-labels.v7.png"><img src="img/departures/row-labels.v7.png" width="240" alt="1. The style field, row_text chosen, outlined"></a>
+<a href="img/departures/row-labels.v8.png"><img src="img/departures/row-labels.v8.png" width="240" alt="2. The font field's reset button, outlined"></a>
+<a href="img/departures/row-labels.v34.png"><img src="img/departures/row-labels.v34.png" width="240" alt="3. The align field, right pressed, outlined"></a>
 </p>
 
 The widget's file now reads:

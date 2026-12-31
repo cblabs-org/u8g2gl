@@ -32,7 +32,7 @@
  *              place of each FILL_IN_PIN, and nothing else touched.
  *
  *              platformio builds copies, because an example's lib_deps names
- *              GitHub's main: the copy's names this checkout, and the exact
+ *              a runtime release: the copy's names this checkout, and the exact
  *              U8g2. It then reads the firmware's debug information, which
  *              must name this checkout's runtime sources.
  *
@@ -315,18 +315,18 @@ export function compileSketches({ zipDir, repoRoot = REPO, outDir, jobs, run = r
 
 /**
  * An example's platformio.ini with its runtime taken from a checkout instead
- * of GitHub's main, and warnings on, as arduino-cli's `--warnings all` is.
+ * of the release it names, and warnings on, as arduino-cli's `--warnings all` is.
  * Nothing else changes: the platform stays the one a user gets.
  * @param {string} text  the committed file
  * @param {string} checkout  the checkout's absolute path
  * @returns {string}
- * @throws when lib_deps is not just the runtime's repository, so a changed
+ * @throws when lib_deps is not just a runtime release, so a changed
  *         file can't quietly build something else
  */
 export function platformioIniForCheckout(text, checkout) {
-  const libDeps = /^lib_deps =\n {4}https:\/\/github\.com\/cblabs-org\/u8g2gl\.git\n/m;
+  const libDeps = /^lib_deps =\n {4}https:\/\/github\.com\/cblabs-org\/u8g2gl\.git#runtime-v\d+\.\d+\.\d+\n/m;
   if (!libDeps.test(text) || text.match(/^lib_deps\b/gm).length !== 1) {
-    throw new Error("its lib_deps is not only the runtime's repository: update platformioIniForCheckout()");
+    throw new Error("its lib_deps is not only a runtime release: update platformioIniForCheckout()");
   }
   return text.replace(libDeps, () =>
     `lib_deps =\n    olikraus/U8g2@${ARDUINO_PINS.u8g2}\n    symlink://${checkout}\nbuild_flags = -Wall -Wextra\n`);

@@ -126,6 +126,12 @@ job waiting per workflow; a third cancels the second.
 
 ## Releasing the runtime
 
+The PlatformIO examples name the runtime release in `library.json`. So the pull
+request that raises the runtime's version also runs `node scripts/examples.mjs`,
+and CI fails until it has. **Tag that version stable soon after it reaches `main`:**
+until `runtime-vX.Y.Z` exists, building an example from `main`, or from a beta of
+that version, stops because the release it names is not there.
+
 1. **Choose and check the tag:**
 
    ```bash
