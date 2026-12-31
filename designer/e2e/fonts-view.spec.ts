@@ -236,3 +236,36 @@ test('browsing with no field to choose for, a double click only selects, and Add
   await expect(fontsView(page).locator('canvas.glyph-grid')).toBeInViewport();
   expect(await bufferText(page, 'globals.xml')).toBe(before);
 });
+
+test('a field that wants a fixed-width font opens the list on those, and Width and Size narrow it to the smallest', async ({ page }) => {
+  const screen = 'screens/screen_console.xml';
+  session = await startDesign({
+    files: { [screen]: '<screen name="console">\n  <view>\n    <u8g2gl_log name="console_log" x="0" y="0" width="256" height="64" font="u8g2_font_6x10_mr" />\n  </view>\n</screen>\n' },
+  });
+  await openShell(page, session.url);
+  await openFile(page, screen);
+  await clickCanvas(page, 12, 12);
+  await page.getByRole('complementary', { name: 'Properties' }).locator('[data-field="font"]').getByRole('button', { name: 'Browse fonts…' }).click();
+
+  // --- It starts on fixed-width fonts, says why, and can be changed ---
+  const view = fontsView(page);
+  const width = view.getByRole('combobox', { name: 'Width' });
+  await expect(view.locator('.fonts-request')).toContainText('the list starts with fixed-width fonts');
+  await expect(width).toHaveValue('fixed');
+  await expect(view.locator('.font-option[data-font="u8g2_font_4x6_tf"]')).toHaveCount(1);
+  await expect(view.locator('.font-option[data-font="u8g2_font_helvR08_tr"]')).toHaveCount(0);
+
+  // --- A size fills the height range; a range of the author's own is no named size ---
+  await view.getByRole('combobox', { name: 'Size' }).selectOption('tiny');
+  await expect(view.getByRole('textbox', { name: 'Maximum height' })).toHaveValue('6');
+  await expect(view.locator('.font-option[data-font="u8g2_font_4x6_tf"]')).toContainText('6 px high · fixed width, 4 px');
+  await expect(view.locator('.font-option[data-font="u8g2_font_5x7_tf"]')).toHaveCount(0);
+  await view.getByRole('combobox', { name: 'Order' }).selectOption('smallest');
+  await expect(view.locator('.font-option').first()).toContainText('3 px high');
+  await view.getByRole('textbox', { name: 'Maximum height' }).fill('9');
+  await expect(view.getByRole('combobox', { name: 'Size' })).toHaveValue('other');
+  await view.getByRole('combobox', { name: 'Size' }).selectOption('');
+  await expect(view.getByRole('textbox', { name: 'Maximum height' })).toHaveValue('');
+  await width.selectOption('');
+  await expect(view.locator('.font-option')).toHaveCount(FONT_NAMES.length);
+});

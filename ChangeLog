@@ -417,6 +417,10 @@ Unreleased	tests only, no component version	U8G2GL
     picture u8g2gl render makes.
     Choosing a font from Browse fonts… is quicker: the search has the keyboard at
     once, and Enter or a double click on a font uses it.
+    Find a font by Width, fixed or proportional, and by Size, tiny to very large,
+    with the smallest first if you like. Width is measured from each font, so it
+    finds the 468 fixed-width fonts whose names do not say so. For an element
+    that needs a fixed-width font, such as a log, the list starts with those.
     FIXED: with a container and an element inside it both selected, a move moved
     the element twice.
     FIXED: Delete and Backspace did nothing in the element tree.
