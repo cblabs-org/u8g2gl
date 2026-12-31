@@ -20,7 +20,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
-| [Filled lists](#filled-lists) | `filled_lists` | TBD | TBD | TBD | 20 for each list, and its rows |
+| [Filled lists](#filled-lists) | `filled_lists` | 944 | 946 | 696 | 16 for each filled list, and its rows |
 | [Inverted curves](#inverted-curves) | `inverted_curves` | 700 | 752 | 520 | 0 |
 | [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
@@ -44,6 +44,8 @@ timer and its callback.
 Button shadows and inverted curves were measured the same way on 2026-12-31, with
 runtime 1.2.0 and CLI 1.2.0: a button with `shadow="2"` less the same button
 without it, and a circle with `draw_color="xor"` less the same circle without it.
+Filled lists too: a list with `rows="4"` and one row added, less the same list with
+four written options.
 
 Focus and input includes [adjusting a value](attributes.md#adjusting-a-value),
 added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 bytes

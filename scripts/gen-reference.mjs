@@ -566,7 +566,10 @@ function classSection(element, cli) {
         `| ${code(own)}, or not written | ${code(effective.name)} | ${headerOf(effective.name)} |`,
         `| Anything else, or passed through a widget's prop (${code(`${variant.when}="$name"`)}) | ${code(variant.className)}, derived from it | ${headerOf(variant.className)} |`,
         '',
-        `**From C++**, only ${code(variant.className)} has ${code(`set_${variant.when}()`)}. To change it while the firmware runs, write ${code(variant.when)} in the XML with a value other than ${code(own)}, or declare a ${code(variant.className)} in hand-written code.`,
+        // A prop that sizes a <data> buffer is used once, when the code is generated.
+        (effective.declared.api.data ?? []).some((data) => data.capacity === variant.when)
+          ? `**From C++**, only ${code(variant.className)} takes rows. How many it can hold is fixed when the code is generated; how many it has is up to your sketch.`
+          : `**From C++**, only ${code(variant.className)} has ${code(`set_${variant.when}()`)}. To change it while the firmware runs, write ${code(variant.when)} in the XML with a value other than ${code(own)}, or declare a ${code(variant.className)} in hand-written code.`,
         '',
         `**A widget extending it**: with a ${code('<view>')}, the generated base is the class its instances need. Without one, derive from ${code(variant.className)} if it may take ${code(variant.when)}, and from ${code(effective.name)} if not.`,
         '',

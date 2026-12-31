@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="fan">
+    <view>
+        <u8g2gl_label name="fan_title" x="0" y="0" width="70" height="10" font="u8g2_font_6x10_tf" text="Fan" />
+        <u8g2gl_radio name="fan_auto" x="0" y="12" width="70" height="12" font="u8g2_font_6x10_tf"
+                      text="Automatic" value="Auto" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_radio>
+        <u8g2gl_radio name="fan_low" x="0" y="25" width="70" height="12" font="u8g2_font_6x10_tf"
+                      text="Low" value="Low" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_radio>
+        <u8g2gl_radio name="fan_high" x="0" y="38" width="70" height="12" font="u8g2_font_6x10_tf"
+                      text="High" value="High" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_radio>
+        <!-- No options, so it shows the enum subject's own names. -->
+        <u8g2gl_selector name="fan_same" x="80" y="12" width="84" height="12" font="u8g2_font_6x10_tf"
+                         cycle="true" bind_value="fan">
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_selector>
+        <u8g2gl_label name="sleep_title" x="80" y="27" width="84" height="10" font="u8g2_font_6x10_tf" text="Sleep after" />
+        <u8g2gl_selector name="sleep" x="80" y="38" width="84" height="12" font="u8g2_font_6x10_tf"
+                         options="Never|1 minute|10 minutes" bind_value="sleep_after">
+            <event_cb trigger="value_changed" callback="on_input" />
+        </u8g2gl_selector>
+        <u8g2gl_button name="fan_back" x="206" y="0" width="50" height="14" font="u8g2_font_6x10_tf" text="Back">
+            <screen_back_event />
+        </u8g2gl_button>
+        <u8g2gl_label name="fan_mode" x="170" y="42" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="mode" />
+        <u8g2gl_label name="fan_last" x="170" y="54" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="last" />
+        <focus_ring>
+            <focus name="fan_auto" />
+            <focus name="fan_low" />
+            <focus name="fan_high" />
+            <focus name="fan_same" />
+            <focus name="sleep" />
+            <focus name="fan_back" />
+        </focus_ring>
+    </view>
+</screen>

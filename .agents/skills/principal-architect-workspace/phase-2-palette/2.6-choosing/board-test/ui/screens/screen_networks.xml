@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="networks">
+    <view>
+        <!-- Filled by the sketch while it runs. -->
+        <u8g2gl_list name="found" x="0" y="0" width="160" height="64" font="u8g2_font_6x10_tf"
+                     rows="8" max_len="20">
+            <event_cb trigger="press" callback="on_join" />
+            <screen_back_event trigger="long_press" />
+        </u8g2gl_list>
+        <u8g2gl_label name="joined" x="170" y="0" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="joined" />
+        <u8g2gl_label name="net_mode" x="170" y="42" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="mode" />
+        <u8g2gl_label name="net_last" x="170" y="54" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="last" />
+        <focus_ring>
+            <focus name="found" />
+        </focus_ring>
+    </view>
+</screen>

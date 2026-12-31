@@ -112,6 +112,12 @@ Unreleased	tests only, no component version	U8G2GL
     u8g2gl_slider and u8g2gl_spinbox choose a number in a range that way, and
     write their int subject at each step. They are 36 and 40 bytes. The range is
     a constant in flash (u8g2gl_range_of<>), one for all controls with the same.
+    u8g2gl_radio, u8g2gl_selector and u8g2gl_list choose one of several things
+    and write its position, or an enum subject's value. A press changes a radio
+    button; the other two are adjusted, and write only on the press that
+    finishes. They are 36, 40 and 40 bytes. Options are one text in flash, with a
+    bar between them. u8g2gl_row_list is a list the sketch fills with add_row();
+    it is 56 bytes and its rows.
     A program that builds the designer's registry passes a u8g2gl_range to
     u8g2gl_editor_set_property().
     The schema is 1.1. The number skips 1.1, so the runtime and the CLI share one.
@@ -404,6 +410,12 @@ Unreleased	tests only, no component version	U8G2GL
     min_value, max_value and step. A range the wrong way round, a starting value
     outside it and a number format the stepper cannot write are errors, and a
     number too wide for its stepper is a warning (U8G2GL_NUMBER_TOO_WIDE).
+    <u8g2gl_radio>, <u8g2gl_selector> and <u8g2gl_list>. options="Off|Low|High",
+    which the designer shows as a list to edit; bound to an enum subject with no
+    options, its names. A list with rows and max_len is filled by the sketch
+    instead, and the budget shows its RAM. Options that do not work are
+    U8G2GL_CHOICE_OPTIONS, and a radio button bound to nothing
+    U8G2GL_CHOICE_UNBOUND.
     A widget whose class changes its own value declares
     <event name="value_changed">, and is no longer warned that it cannot.
     Preview input says when an element is being adjusted.
@@ -411,8 +423,8 @@ Unreleased	tests only, no component version	U8G2GL
     code. One that uses either gets U8G2GL_NEWER_SCHEMA_REQUIRED, naming the
     line to change; the designer changes it for you, and undo takes that back
     with the edit.
-    The report lists two more optional features, button_shadows and
-    inverted_curves.
+    The report lists three more optional features, button_shadows,
+    inverted_curves and filled_lists.
     A check in CI fails when U8g2 gains a drawing routine that is neither used
     nor listed as left out (scripts/check-u8g2-coverage.mjs).
 

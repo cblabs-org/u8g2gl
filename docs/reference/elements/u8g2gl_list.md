@@ -39,7 +39,7 @@ One element, two classes, so a design links only the code it uses. The generator
 | `0`, or not written | `u8g2gl_list` | [`src/widgets/list/u8g2gl_list.h`](../../../src/widgets/list/u8g2gl_list.h) |
 | Anything else, or passed through a widget's prop (`rows="$name"`) | `u8g2gl_row_list`, derived from it | [`src/widgets/list/u8g2gl_row_list.h`](../../../src/widgets/list/u8g2gl_row_list.h) |
 
-**From C++**, only `u8g2gl_row_list` has `set_rows()`. To change it while the firmware runs, write `rows` in the XML with a value other than `0`, or declare a `u8g2gl_row_list` in hand-written code.
+**From C++**, only `u8g2gl_row_list` takes rows. How many it can hold is fixed when the code is generated; how many it has is up to your sketch.
 
 **A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_row_list` if it may take `rows`, and from `u8g2gl_list` if not.
 

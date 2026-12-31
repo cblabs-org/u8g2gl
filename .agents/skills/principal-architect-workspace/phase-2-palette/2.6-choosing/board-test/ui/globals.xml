@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <enum name="fan" values="Auto,Low,High" />
+        <int name="sleep_after" value="1" />
+        <string name="mode" value="Moving" />
+        <string name="last" value="-" />
+        <string name="joined" value="not joined" max_len="32" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+    </fonts>
+</globals>

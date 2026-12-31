@@ -757,6 +757,8 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `bool` | Toggle |
 | `string` | Text field; multiline where the manifest says so |
 | `enum` | Segmented control for ≤3 options, dropdown above that |
+| The options of a selector or a list | One text field an option, each with ↑, ↓ and ×, and *Add option*; the bars between them are never shown (design_spec §12.6). With none, bound to an enum subject, it says which names it shows and offers to write others |
+| The value of an element that chooses | Dropdown of its options, or of its enum subject's names; the `int` field when there are none, or for an expression |
 | `font` | Dropdown, each option rendered in its own face |
 | `image` | Picker with thumbnails at 1:1. On an element that is its image's size (`exact_size`), choosing one sets `width` and `height` in the same undo step; those two are read-only, their bindings are not offered, and the canvas refuses a resize with its reason |
 | `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |

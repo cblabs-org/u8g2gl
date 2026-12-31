@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="menu">
+    <view>
+        <!-- Alone in its ring, so next and previous scroll it from the start. The
+             sketch opens the screen for the chosen row. -->
+        <u8g2gl_list name="menu" x="0" y="0" width="160" height="64" font="u8g2_font_6x10_tf"
+                     options="Fan|Networks|Sound|Clock|Display|Language|About">
+            <event_cb trigger="press" callback="on_menu" />
+        </u8g2gl_list>
+        <u8g2gl_label name="mode" x="170" y="42" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="mode" />
+        <u8g2gl_label name="last" x="170" y="54" width="86" height="10" font="u8g2_font_6x10_tf" bind_text="last" />
+        <focus_ring>
+            <focus name="menu" />
+        </focus_ring>
+    </view>
+</screen>
