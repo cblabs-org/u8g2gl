@@ -50,7 +50,10 @@ named, counted, generated and budgeted. Phase 2 has changed the runtime's bindin
 (`u8g2gl_obj.cpp`), and 3.1 is designed not to need it.
 
 **How they stay together:** after each phase 2 project merges, `phase-2` is merged into
-`phase-3` before the next piece of work starts there. Fixes travel the same way.
+`phase-3` before the next piece of work starts there. Fixes travel the same way. It is a
+direct git merge, never a pull request from `phase-2`: GitHub deletes a branch when a pull
+request from it merges, and only `next` is protected. For the same reason the only pull
+request from `phase-3` is its final one.
 
 ## Decisions for the owner
 
