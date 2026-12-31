@@ -144,8 +144,11 @@ function parseBound(text: string): number | undefined {
  * @param onCancel  Closes the picker without choosing; omitted, there is no Cancel.
  * @param label     What the picker is for, as its heading says.
  * @param browse    The Fonts view's list: every match rather than the first
- *                  sixty, each sample drawn as its row scrolls into view, and
- *                  the search not focused on mount.
+ *                  sixty, each sample drawn as its row scrolls into view.
+ * @param onUse     Called with the font to take at once, on Enter; omitted,
+ *                  Enter chooses, as a click does.
+ * @param focusSearch Whether the search has the keyboard on mount; unless
+ *                  `browse`, it does.
  */
 export function FontPicker({
   current,
@@ -154,6 +157,8 @@ export function FontPicker({
   onCancel,
   label,
   browse = false,
+  onUse,
+  focusSearch = !browse,
 }: {
   readonly current: string | undefined;
   readonly declared: ReadonlySet<string>;
@@ -161,6 +166,8 @@ export function FontPicker({
   readonly onCancel?: () => void;
   readonly label: string;
   readonly browse?: boolean;
+  readonly onUse?: ((name: string) => void) | undefined;
+  readonly focusSearch?: boolean;
 }): React.JSX.Element {
   const { samples, failed } = useFontSamples(true);
   const rows = useMemo(() => fontRows(FONT_NAMES, HEIGHTS, declared), [declared]);
@@ -202,7 +209,7 @@ export function FontPicker({
       </div>
       <label className="display-search">
         Search the font name{' '}
-        <input type="text" aria-label="Search fonts" placeholder="helv 10" value={query} spellCheck={false} autoFocus={!browse} onChange={(event) => setQuery(event.target.value)} />
+        <input type="text" aria-label="Search fonts" placeholder="helv 10" value={query} spellCheck={false} autoFocus={focusSearch} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <div className="font-filters">
         <label>
@@ -244,7 +251,7 @@ export function FontPicker({
       </p>
       <div className="font-options" role="listbox" aria-label="Fonts">
         {found.rows.map((row) => (
-          <FontOption key={row.name} row={row} samples={samples} selected={row.name === current} onChoose={onChoose} lazy={browse} />
+          <FontOption key={row.name} row={row} samples={samples} selected={row.name === current} onChoose={onChoose} onUse={onUse} lazy={browse} />
         ))}
         {found.rows.length === 0 && <p className="form-empty">No font matches.</p>}
       </div>
@@ -278,25 +285,32 @@ function useSeen(element: RefObject<HTMLElement | null>, lazy: boolean): boolean
 
 // FontOption
 // One font as a row: its name, whether the project declares it, whether it is
-// one of U8G2's large fonts, its facts and its sample. A click chooses it.
-// Lazy, the sample is drawn only once the row nears the view.
+// one of U8G2's large fonts, its facts and its sample. A click chooses it, and
+// Enter takes it, where there is something to take it. Lazy, the sample is drawn only once the row nears the view.
 function FontOption({
   row,
   samples,
   selected,
   onChoose,
+  onUse,
   lazy,
 }: {
   readonly row: FontRow;
   readonly samples: FontSamples | undefined;
   readonly selected: boolean;
   readonly onChoose: (name: string) => void;
+  readonly onUse: ((name: string) => void) | undefined;
   readonly lazy: boolean;
 }): React.JSX.Element {
   const self = useRef<HTMLButtonElement>(null);
   const seen = useSeen(self, lazy);
+  const keyDown = (event: React.KeyboardEvent): void => {
+    if (event.key !== 'Enter' || onUse === undefined) return;
+    event.preventDefault();
+    onUse(row.name);
+  };
   return (
-    <button ref={self} type="button" role="option" className="font-option" aria-selected={selected} data-font={row.name} data-declared={row.declared} data-large={row.large} data-drawn={seen} onClick={() => onChoose(row.name)}>
+    <button ref={self} type="button" role="option" className="font-option" aria-selected={selected} data-font={row.name} data-declared={row.declared} data-large={row.large} data-drawn={seen} onClick={() => onChoose(row.name)} onKeyDown={keyDown}>
       <span className="font-option-name">
         <code>{row.name}</code>
         {row.declared && <span className="font-declared">declared</span>}

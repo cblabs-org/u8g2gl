@@ -415,9 +415,13 @@ Unreleased	tests only, no component version	U8G2GL
     also resizes an element centred by hcenter or vcenter.
     Save the screen as a PNG from the View menu, at 1, 4 or 8 times its size: the
     picture u8g2gl render makes.
+    Choosing a font from Browse fonts… is quicker: the search has the keyboard at
+    once, and Enter or a double click on a font uses it.
     FIXED: with a container and an element inside it both selected, a move moved
     the element twice.
     FIXED: Delete and Backspace did nothing in the element tree.
+    FIXED: a font chosen far down the Fonts view's list left its Use for button
+    out of sight. The chosen font and its buttons now stay in view.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
     A coding agent can be told about U8G2GL once. u8g2gl skill install puts a
