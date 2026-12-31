@@ -1,8 +1,8 @@
-# PL-1: drawing colour and button shadow
+# 2.1: drawing colour and button shadow
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.1 of [phase 2](../PLAN.md).
-**Branch:** `u8g2gl-pl1/colour`, one pull request into `next`, merge commit.
+**Branch:** `project/2.1-colour`, one pull request into `phase-2`, merge commit.
 **Ships:** CLI 1.2.0, runtime 1.2.0, schema 1.1.
 
 ## What someone will be able to do
@@ -89,9 +89,10 @@ patterns, shadows on anything but a button.
 
 ## Risks
 
-- **The arc is the hard curve.** Its pixels depend on angles, and thick arcs overlap
-  between passes. It is not yet trialled. If it cannot be exact, inverting an arc is
-  refused with a plain message, and the owner is told.
+- **The arc is the hard curve.** The method is now proven on U8g2's own arc, at every
+  angle ([UPSTREAM.md](../UPSTREAM.md)). Thick arcs overlap between passes and are not
+  yet trialled. If they cannot be exact, inverting a thick arc is refused with a plain
+  message, and the owner is told.
 - **The `<variant>` change touches generated class names.** Goldens must not move.
 
 ## Decisions for the owner

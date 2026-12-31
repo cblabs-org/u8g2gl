@@ -1,8 +1,8 @@
-# PL-5: slider and number stepper
+# 2.5: slider and number stepper
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.5 of [phase 2](../PLAN.md). Needs 2.4.
-**Branch:** `u8g2gl-pl5/slider-stepper`, one pull request into `next`, merge commit.
+**Branch:** `project/2.5-slider-stepper`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
@@ -17,7 +17,7 @@ changed by the buttons or encoder.
 
 ## Where we start from
 
-- PL-4 gives them adjusting. The switch shows how to write a bound value back.
+- 2.4 gives them adjusting. The switch shows how to write a bound value back.
 - An integer value is 32 bits. The progress bar is 0 to 100 only, in single bytes.
 - Named styles already live in flash as constants that elements point to. A range can
   do the same.

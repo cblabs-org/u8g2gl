@@ -1,9 +1,9 @@
-# PL-8: progress arc, gauge, and a range for the progress bar
+# 2.8: progress arc, gauge, and a range for the progress bar
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
 started. Its file is gone, and that approval does not carry over.
 **Roadmap:** project 2.8 of [phase 2](../PLAN.md). Needs the range from 2.5.
-**Branch:** `u8g2gl-pl8/progress-arc-gauge`, one pull request into `next`, merge commit.
+**Branch:** `project/2.8-progress-arc-gauge`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
@@ -27,7 +27,7 @@ started. Its file is gone, and that approval does not carry over.
 
 ## Rulings
 
-1. **All three share the range from PL-5**, in flash.
+1. **All three share the range from 2.5**, in flash.
 2. **Angles are the arc's**: `start_angle` and `end_angle`, 135 and 45 by default, which
    is the usual dial, open at the bottom.
 3. **Both are boxes**, unlike the drawing arc: `x`, `y`, `width`, `height`, with the
@@ -79,7 +79,7 @@ zones, several needles, a progress arc that input can turn.
 
 ## Decisions for the owner
 
-[13](../PLAN.md#the-owners-decisions) range in flash, from PL-5 · 17 input on the
+[13](../PLAN.md#the-owners-decisions) range in flash, from 2.5 · 17 input on the
 progress arc · 18 numbers on ticks.
 
 ## Status log

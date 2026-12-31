@@ -4,20 +4,23 @@
 2026-12-30. Nothing is built, and each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
-**Branches:** `u8g2gl-pl<n>/…`, one pull request each into `next`, merge commits only.
+**Branches:** `project/2.<n>-<name>`, one small pull request each into `phase-2`, with the full
+local suite run once per project and merge commits only. After each 1.1.0 fix merges into
+`next`, merge `next` into `phase-2`. `phase-2` goes into `next` only when 1.1.0 is stable
+and the owner says so.
 
 ## Order
 
 | Step | Project | Why here | Needs |
 |---|---|---|---|
-| 1 | [2.1 Drawing colour, button shadow](pl-1-colour/PROJECT.md) | Opens schema 1.1 and the 1.2.0 version files. Builds the class-choosing rule that 2.2, 2.7 and 2.8 use | Nothing |
-| 2 | [2.4 Checkbox, and adjusting](pl-4-checkbox-adjusting/PROJECT.md) | Every control that follows is adjusted by its rules | 2.1 |
-| 3 | [2.5 Slider and stepper](pl-5-slider-stepper/PROJECT.md) | First real use of adjusting. Builds the range that 2.8 shares | 2.4 |
-| 4 | [2.6 Choosing from a list](pl-6-choosing/PROJECT.md) | Proves adjusting with a choice as well as a number | 2.4, 2.5 |
-| 5 | [2.8 Progress arc, gauge, bar range](pl-8-progress-arc-gauge/PROJECT.md) | Uses the range from 2.5 | 2.1, 2.5 |
-| 6 | [2.2 Turned and double-size text](pl-2-turned-text/PROJECT.md) | Changes the label. Best done after phase 1 has settled the canvas | 2.1 |
-| 7 | [2.7 Multi-line text](pl-7-wrapped-text/PROJECT.md) | Changes the same label code as 2.2 | 2.2 |
-| 8 | [2.3 Polygon](pl-3-polygon/PROJECT.md) | Largest canvas change, so it gains most from waiting for phase 1 | 2.1 |
+| 1 | [2.1 Drawing colour, button shadow](2.1-colour/PROJECT.md) | Opens schema 1.1 and the 1.2.0 version files. Builds the class-choosing rule that 2.2, 2.7 and 2.8 use | Nothing |
+| 2 | [2.4 Checkbox, and adjusting](2.4-checkbox-adjusting/PROJECT.md) | Every control that follows is adjusted by its rules | 2.1 |
+| 3 | [2.5 Slider and stepper](2.5-slider-stepper/PROJECT.md) | First real use of adjusting. Builds the range that 2.8 shares | 2.4 |
+| 4 | [2.6 Choosing from a list](2.6-choosing/PROJECT.md) | Proves adjusting with a choice as well as a number | 2.4, 2.5 |
+| 5 | [2.8 Progress arc, gauge, bar range](2.8-progress-arc-gauge/PROJECT.md) | Uses the range from 2.5 | 2.1, 2.5 |
+| 6 | [2.2 Turned and double-size text](2.2-turned-text/PROJECT.md) | Changes the label. Best done after phase 1 has settled the canvas | 2.1 |
+| 7 | [2.7 Multi-line text](2.7-wrapped-text/PROJECT.md) | Changes the same label code as 2.2 | 2.2 |
+| 8 | [2.3 Polygon](2.3-polygon/PROJECT.md) | Largest canvas change, so it gains most from waiting for phase 1 | 2.1 |
 
 **What could run side by side.** After 2.1, two lanes touch mostly different code:
 controls (2.4, 2.5, 2.6) and drawing (2.2, 2.7, 2.3). 2.8 waits for 2.5. Never two
@@ -152,3 +155,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-30 | Two patches for U8g2 built and tested: XOR on every curve, and vertical mirroring |
 | 2026-12-30 | Owner submitted both to U8g2 as olikraus/u8g2#2838 and #2837 |
 | 2026-12-30 | Owner: project 2.1 waits until phase 1 is finished |
+| 2026-12-31 | Moved to the new branch rules: `phase-2`, and roadmap numbers for projects |

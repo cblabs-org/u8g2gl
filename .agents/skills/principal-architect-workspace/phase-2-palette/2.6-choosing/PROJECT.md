@@ -1,8 +1,8 @@
-# PL-6: choosing from a list
+# 2.6: choosing from a list
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.6 of [phase 2](../PLAN.md). Needs 2.4.
-**Branch:** `u8g2gl-pl6/choosing`, one pull request into `next`, merge commit.
+**Branch:** `project/2.6-choosing`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
@@ -18,7 +18,7 @@
 - Enum subjects already give a value a set of names and a number for each.
 - A user's own widget can take rows at run time through `<data>`, stored in a buffer
   the generator sizes. No built-in element uses it yet, apart from the log's own buffer.
-- PL-4 gives the selector and list their adjusting. A radio button needs only a press.
+- 2.4 gives the selector and list their adjusting. A radio button needs only a press.
 
 ## Rulings
 
@@ -86,7 +86,7 @@ rows, a different action for each written row beyond what `press` and the value 
 
 ## Decisions for the owner
 
-[4](../PLAN.md#the-owners-decisions) and 5, from PL-4 · 15 where options come from.
+[4](../PLAN.md#the-owners-decisions) and 5, from 2.4 · 15 where options come from.
 
 ## Status log
 

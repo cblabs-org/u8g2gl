@@ -1,8 +1,8 @@
-# PL-7: multi-line text
+# 2.7: multi-line text
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.7 of [phase 2](../PLAN.md). After 2.2, which changes the same code.
-**Branch:** `u8g2gl-pl7/wrapped-text`, one pull request into `next`, merge commit.
+**Branch:** `project/2.7-wrapped-text`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
@@ -68,7 +68,7 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
   on the slowest board. If it is over 2 ms more than drawing the same text as separate
   labels, breaks are kept for the visible lines only, one byte each, and the owner is
   told.
-- **The editor's one label class** has the same question as PL-2, settled there.
+- **The editor's one label class** has the same question as 2.2, settled there.
 
 ## Decisions for the owner
 

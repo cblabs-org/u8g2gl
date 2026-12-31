@@ -1,8 +1,8 @@
-# PL-4: checkbox, and adjusting a value
+# 2.4: checkbox, and adjusting a value
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.4 of [phase 2](../PLAN.md).
-**Branch:** `u8g2gl-pl4/checkbox-adjusting`, one pull request into `next`, merge commit.
+**Branch:** `project/2.4-checkbox-adjusting`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do

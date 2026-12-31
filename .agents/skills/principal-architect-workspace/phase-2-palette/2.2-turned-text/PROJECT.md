@@ -1,8 +1,8 @@
-# PL-2: turned and double-size text
+# 2.2: turned and double-size text
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. Look again after phase 1's project 1.2.
 **Roadmap:** project 2.2 of [phase 2](../PLAN.md).
-**Branch:** `u8g2gl-pl2/turned-text`, one pull request into `next`, merge commit.
+**Branch:** `project/2.2-turned-text`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
@@ -55,7 +55,7 @@ Both together work, and so do alignment, dots and scrolling.
   including two with descenders and one icon font, at all four angles.
 
 ### WO3: label and glyph
-- The two classes and the glyph's, chosen by the rule from PL-1. Scrolling included.
+- The two classes and the glyph's, chosen by the rule from 2.1. Scrolling included.
 - The build stop of ruling 6, tested by compiling with rotation left out.
 - **Done when** `rotation` and `scale` work in generated firmware, and designs
   without them are the same size.

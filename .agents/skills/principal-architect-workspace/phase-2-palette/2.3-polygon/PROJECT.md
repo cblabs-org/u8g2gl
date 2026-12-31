@@ -1,8 +1,8 @@
-# PL-3: polygon
+# 2.3: polygon
 
 **Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. Look again after phase 1's project 1.2: WO3 especially.
 **Roadmap:** project 2.3 of [phase 2](../PLAN.md).
-**Branch:** `u8g2gl-pl3/polygon`, one pull request into `next`, merge commit.
+**Branch:** `project/2.3-polygon`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
 
 ## What someone will be able to do
