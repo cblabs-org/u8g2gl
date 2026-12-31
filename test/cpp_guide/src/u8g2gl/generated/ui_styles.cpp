@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 9c9da399a45bf467-3f5
+// fingerprint: c973a47b11f8b9ed-406
 
 #include "ui.hpp"
 
@@ -23,8 +23,8 @@ constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
 // An element's named styles, its style_ overrides and its own attributes, worked
 // out when the project was generated. Elements that look the same share one.
 constexpr u8g2gl_style ui_looks[] = {
-    // [0] details.maker, details.service, gauge.caption, main.status, main.reading, main.flame,
-    //     main.details, sound.done
+    // [0] details.maker, details.service, gauge.caption, history.caption, main.status,
+    //     main.reading, main.flame, main.details, sound.done
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_tr),
 };

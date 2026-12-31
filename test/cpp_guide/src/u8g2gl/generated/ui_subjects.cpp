@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 91173686e93fc33f-44b
+// fingerprint: c5e09446b39f4823-5d6
 
 #include "ui.hpp"
 
@@ -18,6 +18,9 @@ u8g2gl_subject_int_n<1> ui_subject_progress;
 // heating: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_bool_n<1> ui_subject_heating;
 
+// history: 1 observer; 1 object binding; no frame-dirty observer; 120 readings of 2 bytes.
+u8g2gl_series_n<int16_t, 120, 1> ui_subject_history;
+
 // --- Setters ---
 
 void ui_set_temperature(int32_t value) {
@@ -30,6 +33,18 @@ void ui_set_progress(int32_t value) {
 
 void ui_set_heating(bool value) {
     ui_subject_heating.set(value);
+}
+
+void ui_add_history(int32_t reading) {
+    ui_subject_history.add(reading);
+}
+
+void ui_set_history(const int16_t* readings, size_t count) {
+    ui_subject_history.set(readings, count);
+}
+
+void ui_clear_history() {
+    ui_subject_history.clear();
 }
 
 // --- Initial values ---

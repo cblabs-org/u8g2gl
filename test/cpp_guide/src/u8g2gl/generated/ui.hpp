@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 1c28682341e25a5b-17d1
+// fingerprint: f6cd41c99d782d5b-1a7c
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -15,8 +15,10 @@
 #include "u8g2gl_generated_config.h"
 
 // --- Runtime ---
+#include <cstddef>
 #include <cstdint>
 
+#include "binding/u8g2gl_series.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
@@ -75,6 +77,12 @@ void ui_set_progress(int32_t value);
 extern u8g2gl_subject_bool_n<1> ui_subject_heating;
 void ui_set_heating(bool value);
 
+// history (series)
+extern u8g2gl_series_n<int16_t, 120, 1> ui_subject_history;
+void ui_add_history(int32_t reading);
+void ui_set_history(const int16_t* readings, size_t count);
+void ui_clear_history();
+
 // --- Styles ---
 extern const u8g2gl_style ui_style_alert;
 extern const u8g2gl_style ui_style_selected;
@@ -97,6 +105,7 @@ class u8g2gl_button;
 class u8g2gl_label;
 class u8g2gl_progress_bar;
 class wd_gauge;
+class wd_graph;
 class wd_volume;
 
 // --- Screens ---
@@ -122,6 +131,17 @@ extern u8g2gl_screen ui_screen_gauge;
 // Its named objects, each bound to its static in ui_screen_gauge.cpp:
 extern u8g2gl_label& ui_gauge_caption;
 extern wd_gauge& ui_gauge_tank;
+
+// screen 'history'
+void ui_screen_history_init();
+void ui_screen_history_activate();
+void ui_screen_history_deactivate();
+uint32_t ui_screen_history_tick(uint32_t now_ms);
+void ui_screen_history_render(U8G2& display);
+extern u8g2gl_screen ui_screen_history;
+// Its named objects, each bound to its static in ui_screen_history.cpp:
+extern u8g2gl_label& ui_history_caption;
+extern wd_graph& ui_history_graph;
 
 // screen 'main'
 void ui_screen_main_init();

@@ -81,8 +81,8 @@ proves the series works end to end, as 2.4's volume bar did for adjusting.
 | | RAM | Flash |
 |---|---:|---:|
 | A design with no series | 0 | 0 |
-| The first series | 24 and the readings | 560 to 660, with its functions and one call to each |
-| Each further series | 24 and the readings | 90 to 125, or 140 to 165 if its type is different |
+| The first series | 24 and the readings | 392 to 512 to add and read; 228 to 272 more to replace and clear |
+| Each further series | 24 and the readings | 40 to 48, or 72 to 84 if its type is different |
 | Each element bound to it | 20, and 8 after the first | about 50 (estimate) |
 
 A day of temperatures every 15 minutes, on one chart: 24 + 192 + 20 = **236 bytes of RAM**,
@@ -90,18 +90,21 @@ before the chart itself. `generate` reports the readings of each series as a lin
 own, with the sum. The 24 is the runtime's, so the report counts it only where it counts
 other objects.
 
-Measured in a small linked program (`-Os`, unused code removed), missing readings included:
+**Measured in firmware, 2026-12-31**, with the released toolchains of `test/footprint`:
+bytes over the same program with one label and no series, 96 readings.
 
 | Flash | ESP32 | ESP32-C3 | RP2040 |
 |---|---:|---:|---:|
-| First series | 612 | 654 | 564 |
-| Of that, for offering four types and not one | 152 | 158 | 124 |
-| A second, same type | 116 | 88 | 124 |
-| A second, different type | 156 | 142 | 164 |
-| The least a sketch would write by hand | 156 | 154 | 124 |
+| Declared, used by nothing | 52 | 56 | 48 |
+| Added to | 300 | 354 | 272 |
+| Added to and read, as a chart does | 472 | 512 | 392 |
+| The same, also replaced and cleared | 700 | 774 | 664 |
+| A second, same type, added to | 48 | 40 | 48 |
+| A second, different type, added to | 84 | 78 | 72 |
 
-The hand-written one is 196 bytes of RAM for 96 readings against 216. It tells nobody of a
-change, holds no gaps, does not limit values and cannot replace them all.
+RAM is 24 bytes and the readings, measured as 216 on ESP32 and RP2040. **A series nothing
+uses keeps its RAM**, because its storage is set up as the firmware starts. The trial
+before this work gave 612, 654 and 564 for everything: too low by 88 to 120.
 
 ## Work orders
 
@@ -189,3 +192,4 @@ numbers · 4 how it is written · 5 missing readings.
 | 2026-12-31 | Drafted |
 | 2026-12-31 | Flash and RAM measured at the owner's request; longest length set to 16383 |
 | 2026-12-31 | **Approved by the owner in the phase 3 session** ("Approve 3.1"), with decisions 1 to 5 as recommended |
+| 2026-12-31 | WO1 to WO6 built on `project/3.1-series`. Firmware sizes measured on three boards. The board test compiles; it has not been flashed. In the designer, the forms had never raised the schema number, for phase 2's words either; they do now |

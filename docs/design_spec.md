@@ -223,6 +223,8 @@ Scalar subjects are `int`, `string`, `bool`, `time`. Structured/tabular data use
 
 *Rationale:* v0.1 §6.3's example took the address of a caller stack local and stored it in the widget — a use-after-free. The cell pointers had no defined lifetime either. It also failed to decouple anything: the controller still had to include the widget's private header and know its struct layout, which is *tighter* coupling than the imperative API it replaced. And it made `globals.xml` depend on a widget folder's C header, inverting the dependency.
 
+*Changed (3.1, runtime 1.3.0, the owner's decision of 2026-12-31): a list of plain numbers is a subject.* `<series>` (§8.1) is a subject whose value is a list of readings of one whole-number type. None of the reasons above applies to it. Readings are copied in, so nothing outlives its owner; the type is one of four that `globals.xml` names itself, so it depends on no widget; and the storage is the framework's, sized from the XML. What it buys is one copy in RAM however many elements show the readings, where a collection belongs to one widget and two charts would need two. Anything with fields, a name or text stays a collection: [D-8] holds for rows, and a series gets no second number, no time and no text for each reading.
+
 ### [D-9] The preview renders via WebAssembly, not a reimplementation
 
 The browser preview compiles the actual U8G2GL runtime and U8G2 to Wasm via Emscripten.
@@ -1715,6 +1717,7 @@ Together with `#screen_width` / `#screen_height`, the above means **one screen f
 | `string` | `<string name="station" max_len="48" />` | `ui_set_station("Euston")` | Framework-owned buffer, see §8.2 |
 | `bool` | `<bool name="wifi" value="true" />` | `ui_set_wifi(false)` | |
 | `time` | `<time name="system_time" />` | `ui_set_system_time(epoch_secs)` | Unix seconds in local time, since the clock applies no time zone; consumed by `<u8g2gl_clock>`. The value `U8G2GL_TIME_UNKNOWN` means the time is not known, and a clock draws it as `--:--`; a `u8g2gl_wall_clock` (§11.1) keeps the subject current from the host's time function, and sets it to `U8G2GL_TIME_UNKNOWN` while that function reports no time |
+| `series` | `<series name="outside" type="int16" length="96" />` | `ui_add_outside(205)`, and two more | A list of readings, schema 1.2; see below |
 
 The `time` type is new in 0.2. v0.1 used `bind_time="system_time"` in examples without ever declaring the type it referred to.
 
@@ -1759,6 +1762,38 @@ The type is `ui_<name>_t`, as a collection facade's is (§9.2), and each enumera
 **In a sample set** (ui_spec §11) an enum subject's value is its value's name, `"weather_condition": "rain"`; a number or a name it lacks is a problem naming the allowed values. The designer sets the canvas by index, and a test run sets the firmware through the typed setter, `ui_set_weather_condition(UI_WEATHER_CONDITION_RAIN)`.
 
 Reordering `values` changes what each index means: an application that stores or transmits the index, rather than the enumerator, must be rebuilt with the new order.
+
+#### Series
+
+A `<series>` is the newest readings of one thing: a day of temperatures, or the bands of an equalizer (schema 1.2, runtime and CLI 1.3.0, [D-8]):
+
+```xml
+<subjects>
+    <series name="outside" type="int16" length="96" />
+</subjects>
+```
+
+```cpp
+void ui_add_outside(int32_t reading);                           // the newest; when full, the oldest drops off
+void ui_set_outside(const int16_t* readings, size_t count);     // replace them all, oldest first
+void ui_clear_outside();
+```
+
+- **`type`** is how each reading is stored: `int8`, `uint8`, `int16` or `int32`. A decimal is a whole number of a smaller unit: 20.5 °C is 205 tenths.
+- **`length`** is how many readings it holds, 2 to 16383. A series boots empty, so it takes no `value`.
+- **A missing reading** is added as `U8G2GL_NO_READING`, and read back as it. It is stored as the lowest value the type holds, so an `int16` reading runs from -32767. A `uint8` series has no value to spare: it holds 0 to 255, and adding a missing reading to it does nothing.
+- **A reading the type cannot hold** is stored as the nearest it can, by `ui_add_<name>()`. `ui_set_<name>()` takes an array of the series's own type, copies it as it is, and keeps the last `length` of a longer one.
+- **Only a binding declared `type="series"` takes one** (§6.5). Every binding of one value, a condition included, refuses it with `U8G2GL_TYPE_MISMATCH` and says to declare an `<int>` for the latest reading.
+- **It costs** `length` readings, and 24 bytes with one observer, on a 32-bit device. The report gives the readings of each series a line of its own (§18).
+
+| Rule | Diagnostic |
+|---|---|
+| `type` and `length` are written | `U8G2GL_MISSING_REQUIRED` |
+| `type` one of the four | `U8G2GL_INVALID_ENUM_VALUE`, at `type` |
+| `length` from 2 to 16383 | `U8G2GL_VALUE_OUT_OF_RANGE`, at `length` |
+| `schema` 1.2 or later | `U8G2GL_NEWER_SCHEMA_REQUIRED` |
+
+**How it is stored.** `u8g2gl_series_n<T, Length, N>` keeps its readings in a ring. It is privately an int subject whose value is the ring's position and count, so observing it uses the binding code every int uses, and a program with no series gains nothing.
 
 ### 8.2 String Subject Storage
 
@@ -1840,7 +1875,7 @@ The generator emits an `extern` declaration; the user provides the definition. A
 
 ## 9. Collection Data
 
-Per **[D-8]**, collections are not subjects. This is the most substantially redesigned section.
+Per **[D-8]**, collections are not subjects. A list of plain numbers is not a collection: it is a series (§8.1). This is the most substantially redesigned section.
 
 ### 9.1 The Problem With v0.1
 

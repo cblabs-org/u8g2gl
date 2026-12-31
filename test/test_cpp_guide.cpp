@@ -43,6 +43,7 @@
 #include <u8g2gl.h>
 #include "src/u8g2gl/generated/ui.hpp"
 #include "samples/gauge_include.inc"
+#include "samples/graph_include.inc"
 #include "samples/volume_include.inc"
 
 #include "memory_display.h"
@@ -82,6 +83,7 @@ static uint32_t now_ms() {
 #include "samples/frame_style.inc"
 #include "samples/variable_style.inc"
 #include "samples/gauge.inc"
+#include "samples/graph.inc"
 #include "samples/volume.inc"
 #include "samples/long_job.inc"
 #include "samples/blocking_job.inc"
@@ -357,6 +359,26 @@ TEST_F(CppGuideRecipe, TheGaugeDrawsItsLevel) {
     EXPECT_EQ(count(frame(), 1, 17, 126, 18), 0);
     show_tank(500);
     EXPECT_TRUE(lit(frame(), 125, 26));
+}
+
+TEST_F(CppGuideRecipe, TheGraphDrawsEachReading) {
+    ui_clear_history();
+    show_history();
+    const auto drawn = frame();
+    // 60 readings end at the right edge, column 123: 20 at column 64, 79 at the end.
+    EXPECT_FALSE(lit(drawn, 63, 51));
+    EXPECT_TRUE(lit(drawn, 64, 63 - 20 * 49 / 80));
+    EXPECT_TRUE(lit(drawn, 123, 63 - 79 * 49 / 80));
+
+    // One more moves the line left; a fault leaves its column empty.
+    record_temperature(80);
+    record_sensor_fault();
+    const auto moved = frame();
+    EXPECT_TRUE(lit(moved, 62, 63 - 20 * 49 / 80));
+    EXPECT_TRUE(lit(moved, 122, 14));
+    for (int y = 14; y < 64; ++y) {
+        EXPECT_FALSE(lit(moved, 123, y)) << y;
+    }
 }
 
 TEST_F(CppGuideRecipe, TheVolumeIsTurnedAfterAPress) {

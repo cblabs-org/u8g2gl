@@ -221,11 +221,12 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project uses an attribute that its declared schema version does not have.
-Schema `1.1` added `draw_color` on shapes and `shadow` on a button.
+The project uses something that its declared schema version does not have.
+Schema `1.1` added `draw_color` on shapes and `shadow` on a button. Schema `1.2`
+added `<series>`, and `<bind type="series">` for a widget that takes one.
 
 **Common cause:** XML typed by hand or copied from a newer project. The designer
-changes the number itself when you set such an attribute in the property panel.
+changes the number itself when you add such a thing in a panel or a form.
 
 **Fix:** write the version the message names on the `<u8g2gl>` line of
 `u8g2gl.xml`.
@@ -695,7 +696,8 @@ A value, or the subject it is bound to, is of the wrong type.
 
 **Common cause:** a string subject bound where an int is needed, a decimal or a
 word where a whole number is needed, or a condition the subject's type does not
-have: a bool subject takes only `eq` and `not_eq`. `border="true"` is one: a border
+have: a bool subject takes only `eq` and `not_eq`. A series is a list, so a label
+or a condition cannot use it: declare an `<int>` for the latest reading as well. `border="true"` is one: a border
 is a width in pixels, so write `border="1"`. An `<xbm>` whose file is not an XBM
 image is reported here too.
 
@@ -722,7 +724,7 @@ The value is not one of those allowed there.
 **Common cause:** a near miss, such as `align="middle"` for `align="center"`, or
 `flag="visible"`: a condition sets only `hidden` or `disabled`. An enum
 subject's `value`, and a condition's `ref_value` for one, must be among its own
-`values`.
+`values`. A series's `type` is one of `int8`, `uint8`, `int16` and `int32`.
 
 **Fix:** use one of the values the message lists.
 

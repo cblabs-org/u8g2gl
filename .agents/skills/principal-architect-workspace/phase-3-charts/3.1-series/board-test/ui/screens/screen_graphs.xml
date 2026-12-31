@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="graphs">
+    <view>
+        <u8g2gl_label name="latest" x="0" y="0" width="80" height="10" font="u8g2_font_6x10_tr" bind_text="latest" bind_text_fmt="wave %d" />
+        <wd_graph name="wave" x="0" y="12" width="256" height="30" highest="1000" bind_readings="wave" />
+        <wd_graph name="noise" x="0" y="44" width="128" height="20" highest="255" bind_readings="noise" />
+        <wd_graph name="again" x="128" y="44" width="128" height="20" highest="1000" bind_readings="wave" />
+    </view>
+</screen>

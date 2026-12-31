@@ -24,7 +24,7 @@ answer.**
 | Change something no binding covers, such as the words on a label you did not bind, or a position your sketch works out | **Call the element by its name:** `ui_main_status.set_text("Ready")` | 50 to 200 bytes of flash. No RAM, unless you keep a buffer |
 | Change how an element looks: inverted, another font, a border | **Apply a style:** `ui_main_status.apply_style(ui_style_alert)` | About 200 bytes of flash and no RAM. A new font adds its own size |
 | Do something when a button is pressed | **Handle an event:** `<event_cb>` in the design, and a function in your sketch ([events](attributes.md#events)) | 24 bytes of flash, once your design has buttons |
-| Draw something no element draws | **Write a widget class** ([recipe](#draw-something-of-your-own)) | About 1100 bytes of flash and 105 of RAM for a small one on a screen of its own |
+| Draw something no element draws, such as a [graph](#draw-a-graph-of-readings) | **Write a widget class** ([recipe](#draw-something-of-your-own)) | About 1100 bytes of flash and 105 of RAM for a small one on a screen of its own |
 
 A bound element looks after itself. It redraws when its value changes, it is
 right as soon as its screen appears, and you can try it in the designer with
@@ -91,6 +91,7 @@ Then replace or add these three files, and run `u8g2gl generate`.
         <int name="temperature" value="20" />
         <int name="progress" />
         <bool name="heating" />
+        <series name="history" type="int16" length="120" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />
@@ -485,6 +486,155 @@ main one.
   [tutorial 4](../tutorials/04-layout-cpp-widget.md). For everything a widget can
   take, see [project files](project-files.md#widgets).
 
+### Draw a graph of readings
+
+A design can hold a list of readings, a [series](project-files.md#subjects-int-string-bool-time-enum-and-series),
+and a widget class can draw it. The boiler's `history` is one: the last 120
+temperatures. This graph takes four new files.
+
+`src/u8g2gl/widgets/wd_graph/wd_graph.xml` says that it takes a series:
+
+<!-- sample: src/u8g2gl/widgets/wd_graph/wd_graph.xml -->
+<!-- check: widget -->
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_graph" extends="u8g2gl_obj">
+    <api label="Graph" description="A line through the newest readings.">
+        <prop name="highest" type="int" default="100" min="1" setter="set_highest" help="The reading at the top. The bottom is 0." />
+        <bind name="bind_readings" type="series" setter="bind_readings" help="The readings to draw." />
+    </api>
+</widget>
+```
+
+`src/u8g2gl/widgets/wd_graph/wd_graph.hpp` is its class:
+
+<!-- sample: src/u8g2gl/widgets/wd_graph/wd_graph.hpp -->
+```cpp
+#ifndef WD_GRAPH_HPP
+#define WD_GRAPH_HPP
+
+#include "binding/u8g2gl_series.h"
+#include "core/u8g2gl_obj.h"
+
+class wd_graph : public u8g2gl_obj {
+public:
+    void set_highest(int32_t highest);
+    bool bind_readings(u8g2gl_series_base* readings);
+    void render(U8G2& display) override;
+
+private:
+    static void on_readings(void* binding);
+
+    u8g2gl_series_base* readings_ = nullptr;
+    int32_t highest_ = 100;
+};
+
+#endif
+```
+
+`src/u8g2gl/widgets/wd_graph/wd_graph.cpp` watches the series and draws it:
+
+<!-- sample: src/u8g2gl/widgets/wd_graph/wd_graph.cpp -->
+```cpp
+#include <U8g2lib.h>
+#include "wd_graph.hpp"
+
+void wd_graph::set_highest(int32_t highest) {
+    highest_ = highest;
+    mark_dirty();
+}
+
+bool wd_graph::bind_readings(u8g2gl_series_base* readings) {
+    readings_ = readings;
+    return add_value_binding(readings->changes(), U8G2GL_SUBJECT_INT, &wd_graph::on_readings);
+}
+
+void wd_graph::on_readings(void* binding) {
+    if (u8g2gl_obj* graph = binding_object(binding)) {
+        graph->mark_dirty();  // a reading arrived: draw again
+    }
+}
+
+void wd_graph::render(U8G2& display) {
+    if (readings_ == nullptr) return;
+    display.setDrawColor(1);
+    const int32_t count = readings_->get_count();
+    const int32_t shown = count < get_width() ? count : get_width();
+    const int32_t left = get_x() + get_width() - shown;  // the newest is at the right
+    int32_t last_y = -1;                                 // no reading yet to draw from
+    for (int32_t i = 0; i < shown; ++i) {
+        int32_t reading = readings_->get(count - shown + i);
+        if (reading == U8G2GL_NO_READING) {
+            last_y = -1;  // a gap
+            continue;
+        }
+        if (reading < 0) reading = 0;
+        if (reading > highest_) reading = highest_;
+        const int32_t y = get_y() + get_height() - 1 - reading * (get_height() - 1) / highest_;
+        if (last_y < 0) {
+            display.drawPixel(left + i, y);
+        } else {
+            display.drawLine(left + i - 1, last_y, left + i, y);
+        }
+        last_y = y;
+    }
+}
+```
+
+`src/u8g2gl/screens/screen_history.xml` puts one on a screen:
+
+<!-- sample: src/u8g2gl/screens/screen_history.xml -->
+<!-- check: screen -->
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="history">
+    <view>
+        <u8g2gl_label name="caption" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Temperature" />
+        <wd_graph name="graph" x="4" y="14" width="120" height="50" highest="80" bind_readings="history" />
+    </view>
+</screen>
+```
+
+Run `u8g2gl generate` again. In the sketch, add the class's header under the
+line that includes `ui.hpp`:
+
+<!-- sample: samples/graph_include.inc -->
+```cpp
+#include "src/u8g2gl/widgets/wd_graph/wd_graph.hpp"
+```
+
+and this above `setup()`:
+
+<!-- sample: samples/graph.inc -->
+```cpp
+void record_temperature(int celsius) {
+    ui_set_temperature(celsius);  // the number on the main screen
+    ui_add_history(celsius);      // and one more point on the graph
+}
+
+void record_sensor_fault() {
+    ui_add_history(U8G2GL_NO_READING);  // a gap in the line
+}
+
+void show_history() {
+    for (int minute = 0; minute < 60; ++minute) {
+        record_temperature(20 + minute);
+    }
+    u8g2gl_screen_load(&ui_screen_history);
+}
+```
+
+**Try it:** call `show_history();` at the end of `setup()`. In your own sketch,
+call `record_temperature()` once for each reading, from `loop()`.
+
+- **A series holds a list, and a label shows one value.** To show the latest
+  reading as a number too, keep an `<int>` beside the series and set both, as
+  `record_temperature()` does.
+- **Two graphs can share a series.** The readings are in RAM once.
+- **In the designer,** open **Data** to give the series sample readings: type or
+  paste them, or press **Fill…** and choose a wave. The canvas draws them with
+  this class.
+
 ### Make a control the encoder can turn
 
 A widget class can take part in [adjusting](attributes.md#adjusting-a-value): a
@@ -750,6 +900,7 @@ code and its **Try it** line added and nothing else:
 | [A style in a variable](#work-out-a-style-while-the-sketch-runs) | `mark_reading(false, true);` | 208 | 20 |
 | [Change screen](#change-screen) | its `loop()` | 208 | 37 |
 | [The gauge](#draw-something-of-your-own), on its own screen | `show_tank(75);` | 1072 | 105 |
+| [The graph](#draw-a-graph-of-readings), on its own screen | `show_history();` | 1780 | 120 |
 | [Long job](#keep-drawing-during-a-long-job) | `start_job();`, and its `loop()` | 264 | 4 |
 
 - **The alert recipe sets a value as well as a style.** `ui_set_temperature()` is
@@ -759,6 +910,8 @@ code and its **Try it** line added and nothing else:
   with `ui_set_temperature(21);` in `setup()`, compared with one where `reading`
   has `text="20 C"` in place of its two bindings, and there is no `temperature`
   value.
+- **The graph's readings are not in its row.** The project has the `history` series
+  from the start, and its 120 readings take 264 bytes of RAM.
 - **An event costs 24 bytes of flash.** That is
   `<event_cb trigger="long_press" callback="on_held" />` on the `details` button,
   and an empty `on_held()` in the sketch. The first focus ring in a design costs

@@ -81,7 +81,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 
 | New part | RAM | Flash | Basis |
 |---|---:|---:|---|
-| Series | 24 and its readings: 152 for 128 of `uint8`, 216 for 96 of `int16` | 560 to 660, then 90 to 165 for each further one | **linked trial**, three boards |
+| Series | 24 and its readings: 152 for 128 of `uint8`, 216 for 96 of `int16` | 392 to 512 to add and read, 228 to 272 more to replace and clear, then 40 to 84 for each further one | **firmware**, three boards |
 | Each chart showing a series | 20 for the binding, and 8 after the first | about 50 | RAM measured in 1.0; flash estimated |
 | Chart, one kind | 40 to 48 | 900 to 1500 | estimate: progress bar is 1147 |
 | Peak marks on bars | 1 for each bar | 200 | estimate |

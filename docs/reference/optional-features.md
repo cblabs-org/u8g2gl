@@ -24,7 +24,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
 | [Printf number formats](#printf-number-formats) | `printf_formats` | none | none | 1176 | 0 |
-| [Series](#series) | `series` | TBD | TBD | TBD | 24 and its readings, for each series |
+| [Series](#series) | `series` | 472 | 512 | 392 | 24 and its readings, for each series |
 
 The first use of a feature costs this much. A second scrolling label, rounded
 box or timer adds only its own object and calls. The same feature costs a little
@@ -50,6 +50,10 @@ added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 byte
 more than the same two-button screen with the runtime before it, and no RAM, and
 is added to the figure of 2026-12-24. A design with no focus ring grew by 6 to 32
 bytes.
+
+Series was measured the same way on 2026-12-31, with runtime 1.3.0 and CLI 1.3.0: a
+series that the sketch adds to and reads, as a graph does, less the same program
+without it.
 
 ## Scrolling labels
 
@@ -165,13 +169,15 @@ needed. RP2040 pays for it.
 A list of readings that a chart or a widget of your own draws.
 
 - **In a design:** an element bound to a `<series>`, such as a widget with
-  `<bind type="series">`. A series that nothing is bound to is left out of the
-  firmware unless your sketch calls one of its functions.
+  `<bind type="series">`. A series that nothing uses links none of this code, but
+  it keeps its RAM and about 50 bytes of flash, so delete one you no longer need.
 - **From C++:** a `u8g2gl_series_n`, or a call to `ui_add_<name>()`,
   `ui_set_<name>()` or `ui_clear_<name>()`.
 
-The code is shared, so each further series adds only its own functions. The RAM
-is for the readings: 96 of `int16` are 192 bytes, and the series adds 24.
+Replacing all the readings and clearing them add 228, 262 and 272 bytes more, if
+your sketch calls both. The code is shared, so each further series costs 40 to 48
+bytes, or 72 to 84 if its readings are of another type. The RAM is for the
+readings: 96 of `int16` are 192 bytes, and the series adds 24.
 `generate` reports the readings of each one.
 
 ## Screens: 8 bytes of RAM each
