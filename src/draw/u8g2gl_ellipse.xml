@@ -7,6 +7,7 @@
     <prop name="ry" type="int" draw="u8g2gl_draw_ellipse" required="true" help="Vertical radius in pixels." />
     <prop name="filled" type="bool" draw="u8g2gl_draw_ellipse" default="false" help="false, as it starts, draws only the outline, as U8g2's drawEllipse() does; true fills it, as drawFilledEllipse() does." />
     <prop name="segments" type="enum" draw="u8g2gl_draw_ellipse" values="all,upper_left,upper_right,lower_left,lower_right" default="all" emit="U8G2GL_DRAW_SEGMENT_{VALUE^^}" help="What to draw: all of the ellipse, or one quarter of it." />
+    <prop name="draw_color" type="color" draw="u8g2gl_draw_ellipse" overlaps="always" since="1.1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it." />
     <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its centre x." />
     <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its centre y." />
   </api>

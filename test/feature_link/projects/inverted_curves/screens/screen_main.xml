@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_circle name="spot" x="30" y="30" radius="12" draw_color="xor" />
+    </view>
+</screen>

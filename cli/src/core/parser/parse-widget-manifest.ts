@@ -207,6 +207,12 @@ export function parseWidgetManifest(
           ...(fixedWidth !== undefined ? { fixedWidth } : {}),
           ...(exactSize !== undefined ? { exactSize } : {}),
           ...withValue('excludes', getAttributeValue(child, 'excludes')),
+          ...(mayDeclareVariants
+            ? {
+                ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
+                ...withValue('since', getAttributeValue(child, 'since')),
+              }
+            : {}),
           loc: child.loc,
         });
       } else if (child.name === 'bind') {
@@ -394,8 +400,8 @@ function parseUnused(apiEl: RawXmlElement): Pick<ApiBlock, 'unused' | 'unusedLoc
 }
 
 // parseVariant
-// One `<variant>` of a framework manifest: the class, the prop and values that
-// choose it, and the props only it has.
+// One `<variant>` of a framework manifest: the class, the prop that chooses it,
+// with the values that do if only some do, and the props only it has.
 //   el          — the `<variant>` element
 //   filename    — for diagnostics
 //   diagnostics — collector
@@ -403,7 +409,7 @@ function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnost
   return {
     className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
-    values: commaNames(requireAttribute(el, 'values', filename, diagnostics)?.value),
+    values: commaNames(getAttributeValue(el, 'values')),
     props: commaNames(getAttributeValue(el, 'props')),
   };
 }

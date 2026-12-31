@@ -432,10 +432,9 @@ export const DIAGNOSTIC_CODES = {
    */
   INVALID_ICON: 'U8G2GL_INVALID_ICON',
   /**
-   * A project's file used vocabulary newer than the schema version it declares.
-   * Not reported while `1.0` is the only accepted schema (§15.4). Kept because
-   * a code is never removed, and for the first minor version that adds words
-   * `1.0` lacks.
+   * An attribute that a later schema version added than the one the project
+   * declares (§15.4), such as a box's `draw_color`, from 1.1, in a project that
+   * says 1.0. The message names the line of `u8g2gl.xml` to change.
    */
   NEWER_SCHEMA_REQUIRED: 'U8G2GL_NEWER_SCHEMA_REQUIRED',
   /**

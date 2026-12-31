@@ -31,6 +31,7 @@ import { encodeAttributeValue } from '../cst/entities.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
+  FRAMEWORK_PROP_ATTRIBUTES,
   movedAttributes,
   retiredAttribute,
   retiredElement,
@@ -53,7 +54,7 @@ export const REMOVED_BUS_ELEMENT = 'bus';
 export interface VocabularyOptions {
   /** The manifests' static child tags, per parent tag. */
   readonly staticChildren?: StaticChildNames | undefined;
-  /** Whether this manifest may declare a `<variant>`: the framework's own may. */
+  /** Whether this is a framework manifest, which may declare a `<variant>` and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
   readonly mayDeclareVariants?: boolean;
 }
 
@@ -138,6 +139,9 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
   const wiring = rule.id === 'target' || rule.id === 'display';
   for (const attribute of element.attributes) {
     if (rule.attributes.includes(attribute.name) || (wiring && REMOVED_PIN_ATTRIBUTES.has(attribute.name))) {
+      continue;
+    }
+    if (rule.id === 'prop' && walk.options.mayDeclareVariants === true && FRAMEWORK_PROP_ATTRIBUTES.has(attribute.name)) {
       continue;
     }
     const retired = retiredAttribute(rule.id, attribute.name);

@@ -96,15 +96,16 @@ export interface WidgetManifest {
 
 /**
  * A `<variant>` of a framework element: a class derived from the element's own,
- * which an instance compiles to when `when` has one of `values` ([D-19]). Its
+ * which an instance compiles to when `when` has one of `values` ([D-19]), or,
+ * when none are named, any value but its default: a button's `shadow`. Its
  * header sits beside the manifest, as every framework class's does ([D-23]).
  */
 export interface ClassVariant {
   /** The C++ class, e.g. `u8g2gl_scroll_label`. */
   readonly className: string;
-  /** The enum prop that chooses it, e.g. `long_mode`. */
+  /** The prop that chooses it, e.g. `long_mode`: an enum when `values` names some. */
   readonly when: string;
-  /** The values of that prop only this class has. */
+  /** The values of that prop only this class has. Empty: every value but the default. */
   readonly values: readonly string[];
   /** The props whose setters only this class has. */
   readonly props: readonly string[];
@@ -301,6 +302,19 @@ export interface PropDef {
    * written is `U8G2GL_OVERCONSTRAINED`. Declared on one of the pair.
    */
   readonly excludes?: string;
+  /**
+   * On a drawing element's `color` prop: when its draw function draws a pixel
+   * more than once, so that inverting it needs `u8g2gl_invert_scope`. `always`;
+   * the name of a prop, when that prop is on or above 0; or a prop's name after
+   * `!`, when it is off. Absent, it never does. A framework manifest's only.
+   */
+  readonly overlaps?: string;
+  /**
+   * The schema version that added the prop, e.g. "1.1". A project on an older
+   * one that writes it is `U8G2GL_NEWER_SCHEMA_REQUIRED`. Absent for a prop
+   * schema 1.0 has. A framework manifest's only.
+   */
+  readonly since?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }

@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 9934d7cc9b39670c-17967
+// fingerprint: 06afc5c7cae42a24-19fa6
 
 // The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.
@@ -16,8 +16,9 @@
 #include "../widgets/wd_slider/wd_slider.hpp"
 #include "core/u8g2gl_obj.h"
 #include "draw/u8g2gl_draw.h"
+#include "draw/u8g2gl_draw_color.h"
 #include "editor/u8g2gl_editor.h"
-#include "widgets/button/u8g2gl_button.h"
+#include "widgets/button/u8g2gl_shadow_button.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
@@ -31,7 +32,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
     // overflow (enum)
     {"overflow",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_button* self = static_cast<u8g2gl_button*>(obj);
+            u8g2gl_shadow_button* self = static_cast<u8g2gl_shadow_button*>(obj);
             if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
             if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
             return false;
@@ -40,14 +41,14 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_button*>(obj)->set_hidden(value.boolean);
+            static_cast<u8g2gl_shadow_button*>(obj)->set_hidden(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
     // disabled (bool)
     {"disabled",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_button*>(obj)->set_disabled(value.boolean);
+            static_cast<u8g2gl_shadow_button*>(obj)->set_disabled(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
@@ -132,24 +133,31 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
     // text (string)
     {"text",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_button*>(obj)->set_text(value.text);
+            static_cast<u8g2gl_shadow_button*>(obj)->set_text(value.text);
             return true;
         },
         U8G2GL_EDITOR_STRING},
+    // shadow (int)
+    {"shadow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_shadow_button*>(obj)->set_shadow(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_button*>(obj)->bind_x(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+            return static_cast<u8g2gl_shadow_button*>(obj)->bind_x(static_cast<u8g2gl_subject_int_base*>(subject), origin);
         },
         U8G2GL_SUBJECT_INT},
     // bind_y (int subject)
     {"bind_y",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_button*>(obj)->bind_y(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+            return static_cast<u8g2gl_shadow_button*>(obj)->bind_y(static_cast<u8g2gl_subject_int_base*>(subject), origin);
         },
         U8G2GL_SUBJECT_INT},
     // bind_width (int subject)
@@ -157,7 +165,7 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_button*>(obj)->bind_width(static_cast<u8g2gl_subject_int_base*>(subject));
+            return static_cast<u8g2gl_shadow_button*>(obj)->bind_width(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
     // bind_height (int subject)
@@ -165,14 +173,14 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_button*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+            return static_cast<u8g2gl_shadow_button*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
     // bind_text (string subject)
     {"bind_text",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_shadow_button*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
                 [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
                 [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
@@ -181,7 +189,7 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
     {"bind_text",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_shadow_button*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
                 [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
                 [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
@@ -1672,6 +1680,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_arc_params[] = {
     {"start_angle", U8G2GL_EDITOR_INT},
     {"end_angle", U8G2GL_EDITOR_INT},
     {"arc_width", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_box: drawing element, u8g2gl_draw_box() ---
@@ -1682,6 +1691,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_box_params[] = {
     {"height", U8G2GL_EDITOR_INT},
     {"filled", U8G2GL_EDITOR_BOOL},
     {"radius", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_circle: drawing element, u8g2gl_draw_circle() ---
@@ -1691,6 +1701,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_circle_params[] = {
     {"radius", U8G2GL_EDITOR_INT},
     {"filled", U8G2GL_EDITOR_BOOL},
     {"segments", U8G2GL_EDITOR_ENUM},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_ellipse: drawing element, u8g2gl_draw_ellipse() ---
@@ -1701,6 +1712,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_ellipse_params[] = {
     {"ry", U8G2GL_EDITOR_INT},
     {"filled", U8G2GL_EDITOR_BOOL},
     {"segments", U8G2GL_EDITOR_ENUM},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_hline: drawing element, u8g2gl_draw_hline() ---
@@ -1708,6 +1720,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_hline_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
     {"width", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_line: drawing element, u8g2gl_draw_line() ---
@@ -1716,12 +1729,14 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_line_params[] = {
     {"y1", U8G2GL_EDITOR_INT},
     {"x2", U8G2GL_EDITOR_INT},
     {"y2", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_pixel: drawing element, u8g2gl_draw_pixel() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_pixel_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_triangle: drawing element, u8g2gl_draw_triangle() ---
@@ -1733,6 +1748,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_triangle_params[] = {
     {"x2", U8G2GL_EDITOR_INT},
     {"y2", U8G2GL_EDITOR_INT},
     {"filled", U8G2GL_EDITOR_BOOL},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- u8g2gl_vline: drawing element, u8g2gl_draw_vline() ---
@@ -1740,6 +1756,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_vline_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
     {"height", U8G2GL_EDITOR_INT},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
 // --- Fonts and images, by name ---
@@ -1755,13 +1772,13 @@ const void* ui_editor_asset(u8g2gl_editor_type_t type, const char* name) {
 static const u8g2gl_editor_class ui_editor_classes[] = {
     // u8g2gl_button
     {"u8g2gl_button",
-        [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_button(); },
-        [](u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w, int16_t h) { static_cast<u8g2gl_button*>(obj)->set_coords(x, y, w, h); },
+        [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_shadow_button(); },
+        [](u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w, int16_t h) { static_cast<u8g2gl_shadow_button*>(obj)->set_coords(x, y, w, h); },
         ui_editor_u8g2gl_button_properties,
         ui_editor_u8g2gl_button_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_button), alignof(u8g2gl_button), 14, 6, 0, 0},
+        sizeof(u8g2gl_shadow_button), alignof(u8g2gl_shadow_button), 15, 6, 0, 0},
     // u8g2gl_clock
     {"u8g2gl_clock",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_clock(); },
@@ -1870,10 +1887,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             const int32_t a4 = args[4].type == U8G2GL_EDITOR_NONE ? 360 : args[4].integer;
             // arc_width (int)
             const int32_t a5 = args[5].type == U8G2GL_EDITOR_NONE ? 1 : args[5].integer;
-            u8g2gl_draw_arc(display, a0, a1, a2, a3, a4, a5);
+            if (args[6].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_arc(display, a0, a1, a2, a3, a4, a5);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a6 = U8G2GL_COLOR_1;
+            if (args[6].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[6], "0")) {
+                    a6 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[6], "1")) {
+                    a6 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[6], "xor")) {
+                    a6 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a6 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_arc(display, a0, a1, a2, a3, a4, a5);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a6);
+                u8g2gl_draw_arc(display, a0, a1, a2, a3, a4, a5);
+            }
             return true;
         },
-        ui_editor_u8g2gl_arc_params, 6},
+        ui_editor_u8g2gl_arc_params, 7},
     // u8g2gl_box
     {"u8g2gl_box",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -1893,10 +1934,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             const bool a4 = args[4].type == U8G2GL_EDITOR_NONE ? true : args[4].boolean;
             // radius (int)
             const int32_t a5 = args[5].type == U8G2GL_EDITOR_NONE ? 0 : args[5].integer;
-            u8g2gl_draw_box(display, a0, a1, a2, a3, a4, a5);
+            if (args[6].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_box(display, a0, a1, a2, a3, a4, a5);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a6 = U8G2GL_COLOR_1;
+            if (args[6].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[6], "0")) {
+                    a6 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[6], "1")) {
+                    a6 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[6], "xor")) {
+                    a6 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a6 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_box(display, a0, a1, a2, a3, a4, a5);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a6);
+                u8g2gl_draw_box(display, a0, a1, a2, a3, a4, a5);
+            }
             return true;
         },
-        ui_editor_u8g2gl_box_params, 6},
+        ui_editor_u8g2gl_box_params, 7},
     // u8g2gl_circle
     {"u8g2gl_circle",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -1928,10 +1993,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
                     return false;
                 }
             }
-            u8g2gl_draw_circle(display, a0, a1, a2, a3, a4);
+            if (args[5].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_circle(display, a0, a1, a2, a3, a4);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a5 = U8G2GL_COLOR_1;
+            if (args[5].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[5], "0")) {
+                    a5 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[5], "1")) {
+                    a5 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[5], "xor")) {
+                    a5 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a5 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_circle(display, a0, a1, a2, a3, a4);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a5);
+                u8g2gl_draw_circle(display, a0, a1, a2, a3, a4);
+            }
             return true;
         },
-        ui_editor_u8g2gl_circle_params, 5},
+        ui_editor_u8g2gl_circle_params, 6},
     // u8g2gl_ellipse
     {"u8g2gl_ellipse",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -1966,10 +2055,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
                     return false;
                 }
             }
-            u8g2gl_draw_ellipse(display, a0, a1, a2, a3, a4, a5);
+            if (args[6].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_ellipse(display, a0, a1, a2, a3, a4, a5);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a6 = U8G2GL_COLOR_1;
+            if (args[6].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[6], "0")) {
+                    a6 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[6], "1")) {
+                    a6 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[6], "xor")) {
+                    a6 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a6 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_ellipse(display, a0, a1, a2, a3, a4, a5);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a6);
+                u8g2gl_draw_ellipse(display, a0, a1, a2, a3, a4, a5);
+            }
             return true;
         },
-        ui_editor_u8g2gl_ellipse_params, 6},
+        ui_editor_u8g2gl_ellipse_params, 7},
     // u8g2gl_hline
     {"u8g2gl_hline",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -1982,10 +2095,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             // width (int)
             if (args[2].type == U8G2GL_EDITOR_NONE) { return false; }
             const int32_t a2 = args[2].integer;
-            u8g2gl_draw_hline(display, a0, a1, a2);
+            if (args[3].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_hline(display, a0, a1, a2);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a3 = U8G2GL_COLOR_1;
+            if (args[3].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[3], "0")) {
+                    a3 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[3], "1")) {
+                    a3 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[3], "xor")) {
+                    a3 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a3 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_hline(display, a0, a1, a2);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a3);
+                u8g2gl_draw_hline(display, a0, a1, a2);
+            }
             return true;
         },
-        ui_editor_u8g2gl_hline_params, 3},
+        ui_editor_u8g2gl_hline_params, 4},
     // u8g2gl_line
     {"u8g2gl_line",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -2001,10 +2138,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             // y2 (int)
             if (args[3].type == U8G2GL_EDITOR_NONE) { return false; }
             const int32_t a3 = args[3].integer;
-            u8g2gl_draw_line(display, a0, a1, a2, a3);
+            if (args[4].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_line(display, a0, a1, a2, a3);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a4 = U8G2GL_COLOR_1;
+            if (args[4].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[4], "0")) {
+                    a4 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[4], "1")) {
+                    a4 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[4], "xor")) {
+                    a4 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a4 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_line(display, a0, a1, a2, a3);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a4);
+                u8g2gl_draw_line(display, a0, a1, a2, a3);
+            }
             return true;
         },
-        ui_editor_u8g2gl_line_params, 4},
+        ui_editor_u8g2gl_line_params, 5},
     // u8g2gl_pixel
     {"u8g2gl_pixel",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -2014,10 +2175,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             // y (int)
             if (args[1].type == U8G2GL_EDITOR_NONE) { return false; }
             const int32_t a1 = args[1].integer;
-            u8g2gl_draw_pixel(display, a0, a1);
+            if (args[2].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_pixel(display, a0, a1);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a2 = U8G2GL_COLOR_1;
+            if (args[2].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[2], "0")) {
+                    a2 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[2], "1")) {
+                    a2 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[2], "xor")) {
+                    a2 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a2 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_pixel(display, a0, a1);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a2);
+                u8g2gl_draw_pixel(display, a0, a1);
+            }
             return true;
         },
-        ui_editor_u8g2gl_pixel_params, 2},
+        ui_editor_u8g2gl_pixel_params, 3},
     // u8g2gl_triangle
     {"u8g2gl_triangle",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -2041,10 +2226,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             const int32_t a5 = args[5].integer;
             // filled (bool)
             const bool a6 = args[6].type == U8G2GL_EDITOR_NONE ? true : args[6].boolean;
-            u8g2gl_draw_triangle(display, a0, a1, a2, a3, a4, a5, a6);
+            if (args[7].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_triangle(display, a0, a1, a2, a3, a4, a5, a6);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a7 = U8G2GL_COLOR_1;
+            if (args[7].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[7], "0")) {
+                    a7 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[7], "1")) {
+                    a7 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[7], "xor")) {
+                    a7 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a7 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_triangle(display, a0, a1, a2, a3, a4, a5, a6);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a7);
+                u8g2gl_draw_triangle(display, a0, a1, a2, a3, a4, a5, a6);
+            }
             return true;
         },
-        ui_editor_u8g2gl_triangle_params, 7},
+        ui_editor_u8g2gl_triangle_params, 8},
     // u8g2gl_vline
     {"u8g2gl_vline",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -2057,10 +2266,34 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             // height (int)
             if (args[2].type == U8G2GL_EDITOR_NONE) { return false; }
             const int32_t a2 = args[2].integer;
-            u8g2gl_draw_vline(display, a0, a1, a2);
+            if (args[3].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_vline(display, a0, a1, a2);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a3 = U8G2GL_COLOR_1;
+            if (args[3].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[3], "0")) {
+                    a3 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[3], "1")) {
+                    a3 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[3], "xor")) {
+                    a3 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a3 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_vline(display, a0, a1, a2);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a3);
+                u8g2gl_draw_vline(display, a0, a1, a2);
+            }
             return true;
         },
-        ui_editor_u8g2gl_vline_params, 3},
+        ui_editor_u8g2gl_vline_params, 4},
 };
 
 static const u8g2gl_editor_directive ui_editor_directives[] = {

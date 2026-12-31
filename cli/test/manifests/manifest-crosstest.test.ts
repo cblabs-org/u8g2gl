@@ -68,9 +68,9 @@ function methodsAlongChain(manifest: EffectiveManifest): CppFunction[] {
 /** The style's own methods: a style property's setter is one of these, as no element has it. */
 const styleMethods = new Set((publicMethodsOf(headerFor('u8g2gl_style') ?? '', 'u8g2gl_style') ?? []).map((m) => m.name));
 
-/** The `draw=` props of a prop list, in list order. */
+/** The `draw=` props of a prop list that are arguments, in list order: a colour is drawn in, not passed. */
 function drawProps(props: readonly PropDef[]): PropDef[] {
-  return props.filter((p) => p.draw !== undefined);
+  return props.filter((p) => p.draw !== undefined && p.type !== 'color');
 }
 
 describe('Widget Manifests', () => {
@@ -226,10 +226,12 @@ describe('Widget Manifests', () => {
             const header = headerFor(variant.className) ?? '';
             expect(header).toMatch(new RegExp(`class ${variant.className}[^{;]*: public ${tag}\\b`));
             const chooser = manifest.api.props.find((p) => p.name === variant.when);
-            expect(chooser?.type).toBe('enum');
-            const values = (chooser?.values ?? '').split(',');
-            expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
-            expect(variant.values).not.toContain(chooser?.default);
+            expect(chooser?.default).toBeDefined();
+            if (variant.values.length > 0) {
+              const values = (chooser?.values ?? '').split(',');
+              expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
+              expect(variant.values).not.toContain(chooser?.default);
+            }
             const added = manifest.api.props
               .filter((p) => p.setter !== undefined && stylePropertyOf(p) === undefined && !own.has(p.setter))
               .map((p) => p.name);

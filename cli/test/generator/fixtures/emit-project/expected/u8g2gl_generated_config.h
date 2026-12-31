@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: c12df578d03aed82-9d8
+// fingerprint: 1780d49eb078412d-9d8
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
@@ -24,7 +24,7 @@
 // --- Version guard ---
 // Refuses to compile against a runtime for another major version of the
 // schema. A minor version only adds, so it is not compared.
-U8G2GL_REQUIRE_SCHEMA_VERSION(1, 0);
+U8G2GL_REQUIRE_SCHEMA_VERSION(1, 1);
 
 // Refuses to compile against a runtime older than the one this generator was
 // built beside. A floor, not an equality: a newer runtime is fine. The
@@ -33,9 +33,9 @@ U8G2GL_REQUIRE_SCHEMA_VERSION(1, 0);
 // report a syntax error instead of a refusal, so say what is needed here.
 // The call sits in the #else, so a runtime without the macro reports only this #error.
 #ifndef U8G2GL_REQUIRE_RUNTIME_AT_LEAST
-#error "This code requires u8g2gl runtime 1.0.0 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
+#error "This code requires u8g2gl runtime 1.2.0 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
 #else
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 0, 0);
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 2, 0);
 #endif
 
 // --- Static capacities, counted from this document ---

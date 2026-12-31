@@ -11,7 +11,8 @@
  *          designer's Explorer all name the class, so all ask here: two answers
  *          for one object would not compile.
  * Description: An instance takes a variant when the prop the variant names has
- *              one of the variant's values, or a value not known when
+ *              one of the variant's values — or, for a variant that names none,
+ *              any value but the prop's default — or a value not known when
  *              generating. **Known** is judged from the attribute as written: a
  *              `$prop` is not known, though expansion substitutes it, because
  *              the label is then written once in a widget's `<view>` and may
@@ -52,6 +53,12 @@ function variantFor(
   for (const variant of source.declared.api.variants ?? []) {
     const prop = manifest.api.props.find((candidate) => candidate.name === variant.when);
     const value = String(written[variant.when] ?? prop?.default ?? '').trim();
+    if (variant.values.length === 0) {
+      // Against the element's own default, which a widget extending it may change.
+      const own = source.api.props.find((candidate) => candidate.name === variant.when)?.default ?? '';
+      if (value !== '' && value !== own) return variant;
+      continue;
+    }
     if (variant.values.includes(value)) return variant;
     const known = (prop?.values ?? '').split(',').map((name) => name.trim());
     if (!known.includes(value)) return widestVariantOf(source);

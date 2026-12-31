@@ -100,6 +100,12 @@ const MANIFEST_RULES: readonly TagRule[] = [
   { id: 'variant', tag: 'variant', attributes: ['class', 'when', 'values', 'props'], children: [] },
 ];
 
+/**
+ * The `<prop>` attributes only a framework manifest may write, so they are no
+ * part of the schema: `overlaps` and `since`. See PropDef.
+ */
+export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since']);
+
 /** Every rule, by id. */
 export const FILE_VOCABULARY: ReadonlyMap<string, TagRule> = new Map(
   [...PROJECT_RULES, ...SCREEN_RULES, ...ELEMENT_CHILD_RULES, ...MANIFEST_RULES].map((rule) => [rule.id, rule]),

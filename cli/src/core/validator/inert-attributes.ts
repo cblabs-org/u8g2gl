@@ -102,7 +102,8 @@ export function inertAttributes(
   const unused = unusedPropsOf(manifest, manifests, node.attributes);
   for (const variant of variants) {
     for (const name of variant.props) {
-      if (unused.has(name)) found.push(...inert(name, `it is used only when ${variant.when} is ${variant.values.join(' or ')}`));
+      // Its own chooser, written as the default, is what the author means by none.
+      if (unused.has(name) && name !== variant.when) found.push(...inert(name, `it is used only when ${variant.when} is ${variant.values.join(' or ')}`));
     }
   }
   return found;

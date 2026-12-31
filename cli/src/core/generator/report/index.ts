@@ -23,7 +23,7 @@
  *   ElementRealisation, ScreenRealisation, DemotionStatus, RealisationReport,
  *   GenerateReport (model.ts)
  * - buildGenerateReport, ReportInput (budget.ts)
- * - CLASS_FEATURES (features.ts)
+ * - CLASS_FEATURES, VARIANT_FEATURES (features.ts)
  */
 
 export {
@@ -47,4 +47,4 @@ export {
   type GenerateReport,
 } from './model.js';
 export { buildGenerateReport, BUFFER_STORAGE_ITEM, COLLECTION_STORAGE_ITEM, type ReportInput } from './budget.js';
-export { CLASS_FEATURES } from './features.js';
+export { CLASS_FEATURES, VARIANT_FEATURES } from './features.js';
