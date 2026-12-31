@@ -397,6 +397,8 @@ export async function declareSubject(page: Page, binding: string, name?: string,
   await expect(row).toBeVisible();
   const choice = row.getByRole('combobox', { name: binding, exact: true });
   if ((await choice.count()) > 0) {
+    // Choosing scrolls nothing, and a person has to reach it.
+    await choice.scrollIntoViewIfNeeded();
     await vignette(choice, properties(page));
     await choice.selectOption({ label: 'Declare a subject…' });
   } else await clickShown(row.getByRole('button', { name: `${binding}: Declare a subject…` }), properties(page));
@@ -1447,7 +1449,8 @@ async function vignette(target: Locator | PagePoint, context?: Locator): Promise
   // as the click itself scrolls it.
   const box = 'x' in target ? { x: target.x - POINT_REACH, y: target.y - POINT_REACH, width: 2 * POINT_REACH, height: 2 * POINT_REACH } : await target.boundingBox();
   if (box === null) throw new Error('vignette: the control is not on the page');
-  if (box.y < Math.max(0, bounds.y) || box.y + box.height > Math.min(SHOT_VIEWPORT.height, bounds.y + bounds.height)) return;
+  // A pixel's grace: one scrolled exactly to the edge overlaps it by a fraction.
+  if (box.y < Math.max(0, bounds.y) - 1 || box.y + box.height > Math.min(SHOT_VIEWPORT.height, bounds.y + bounds.height) + 1) return;
 
   // --- Step 2: The crop: whole pixels, centred on the control, inside its context and the window ---
   const left = Math.max(0, Math.ceil(bounds.x));
