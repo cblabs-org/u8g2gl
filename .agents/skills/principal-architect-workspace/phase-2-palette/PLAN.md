@@ -40,13 +40,8 @@ The others use the ordinary box handles and need no second look.
 
 ## Asked for since: what the scroll wheel does on the canvas
 
-**Not settled, and not approved to build.** The phase 1 session first passed on that
-scroll alone should zoom, then on 2026-12-31 that the owner is choosing between common
-patterns. Wait for the owner's choice before planning this. Whatever is chosen, it is a
-small change to the designer only, and needs nothing from the projects above.
-
-**Today:** scroll pans, Cmd or Ctrl + scroll zooms (`wheel()` in
-`designer/src/selection/stage-view.ts`), and wheel-drag pans.
+**Closed 2026-12-31, nothing to build.** The owner is leaving the canvas as it is: scroll
+pans, Cmd or Ctrl + scroll zooms. (Passed on by the phase 1 session.)
 
 ## The owner's decisions
 
@@ -174,3 +169,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Owner merged 2.4 |
 | 2026-12-31 | Owner: run all board tests together at the end of phase 2 |
 | 2026-12-31 | Owner: start 2.5. Built; pull request into `phase-2` |
+| 2026-12-31 | Scroll wheel on the canvas: closed, stays as it is. Passed on by the phase 1 session |
