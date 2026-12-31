@@ -7,15 +7,18 @@
 #          Q6). Only this file, on main, may become the dev deploy account
 #          (infra/bootstrap/identity.tf), so it keeps this exact name.
 # Description: Triggers: a push to main, and a run started by hand from main
-#              (the first deploy, and restoring a disabled dev site). Does
-#              nothing until the repository variable HOSTING_DEV_ENABLED is
+#              (the first deploy, restoring a disabled dev site, and lending the
+#              dev sites to an urgent patch: `ref` names its branch, and the
+#              next merge to main, or a run with no `ref`, takes them back).
+#              Does nothing until the repository variable HOSTING_DEV_ENABLED is
 #              `true` (docs/hosting/runbook.md). Two jobs, so that the build,
 #              which runs the npm dependencies, holds no credentials:
 #              - `build`: the static designer from source, with the framework
-#                Wasm, and the landing site;
+#                Wasm, and the landing site. Only this job runs the chosen
+#                branch's code;
 #              - `deploy` (environment `dev`): the designer at `/`, `/beta/`,
 #                `/vX.Y.Z/` and `/vX.Y/` of the committed version, the landing
-#                site, then a smoke test. A push never deploys over a site the
+#                site, then a smoke test, all by main's scripts. A push never deploys over a site the
 #                kill switch disabled.
 
 name: Hosting (dev)
@@ -28,6 +31,10 @@ on:
         description: Deploy even though the kill switch disabled the site (after finding the cause)
         type: boolean
         default: false
+      ref:
+        description: 'What to deploy instead of main: a patch branch (patch/1.1) or a release tag (cli-v1.1.1)'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -42,7 +49,22 @@ jobs:
     if: vars.HOSTING_DEV_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - name: What to build
+        # In full, so a branch and a tag can't be mistaken for each other.
+        id: source
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -z "$REF" ]; then FULL="$GITHUB_SHA"; CHOSEN=false
+          elif [[ "$REF" =~ ^patch/[0-9]+\.[0-9]+$ ]]; then FULL="refs/heads/$REF"; CHOSEN=true
+          elif [[ "$REF" =~ ^cli-v[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]; then FULL="refs/tags/$REF"; CHOSEN=true
+          else echo "::error::ref must be a patch/X.Y branch or a cli-v tag, or empty for main"; exit 1; fi
+          echo "ref=$FULL" >> "$GITHUB_OUTPUT"
+          echo "chosen=$CHOSEN" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.source.outputs.ref }}
+          persist-credentials: false
       - name: Init U8G2 submodule
         # .gitmodules sets update = none; override with --checkout
         run: git submodule update --init --checkout extern/u8g2
@@ -65,7 +87,16 @@ jobs:
             console.log('root=' + root);
           " >> "$GITHUB_OUTPUT"
       - name: Cache Emscripten
+        if: steps.source.outputs.chosen == 'false'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Read the Emscripten cache, and never write it
+        # This run's cache is main's, which release builds read: a chosen
+        # branch's code must not be able to put anything there.
+        if: steps.source.outputs.chosen == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pin.outputs.root }}
           key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
@@ -110,6 +141,7 @@ jobs:
           mkdir -p build/inputs/builds
           cp -r designer/dist-static "build/inputs/builds/$VERSION"
           if [ -d landing ]; then cp -r landing build/inputs/landing; fi
+          printf '{"version":"%s","commit":"%s"}\n' "$VERSION" "$(git rev-parse HEAD)" > build/inputs/source.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: hosting-inputs
@@ -126,6 +158,7 @@ jobs:
     env:
       PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
     steps:
+      # Always main's own scripts: this job holds credentials.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -134,6 +167,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+      - name: Which version and commit was built
+        run: |
+          SOURCE=$(node scripts/hosting/dev-source.mjs --inputs build/inputs)
+          echo "$SOURCE" | tee -a "$GITHUB_ENV"
       - name: Install the pinned Firebase CLI
         # From the lockfile, and no install scripts: this job holds credentials.
         run: cd scripts/hosting/deploy-tools && npm ci --ignore-scripts --no-audit --no-fund
@@ -153,12 +190,10 @@ jobs:
           "$PROJECT_ID-designer" "$PROJECT_ID-landing"
       - name: Assemble the sites
         run: |
-          VERSION=$(node -p "require('./cli/package.json').version")
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           node scripts/hosting/assemble-designer-site.mjs \
             --builds build/inputs/builds --current "$VERSION" --out build/hosting/designer \
             --landing build/inputs/landing --landing-out build/hosting/landing \
-            --documents-ref "$GITHUB_SHA"
+            --documents-ref "$COMMIT"
       - name: Generate firebase.json
         env:
           # "true" once this environment has its usage-events service (docs/hosting/runbook.md).
@@ -166,7 +201,7 @@ jobs:
         run: >
           node scripts/hosting/generate-firebase-json.mjs
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
-          --designer-origin https://design.dev.u8g2gl.com --documents-ref "$GITHUB_SHA"
+          --designer-origin https://design.dev.u8g2gl.com --documents-ref "$COMMIT"
           --landing-public landing --designer-public designer
           --events-rewrite "$EVENTS_REWRITE" --accounts true --noindex true
           --out build/hosting/firebase.json

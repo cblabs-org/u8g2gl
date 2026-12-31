@@ -1,7 +1,7 @@
 # Release strategy
 
-**Status: approved by the owner, 2026-12-31.** What is marked **Not built yet** is
-decided but does not work that way today; [the list](#still-to-build) is at the end.
+**Status: approved by the owner, 2026-12-31.** It is all built. [One practice run](#still-to-do)
+is left.
 
 How a change gets from a branch to the people who use U8G2GL: which branch holds
 what, what each version number means, and where each release goes.
@@ -264,13 +264,14 @@ in 1.1, so that the command exists when the page appears.
 - **If `next` holds nothing newer,** it is an ordinary batch: fix in `next`, merge
   into `main`, tag the next PATCH.
 - **If the next phase has already reached `next` or `main`,** the patch gets its own
-  branch, and borrows the dev sites (**Not built yet**):
+  branch, and borrows the dev sites:
 
   1. Branch `patch/1.1` from the tag that is in production. Fix the fault there, with
      the next unused 1.1 number.
-  2. Run the full CI on that branch.
-  3. Deploy the branch to the dev sites, by hand. 1.2 leaves the dev sites, but
-     **nothing is taken out of `main`**.
+  2. Push it. The full CI runs on every push to a `patch/` branch.
+  3. Deploy the branch to the dev sites, by hand
+     ([command](hosting/runbook.md#lend-the-dev-sites-to-a-patch)). 1.2 leaves the dev
+     sites, but **nothing is taken out of `main`**.
   4. Test it. When it is good, tag the branch as stable and approve it.
   5. Deploy `main` to the dev sites again, which brings 1.2 back.
   6. Merge `patch/1.1` into `next`, so the next phase has the fix.
@@ -281,9 +282,8 @@ in 1.1, so that the command exists when the page appears.
 **Never withdraw a phase by reverting it on `main`.** Git would then treat the phase
 as already merged, and it could not come back without reverting the revert.
 
-This needs two small changes: the dev deploy has to accept a branch to build, and CI
-has to run on `patch/` branches. The dev deploy would still start from `main`, the
-only place the hosting accounts trust, so no permission changes.
+The dev deploy always starts from `main`, the only place the hosting accounts trust.
+Only its build, which holds no credentials, runs the patch branch's code.
 
 ### Which versions get fixes
 
@@ -335,11 +335,7 @@ refuses a second package under the same number. The fix is always a new number.
 | Later fixes, as one batch | 1.1.3 | 1.1.2 until 1.1.3 is stable |
 | 1.1 is settled: `phase-2` merges into `next`, then a batch into `main` | 1.2.0 | 1.1.3 until a 1.2 is stable |
 
-## Still to build
+## Still to do
 
-| What | When | Until then |
-|---|---|---|
-| PlatformIO examples that name a runtime release | For 1.1 | Examples use the runtime on `main` |
-| Deploying a chosen branch to the dev sites, and CI on `patch/` branches | Before phase 2 reaches `next` | An urgent patch cannot borrow the dev sites |
-
-Practise the last one on the dev sites before it is needed.
+Practise lending the dev sites to a patch branch once, before it is needed. The owner
+starts it.
