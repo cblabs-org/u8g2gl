@@ -86,6 +86,8 @@ async function edgesAndLines(page: Page, across: boolean, zoom: number, grids: {
 
 /** Every grid line against the edges of the pixels it is drawn over, across and down, at every zoom. */
 async function checkLines(page: Page, density: number): Promise<void> {
+  // An outline has edges of its own, which are not the pixels'.
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.outlines.set(false));
   for (const zoom of [4, 5, 6, 7, 8]) {
     await look(page, zoom, { pixels: false, tiles: false });
     for (const across of [true, false]) {
@@ -152,23 +154,47 @@ test('the switches are in the View menu, and the grids and rulers leave the fram
     await openMenu(page, 'View');
     await page.getByRole('menuitemcheckbox', { name }).click();
   };
-  // On at first: the pixel grid alone.
+  // All on at first.
   await expect(page.locator('canvas.grid.columns')).toBeVisible();
+  await expect(page.locator('.ruler.top')).toBeVisible();
+  await choose(/^Rulers/);
   await expect(page.locator('.ruler.top')).toBeHidden();
   await choose(/^Pixel grid/);
-  await expect(page.locator('canvas.grid.columns')).toBeHidden();
-  await choose(/^Tile grid/);
   await expect(page.locator('canvas.grid.columns')).toBeVisible();
-  await choose(/^Rulers/);
-  await expect(page.locator('.ruler.top')).toBeVisible();
+  await choose(/^Tile grid/);
+  await expect(page.locator('canvas.grid.columns')).toBeHidden();
   expect(await canvasPixels(page)).toBe(before);
 
+  await choose(/^Tile grid/);
+
   await page.reload();
-  await expect(page.locator('.ruler.left')).toBeVisible();
   await expect(page.locator('canvas.grid.columns')).toBeVisible();
+  await expect(page.locator('.ruler.left')).toBeHidden();
   await openMenu(page, 'View');
   await expect(page.getByRole('menuitemcheckbox', { name: /^Pixel grid/ })).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByRole('menuitemcheckbox', { name: /^Tile grid/ })).toHaveAttribute('aria-checked', 'true');
+});
+
+test('the toolbar’s Grid and Rulers buttons switch what the View menu does', async ({ page }) => {
+  await open(page);
+  const button = (name: string) => page.getByRole('group', { name: 'Show on the canvas' }).getByRole('button', { name });
+  const pressed = async (name: string, on: boolean): Promise<void> => expect(button(name)).toHaveAttribute('aria-pressed', String(on));
+  await pressed('Grid', true);
+  await button('Rulers').click();
+  await pressed('Rulers', false);
+  await expect(page.locator('.ruler.top')).toBeHidden();
+
+  // One grid left on still counts as on, and the button clears both.
+  await openMenu(page, 'View');
+  await page.getByRole('menuitemcheckbox', { name: /^Pixel grid/ }).click();
+  await pressed('Grid', true);
+  await button('Grid').click();
+  await pressed('Grid', false);
+  await expect(page.locator('canvas.grid.columns')).toBeHidden();
+  await button('Grid').click();
+  await openMenu(page, 'View');
+  for (const name of [/^Pixel grid/, /^Tile grid/]) await expect(page.getByRole('menuitemcheckbox', { name })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemcheckbox', { name: /^Rulers/ })).toHaveAttribute('aria-checked', 'false');
 });
 
 test('the rulers mark the pointer’s pixel and the selection, and stay in view when scrolled @cross-browser', async ({ page }) => {

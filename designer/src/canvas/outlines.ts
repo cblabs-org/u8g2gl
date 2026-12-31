@@ -14,14 +14,14 @@
  *              storage, and the overlay rectangles for a frame's element
  *              boxes. The setting is remembered per browser, as the test run's
  *              *Run after a pause* is. Storage can be unavailable or throw (a
- *              private window, a test page): the toggle is then off, still
+ *              private window, a test page): the toggle is then on, still
  *              works, and is simply not remembered. Outlines are overlay only,
  *              never the frame's pixels, so parity, the diff and the lit count
  *              are untouched by them.
  *
  * Exports:
  * - OUTLINES_KEY:      Where this browser remembers the setting
- * - readOutlines():    The remembered setting; off when storage fails
+ * - readOutlines():    The remembered setting; on until turned off
  * - writeOutlines():   Remember the setting, if storage allows
  * - outlineRects():    The overlay's `outline` rectangles for a frame's boxes
  */
@@ -41,14 +41,15 @@ type SettingStorage = Pick<Storage, 'getItem' | 'setItem'> | null;
  * @brief Reads the remembered Outlines setting.
  *
  * @param storage Where it is kept; the browser's `localStorage` by default.
- * @return True only when the setting was stored as on. Missing storage, a
- *         missing key or a storage that throws all read as off.
+ * @return False only when the setting was stored as off, which only the toggle
+ *         does. Missing storage, a missing key or a storage that throws all
+ *         read as on.
  */
 export function readOutlines(storage: SettingStorage = browserStorage()): boolean {
   try {
-    return storage?.getItem(OUTLINES_KEY) === 'on';
+    return storage?.getItem(OUTLINES_KEY) !== 'off';
   } catch {
-    return false;
+    return true;
   }
 }
 

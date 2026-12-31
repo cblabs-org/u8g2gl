@@ -723,12 +723,12 @@ always gives every match.
 bottom of its lowest. A label at least that tall cuts none of them off. The number
 in a font's name is often smaller: `u8g2_font_logisoso24_tn` is 29 pixels tall.
 
-**What a name does not say is not guessed.** The character set, and whether every
-character is equally wide, come from U8G2's naming scheme.
+**Fixed width** says whether every character is equally wide. It is measured from the
+font, because the name often does not say. The character set does come from the name,
+and is not guessed when the name does not say.
 
-**`--json`:** `{ "fonts": [{ "name", "height", "charset"?, "fixedWidth"?, "large" }] }`.
-`charset` is absent when the name does not say. `fixedWidth` is `true`, or absent
-when the name does not say. `large` marks a font that needs
+**`--json`:** `{ "fonts": [{ "name", "height", "charset"?, "fixedWidth", "large" }] }`.
+`charset` is absent when the name does not say. `fixedWidth` is `true` or `false`. `large` marks a font that needs
 `U8G2_USE_LARGE_FONTS` defined in your build.
 
 ```console
@@ -737,7 +737,7 @@ $ u8g2gl fonts --height 10 --charset full
 
 Height  Font                        Character set  Fixed width
 10      u8g2_font_6x10_mf           full           yes
-10      u8g2_font_6x10_tf           full           not stated
+10      u8g2_font_6x10_tf           full           yes
 …
 ```
 

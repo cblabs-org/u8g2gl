@@ -2,7 +2,7 @@
 
 Every command for the elements of a screen, with its keys, how to
 [select inside a group](#order-and-groups) or [lock an element](#locking), and how to
-[zoom, pan](#zooming-and-panning), show [grids and rulers](#grids-and-rulers) and
+[zoom, pan](#zooming-and-panning), show [grids, rulers and outlines](#grids-rulers-and-outlines) and
 [save a picture](#saving-a-picture). The [menus](#the-menus-from-the-keyboard) have keys
 as well.
 The commands work while the
@@ -157,16 +157,19 @@ still zoom the whole page, as your browser does.
 
 The status bar shows the zoom and the pixel under the pointer.
 
-## Grids and rulers
+## Grids, rulers and outlines
 
-Turn these on and off in **View**:
+These are all on at first. Turn them off and on in **View**, or with
+the three buttons at the end of the canvas toolbar, where **Grid** is both grids:
 
-- **Pixel grid**: a line at every pixel. It is on at first, and shows from 4×.
+- **Pixel grid**: a line at every pixel, from 4× zoom.
 - **Tile grid**: a stronger line every 8 pixels. Displays that can refresh part
   of the screen do it in these tiles, so lining elements up with them can make
   updates quicker.
 - **Rulers**: the display's pixels along the top and left, with the pointer and
   the selection marked.
+- **Outlines**: a dashed box round every element, so you can see where an empty
+  one is.
 
 None of them is part of the picture: they are not in saved frames or on your
 display. Your browser remembers them, and the zoom, for every project.

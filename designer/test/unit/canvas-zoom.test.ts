@@ -89,16 +89,15 @@ test('the zoom is remembered; nothing kept, or anything else, is fit', () => {
   }
 });
 
-test('the grids and rulers are remembered; a first visit has the pixel grid alone', () => {
+test('the grids and rulers are remembered; a first visit has them all', () => {
   const storage = storageOf();
   const shown = (view: ViewSettings): boolean[] => [view.pixelGrid.get(), view.tileGrid.get(), view.rulers.get()];
   const view = new ViewSettings(storage);
-  expect(shown(view)).toEqual([true, false, false]);
-  view.pixelGrid.set(false);
-  view.tileGrid.set(true);
-  view.rulers.set(true);
-  expect(shown(new ViewSettings(storage))).toEqual([false, true, true]);
-  expect(shown(new ViewSettings(storageOf('{"pixelGrid":"no","tileGrid":1,"rulers":"on"}')))).toEqual([true, false, false]);
+  expect(shown(view)).toEqual([true, true, true]);
+  view.tileGrid.set(false);
+  view.rulers.set(false);
+  expect(shown(new ViewSettings(storage))).toEqual([true, false, false]);
+  expect(shown(new ViewSettings(storageOf('{"pixelGrid":"no","tileGrid":1,"rulers":"on"}')))).toEqual([true, true, true]);
 });
 
 test('storage that is missing or refuses is no error', () => {
@@ -152,5 +151,5 @@ test('the View menu zooms, and says what does not apply at each end', () => {
   expect(item('pixelGrid')).toMatchObject({ checked: false, label: 'Pixel grid' });
   item('tileGrid').onSelect?.();
   item('rulers').onSelect?.();
-  expect([view.tileGrid.get(), view.rulers.get()]).toEqual([true, true]);
+  expect([view.tileGrid.get(), view.rulers.get()]).toEqual([false, false]);
 });
