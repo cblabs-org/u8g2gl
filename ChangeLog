@@ -445,6 +445,8 @@ Unreleased	tests only, no component version	U8G2GL
     with the smallest first if you like. Width is measured from each font, so it
     finds the 468 fixed-width fonts whose names do not say so. For an element
     that needs a fixed-width font, such as a log, the list starts with those.
+    FIXED: a font chosen far down the Fonts view's list left its Use for button
+    out of sight. The chosen font and its buttons now stay in view.
 
 2026-12-29	cli v1.0.xx	U8G2GL
   * 1.0.0: The first version with a promise: a project that passes validate keeps
