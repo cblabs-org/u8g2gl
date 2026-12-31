@@ -1,11 +1,11 @@
 # Optional features
 
-Five parts of the U8G2GL runtime are in your firmware only if something uses
+Seven parts of the U8G2GL runtime are in your firmware only if something uses
 them. You switch nothing on or off: a design that uses a feature links it, and
 one that does not pays nothing for it. This page says what links each one, from
 a design and from C++, and what it costs.
 
-`u8g2gl generate` lists all five in its report, under `OPTIONAL FEATURES`, with
+`u8g2gl generate` lists all seven in its report, under `OPTIONAL FEATURES`, with
 the elements, styles or bindings that link each one
 ([CLI](cli.md#u8g2gl-generate)). It can see only the design. What your C++ uses,
 including the class of a custom widget, is for you to know, and each section
@@ -19,6 +19,8 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 |---|---|---:|---:|---:|---:|
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
+| [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
+| [Inverted curves](#inverted-curves) | `inverted_curves` | 700 | 752 | 520 | 0 |
 | [Focus and input](#focus-and-input) | `input` | 1720 | 1858 | 1288 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
 | [Printf number formats](#printf-number-formats) | `printf_formats` | none | none | 1176 | 0 |
@@ -37,6 +39,10 @@ feature and no other. For printf formats, both programs bind the label to an
 int, and only one has a format. The focus figure includes a ring with one stop,
 its one event and the call that passes events in; the timer figure includes the
 timer and its callback.
+
+Button shadows and inverted curves were measured the same way on 2026-12-31, with
+runtime 1.2.0 and CLI 1.2.0: a button with `shadow="2"` less the same button
+without it, and a circle with `draw_color="xor"` less the same circle without it.
 
 ## Scrolling labels
 
@@ -69,6 +75,37 @@ of this code.
   `with_radius()` or `set_radius()`, which includes applying a generated
   `ui_style_<name>` that has one; or calling `u8g2gl_draw_rounded_box()`, or
   `u8g2gl_draw_box()` with a radius above 0.
+
+## Button shadows
+
+A drop shadow on a button.
+
+- **In a design:** a `<u8g2gl_button>` with a `shadow` above 0, or one that is not
+  a plain number. A button without one is the same size as before.
+- **From C++:** declaring a `u8g2gl_shadow_button`, or deriving a class from it.
+
+As with scrolling labels, the class is chosen when the code is generated, so C++
+cannot give a plain button a shadow. Write `shadow="1"` in the XML, and C++ can
+then change it with `set_shadow()`, to 0 included.
+
+## Inverted curves
+
+Shapes with a curve or a closed outline, drawn with `draw_color="xor"`. U8g2
+draws some of their pixels twice, which would put them back as they were. This
+code flips each one once.
+
+- **In a design:** `draw_color="xor"` on a circle, an ellipse, an arc, a triangle
+  outline, or a box with a `radius` above 0 or one that is not a plain number.
+  Square boxes, lines, pixels and filled triangles invert without it, and no
+  shape needs it for colours 0 and 1.
+- **From C++:** a `u8g2gl_invert_scope` ([`u8g2gl_draw_color.h`](../../src/draw/u8g2gl_draw_color.h)).
+
+It uses no RAM of its own, but about 100 bytes of stack while it draws. It draws
+the shape once for each 64x8 block it touches, so a large inverted curve takes
+longer than a plain one.
+
+A colour of 0 or 1 is not a feature here: it adds 40 to 96 bytes of flash, once,
+for the calls that set the colour and put it back.
 
 ## Focus and input
 

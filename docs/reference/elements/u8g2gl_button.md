@@ -19,12 +19,26 @@ A bordered button with a text caption.
 | `text` | [string](common.md#types) | `""` |  | The caption, centred in the button. |
 | `font` | [font](common.md#types) | **required** | a font name | The font the caption is drawn in. |
 | `border` | [int](common.md#types) | `1` | 0 to 255 | Width in pixels of the frame on its box, with corners from radius; 0 draws none. Half the box or more fills it. |
+| `shadow` | [int](common.md#types) | `0` | 0 to 255 | Thickness in pixels of a shadow along its right and bottom edges, inside its box: the button is drawn smaller to make room. Needs schema 1.1. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
 It takes `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+## C++ classes
+
+One element, two classes, so a design links only the code it uses. The generator picks each instance's from its `shadow`:
+
+| `shadow` | Class | Header |
+|---|---|---|
+| `0`, or not written | `u8g2gl_button` | [`src/widgets/button/u8g2gl_button.h`](../../../src/widgets/button/u8g2gl_button.h) |
+| Anything else, or passed through a widget's prop (`shadow="$name"`) | `u8g2gl_shadow_button`, derived from it | [`src/widgets/button/u8g2gl_shadow_button.h`](../../../src/widgets/button/u8g2gl_shadow_button.h) |
+
+**From C++**, only `u8g2gl_shadow_button` has `set_shadow()`. To change it while the firmware runs, write `shadow` in the XML with a value other than `0`, or declare a `u8g2gl_shadow_button` in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_shadow_button` if it may take `shadow`, and from `u8g2gl_button` if not.
 
 ## Bindings
 
@@ -85,8 +99,8 @@ this, inside a screen's `<view>`, passes `validate`:
 
 <!-- check: view -->
 ```xml
-<u8g2gl_button name="ok" x="0" y="0" width="40" height="12"
-               font="u8g2_font_6x10_tr" text="OK" focus_style="selected">
+<u8g2gl_button name="ok" x="0" y="0" width="40" height="14"
+               font="u8g2_font_6x10_tr" text="OK" shadow="1" focus_style="selected">
     <event_cb trigger="press" callback="on_ok" />
 </u8g2gl_button>
 <focus_ring>

@@ -18,6 +18,7 @@ A horizontal line of a given width.
 | `x` | [int](common.md#types) | — |  | Left end, in pixels from its container's left edge. |
 | `y` | [int](common.md#types) | — |  | Its row, in pixels from its container's top edge. |
 | `width` | [int](common.md#types) | — |  | Length in pixels, rightwards from x. |
+| `draw_color` | [color](common.md#types) | — | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it. Needs schema 1.1. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

@@ -21,6 +21,7 @@ An arc of a circle, drawn clockwise from a start angle to an end angle, optional
 | `start_angle` | [int](common.md#types) | `0` |  | Where the arc starts, in degrees from 0 to 360: 0 is 3 o'clock and angles increase clockwise, so 90 is straight down. |
 | `end_angle` | [int](common.md#types) | `360` |  | Where the arc ends, in degrees from 0 to 360, reached clockwise from the start. Equal to the start draws nothing; 0 to 360 draws the whole circle. |
 | `arc_width` | [int](common.md#types) | `1` |  | Thickness in pixels, drawn inwards from the radius; at least 1 and at most the radius. |
+| `draw_color` | [color](common.md#types) | — | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it. Needs schema 1.1. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

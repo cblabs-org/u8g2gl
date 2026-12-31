@@ -28,7 +28,7 @@
  *
  * Exported Classes:
  * - u8g2gl_color_scope:  Draw in one colour, then put the old one back
- * - u8g2gl_invert_scope: Invert each pixel a shape covers, exactly once
+ * - u8g2gl_invert_scope: Invert each pixel a shape covers, exactly once; next()
  */
 #ifndef U8G2GL_DRAW_COLOR_H
 #define U8G2GL_DRAW_COLOR_H

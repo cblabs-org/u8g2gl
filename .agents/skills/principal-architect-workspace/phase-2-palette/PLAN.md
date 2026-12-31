@@ -1,7 +1,7 @@
 # Phase 2: a fuller palette
 
-**Status: DRAFT, not approved to build.** The owner accepted all 18 decisions on
-2026-12-30. Nothing is built, and each project still needs the owner's go-ahead.
+**Status: 2.1 is built and in review. The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
+2026-12-30. Each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
 **Branches:** `project/2.<n>-<name>`, one small pull request each into `phase-2`, with the full
@@ -51,7 +51,7 @@ One list for the phase. Each project repeats only the numbers it needs.
 | 4 | A screen with only one control | **It is adjusting from the start**, so a menu screen scrolls at once. Next and previous have nowhere else to go | Always press first |
 | 5 | When the value is written | **Slider and stepper: at every step. Selector and list: on the finishing press**, so passing an option does not choose it | At every step for all four: simpler, but scrolling a menu would trigger every row |
 | 6 | A long press while adjusting | **Stops adjusting, and fires no `long_press`.** A selector or list goes back to what was chosen. On a screen with only one control, `long_press` still fires, so it can still mean "back" | It keeps firing `long_press`: then nothing backs out of a list |
-| 7 | Invert (XOR) on curved shapes | **Draw curves ourselves when the colour is `xor`.** Trialled for circles and ellipses: exact, about 500 to 650 bytes of flash for each kind, only if used | Refuse `xor` on curves. That rules out nearly every curved shape, not only ellipses |
+| 7 | Invert (XOR) on curved shapes | **Draw curves ourselves when the colour is `xor`.** Built in 2.1 as one guard around U8g2's own drawing instead. Trialled for circles and ellipses: exact, about 500 to 650 bytes of flash for each kind, only if used | Refuse `xor` on curves. That rules out nearly every curved shape, not only ellipses |
 | 8 | Where a button's shadow goes | **Inside the button's box**, so the face shrinks and nothing is clipped | Outside it, as U8g2 does: the shadow would need clipping rules of its own |
 | 9 | Double-size text | **Our own drawing.** U8g2's puts letters in the wrong place, and cannot turn them | U8g2's, for fixed-size icons only |
 | 10 | Which polygons can be filled | **Any**, dented ones included, with our own fill. U8g2's stops at six corners | U8g2's fill, outward-curving shapes of up to six corners |
@@ -156,3 +156,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-30 | Owner submitted both to U8g2 as olikraus/u8g2#2838 and #2837 |
 | 2026-12-30 | Owner: project 2.1 waits until phase 1 is finished |
 | 2026-12-31 | Moved to the new branch rules: `phase-2`, and roadmap numbers for projects |
+| 2026-12-31 | Owner: start 2.1. Built; pull request into `phase-2` |

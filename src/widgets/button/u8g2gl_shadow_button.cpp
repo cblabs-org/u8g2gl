@@ -23,6 +23,7 @@
  * Implements:
  * - u8g2gl_shadow_button: set_shadow(), get_shadow()
  * - u8g2gl_shadow_button: render() [u8g2gl_obj]
+ * - File-local: corner_reach(), row_of(), draw_row()
  */
 #include "widgets/button/u8g2gl_shadow_button.h"
 #include "core/u8g2gl_coord.h"

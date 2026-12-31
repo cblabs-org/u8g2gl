@@ -42,6 +42,8 @@
  * Exports:
  * - NUDGE_GROUP_MS:  How close two nudges must be to share an undo stop
  * - EditableModel:   What the editor needs of a Monaco model
+ * - AlongsideEdit:   Edits to another document a command brings with it
+ * - landEdits():     Edits landed as one undo stop, with those alongside
  * - EditGesture:     One drag or resize: one undo stop
  *
  *     - update():      Replace the gesture's edit so far with a new one
@@ -58,6 +60,7 @@
  */
 
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
+import { UndoGroup } from './schema-raise';
 
 /** Milliseconds within which nudges on one selection share an undo stop (§3.6). */
 export const NUDGE_GROUP_MS = 750;
@@ -93,7 +96,7 @@ export interface EditableModel {
   /** Closes the open undo stop, so the next edit starts a new one. */
   pushStackElement(): void;
   /** Applies edits as one step of the open undo stop, opening one if none is. */
-  pushEditOperations(beforeCursorState: null, operations: ModelOperation[], cursorStateComputer: () => null): unknown;
+  pushEditOperations(beforeCursorState: null, operations: ModelOperation[], cursorStateComputer: () => null, group?: UndoGroup): unknown;
   /** Whether there is an undo stop to take back. */
   canUndo(): boolean;
   /** Takes the last undo stop back, whichever source of edits made it. */
@@ -116,6 +119,32 @@ export interface CanvasEditorOptions {
    * frame to fit what the edit put past its edge (ui_spec §7.2).
    */
   readonly onEdited?: (file: string) => void;
+  /** What else a command's edits need written, in the same undo step. */
+  readonly alongside?: (file: string, text: string, edits: readonly TextEdit[]) => AlongsideEdit | undefined;
+}
+
+/** Edits to another document that a command brings with it. */
+export interface AlongsideEdit {
+  readonly model: EditableModel;
+  readonly edits: readonly TextEdit[];
+}
+
+/**
+ * @brief Lands edits on a document as one undo stop of its own, with any the
+ *        change needs in another document, which undo takes back with it.
+ *
+ * @param model The document.
+ * @param edits In the coordinates of its text now; not empty.
+ * @param along The other document's.
+ */
+export function landEdits(model: EditableModel, edits: readonly TextEdit[], along?: AlongsideEdit): void {
+  const group = along === undefined ? undefined : new UndoGroup();
+  // The other document first, so undo, which goes last to first, starts here.
+  for (const part of [...(along === undefined ? [] : [along]), { model, edits }]) {
+    part.model.pushStackElement();
+    part.model.pushEditOperations(null, toOperations(part.model, part.edits), () => null, group);
+    part.model.pushStackElement();
+  }
 }
 
 // toOperations
@@ -197,6 +226,7 @@ export class CanvasEditor {
   private readonly setTimer: (callback: () => void, ms: number) => () => void;
   private group: NudgeGroup | undefined;
   private readonly onEdited: ((file: string) => void) | undefined;
+  private readonly alongside: CanvasEditorOptions['alongside'];
 
   /**
    * @param modelOf The model of a project document, opening it if need be;
@@ -206,6 +236,7 @@ export class CanvasEditor {
   constructor(modelOf: (file: string) => EditableModel | undefined, options: CanvasEditorOptions = {}) {
     this.modelOf = modelOf;
     this.onEdited = options.onEdited;
+    this.alongside = options.alongside;
     this.now = options.now ?? (() => performance.now());
     this.setTimer =
       options.setTimer ??
@@ -243,11 +274,10 @@ export class CanvasEditor {
     this.closeGroup();
     const model = this.modelOf(file);
     if (model === undefined) return false;
-    const edits = compute(model.getValue());
+    const text = model.getValue();
+    const edits = compute(text);
     if (edits.length === 0) return false;
-    model.pushStackElement();
-    model.pushEditOperations(null, toOperations(model, edits), () => null);
-    model.pushStackElement();
+    landEdits(model, edits, this.alongside?.(file, text, edits));
     this.onEdited?.(file);
     return true;
   }

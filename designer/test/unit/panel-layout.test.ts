@@ -116,10 +116,10 @@ test('a drawing element: no inherited group, its own props in declaration order'
       ['x', 'y'],
       ['width', 'height'],
     ],
-    element: [['filled'], ['radius'], ['bind_x'], ['bind_y'], ['bind_width'], ['bind_height']],
+    element: [['filled'], ['radius'], ['draw_color'], ['bind_x'], ['bind_y'], ['bind_width'], ['bind_height']],
   });
   // A line declares none of the geometry props, so it has no geometry section.
-  expect(keys(layoutOf('u8g2gl_line'))).toEqual({ element: [['x1'], ['y1'], ['x2'], ['y2']] });
+  expect(keys(layoutOf('u8g2gl_line'))).toEqual({ element: [['x1'], ['y1'], ['x2'], ['y2'], ['draw_color']] });
 });
 
 test('field specs carry what the editors need: enum members, draw colours, a binding’s subject types', () => {
@@ -157,9 +157,9 @@ test('several elements share only the fields every one has, in the first one’s
   expect(all).toContain('x');
   expect(all).not.toContain('text');
   expect(all).not.toContain('format');
-  // A label and a box share geometry only; the box's radius is an int too, so it is shared.
+  // A label and a box share geometry, the box's radius, which is an int too, and the colour.
   const mixed = sharedLayout([layoutOf('u8g2gl_label'), layoutOf('u8g2gl_box')]);
-  expect(keys(mixed)).toEqual({ geometry: [['x', 'y'], ['width', 'height']], inherited: [['radius'], ['bind_x'], ['bind_y'], ['bind_width'], ['bind_height']] });
+  expect(keys(mixed)).toEqual({ geometry: [['x', 'y'], ['width', 'height']], inherited: [['draw_color'], ['radius'], ['bind_x'], ['bind_y'], ['bind_width'], ['bind_height']] });
 });
 
 test('the facts: attributes as written, by name, and each diagnostic on the attribute it points at', () => {

@@ -71,7 +71,7 @@ The root.
 
 | Attribute | Required | Description |
 |---|---|---|
-| `schema` | yes | The XML vocabulary's version, `1.0`. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
+| `schema` | yes | The XML vocabulary's version, `1.0` or `1.1`. Keep `1.0` until you use something `1.1` added: `draw_color` on a shape, or `shadow` on a button. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
 | `name` | yes | The project's name, shown by the designer and in generated file headers. |
 | `version` | yes | Your project's own version. Recorded, never interpreted. |
 

@@ -1,6 +1,6 @@
 # 2.1: drawing colour and button shadow
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
+**Status: built, in review.** The owner approved building it on 2026-12-31.
 **Roadmap:** project 2.1 of [phase 2](../PLAN.md).
 **Branch:** `project/2.1-colour`, one pull request into `phase-2`, merge commit.
 **Ships:** CLI 1.2.0, runtime 1.2.0, schema 1.1.
@@ -81,6 +81,23 @@
 - Colour and shadow in the property panel, reference pages, one example of each.
 - **Done when** both can be set without opening the XML.
 
+## What was built differently
+
+- **Invert (ruling 4) does not redraw each curve ourselves.** One guard,
+  `u8g2gl_invert_scope`, lets U8g2 draw the shape into a 64x8 tile at a time and
+  flips each pixel it touched once. It is one routine for every shape, thick arcs
+  included, where the plan had one for each. It draws a shape once for each tile it
+  touches, so a large inverted curve is slower. About 100 bytes of stack, no RAM.
+- **Styled rounded corners in `xor` (ruling 5) are not mended.** Rounded borders and
+  fills on objects still lose pixels. The style code serves every object, so a mend
+  risks a cost to designs without `xor`, and would miss merged styles and thick
+  borders. Left for the owner to decide.
+- **Choosing a class by more than one attribute (half of ruling 8) moves to 2.2**,
+  the first project that needs it. Being chosen because an attribute is written is
+  done.
+- **"Designs without them are the same size as before"** holds by the link test, which
+  compares the symbols in small programs, not by measuring every example.
+
 ## Boundary
 
 In: `src/draw/`, `src/widgets/button/`, the generator's draw emission, variants,
@@ -106,3 +123,4 @@ patterns, shadows on anything but a button.
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2026-12-30 | Owner: wait until phase 1 is finished. Building still needs their go-ahead |
+| 2026-12-31 | Owner: "Start 2.1". Built on `project/2.1-colour` |
