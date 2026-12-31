@@ -19,7 +19,7 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { factsText, type BuildFact } from '../host/build-facts';
-import { REPOSITORY } from './help-menu';
+import { REPOSITORY } from './feedback-menu';
 import { useModal } from './use-modal';
 
 /** The box's title, and the Help entry that opens it. */

@@ -25,7 +25,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { REPO, startDesign, type DesignSession, type StartOptions } from './support/design-session';
 import { dragDivider, dragTab, groupOf, groups } from './support/editor-area';
 import { bufferText, openFile, openShell, placeCaret } from './support/shell';
-import { chooseFromMenu } from './support/side-bar';
+import { chooseFrom } from './support/menu-bar';
 
 /** The first tutorial's project: one screen, one label. */
 const PROJECT: StartOptions = { fixture: join(REPO, 'examples', '01_FirstScreen', 'src', 'u8g2gl') };
@@ -111,7 +111,7 @@ test('Reset layout puts everything back at once, keeps the file, its editor and 
   await page.locator('.dv-tab', { hasText: 'Output' }).locator('.dv-default-tab-action').click();
   await expect(page.locator('.dv-tab', { hasText: 'Output' })).toHaveCount(0);
 
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => groups(page)).toEqual(first);
   await expect(host).toHaveAttribute('data-dirty', 'true');
   expect(await bufferText(page, SCREEN)).toBe(edited);
@@ -169,7 +169,7 @@ test('a closed Canvas comes back at the next start in the place it had, and Rese
   // With the canvas closed, a file still opens.
   await page.locator('.dv-tab', { hasText: XML }).locator('.dv-default-tab-action').click();
   await openFile(page, SCREEN);
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => tabNames(page)).toEqual([[CANVAS], [PROBLEMS, 'Output'], [XML]]);
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
 });

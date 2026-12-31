@@ -22,7 +22,8 @@ import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseFromMenu, generateButton } from '../support/side-bar';
+import { chooseFrom } from '../support/menu-bar';
+import { generateButton } from '../support/side-bar';
 import { folder, outside, stubPicker, type StubWindow } from '../support/stub-folder';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -71,7 +72,7 @@ test('from the menu: an Arduino sketch, byte for byte init’s, opens at once, a
   await stubPicker(page, NAME);
   await page.goto('./?sample=smoke');
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
-  await chooseFromMenu(page, 'New project in a folder…');
+  await chooseFrom(page, 'File', 'New project in a folder…');
   await expect(radio(page, 'Arduino sketch')).toBeChecked();
   await expect(page.locator('main')).toContainText('can make a new one');
   const shot = test.info().outputPath('new-folder.png');

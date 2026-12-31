@@ -42,7 +42,7 @@ const LEADS = [
 
 /** Labels and messages written in a component, and the source each is in. */
 const IN_SOURCE: Readonly<Record<string, string>> = {
-  Menu: 'ui/activity-bar.tsx',
+  File: 'ui/menu-bar.tsx',
   'Sign in': 'ui/account-button.tsx',
   'Choose a display…': 'ui/canvas-panel.tsx',
   'Use this display': 'forms/project-editor.tsx',

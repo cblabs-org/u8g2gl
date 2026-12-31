@@ -5,8 +5,8 @@
  *
  * File: designer/src/ui/context-menu.tsx
  * Purpose: A menu that behaves as a desktop one does, from the mouse and from
- *          the keyboard alike: the Explorer's right-click menu, and the side
- *          bar's Menu, Feedback and Help. The keyboard path is not an afterthought,
+ *          the keyboard alike: the menu bar's menus, and the right-click
+ *          menus of the canvas and the Explorer. The keyboard path is not an afterthought,
  *          because a menu reachable only by right-click shuts out anyone who
  *          does not use a mouse. Generic over its items, so its opener says
  *          what the menu holds and nothing here knows about files.
@@ -17,7 +17,9 @@
  *              menu, and Enter or a click chooses. A pointer-down anywhere
  *              outside the menu and the button that opened it, or focus
  *              leaving the window, closes it. The opener decides where focus
- *              returns, since only it knows what invoked the menu.
+ *              returns, since only it knows what invoked the menu. In a menu
+ *              bar ← and →, where they have nothing to do here, are the bar's:
+ *              they go to the menu beside this one.
  *
  * Exports:
  * - ContextMenu:  The component (its items are `MenuItem`s, `menu-item.ts`)
@@ -38,8 +40,8 @@ interface ContextMenuProps {
   readonly x: number;
   readonly y: number;
   /**
-   * The button that opened the menu, if one did: pressing it again is its own
-   * business, so it does not count as a press outside.
+   * What opened the menu, a button or a whole menu bar: a press on it is its
+   * own business, so it does not count as a press outside.
    */
   readonly opener?: RefObject<HTMLElement | null>;
   /**
@@ -50,6 +52,10 @@ interface ContextMenuProps {
    * would undo their click.
    */
   readonly onClose: (refocus: boolean) => void;
+  /** Called in place of `onClose` when an entry is chosen, before it runs. */
+  readonly onChosen?: () => void;
+  /** In a menu bar: goes to the menu to the left (-1) or right (1). */
+  readonly onSide?: (by: -1 | 1) => void;
 }
 
 /** @brief A context menu at (x, y). */
@@ -76,8 +82,20 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
 
   const close = (): void => onClose(true);
   return (
-    <div ref={root} className="context-menu-layer">
-      <MenuList label={props.label} items={props.items} note={props.note} x={props.x} y={props.y} autoFocus onClose={close} onBack={close} />
+    // The browser's own menu never opens over this one.
+    <div ref={root} className="context-menu-layer" onContextMenu={(event) => event.preventDefault()}>
+      <MenuList
+        label={props.label}
+        items={props.items}
+        note={props.note}
+        x={props.x}
+        y={props.y}
+        autoFocus
+        onClose={close}
+        onChosen={props.onChosen ?? close}
+        onBack={close}
+        onSide={props.onSide}
+      />
     </div>
   );
 }
@@ -97,14 +115,20 @@ interface MenuListProps {
   readonly autoFocus: boolean;
   /** Closes the whole menu. */
   readonly onClose: () => void;
+  /** Closes the whole menu because an entry was chosen. */
+  readonly onChosen: () => void;
   /** Leaves this level: closes a submenu, or at the top the whole menu. */
   readonly onBack: () => void;
+  /** Whether this is a submenu, where ← only leaves it. */
+  readonly nested?: boolean;
+  /** {@link ContextMenuProps.onSide}. */
+  readonly onSide: ((by: -1 | 1) => void) | undefined;
 }
 
 // MenuList
 // One level: its items, roving focus among them, and at most one open submenu.
 function MenuList(props: MenuListProps): React.JSX.Element {
-  const { items, onClose, onBack, autoFocus } = props;
+  const { items, onClose, onChosen, onBack, onSide, autoFocus } = props;
   const list = useRef<HTMLDivElement>(null);
   const noteId = useId();
   const buttons = useRef<(HTMLElement | null)[]>([]);
@@ -147,7 +171,7 @@ function MenuList(props: MenuListProps): React.JSX.Element {
       buttons.current[index]?.click();
       return;
     }
-    onClose();
+    onChosen();
     item.onSelect?.();
   };
 
@@ -169,13 +193,17 @@ function MenuList(props: MenuListProps): React.JSX.Element {
           focusAt(items.length - 1);
           return true;
         case 'ArrowRight':
-          if (current >= 0 && items[current]?.items !== undefined) choose(current, true);
+          if (current >= 0 && items[current]?.items !== undefined && items[current].disabled !== true) choose(current, true);
+          else onSide?.(1);
           return true;
         case 'Enter':
         case ' ':
           if (current >= 0) choose(current, true);
           return true;
         case 'ArrowLeft':
+          if (props.nested === true || onSide === undefined) onBack();
+          else onSide(-1);
+          return true;
         case 'Escape':
           onBack();
           return true;
@@ -272,6 +300,9 @@ function MenuList(props: MenuListProps): React.JSX.Element {
             y={anchor.top}
             autoFocus={open.focus}
             onClose={onClose}
+            onChosen={onChosen}
+            nested
+            onSide={onSide}
             onBack={() => {
               const index = open.index;
               setOpen(undefined);

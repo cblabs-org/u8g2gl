@@ -81,7 +81,7 @@ The designer opens in your browser:
 
 ## 4. Generate the C++
 
-In the designer, press **Generate**, in the side bar under **Menu**. It saves your
+In the designer, press **Generate**, at the top of the side bar. It saves your
 edits and writes the C++ into `smoke/generated/`. The status bar says how many
 files it wrote.
 

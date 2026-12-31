@@ -26,7 +26,8 @@ import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from 'no
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { chooseFromMenu, generateButton } from '../support/side-bar';
+import { chooseFrom } from '../support/menu-bar';
+import { generateButton } from '../support/side-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -170,7 +171,7 @@ test('a simple project: the starter is init’s own, and the zip opens here agai
   expect(code(ino)).toBe(code(readFileSync(join(parent, 'smoke', 'smoke.ino'), 'utf8')));
   expect(ino).not.toContain('u8g2gl generate');
 
-  await chooseFromMenu(page, 'Open a zip…');
+  await chooseFrom(page, 'File', 'Open a zip…');
   await page.locator('input[type="file"]').setInputFiles(zip);
   await expect(bar(page).locator('.project-name')).toHaveText('smoke');
   await expect(bar(page)).toContainText('2 files outside the project weren’t opened');

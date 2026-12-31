@@ -15,6 +15,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
+import { openMenu } from './support/menu-bar';
 import { startDesign, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, devicePoint, dragCanvas, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
@@ -111,7 +112,7 @@ test('the keys and the View menu zoom, and the choice is remembered @cross-brows
   await expect(zoom(page)).toHaveText(fitted!);
   // The browser's own page zoom is left alone.
   await page.keyboard.press('Control+0');
-  await page.getByRole('button', { name: 'View', exact: true }).click();
+  await openMenu(page, 'View');
   await expect(page.getByRole('menuitem', { name: 'Fit to panel' })).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('menuitem', { name: 'Zoom in' }).click();
   await expect(page.locator('.canvas-frame')).toBeFocused();

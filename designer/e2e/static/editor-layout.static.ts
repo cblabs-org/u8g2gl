@@ -18,7 +18,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dragDivider, dragTab, groups } from '../support/editor-area';
 import { openFile } from '../support/shell';
-import { chooseFromMenu } from '../support/side-bar';
+import { chooseFrom } from '../support/menu-bar';
 
 const KEY = 'u8g2gl.editor-layout';
 const SCREEN = 'screens/screen_main.xml';
@@ -64,7 +64,7 @@ test('an arrangement is found again after a reload, in another project too, and 
   await page.keyboard.press('End');
   await page.keyboard.type('<!--mine-->');
   await expect(host).toHaveAttribute('data-dirty', 'true');
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => groups(page)).toEqual(first);
   await expect(host.locator('.view-lines')).toContainText('<!--mine-->');
   await expect(host).toHaveAttribute('data-dirty', 'true');
@@ -140,6 +140,6 @@ test('a browser that refuses storage still arranges and resets, and remembers no
   await openFile(page, SCREEN);
   await dragTab(page, XML, 'bottom', CANVAS);
   expect(await tabNames(page)).toEqual(STACKED);
-  await chooseFromMenu(page, 'Reset layout');
+  await chooseFrom(page, 'View', 'Reset layout');
   await expect.poll(() => tabNames(page)).toEqual(FIRST_VISIT);
 });

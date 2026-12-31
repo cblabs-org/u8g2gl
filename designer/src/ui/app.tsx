@@ -56,9 +56,10 @@ import { sourceTitle } from './file-actions';
 import { SourcePanel } from './source-panel';
 import { StatusBar } from './status-bar';
 import { ToolchainInstallDialog } from './toolchain-install';
-import { WorkspaceContext } from './workspace-context';
+import { useWorkspace, WorkspaceContext } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
+import { MenuBar } from './menu-bar';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { ReplaceDialog } from './replace-dialog';
@@ -66,6 +67,7 @@ import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';
 import { ProjectOfferContext, type ProjectOffer } from './project-menu';
 import { pressView, readSideBar, writeSideBar, type SideBarState } from './side-bar-state';
+import { useObservable } from './use-observable';
 import { useUnsavedGuard } from './use-unsaved-guard';
 import { Palette } from '../palette/palette';
 import { FontsView } from '../fonts/fonts-view';
@@ -243,10 +245,14 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
       <ProjectOfferContext.Provider value={offer}>
       <div className="window">
         <SessionBanner />
-        <DemoBar />
-        {bar}
+        <div className="top-bar">
+          <MenuBar sideBar={sideBar} onPressPanel={press} onResetLayout={() => dock.current?.editor.resetLayout()} />
+          <DemoBar />
+          {bar}
+          {demo === undefined && bar === undefined && <LocalProjectName />}
+        </div>
         <div className="shell" data-sidebar={sideBar.open ? view : 'closed'}>
-          <ActivityBar state={sideBar} onPress={press} onResetLayout={() => dock.current?.editor.resetLayout()} />
+          <ActivityBar state={sideBar} onPress={press} />
           {!sideBar.open ? null : view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}
           <main className="editor-area" ref={area}>
             <DockviewReact components={COMPONENTS} onReady={onReady} theme={themeDark} />
@@ -265,4 +271,10 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
       </DemoContext.Provider>
     </WorkspaceContext.Provider>
   );
+}
+
+// LocalProjectName
+// The project's name beside the menus, where no bar of the project's place says it.
+function LocalProjectName(): React.JSX.Element {
+  return <span className="project-name">{useObservable(useWorkspace().projectName)}</span>;
 }
