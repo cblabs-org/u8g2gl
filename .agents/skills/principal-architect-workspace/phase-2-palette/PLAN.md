@@ -6,7 +6,7 @@
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
 **Branches:** `project/2.<n>-<name>`, one small pull request each into `phase-2`, with the full
 local suite run once per project and merge commits only. After each 1.1.0 fix merges into
-`next`, merge `next` into `phase-2`. `phase-2` goes into `next` only when 1.1.0 is stable
+`next`, merge `next` into `phase-2`. If the version files conflict, keep 1.2.0. `phase-2` goes into `next` only when 1.1.0 is stable
 and the owner says so.
 
 ## Order
