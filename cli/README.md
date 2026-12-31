@@ -11,24 +11,28 @@ pixel-exact canvas.
 
 ## Getting started
 
-U8G2GL needs Node 22.12 or newer. Start from an empty folder:
+U8G2GL needs Node 22.12 or newer. Install it, start a project
+and open it in the designer:
 
 ```sh
-npx u8g2gl init my-display     # write a minimal project into my-display/
-npx u8g2gl design my-display   # open it in the designer
+npm install -g u8g2gl
+u8g2gl init my-display     # write a minimal project into my-display/
+u8g2gl design my-display   # open it in the designer
 ```
+
+If you can't install globally, skip the first line and put `npx` in front of `u8g2gl`.
 
 `init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
 `screens/screen_main.xml` (an empty screen), and the project validates as it
 stands. The designer's canvas then asks you to choose a display, with a
 picker that walks controller, size and wiring, so you never need to know a
 U8G2 constructor name. If you do know it, give it at once:
-`npx u8g2gl init my-display --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C`.
+`u8g2gl init my-display --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C`.
 
 ## Commands
 
-Run it with `npx u8g2gl`, from a project directory (one containing `u8g2gl.xml`), or
-install it as a development dependency.
+Run `u8g2gl` from a project directory (one containing `u8g2gl.xml`). To keep everyone on
+one version, install it in the project as a development dependency and run `npx u8g2gl`.
 
 | Command | What it is for |
 |---|---|
@@ -64,7 +68,7 @@ version the CLI pins, and U8G2GL installs its own. If the designer reports that
 there is no toolchain, press its **Install toolchain…**, or run:
 
 ```sh
-npx u8g2gl toolchain install
+u8g2gl toolchain install
 ```
 
 Either asks before downloading anything and states the size first: about 1.3 GB
