@@ -34,6 +34,7 @@ import {
   platformioIniForCheckout,
   stagePlatformio,
 } from './compile-examples.mjs';
+import { runtimeRelease } from './examples.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = join(REPO_ROOT, 'scripts', 'compile-examples.mjs');
@@ -339,7 +340,7 @@ describe('compilePlatformio', () => {
     const project = stagePlatformio({ folder: FOLDERS[0], outDir: join(work, 'stage') });
     const committed = readFileSync(join(REPO_ROOT, 'examples', FOLDERS[0], 'platformio.ini'), 'utf8').split('\n');
     const staged = readFileSync(join(project, 'platformio.ini'), 'utf8').split('\n');
-    assert.deepEqual(committed.filter((line) => !staged.includes(line)), ['    https://github.com/cblabs-org/u8g2gl.git']);
+    assert.deepEqual(committed.filter((line) => !staged.includes(line)), [`    https://github.com/cblabs-org/u8g2gl.git#${runtimeRelease()}`]);
     assert.deepEqual(staged.filter((line) => !committed.includes(line)),
       [`    olikraus/U8g2@${ARDUINO_PINS.u8g2}`, `    symlink://${REPO_ROOT}`, 'build_flags = -Wall -Wextra']);
     assert.ok(existsSync(join(project, `${FOLDERS[0]}.ino`)));
@@ -360,6 +361,8 @@ describe('compilePlatformio', () => {
   test('a lib_deps with anything else in it is refused', () => {
     assert.throws(() => platformioIniForCheckout('[env:a]\nlib_deps =\n    other/lib\n', '/repo'), /update platformioIniForCheckout/);
     assert.throws(() => platformioIniForCheckout('[env:a]\nboard = b\n', '/repo'), /update platformioIniForCheckout/);
+    // Naming no release is naming main, which users must not build against.
+    assert.throws(() => platformioIniForCheckout('[env:a]\nlib_deps =\n    https://github.com/cblabs-org/u8g2gl.git\n', '/repo'), /update platformioIniForCheckout/);
   });
 
   test('missingRuntimeSources wants the whole path, not a prefix', () => {

@@ -20,7 +20,7 @@ ones you wired.
   libraries](../docs/reference/arduino-library.md#install-it), then open
   **File › Examples › U8G2GL**. Choose your board and press **Verify**.
 - **PlatformIO:** open the example's folder and build. Its `platformio.ini`
-  fetches both libraries.
+  fetches both libraries, with U8G2GL at the release the example was written for.
 
 ## Change one
 

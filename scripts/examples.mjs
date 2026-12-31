@@ -25,7 +25,11 @@
  *                sketch; it is used as it is, after checking that it is still
  *                the starter plus its own lines.
  *              - platformio.ini: the environment `init --platformio` writes,
- *                told to build that same .ino and src/.
+ *                told to build that same .ino and src/, with the runtime
+ *                pinned to the release library.json names. So raising the
+ *                runtime's version makes the examples stale, and --check
+ *                refuses them until they are refreshed. Between that merge
+ *                and the tag, the release they name does not exist yet.
  *
  *              Hidden files, .pio/ among them, and PlatformIO's converted
  *              *.ino.cpp are a local build's; they are ignored here and left
@@ -42,6 +46,7 @@
  * - isLocalExampleFile():     Whether a path under examples/ is a local build's, not an example's
  * - boardBlocks():            A tutorial's board blocks, by name
  * - assembleSketch():         The starter with a tutorial's blocks in place
+ * - runtimeRelease():         The runtime release the examples name
  * - loadCli():                The built CLI's modules this script uses
  * - expectedExamples():       Every file each example should hold, and where it comes from
  * - compareExamples():        What differs, is missing or is extra under a root's examples/
@@ -299,6 +304,18 @@ function platformioIni(example, initIni) {
 // ─── The examples ───────────────────────────────────────────────────────────
 
 /**
+ * The runtime release the examples' platformio.ini names: the one their
+ * generated code was written beside, never GitHub's main.
+ * @param {string} [repoRoot]  the tree whose library.json says which
+ * @returns {string} its stable tag, `runtime-v1.0.0`
+ */
+export function runtimeRelease(repoRoot = REPO) {
+  const { version } = JSON.parse(readFileSync(join(repoRoot, 'library.json'), 'utf8'));
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`library.json's version is '${version}', not X.Y.Z`);
+  return `runtime-v${version}`;
+}
+
+/**
  * The built CLI's modules this script uses.
  * @returns {Promise<object>} loadProject, generate, compileProjectAssets, layoutFiles and arduinoLibraryLines
  * @throws naming the build command when the CLI has not been built
@@ -329,9 +346,10 @@ export async function loadCli() {
  */
 export async function expectedExamples(cli, repoRoot = REPO) {
   const expected = new Map();
-  // No version or release: a runtime release then rewrites no example, and
-  // whoever opened one from the IDE's menu has the library already.
+  // No version or release in the sketch: whoever opened one from the IDE's
+  // menu has the library already.
   const libraries = cli.arduinoLibraryLines(undefined, null);
+  const runtime = runtimeRelease(repoRoot);
   for (const [index, example] of EXAMPLES.entries()) {
     const folder = `${EXAMPLES_DIR}/${example.folder}`;
     const add = (path, content, from) => expected.set(`${folder}/${path}`, { bytes: Buffer.from(content), from });
@@ -360,7 +378,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
 
     // --- Step 3: The sketch, from init's starter and the tutorial's blocks ---
     const tutorial = `${TUTORIALS}/${example.tutorial}`;
-    const layout = (kind, path) => cli.layoutFiles(kind, example.scenario, undefined, example.folder).find((f) => f.path === path).text;
+    const layout = (kind, path) => cli.layoutFiles(kind, example.scenario, undefined, example.folder, kind === 'platformio' ? runtime : undefined).find((f) => f.path === path).text;
     let code;
     try {
       code = assembleSketch(layout('arduino', `${example.folder}.ino`), boardBlocks(readFileSync(join(repoRoot, tutorial), 'utf8')));
@@ -370,7 +388,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     add(`${example.folder}.ino`, `${sketchHeader(example, index + 1, libraries)}${code}`, `the sketch ${tutorial} builds`);
 
     // --- Step 4: PlatformIO's project file ---
-    add('platformio.ini', platformioIni(example, layout('platformio', 'platformio.ini')), 'the environment init --platformio writes');
+    add('platformio.ini', platformioIni(example, layout('platformio', 'platformio.ini')), 'the environment init --platformio writes, naming the runtime in library.json');
   }
   return expected;
 }
