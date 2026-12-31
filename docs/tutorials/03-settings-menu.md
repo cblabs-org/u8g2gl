@@ -382,9 +382,9 @@ the ring.
 
 <p>
 <a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Add panel, outlined"></a>
-<a href="img/settings/brightness.v21.png"><img src="img/settings/brightness.v21.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
-<a href="img/settings/brightness.v27.png"><img src="img/settings/brightness.v27.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
-<a href="img/settings/brightness.v58.png"><img src="img/settings/brightness.v58.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
+<a href="img/settings/brightness.v22.png"><img src="img/settings/brightness.v22.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
+<a href="img/settings/brightness.v28.png"><img src="img/settings/brightness.v28.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
+<a href="img/settings/brightness.v59.png"><img src="img/settings/brightness.v59.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
 </p>
 
 **Why:**
