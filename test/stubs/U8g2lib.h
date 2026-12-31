@@ -145,6 +145,9 @@ struct u8x8_t {
     int measured_width = 0;                 ///< The stub's width of measured, as last advanced
 };
 
+/** @brief U8G2's lowest drawing step (u8g2.h), which u8g2gl_invert_scope replaces. */
+typedef void (*u8g2_draw_ll_hvline_cb)(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t len, uint8_t dir);
+
 /**
  * @brief U8G2's state struct, reduced to what the runtime reads.
  *
@@ -157,6 +160,10 @@ struct u8x8_t {
  * reference ascent and descent real U8G2 derives from it.
  */
 struct u8g2_t {
+    // The stub draws nothing, so its shapes never reach ll_hvline: a shape in an
+    // u8g2gl_invert_scope is recorded once and covers no pixels.
+    u8g2_draw_ll_hvline_cb ll_hvline = nullptr;  ///< Lowest drawing step; never called by the stub
+    uint8_t* tile_buf_ptr = nullptr;             ///< The picture's memory; the stub has none
     const uint8_t* font = nullptr;               ///< Current font, as set by setFont()
     u8g2_font_calc_vref_fnptr font_calc_vref;    ///< Font position, as set by setFontPos*()
     u8g2_font_decode_t font_decode;              ///< Font mode and direction

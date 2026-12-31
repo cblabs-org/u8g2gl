@@ -984,6 +984,27 @@ target_compile_options(test_arc_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_arc_pixels)
 
+# --- Real U8G2: a shape's own draw colour, inverted curves above all ---
+add_executable(test_draw_color_pixels
+    test_draw_color_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_draw_color_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_draw_color_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_draw_color_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_draw_color_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_draw_color_pixels)
+
 # --- Real U8G2: the arc's pixel boxes, the table the CLI's port is held to ---
 # The validator measures an arc by an integer port of u8g2_draw_arc
 # (cli/src/core/resolver/arc-extent.ts). This writes the real boxes for a grid

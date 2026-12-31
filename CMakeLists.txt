@@ -76,6 +76,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_core.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/input/u8g2gl_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw_color.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_timer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_wall_clock.cpp
     # The editor target's checks ([UD-4], PR-04 WO11). Entirely under
