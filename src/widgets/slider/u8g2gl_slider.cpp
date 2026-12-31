@@ -119,6 +119,11 @@ void u8g2gl_slider::render(U8G2& display) {
                                upright ? long_by : thick_by, filled);
     };
     part(0, place, thick, true);
-    part(place, thumb, depth, is_adjusting());
+    // While the colours are swapped, a filled thumb at an end would run into the
+    // background and look like a shorter slider. One pixel in on every side
+    // keeps an edge around it, unless that leaves too little to be hollow.
+    const int16_t inset = draws_inverted(style) && thumb >= 5 && depth >= 5 ? 1 : 0;
+    part(static_cast<int16_t>(place + inset), static_cast<int16_t>(thumb - 2 * inset),
+         static_cast<int16_t>(depth - 2 * inset), is_adjusting());
     part(static_cast<int16_t>(place + thumb), static_cast<int16_t>(length - place - thumb), thin, true);
 }

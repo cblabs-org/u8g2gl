@@ -68,7 +68,9 @@ public:
      *
      * At its lowest and highest values the thumb touches the ends. Focused, or
      * styled `invert`, and not disabled, the whole element is filled and its
-     * content drawn in colour 0 (begin_inverted_box(), §12.2).
+     * content drawn in colour 0 (begin_inverted_box(), §12.2). The thumb is then
+     * one pixel smaller on every side, unless that leaves less than 3 by 3, so
+     * that a filled one at an end keeps an edge around it.
      *
      * @param display U8G2 display context to draw into.
      */

@@ -2545,7 +2545,7 @@ No transition animations. A full-screen transition on a monochrome SPI panel is 
 
 **The range.** Both have `min_value`, `max_value` and `step`, whole numbers, 0, 100 and 1 when left out. Steps count from the lowest value, and the last one stops at the highest even if it is short. A subject holding a value outside the range is shown at the nearest end and is not written back until a step moves it. The checks: a lowest value that is not below the highest, or a starting `value` outside them, is `U8G2GL_OUT_OF_BOUNDS`.
 
-**How each looks.** Focus inverts the element, as any other (§12.2), and adjusting adds a mark: the slider's thumb fills, and so do the stepper's arrows. The stepper shows arrows only while it has focus, and leaves one out where there is no further to go.
+**How each looks.** Focus inverts the element, as any other (§12.2), and adjusting adds a mark: the slider's thumb fills, and so do the stepper's arrows. While inverted the thumb is a pixel smaller on every side, so that a filled one at an end does not run into the background; a thumb that would be left under 3 by 3 keeps its size. The stepper shows arrows only while it has focus, and leaves one out where there is no further to go.
 
 **The number's format** (`format`) is text with one `%d` or `%i`, which may have `+`, `0` and a width; `%%` is a percent sign. `decimals` places a point: the value stays a whole number, so 215 with one decimal is 21.5. Anything else is `U8G2GL_FORMAT_MISMATCH`. This is less than `bind_text_fmt` takes, because the runtime writes these numbers itself and links no `snprintf()`. The widest number in the range has to fit beside its arrows (`U8G2GL_NUMBER_TOO_WIDE`, a warning).
 
