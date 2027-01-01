@@ -14,7 +14,7 @@
  *          C++ widget as New widget… writes them, generates through the built
  *          CLI from the sketch folder, and compiles every unit with **no -I
  *          for the sketch**: only the runtime's `src/`, U8G2's sources and a
- *          minimal Arduino stub, in C++17. Then it breaks one relative include
+ *          minimal Arduino stub, in C++11, the oldest an Arduino core uses. Then it breaks one relative include
  *          and shows the same compile fails.
  * Description: Syntax-only compiles with the host's `c++` (skipped without
  *              one), one per unit, as the IDE compiles each unit on its own.
@@ -87,7 +87,7 @@ function compileSketch(sketch: string, units: readonly string[], stub: string): 
     const run = spawnSync(
       'c++',
       [
-        '-std=c++17',
+        '-std=c++11',
         '-fsyntax-only',
         '-Wall',
         '-Wextra',

@@ -149,25 +149,28 @@ public:
     bool invert = false;
     uint8_t border = 0;  // Width in pixels; border_or() for an element with a default of its own
 
+    /** @brief A style that sets nothing. */
+    constexpr u8g2gl_style() {}
+
     // --- Setters: change this style, and mark the property as set ---
     // Each stores the value and records the property's bit in set_mask. The
     // mask is why these are functions: merge_from() must tell "this style sets
     // align to LEFT" from "this style says nothing about align", and LEFT is
     // also the default. Assigning a field directly skips the mask, and the
     // style then says nothing about that property.
-    constexpr void set_font(const uint8_t* f) {
+    void set_font(const uint8_t* f) {
         font = f;
         mark(U8G2GL_STYLE_FONT);
     }
-    constexpr void set_draw_color(u8g2gl_color_t c) {
+    void set_draw_color(u8g2gl_color_t c) {
         draw_color = c;
         mark(U8G2GL_STYLE_DRAW_COLOR);
     }
-    constexpr void set_invert(bool v) {
+    void set_invert(bool v) {
         invert = v;
         mark(U8G2GL_STYLE_INVERT);
     }
-    constexpr void set_padding(int16_t p) {
+    void set_padding(int16_t p) {
         padding = p;
         mark(U8G2GL_STYLE_PADDING);
     }
@@ -181,8 +184,8 @@ public:
      * @param width Width in pixels, from 0 to 255; a value outside that is
      *              taken as the nearer end.
      */
-    constexpr void set_border(int16_t width) {
-        border = static_cast<uint8_t>(width < 0 ? 0 : (width > UINT8_MAX ? UINT8_MAX : width));
+    void set_border(int16_t width) {
+        border = to_byte(width);
         mark(U8G2GL_STYLE_BORDER);
     }
     /**
@@ -194,81 +197,83 @@ public:
      * @param r Corner radius in pixels, from 0 to 255; a value outside that is
      *          taken as the nearer end. Clamped to the box when it is drawn.
      */
-    constexpr void set_radius(int16_t r) {
-        radius_ = static_cast<uint8_t>(r < 0 ? 0 : (r > UINT8_MAX ? UINT8_MAX : r));
-        rounded_box_ = r > 0 ? u8g2gl_draw_rounded_box : nullptr;
+    void set_radius(int16_t r) {
+        radius_ = to_byte(r);
+        rounded_box_ = rounded_box_for(r);
         mark(U8G2GL_STYLE_RADIUS);
     }
-    constexpr void set_align(u8g2gl_align_t a) {
+    void set_align(u8g2gl_align_t a) {
         align = a;
         mark(U8G2GL_STYLE_ALIGN);
     }
-    constexpr void set_valign(u8g2gl_valign_t v) {
+    void set_valign(u8g2gl_valign_t v) {
         valign = v;
         mark(U8G2GL_STYLE_VALIGN);
     }
-    constexpr void set_font_mode(u8g2gl_font_mode_t m) {
+    void set_font_mode(u8g2gl_font_mode_t m) {
         font_mode = m;
         mark(U8G2GL_STYLE_FONT_MODE);
     }
-    constexpr void set_bitmap_mode(u8g2gl_bitmap_mode_t m) {
+    void set_bitmap_mode(u8g2gl_bitmap_mode_t m) {
         bitmap_mode = m;
         mark(U8G2GL_STYLE_BITMAP_MODE);
     }
 
     // --- Builders: this style with one property set, as a new style ---
-    // For a `const` style, whose value must be one expression.
+    // For a `const` style, whose value must be one expression. C++11 lets a
+    // constexpr function be only a return, so each names every field, with its
+    // own changed, rather than copying the style and calling the setter.
     constexpr u8g2gl_style with_font(const uint8_t* f) const {
-        u8g2gl_style s = *this;
-        s.set_font(f);
-        return s;
+        return u8g2gl_style(
+            f, rounded_box_, padding, with_bit(U8G2GL_STYLE_FONT), radius_, draw_color, align, valign,
+            font_mode, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_draw_color(u8g2gl_color_t c) const {
-        u8g2gl_style s = *this;
-        s.set_draw_color(c);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_DRAW_COLOR), radius_, c, align, valign,
+            font_mode, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_invert(bool v) const {
-        u8g2gl_style s = *this;
-        s.set_invert(v);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_INVERT), radius_, draw_color, align, valign,
+            font_mode, bitmap_mode, v, border);
     }
     constexpr u8g2gl_style with_padding(int16_t p) const {
-        u8g2gl_style s = *this;
-        s.set_padding(p);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, p, with_bit(U8G2GL_STYLE_PADDING), radius_, draw_color, align, valign,
+            font_mode, bitmap_mode, invert, border);
     }
     /** @brief As set_border(): the frame's width in pixels, 0 to 255. */
     constexpr u8g2gl_style with_border(int16_t width) const {
-        u8g2gl_style s = *this;
-        s.set_border(width);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_BORDER), radius_, draw_color, align, valign,
+            font_mode, bitmap_mode, invert, to_byte(width));
     }
     /** @brief As set_radius(): the corner radius in pixels, 0 to 255. */
     constexpr u8g2gl_style with_radius(int16_t r) const {
-        u8g2gl_style s = *this;
-        s.set_radius(r);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_for(r), padding, with_bit(U8G2GL_STYLE_RADIUS), to_byte(r), draw_color, align,
+            valign, font_mode, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_align(u8g2gl_align_t a) const {
-        u8g2gl_style s = *this;
-        s.set_align(a);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_ALIGN), radius_, draw_color, a, valign,
+            font_mode, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_valign(u8g2gl_valign_t v) const {
-        u8g2gl_style s = *this;
-        s.set_valign(v);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_VALIGN), radius_, draw_color, align, v,
+            font_mode, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_font_mode(u8g2gl_font_mode_t m) const {
-        u8g2gl_style s = *this;
-        s.set_font_mode(m);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_FONT_MODE), radius_, draw_color, align, valign,
+            m, bitmap_mode, invert, border);
     }
     constexpr u8g2gl_style with_bitmap_mode(u8g2gl_bitmap_mode_t m) const {
-        u8g2gl_style s = *this;
-        s.set_bitmap_mode(m);
-        return s;
+        return u8g2gl_style(
+            font, rounded_box_, padding, with_bit(U8G2GL_STYLE_BITMAP_MODE), radius_, draw_color, align, valign,
+            font_mode, m, invert, border);
     }
 
     // --- Query ---
@@ -311,10 +316,38 @@ public:
     void clear();
 
 private:
+    // Every field, in the order declared: what the with_*() calls return.
+    constexpr u8g2gl_style(const uint8_t* new_font, u8g2gl_rounded_box_fn new_rounded_box, int16_t new_padding,
+                           uint16_t new_set_mask, uint8_t new_radius, u8g2gl_color_t new_draw_color,
+                           u8g2gl_align_t new_align, u8g2gl_valign_t new_valign, u8g2gl_font_mode_t new_font_mode,
+                           u8g2gl_bitmap_mode_t new_bitmap_mode, bool new_invert, uint8_t new_border)
+        : font(new_font), rounded_box_(new_rounded_box), padding(new_padding),
+          set_mask(new_set_mask), radius_(new_radius), draw_color(new_draw_color),
+          align(new_align), valign(new_valign), font_mode(new_font_mode),
+          bitmap_mode(new_bitmap_mode), invert(new_invert), border(new_border) {}
+
+    // to_byte
+    // A width or radius as its byte; a value outside 0 to 255 is taken as the nearer end.
+    static constexpr uint8_t to_byte(int16_t v) {
+        return static_cast<uint8_t>(v < 0 ? 0 : (v > UINT8_MAX ? UINT8_MAX : v));
+    }
+
+    // rounded_box_for
+    // The drawing a radius needs; none for a square corner, so nothing links it.
+    static constexpr u8g2gl_rounded_box_fn rounded_box_for(int16_t r) {
+        return r > 0 ? u8g2gl_draw_rounded_box : nullptr;
+    }
+
+    // with_bit
+    // set_mask with one more property recorded.
+    constexpr uint16_t with_bit(u8g2gl_style_prop_t prop) const {
+        return static_cast<uint16_t>(set_mask | static_cast<uint16_t>(prop));
+    }
+
     // mark
     // Records a property as explicitly set.
-    constexpr void mark(u8g2gl_style_prop_t prop) {
-        set_mask = static_cast<uint16_t>(set_mask | static_cast<uint16_t>(prop));
+    void mark(u8g2gl_style_prop_t prop) {
+        set_mask = with_bit(prop);
     }
 };
 

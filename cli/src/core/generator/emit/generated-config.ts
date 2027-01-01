@@ -196,8 +196,7 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
     section('Static capacities, counted from this document'),
     '// Every value is exact, so add_binding() cannot fail in generated code: the',
     '// pool was sized from the very bindings being added.',
-    "// u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,",
-    '// which is why this header must be included first.',
+    "// Each replaces u8g2gl_config.h's default, whichever header came first.",
   ];
 
   for (const { macro, value, sizesAnArray, note } of macros) {
@@ -213,11 +212,12 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
         '// The document declares no bindings. The pool is floored at 1 rather than 0',
         '// because a zero-length array is ill-formed in standard C++ and would warn',
         '// under -Wpedantic; the budget still reports the true figure, 0.',
+        `#undef ${macro}`,
         `#define ${macro} ${emittedBindingPoolSlots(value)}`,
       );
       continue;
     }
-    lines.push(`#define ${macro} ${value}`);
+    lines.push(`#undef ${macro}`, `#define ${macro} ${value}`);
   }
 
   // --- Step 3: Whether this UI takes input ---

@@ -196,7 +196,7 @@ recursively with only `src/` on the include path.
 - `library.properties`, **generated, never committed**: `name=U8G2GL`, the
   runtime's core as `version=` (read from the three version files, refused if
   they disagree), the author names and URL from `library.json`,
-  `architectures=esp32,rp2040,mbed_rp2040`, `depends=U8g2` and
+  `architectures=esp32,rp2040,mbed_rp2040,samd`, `depends=U8g2` and
   `includes=u8g2gl.h`. `release-version.mjs check` writes it the same way from
   the tagged commit, and refuses a runtime tag whose `library.properties`
   would state another version, or could not be written.
@@ -216,7 +216,7 @@ deterministic (fixed order, timestamps and modes), so two builds of one
 commit give identical bytes.
 
 `--host-compile` then compiles every library `.cpp` and the test sketch
-`test/arduino_library/HostSketch/` in C++17 with only the built library's
+`test/arduino_library/HostSketch/` in C++11 with only the built library's
 `src/`, U8g2's headers in its Arduino layout and a stub core
 (`test/arduino_library/stub/`, `test/real_u8g2/`) on the include path, so a
 header the copy misses fails here. It needs `extern/u8g2` checked out. Its
@@ -226,17 +226,20 @@ tests, including the two deliberately broken copies that must fail, are
 ### Compiling the examples
 
 The host compile follows the IDE's include rule; it is not the IDE. So on every
-change that isn't documentation only, CI compiles every example for an ESP32 with
+change that isn't documentation only, CI compiles every example with
 `scripts/compile-examples.mjs`, in two jobs:
 
 - `examples-arduino` builds the ZIP, installs it with `arduino-cli` and compiles
-  the installed examples, and a sketch that includes only `<u8g2gl.h>`.
+  the installed examples, and a sketch that includes only `<u8g2gl.h>`. It does so
+  once for each board in the script's `ARDUINO_BOARDS`: an ESP32 with Espressif's
+  core, and a board of Arduino's own ESP32, SAMD and Mbed cores, whose older
+  compilers hold the library to C++11.
 - `examples-platformio` builds copies of the examples whose `lib_deps` names the
   checkout instead of GitHub's `main`, and checks that the firmware was built
   from it.
 
 Both fail on an error, and on any compiler warning that isn't from U8g2 or the
-ESP32 core and its toolchain. Before tagging a runtime release, check that both
+core and its toolchain. Before tagging a runtime release, check that both
 passed on the commit you tag.
 
 To run the Arduino one by hand, with the directories kept under `tmp/`, away
@@ -256,15 +259,18 @@ arduino-cli lib install U8g2@2.36.18
 node scripts/compile-examples.mjs arduino
 ```
 
+For another board, add `--board arduino-samd` (or `arduino-esp32`, `arduino-mbed`)
+to both of the script's commands, and install the core that `pins` names.
+
 The script refuses any other version of the core or U8g2. To move to a newer
-one, change `ARDUINO_PINS` in the script; CI's cache follows it.
+one, change `ARDUINO_PINS` or `ARDUINO_BOARDS` in the script; CI's cache follows it.
 `node scripts/compile-examples.mjs platformio` runs the other, with `pio` on the
 `PATH`.
 
 One check is still by hand, when `library.properties` changes. With the AVR core
 installed (`arduino-cli core install arduino:avr`), `arduino-cli compile --fqbn
 arduino:avr:uno test/arduino_library/HostSketch` must print the "claims to
-run on esp32, rp2040, mbed_rp2040 architecture(s)" warning before it fails,
+run on esp32, rp2040, mbed_rp2040, samd architecture(s)" warning before it fails,
 as `docs/reference/arduino-library.md` says.
 
 ## Releasing the CLI

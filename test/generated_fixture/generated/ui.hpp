@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: f6e2a578c02e9d2d-1893
+// fingerprint: 5772ac3b3bf1c0fc-1870
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -105,15 +105,15 @@ extern const u8g2gl_style ui_looks[];
 // Each name is a constant the compiler knows, so a style that uses one can
 // be a constant in flash. The arrays are U8G2's, or this project's own.
 extern "C" const uint8_t u8g2_font_6x10_mr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
+constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 extern "C" const uint8_t u8g2_font_5x7_mr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_5x7_mr = u8g2_font_5x7_mr;
+constexpr const uint8_t* ui_font_u8g2_font_5x7_mr = u8g2_font_5x7_mr;
 extern "C" const uint8_t u8g2_font_helvR08_tr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_helvR08_tr = u8g2_font_helvR08_tr;
+constexpr const uint8_t* ui_font_u8g2_font_helvR08_tr = u8g2_font_helvR08_tr;
 extern const uint8_t ui_fontdata_font_4x6[];
-inline constexpr const uint8_t* ui_font_font_4x6 = ui_fontdata_font_4x6;
+constexpr const uint8_t* ui_font_font_4x6 = ui_fontdata_font_4x6;
 extern const uint8_t ui_fontdata_font_arrow_mini[];
-inline constexpr const uint8_t* ui_font_font_arrow_mini = ui_fontdata_font_arrow_mini;
+constexpr const uint8_t* ui_font_font_arrow_mini = ui_fontdata_font_arrow_mini;
 
 // --- Images ---
 extern const uint8_t ui_image_icon_wifi[];
