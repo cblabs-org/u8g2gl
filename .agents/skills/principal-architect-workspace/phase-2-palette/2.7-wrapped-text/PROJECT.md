@@ -90,7 +90,8 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
   one above. The attribute's help says so.
 - **Fixed on the way, from 2.2:** the designer's test run linked the canvas's copy of the
   runtime with the design's firmware code. A label's classes are laid out differently in
-  the two, so a test run with a turned label, or from 2.7 a scrolling one, went wrong.
+  the two. A test run with a turned label stopped with a link error, and with 2.7 one with
+  a scrolling label would have failed as well.
   The test run now compiles the runtime as the device's build does, and the parity tests
   cover every label class. Firmware was never affected.
 - **Not done:** the [board test](board-test/README.md), which also times a full 128x64 of
