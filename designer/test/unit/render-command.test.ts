@@ -237,3 +237,12 @@ test("the project's own <bdf> fonts and images are drawn", () => {
   expect(draw('font', 'font="font_arrow_mini"', 'font="font_4x6"').equals(own), 'its own font').toBe(false);
   expect(draw('image', /<u8g2gl_xbm name="logo"[^>]*>/, '').equals(own), 'its own image').toBe(false);
 });
+
+// The pictures in the hosted designer's chooser (test/samples/README.md says how to draw one again).
+for (const [sample, focus] of [['alarm', 'hour'], ['sliders', 'heating'], ['menu', 'menu']] as const) {
+  test(`the ${sample} sample's picture is what render draws now`, () => {
+    const samples = join(REPOSITORY, 'test/samples', sample);
+    expect(render(join(samples, 'project'), '--scale', '1', '--focus', focus, '--out', 'picture.png').status).toBe(0);
+    expect(image('picture.png').equals(readFileSync(join(samples, 'picture.png')))).toBe(true);
+  });
+}

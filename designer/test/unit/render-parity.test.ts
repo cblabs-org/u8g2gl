@@ -374,6 +374,9 @@ for (const [project, least] of [
   ['test/input_menu', 5],
   ['test/scenarios/greenhouse/project', 14],
   ['examples/03_SettingsMenu/src/u8g2gl', 4],
+  ['test/samples/alarm/project', 5],
+  ['test/samples/sliders/project', 4],
+  ['test/samples/menu/project', 8],
 ] as const) {
   test(`${project}: --focus draws the input preview's frame, at every stop`, async () => {
     test.setTimeout(120_000);
