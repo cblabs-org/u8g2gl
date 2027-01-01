@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 1.3.0
 // target: main
-// fingerprint: ab704c969505b5b1-1601
+// fingerprint: 76268d6678d8f39e-1616
 
 #include "ui.hpp"
 
@@ -57,7 +57,7 @@ void ui_screen_charts_init() {
     // --- Step 3: Set properties ---
     ui_obj_heart.set_coords(0, 0, 120, 30);
     ui_obj_heart.set_type(u8g2gl_chart_trace);
-    ui_obj_heart.set_range(u8g2gl_range_of<0, 255, 10>);
+    ui_obj_heart.set_range(u8g2gl_range_of<0, 255, 10>::value);
 
     ui_obj_day.set_coords(0, 33, 120, 31);
     ui_obj_day.set_type(u8g2gl_chart_line);
@@ -65,12 +65,12 @@ void ui_screen_charts_init() {
     ui_obj_day.set_show_range(true);
     ui_obj_day.set_decimals(1);
     ui_obj_day.set_grid_lines(1);
-    ui_obj_day.set_range(u8g2gl_range_of<0, 100, 20>);
+    ui_obj_day.set_range(u8g2gl_range_of<0, 100, 20>::value);
 
     ui_obj_music.set_coords(128, 0, 128, 64);
     ui_obj_music.set_type(u8g2gl_chart_bar);
     ui_obj_music.set_peaks(true);
-    ui_obj_music.set_range(u8g2gl_range_of<0, 255, 10>);
+    ui_obj_music.set_range(u8g2gl_range_of<0, 255, 10>::value);
     ui_obj_music.attach_buffer(0, ui_buffer_music_peaks, sizeof(ui_buffer_music_peaks));  // <buffer name="peaks">
 
     // --- Step 4: Register bindings, last, so no observer fires against a

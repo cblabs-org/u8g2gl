@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 1.3.0
 // target: main
-// fingerprint: 74f05285c8f7d64f-1411
+// fingerprint: cba630bb44ca7381-1403
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -98,9 +98,9 @@ extern const u8g2gl_style ui_looks[];
 // Each name is a constant the compiler knows, so a style that uses one can
 // be a constant in flash. The arrays are U8G2's, or this project's own.
 extern "C" const uint8_t u8g2_font_4x6_tr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_4x6_tr = u8g2_font_4x6_tr;
+constexpr const uint8_t* ui_font_u8g2_font_4x6_tr = u8g2_font_4x6_tr;
 extern "C" const uint8_t u8g2_font_6x10_tr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_6x10_tr = u8g2_font_6x10_tr;
+constexpr const uint8_t* ui_font_u8g2_font_6x10_tr = u8g2_font_6x10_tr;
 
 // --- Images ---
 // globals.xml declares no <xbm> images.

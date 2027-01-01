@@ -3,7 +3,9 @@
 Two series drawn by three graphs, for the ESP32-S3-Nano and its 256x64 SSD1322. The
 design in `ui/` opens in the designer, where **Data** gives the series sample readings.
 
-**Status:** compiled for the board. Not flashed.
+**Status:** run on 2027-01-01 on an Arduino Nano ESP32, built and flashed with Arduino's own
+package (2.0.18, C++11). One reading, bound to two graphs: **1.5 µs**. Slowest frame: 12.4 ms,
+and **13.6 ms** with the wide graph nearly full. Steps 2 to 5 were not each reported on.
 
 ## Wiring
 
@@ -25,5 +27,7 @@ Write down the two times: one reading, and the slowest frame once the graphs are
 
 ## Building it
 
-Through the PlatformIO MCP, environment `nano`. The generated code is committed. To
+Through the PlatformIO MCP, environment `nano`, or with Arduino's own package for the Nano
+ESP32: `../../arduino-sketch.sh 3.1-series`, which also prints the command to flash it. That one
+replaces the sketch only, and the board stays an Arduino. The generated code is committed. To
 make it again after changing the design: `u8g2gl generate ui`.

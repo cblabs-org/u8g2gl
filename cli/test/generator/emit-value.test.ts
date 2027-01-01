@@ -119,8 +119,10 @@ describe('cppStringLiteral() — §13.2 escaping', () => {
     expect(cppStringLiteral('	1')).toBe('"\\t1"');
   });
 
-  it('leaves ? alone — C++17 removed trigraphs', () => {
-    expect(cppStringLiteral('what??=')).toBe('"what??="');
+  it('breaks up ??, which strict C++11 and C++14 read as the start of a trigraph', () => {
+    expect(cppStringLiteral('what??=')).toBe('"what?\\?="');
+    expect(cppStringLiteral('???')).toBe('"?\\?\\?"');
+    expect(cppStringLiteral('ready? yes')).toBe('"ready? yes"');
   });
 
   it('escapes a control character numerically', () => {

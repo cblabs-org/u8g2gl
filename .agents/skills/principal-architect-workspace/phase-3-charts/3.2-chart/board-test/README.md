@@ -4,7 +4,18 @@ A trace, a line and an equalizer together, and a chart of 16383 readings, for th
 ESP32-S3-Nano and its 256x64 SSD1322. The design in `ui/` opens in the designer, where
 **Data** gives the series sample readings.
 
-**Status:** compiled for the board. Not flashed.
+**Status:** run on 2027-01-01 on an Arduino Nano ESP32, built and flashed with Arduino's own
+package (2.0.18, C++11). The owner saw it running: "they are great". The design stands.
+
+| | Frames a second | Slowest frame |
+|---|---|---|
+| 16383 readings, first frame | | 33.4 ms |
+| Heart at 20 readings a second | 49 | 13.3 ms or less |
+| 50 | 71 | 13.3 ms |
+| 100 | 76 | 13.3 ms |
+| 200 | 76 | 13.2 ms |
+
+The first line about speed prints 33.4 ms, because it still counts the long chart's frame.
 
 ## Wiring
 
@@ -29,5 +40,7 @@ trace looks. That may still change the design.
 
 ## Building it
 
-Through the PlatformIO MCP, environment `nano`. The generated code is committed. To
+Through the PlatformIO MCP, environment `nano`, or with Arduino's own package for the Nano
+ESP32: `../../arduino-sketch.sh 3.2-chart`, which also prints the command to flash it. That one
+replaces the sketch only, and the board stays an Arduino. The generated code is committed. To
 make it again after changing the design: `u8g2gl generate ui`.

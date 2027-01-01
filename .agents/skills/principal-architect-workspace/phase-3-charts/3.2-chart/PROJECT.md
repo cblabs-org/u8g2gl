@@ -177,3 +177,6 @@ falling peak marks were drawn once, not moved.
 | 2027-01-01 | **Approved by the owner in the phase 3 session** ("Approve 3.2"), with decisions 6, 7, 10 and 11 as recommended |
 | 2027-01-01 | **WO1 to WO5 built.** `type` must be written, so that a design with bars alone does not link the line. `smallest_range` is also the step a nearly steady scale moves by. Peak memory is sized by the bound series. A project's own widgets cannot use the new manifest marks (`used_when`, `needs`, `column_each`) yet |
 | 2027-01-01 | [Pull request 285](https://github.com/cblabs-org/u8g2gl/pull/285) opened into `phase-3`. Board test compiled, waiting for the owner's yes to flash |
+| 2027-01-01 | Merged into `phase-3` by the owner |
+| 2027-01-01 | `next` merged in on `project/3.2-cpp11`, and the chart made C++11 |
+| 2027-01-01 | Board test run on an Arduino Nano ESP32, at the owner's request with Arduino's own package: 49 to 76 frames a second, 33.4 ms for 16383 readings. The owner is pleased with the look, and asked for a sample app of the charts |

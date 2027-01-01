@@ -272,9 +272,10 @@ public:
      * (or `"scroll_circular"`) on it there, after which C++ may turn scrolling
      * off and on; hand-written code declares a u8g2gl_scroll_label.
      */
-    template <typename Mode, typename = std::enable_if_t<std::is_same_v<Mode, u8g2gl_scroll_mode_t>>>
+    template <typename Mode,
+              typename = typename std::enable_if<std::is_same<Mode, u8g2gl_scroll_mode_t>::value>::type>
     void set_long_mode(Mode) {
-        static_assert(!std::is_same_v<Mode, u8g2gl_scroll_mode_t>,
+        static_assert(!std::is_same<Mode, u8g2gl_scroll_mode_t>::value,
                       "U8G2GL: a u8g2gl_label cannot scroll. Set long_mode=\"scroll\" on this label in the "
                       "design, or declare a u8g2gl_scroll_label");
     }

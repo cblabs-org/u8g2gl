@@ -95,8 +95,8 @@ function octalEscape(byte: number): string {
  * bytes**, so the literal is pure ASCII and cannot depend on the compiler's
  * source encoding.
  *
- * `?` is deliberately left alone: C++17 removed trigraphs, so `??=` needs no
- * escaping, and escaping it would make ordinary prose unreadable in review.
+ * The second of two `?` in a row is escaped: a compiler held to strict C++11
+ * or C++14 reads `??=` as the trigraph for `#`. A lone `?` passes through.
  *
  * @param text The resolved string value.
  * @return The literal, quotes included.
@@ -111,7 +111,7 @@ export function cppStringLiteral(text: string): string {
     }
     const code = character.codePointAt(0) ?? 0;
     if (code >= 0x20 && code < 0x7f) {
-      out += character;
+      out += character === '?' && out.endsWith('?') ? '\\?' : character;
       continue;
     }
     // A control character, or anything outside ASCII: emit its UTF-8 bytes.
