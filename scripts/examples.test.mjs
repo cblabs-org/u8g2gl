@@ -53,9 +53,9 @@ describe('the committed examples', () => {
     assert.deepEqual(compareExamples(expected), []);
   });
 
-  test('are one per tutorial, numbered in order', () => {
-    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04']);
-    assert.deepEqual(EXAMPLES.map((e) => e.tutorial.slice(0, 2)), ['01', '02', '03', '04']);
+  test('are one per tutorial and then the samples, numbered in order', () => {
+    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04', '05', '06', '07']);
+    assert.deepEqual(EXAMPLES.map((e) => e.tutorial?.slice(0, 2) ?? e.sample), ['01', '02', '03', '04', 'alarm', 'sliders', 'menu']);
   });
 
   test('build on PlatformIO from the same sketch, never from .pio/', () => {
@@ -112,7 +112,7 @@ describe('drift in an example', () => {
 
 describe('drift in what an example comes from', () => {
   test("a scenario's project change shows in the project and its generated code", async () => {
-    const root = copyOf('scenario', ['test/scenarios', 'docs/tutorials', 'library.json']);
+    const root = copyOf('scenario', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     edit(root, 'test/scenarios/smoke/project/screens/screen_main.xml', (text) => text.replace(/ x="(\d+)"/, (_, x) => ` x="${Number(x) + 1}"`));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
     assert.deepEqual(drift, [
@@ -122,14 +122,21 @@ describe('drift in what an example comes from', () => {
   });
 
   test("a new runtime version shows in every platformio.ini, and nowhere else", async () => {
-    const root = copyOf('runtime', ['test/scenarios', 'docs/tutorials', 'library.json']);
+    const root = copyOf('runtime', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     edit(root, 'library.json', (text) => text.replace(/"version": "[^"]+"/, '"version": "9.8.7"'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
     assert.deepEqual(drift, EXAMPLES.map(({ folder }) => `examples/${folder}/platformio.ini`));
   });
 
+  test("a change to the samples' input code shows in their sketches alone", async () => {
+    const root = copyOf('inputs', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
+    edit(root, 'test/samples/inputs.cpp', (text) => text.replace('#define ENCODER_A       32', '#define ENCODER_A       4'));
+    const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
+    assert.deepEqual(drift, EXAMPLES.filter((e) => e.sample !== undefined).map(({ folder }) => `examples/${folder}/${folder}.ino`));
+  });
+
   test("a tutorial's board block change shows in the sketch", async () => {
-    const root = copyOf('tutorial', ['test/scenarios', 'docs/tutorials', 'library.json']);
+    const root = copyOf('tutorial', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     // The indented line: the board block's, not the same call shown earlier in the text.
     edit(root, 'docs/tutorials/02-departures-board.md', (text) => text.replace('\n    ui_set_service_1_destination("Hollin Cross");', '\n    ui_set_service_1_destination("Hollin Moor");'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
@@ -137,7 +144,7 @@ describe('drift in what an example comes from', () => {
   });
 
   test("tutorial 1's whole sketch may not part from init's starter", async () => {
-    const root = copyOf('tutorial-1', ['test/scenarios', 'docs/tutorials', 'library.json']);
+    const root = copyOf('tutorial-1', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     edit(root, 'docs/tutorials/01-first-screen.md', (text) => text.replace('    return millis();', '    return micros();'));
     await assert.rejects(expectedExamples(cli, root), /01-first-screen\.md: its sketch block is no longer the starter .*micros/);
   });
