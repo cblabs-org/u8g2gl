@@ -1,6 +1,6 @@
 # 3.4: icon menu and page dots
 
-**Status: planned, for the owner's approval. No code is written in the project.**
+**Status: approved to build, 2027-01-01.**
 **Roadmap:** project 3.4 of [phase 3](../PLAN.md). Needs 2.6's choosing, which is in `phase-3`.
 **Branch:** `project/3.4-icon-menu`, one pull request into `phase-3`, merge commit.
 **Ships:** in CLI and runtime 1.3.0, schema 1.2.
@@ -150,3 +150,4 @@ designer's part was not tried.
 | Date | Event |
 |---|---|
 | 2027-01-01 | Planned at the owner's request, passed on by the roadmap session ("tell phase 3 to plan 3.4"). `next` at 1.2.1 merged into `phase-3` first |
+| 2027-01-01 | **Approved by the owner in the phase 3 session** ("approved"), with decisions 9 and 19 to 22 as recommended |

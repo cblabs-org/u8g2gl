@@ -152,3 +152,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | 3.3 built, for the owner's review. Its board test waits for 3.4 and 3.5 |
 | 2027-01-01 | The owner merged 3.3. `next` at 1.2.1 merged into `phase-3`; the charts example is now `09_Charts`, as 1.2.1 has `08_Gauges` |
 | 2027-01-01 | [3.4](3.4-icon-menu/PROJECT.md) planned in detail, with decisions 19 to 22 added, for the owner's review. Its estimates here were far too low, and are corrected |
+| 2027-01-01 | The owner approved building 3.4, with decisions 9 and 19 to 22 as recommended |
