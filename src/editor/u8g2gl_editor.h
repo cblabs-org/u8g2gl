@@ -58,6 +58,9 @@
  *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
  *   u8g2gl_editor_flag_clear_fn, u8g2gl_editor_range_fn: The generated thunks' signatures, one per table
  *
+ * Exported Constants:
+ * - U8G2GL_EDITOR_SUBJECT_SERIES: What a binding that takes a series is keyed by
+ *
  * Exported Functions:
  *
  *     Values:
@@ -108,12 +111,23 @@
 
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_series.h"
 #include "core/u8g2gl_range.h"
 #include "style/u8g2gl_style.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_types.h"
 
 class U8G2;
+
+/**
+ * What a binding that takes a series is keyed by, where any other is keyed by
+ * its subject's type. The `void* subject` beside it is a u8g2gl_series_base.
+ *
+ * The runtime's enum has no such type on purpose: a widget observes a series
+ * through changes(), an int subject, and one that passed the series itself to
+ * add_value_binding() with a type of its own would compile and then crash.
+ */
+constexpr u8g2gl_subject_type_t U8G2GL_EDITOR_SUBJECT_SERIES = static_cast<u8g2gl_subject_type_t>(255);
 
 /**
  * @brief The §13.2 type of an editor value — one per manifest `type`, plus

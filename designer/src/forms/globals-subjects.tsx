@@ -39,6 +39,7 @@ import { nameUsers } from './asset-usage';
 import { FieldControl } from './form-controls';
 import type { FormField, FormList, FormNode } from './form-model';
 import type { FormActions, FormViewState } from './form-view';
+import { seriesCostText } from '../panel/declare-subject';
 import { SubjectValueCell } from '../samples/sample-cells';
 import { withValue } from '../samples/sample-sets';
 import { useObservable } from '../ui/use-observable';
@@ -148,7 +149,9 @@ export function SubjectsTable({
                   {set} <span className="subject-heading-note">sample</span>
                 </th>
               ))}
-              <th scope="col">max_len</th>
+              <th scope="col" title="A string's max_len, or a series's length">
+                max_len, length
+              </th>
               <th scope="col">Used by</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
@@ -161,6 +164,9 @@ export function SubjectsTable({
               const maxLen = fieldOf(item, 'max_len');
               const values = enumValuesOf(item);
               const cost = maxLen === undefined ? undefined : stringCost(maxLen.value ?? maxLen.attribute.default);
+              // A series, by the attributes only it has: how it stores a reading, and how many.
+              const length = fieldOf(item, 'length');
+              const seriesCost = length === undefined ? undefined : seriesCostText(fieldOf(item, 'type')?.value, length.value);
               const users = refs === undefined || name === '' ? [] : nameUsers(refs, 'subject', name);
               const label = `${item.element.label} ${name}`;
               const before = list.items[i - 1];
@@ -184,6 +190,7 @@ export function SubjectsTable({
                       {item.element.tag}
                     </span>
                     {values !== undefined && <div className="subject-values">{cell(item, 'values')}</div>}
+                    {length !== undefined && <div className="subject-values">{cell(item, 'type')}</div>}
                   </td>
                   <td data-column="value">{cell(item, 'value', values === undefined ? undefined : (field) => enumChoice(field, values))}</td>
                   {sets.map((set) => {
@@ -200,7 +207,8 @@ export function SubjectsTable({
                     );
                   })}
                   <td data-column="max_len">
-                    {cell(item, 'max_len')}
+                    {cell(item, length === undefined ? 'max_len' : 'length')}
+                    {seriesCost !== undefined && <span className="subject-cost">{seriesCost}</span>}
                     {cost !== undefined && (
                       <span className="subject-cost" data-bytes={cost} title="max_len bytes and the terminator, in RAM">
                         {cost} bytes

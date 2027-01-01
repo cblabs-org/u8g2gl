@@ -55,7 +55,7 @@ import { retiredAttribute, retiredValue } from '../schema/file-vocabulary.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
-import { newerAttributes } from './newer-attributes.js';
+import { newerAttributes, newerDeclarations } from './newer-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -781,6 +781,10 @@ function checkSubstitutedValues(input: ValidateInput, diagnostics: Diagnostic[])
 export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const { screens, manifests, project } = input;
+  if (project !== undefined) {
+    const own = [...manifests.declaredWidgets, ...manifests.declaredComposites];
+    diagnostics.push(...newerDeclarations(input.globals, own, project.schema));
+  }
 
   // Which elements declare a binding attribute, or its format companion, for
   // the message about one written where it is not declared.

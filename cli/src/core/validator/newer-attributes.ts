@@ -12,16 +12,23 @@
  * Description: One error for a newer element, at its tag, or else one for each
  *              newer attribute written on it, at its name, saying which line of
  *              `u8g2gl.xml` to change. Which version added a word is its
- *              manifest's `since`. Pure; never throws.
+ *              manifest's `since`. The words outside a `<view>`, a kind of
+ *              subject and a binding that takes one, are the project
+ *              vocabulary's `since`. Pure; never throws.
  *
  * Exports:
  * - elementSince():    The schema version that added an element
  * - newerAttributes(): An error for each word on an element newer than the project's schema
+ * - subjectSince():    The schema version that added a kind of subject
+ * - newerDeclarations(): The same for the subjects a project declares and its widgets bind
  */
 
 import type { EffectiveManifest, ManifestRegistry } from '../manifest/manifest-registry.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
+import type { Globals } from '../schema/globals.js';
+import { vocabularyElement } from '../schema/project-vocabulary.js';
+import type { WidgetManifest } from '../schema/widget-manifest.js';
 import type { WidgetNode } from '../schema/widget-node.js';
 import { compareSchemaVersions, parseSchemaVersion } from '../version/semver.js';
 
@@ -36,6 +43,74 @@ import { compareSchemaVersions, parseSchemaVersion } from '../version/semver.js'
 export function elementSince(manifest: EffectiveManifest, manifests: ManifestRegistry): string | undefined {
   // The nearest is the latest: a class cannot be older than one it extends.
   return manifest.chain.map((tag) => manifests.get(tag)?.declared.api.since).find((since) => since !== undefined);
+}
+
+// newerThan
+// Whether a word's version is later than the one a project declares. A
+// declared version that is not one is Pass 1's to report, and nothing is newer.
+//   declared — the project's `schema`, as written
+function newerThan(declared: string): (since: string | undefined) => since is string {
+  const project = parseSchemaVersion(declared);
+  return (since): since is string => {
+    const version = since === undefined || !project.ok ? undefined : parseSchemaVersion(since);
+    return version?.ok === true && project.ok && compareSchemaVersions(version.value, project.value) > 0;
+  };
+}
+
+// newerError
+// The one error for a word a project's schema does not have.
+//   what          — the word, as the message starts
+//   since         — the version that added it
+//   declared      — the project's `schema`
+//   offendingText — the word itself
+//   loc           — where it was written
+function newerError(what: string, since: string, declared: string, offendingText: string, loc: SourceLocation | undefined): Diagnostic {
+  return {
+    code: DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
+    severity: 'error',
+    file: loc?.file ?? '',
+    line: loc?.line ?? 1,
+    column: loc?.column ?? 1,
+    message:
+      `${what} was added in schema ${since}, and this project declares ${declared}. ` +
+      `Write schema="${since}" on the <u8g2gl> line of u8g2gl.xml to use it.`,
+    offendingText,
+  };
+}
+
+/**
+ * @brief The schema version that added a kind of subject, which is also the
+ *        one that added a `<bind>` taking it.
+ * @param type As a `<bind>`'s `type` spells it.
+ * @return The version, or undefined when schema 1.0 has it, or nothing does.
+ */
+export function subjectSince(type: string): string | undefined {
+  return vocabularyElement(`subject-${type}`)?.since;
+}
+
+/**
+ * @brief An error for each subject a project declares, and each binding its own
+ *        widgets do, that a later schema version added.
+ *
+ * @param globals  The project's globals, when it has any.
+ * @param widgets  Its own widgets' manifests.
+ * @param declared The project's `schema`, as written.
+ * @return The errors, subjects first, in document order.
+ */
+export function newerDeclarations(globals: Globals | undefined, widgets: readonly WidgetManifest[], declared: string): Diagnostic[] {
+  const isNewer = newerThan(declared);
+  const subjects = (globals?.subjects ?? []).flatMap((subject) => {
+    const since = subjectSince(subject.type);
+    return isNewer(since) ? [newerError(`<${subject.type}>`, since, declared, subject.type, subject.loc)] : [];
+  });
+  const bindings = widgets.flatMap((widget) =>
+    (widget.api?.bindings ?? []).flatMap((bind) => {
+      const since = subjectSince(bind.type);
+      const loc = bind.attributeLocs?.type?.value ?? bind.loc;
+      return isNewer(since) ? [newerError(`type="${bind.type}" on a <bind>`, since, declared, bind.type, loc)] : [];
+    }),
+  );
+  return [...subjects, ...bindings];
 }
 
 /**
@@ -56,33 +131,14 @@ export function newerAttributes(
   manifests: ManifestRegistry,
   declared: string,
 ): Diagnostic[] {
-  // --- Step 1: Only a version later than the project's is an error ---
-  const project = parseSchemaVersion(declared);
-  if (!project.ok) return [];
-  const isNewer = (since: string | undefined): since is string => {
-    const version = since === undefined ? undefined : parseSchemaVersion(since);
-    return version?.ok === true && compareSchemaVersions(version.value, project.value) > 0;
-  };
-  const error = (what: string, since: string, offendingText: string, loc: SourceLocation | undefined): Diagnostic => ({
-    code: DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-    severity: 'error',
-    file: loc?.file ?? '',
-    line: loc?.line ?? 1,
-    column: loc?.column ?? 1,
-    message:
-      `${what} was added in schema ${since}, and this project declares ${declared}. ` +
-      `Write schema="${since}" on the <u8g2gl> line of u8g2gl.xml to use it.`,
-    offendingText,
-  });
-
-  // --- Step 2: The element itself, or else its attributes ---
+  const isNewer = newerThan(declared);
   const added = elementSince(manifest, manifests);
   if (isNewer(added)) {
-    return [error(`<${node.tag}>`, added, node.tag, node.loc)];
+    return [newerError(`<${node.tag}>`, added, declared, node.tag, node.loc)];
   }
   return manifest.api.props.flatMap((prop) =>
     isNewer(prop.since) && node.attributes[prop.name] !== undefined
-      ? [error(`'${prop.name}' on <${node.tag}>`, prop.since, prop.name, node.attributeNameLocs?.[prop.name] ?? node.loc)]
+      ? [newerError(`'${prop.name}' on <${node.tag}>`, prop.since, declared, prop.name, node.attributeNameLocs?.[prop.name] ?? node.loc)]
       : [],
   );
 }

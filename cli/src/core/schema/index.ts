@@ -34,9 +34,11 @@
  * - Global declarations (§5.3):
  *   - Globals: Document model for globals.xml
  *   - ConstDecl: Named compile-time constant
- *   - SubjectType: Scalar subject type union ('int' | 'string' | 'bool' | 'time')
+ *   - SubjectType: Scalar subject type union ('int' | 'string' | 'bool' | 'time' | 'series')
  *   - SubjectDecl: Reactive observable subject declaration
  *   - isEnumSubject(), enumValueIndex(), enumInitialIndex(): An enum subject's values (§8.1)
+ *   - SERIES_READINGS, SERIES_READING_TYPES, SERIES_MIN_LENGTH, SERIES_MAX_LENGTH, seriesStorage(): What a series holds (§8.1)
+ *   - SeriesReading, SeriesReadingType: One of its reading types
  *   - DrawColor: Monochrome pixel draw mode ('0' | '1' | 'xor')
  *   - TextAlign: Horizontal text alignment ('left' | 'center' | 'right')
  *   - TextValign: Vertical text alignment ('top' | 'center' | 'bottom')
@@ -156,6 +158,15 @@ export type {
 } from './globals.js';
 
 export { isEnumSubject, enumValueIndex, enumInitialIndex } from './globals.js';
+export {
+  SERIES_READINGS,
+  SERIES_READING_TYPES,
+  SERIES_MIN_LENGTH,
+  SERIES_MAX_LENGTH,
+  seriesStorage,
+  type SeriesReading,
+  type SeriesReadingType,
+} from './globals.js';
 
 export {
   PROJECT_VOCABULARY,

@@ -44,7 +44,8 @@
  *              - `display`: the target's width and height
  *              - `init`: the order objects are configured in after construction
  *                (`styles`, `properties`, `bindings`), as the firmware init does
- *              - `subjects`: `{ name, type, max_len? }` — never a value
+ *              - `subjects`: `{ name, type, max_len? }` — never a value;
+ *                a series has `reading_type` and `length`
  *              - `styles`: `{ name, properties: [{ name, value }] }` in applied order
  *              - `fonts`, `images`: the names the host must resolve to data
  *              - `screens[]`: `{ name, objects, parents, elements }`, where
@@ -138,7 +139,7 @@
  * - emitSceneFile():       The description as `ui_scene.json`
  */
 
-import { styleProperties } from '../../schema/globals.js';
+import { seriesStorage, styleProperties } from '../../schema/globals.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import { namedStyles, type EventChild } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
@@ -609,6 +610,7 @@ export function describeScenes(input: SceneInput): { readonly [key: string]: Jso
     name: subject.name,
     type: subject.type,
     ...(subject.type === 'string' && subject.maxLen !== undefined ? { max_len: subject.maxLen } : {}),
+    ...(seriesStorage(subject) !== undefined ? { reading_type: subject.readingType ?? '', length: subject.length ?? 0 } : {}),
   }));
 
   // --- Step 2: Styles, fonts and images the host must supply ---

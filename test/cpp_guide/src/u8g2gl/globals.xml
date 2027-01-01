@@ -4,6 +4,7 @@
         <int name="temperature" value="20" />
         <int name="progress" />
         <bool name="heating" />
+        <series name="history" type="int16" length="120" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />

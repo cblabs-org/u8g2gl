@@ -68,6 +68,7 @@ import {
   COLOR_VALUES,
   enumValueIndex,
   isEnumSubject,
+  SERIES_READING_TYPES,
   TIME_MAX,
   utf8ByteLength,
   type StyleDecl,
@@ -131,6 +132,7 @@ const VALID_SUBJECT_TYPES: ReadonlySet<SubjectType> = new Set([
   'string',
   'bool',
   'time',
+  'series',
 ]);
 
 // The one list of rotations, the vocabulary's, so the form and this check
@@ -429,6 +431,36 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     default:
       return undefined;
   }
+}
+
+// checkSeries
+// A series's reading type and length (§8.1). One that is absent is the
+// parser's to report.
+//   subject — a series
+function checkSeries(subject: SubjectDecl): readonly Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const { readingType = '' } = subject;
+  if (readingType !== '' && !SERIES_READING_TYPES.some((type) => type === readingType)) {
+    const closest = findClosest(readingType, SERIES_READING_TYPES);
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+        `Series '${subject.name}' has type="${readingType}", which is not a type a series holds. Use one of: ` +
+          `${SERIES_READING_TYPES.join(', ')}.`,
+        subject.attributeLocs?.type?.value ?? subject.loc,
+        readingType,
+        closest.length > 0 ? closest : [...SERIES_READING_TYPES],
+      ),
+    );
+  }
+  const length = checkRange(
+    'subject-series',
+    'length',
+    subject.length,
+    `series '${subject.name}'`,
+    subject.attributeLocs?.length?.value ?? subject.loc,
+  );
+  return length === undefined ? diagnostics : [...diagnostics, length];
 }
 
 /** What an enum subject's value names must be: C identifiers (§8.1). */
@@ -1092,6 +1124,9 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
       const rangeDiagnostic = checkRange('subject-string', 'max_len', s.maxLen, `subject '${s.name}'`, s.loc);
       if (rangeDiagnostic) {
         diagnostics.push(rangeDiagnostic);
+      }
+      if (s.type === 'series') {
+        diagnostics.push(...checkSeries(s));
       }
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {

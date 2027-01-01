@@ -117,7 +117,7 @@ export type PropRenamePlan =
   | { readonly ok: false; readonly reason: string };
 
 /** The subject types a `<bind>` may declare (§8), in the order its table offers them. */
-export const API_BIND_TYPES: readonly string[] = ['int', 'bool', 'string', 'time'];
+export const API_BIND_TYPES: readonly string[] = ['int', 'bool', 'string', 'time', 'series'];
 
 /** One `<bind>` as its table shows it: each attribute as written, if it is. */
 export interface BindRow {

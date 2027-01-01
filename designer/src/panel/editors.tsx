@@ -44,7 +44,8 @@ import { useWorkspace } from '../ui/workspace-context';
 import { declareSubject } from '../forms/form-controller';
 import { GLOBALS_PATH } from '../forms/globals-file';
 import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.js';
-import { checkDeclaration, declarableTypes, declaredNames, stringCostText, suggestSubjectName } from './declare-subject';
+import { checkDeclaration, declarableTypes, declaredNames, SERIES_SEED, seriesCostText, stringCostText, suggestSubjectName } from './declare-subject';
+import { SERIES_READING_TYPES } from '@u8g2gl/core/schema/globals.js';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
 import type { FieldSpec } from './panel-layout';
 import type { ImageOption, PanelOptions } from './panel-controller';
@@ -387,9 +388,11 @@ function DeclareSubjectForm({
   });
   const [type, setType] = useState(types[0] ?? '');
   const [maxLen, setMaxLen] = useState(MAX_STRING_LEN_DEFAULT);
+  const [readingType, setReadingType] = useState(SERIES_SEED.readingType);
+  const [length, setLength] = useState(SERIES_SEED.length);
   const [failed, setFailed] = useState(false);
-  const check = checkDeclaration({ name, type, maxLen }, types, taken);
-  const cost = type === 'string' ? stringCostText(maxLen) : undefined;
+  const check = checkDeclaration({ name, type, maxLen, readingType, length }, types, taken);
+  const cost = type === 'string' ? stringCostText(maxLen) : type === 'series' ? seriesCostText(readingType, length) : undefined;
 
   const declare = async (): Promise<void> => {
     if (!check.ok) return;
@@ -434,7 +437,25 @@ function DeclareSubjectForm({
           {cost !== undefined && <span className="subject-cost declare-subject-cost">{cost}</span>}
         </label>
       )}
-      <p className="field-reason">Written to globals.xml; set its initial value there. Each file is undone on its own.</p>
+      {type === 'series' && (
+        <>
+          <label>
+            Reading type{' '}
+            <select aria-label="Reading type" value={readingType} onChange={(event) => setReadingType(event.target.value)}>
+              {SERIES_READING_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Length <input type="text" aria-label="Length" inputMode="numeric" value={length} spellCheck={false} onChange={(event) => setLength(event.target.value)} />
+            {cost !== undefined && <span className="subject-cost declare-subject-cost">{cost}</span>}
+          </label>
+        </>
+      )}
+      <p className="field-reason">Written to globals.xml; {type === 'series' ? 'give it sample readings there.' : 'set its initial value there.'} Each file is undone on its own.</p>
       {!check.ok && (
         <p className="field-problem error" role="alert">
           {check.reason}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="home">
+    <view>
+        <wd_trace name="line" x="0" y="0" width="64" height="32" lowest="0" highest="310" bind_readings="outside" />
+        <wd_trace name="bands" x="64" y="0" width="64" height="32" lowest="0" highest="255" bind_readings="spectrum" />
+        <wd_panel name="panel" x="0" y="32" width="64" height="32" shown="outside" />
+    </view>
+</screen>

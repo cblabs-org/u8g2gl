@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_panel">
+    <api label="Panel" description="A series in a frame.">
+        <prop name="shown" type="subject" required="true" help="The series it shows." />
+    </api>
+    <view>
+        <u8g2gl_box name="edge" x="0" y="0" width="64" height="32" filled="false" />
+        <wd_trace name="inner" x="1" y="1" width="62" height="30" lowest="0" highest="290" bind_readings="$shown" />
+    </view>
+</widget>

@@ -46,6 +46,7 @@
 #include "style/u8g2gl_style.h"
 #include "binding/u8g2gl_subject.h"
 #include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_series.h"
 #include "timing/u8g2gl_timer.h"
 #include "timing/u8g2gl_wall_clock.h"
 #include "input/u8g2gl_input.h"

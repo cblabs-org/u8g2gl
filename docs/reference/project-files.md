@@ -71,7 +71,7 @@ The root.
 
 | Attribute | Required | Description |
 |---|---|---|
-| `schema` | yes | The XML vocabulary's version, `1.0` or `1.1`. New projects start on `1.1`. An older one can keep `1.0` until you use something `1.1` added: `draw_color` on a shape, or `shadow` on a button. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
+| `schema` | yes | The XML vocabulary's version, `1.0`, `1.1` or `1.2`. New projects start on `1.2`. An older one can keep its number until you use something a later one added: `1.1` added `draw_color` on a shape and `shadow` on a button, and `1.2` added `<series>`. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
 | `name` | yes | The project's name, shown by the designer and in generated file headers. |
 | `version` | yes | Your project's own version. Recorded, never interpreted. |
 
@@ -152,6 +152,7 @@ section is optional, and the file itself may be absent.
         <bool name="online" value="true" />
         <time name="now" />
         <enum name="weather" values="clear,cloud,rain" value="clear" />
+        <series name="outside" type="int16" length="96" />
     </subjects>
     <styles>
         <style name="header" font="u8g2_font_6x10_tr" draw_color="1" />
@@ -179,7 +180,7 @@ ships to the device.
 | `name` | yes | Unique in the project. `screen_width`, `screen_height`, `parent_width` and `parent_height` are built in and cannot be declared. |
 | `value` | yes | What `#name` stands for wherever it is written. |
 
-### `<subjects>`: `<int>`, `<string>`, `<bool>`, `<time>` and `<enum>`
+### `<subjects>`: `<int>`, `<string>`, `<bool>`, `<time>`, `<enum>` and `<series>`
 
 The values your firmware sets at run time, which bound elements redraw from
 ([§8](../design_spec.md#8-data-binding--scalars)). Each is set from C++ through
@@ -192,17 +193,43 @@ The values your firmware sets at run time, which bound elements redraw from
 | `<bool>` | `true` or `false` | `true` or `false` |
 | `<time>` | Unix seconds in local time, for a clock, which [applies no time zone](attributes.md#bindings). `U8G2GL_TIME_UNKNOWN` draws as `--:--` | Seconds |
 | `<enum>` | One of a list of names, held as its index | One of `values`; the first when absent |
+| `<series>` | A list of readings, whole numbers, for a graph. Needs `schema="1.2"` | None: it starts empty |
 
 | Attribute | On | Required | Description |
 |---|---|---|---|
 | `name` | all | yes | Unique in the project. Bindings name it bare: `bind_text="station"`. |
-| `value` | all | no | The value the firmware boots with, compiled in. |
+| `value` | all but `<series>` | no | The value the firmware boots with, compiled in. |
 | `max_len` | `<string>` | no | Bytes of text it holds, 1 to 65534, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes. A starting `value` that does not fit is `U8G2GL_STRING_TOO_LONG`, an error, with or without a `max_len`; a longer one your firmware sets is cut short ([§8.2](../design_spec.md#82-string-subject-storage)). |
 | `values` | `<enum>` | yes | Its values, comma-separated: at least two, each a C identifier, none twice. The first is 0; reordering them changes what each index means. |
+| `type` | `<series>` | yes | How each reading is stored: `int8` (-127 to 127), `uint8` (0 to 255), `int16` (-32767 to 32767) or `int32`. The smallest that fits saves RAM. |
+| `length` | `<series>` | yes | How many readings it holds, 2 to 16383. |
 
 An enum subject is an int subject at run time, so it binds wherever an int one
 does. The generator also declares a C++ enum of its values, so your firmware
 writes `ui_set_weather(UI_WEATHER_RAIN)`.
+
+A series keeps the newest readings, and is drawn by a widget with a
+`<bind type="series">` ([how to write one](customising-with-cpp.md#draw-a-graph-of-readings)).
+Your firmware has three functions for it:
+
+```cpp
+ui_add_outside(205);                  // one more; when full, the oldest drops off
+ui_add_outside(U8G2GL_NO_READING);    // the sensor failed: a gap
+ui_set_outside(readings, 96);         // replace them all, oldest first
+ui_clear_outside();
+```
+
+- **Decimals:** store a smaller unit. 20.5 °C is 205 tenths.
+- **RAM:** `length` readings of 1, 2 or 4 bytes, and 24 bytes. These 96
+  temperatures take 216. Several elements can show one series without a second
+  copy.
+- **A reading that does not fit the type** is stored as the nearest that does.
+- **Missing readings:** the lowest value of the type stands for one, so in an
+  array of `int16` you pass to `ui_set_outside()`, -32768 is a gap. `uint8` has no
+  value to spare and cannot hold one. Use `uint8` for sound levels, where every
+  value is real.
+- **From the loop only,** as with every `ui_` function: not from an interrupt or
+  another task.
 
 ### `<styles>` and `<style>`
 
@@ -413,7 +440,7 @@ include does not reach `<output dir>/<name>_view.hpp` is
 | `<widget>` | `name` (required), `extends` | The root. `name` is the tag and the C++ class. `extends` names the class it derives from. |
 | `<api>` | `label`, `category`, `description`, `icon`, `unused` | What the element accepts. The first four attributes are for the designer's **Add** panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a [Lucide](https://lucide.dev) icon name. `unused` lists the properties the element takes but does nothing with, separated by commas: writing one is a warning, and the designer does not offer it. It is not inherited. |
 | `<prop>` | `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `exact_size`, `excludes`, `help` | One attribute the element takes. `type` is one of the [types](elements/common.md#types); `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. `fixed_width="true"` on a `font` asks for a fixed-width one. `exact_size="true"` on an `image` says your class draws it over the whole box, so an instance must be the image's size. `excludes` names another prop that cannot be written beside this one. |
-| `<bind>` | `name`, `type`, `setter`, `prop`, `fmt` | One binding: `type` is the subject type it takes. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. |
+| `<bind>` | `name`, `type`, `setter`, `prop`, `fmt` | One binding: `type` is the subject type it takes; `series` needs `schema="1.2"` and a `setter`. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. |
 | `<element>` | `name`, `access`, `help` | A static child: configuration the widget takes as child elements (`<tick>`), passed to `access` once per child, in order, when it is built. Not an element: no name, no geometry. C++ kinds only. |
 | `<arg>` | `name`, `type`, `values`, `emit`, `max_len`, `help` | One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. A `string`'s `max_len` is in bytes. |
 | `<data>` | `name`, `access`, `capacity`, `help` | Rows the widget takes at run time, through `begin()`, `access` once per row, and `commit()`. `capacity` is a number or one of its int props. C++ kinds only ([§9](../design_spec.md#9-collection-data)). |
@@ -442,7 +469,8 @@ This set is for the
 {
   "u8g2gl_samples": 1,
   "screens": ["screens/screen_home.xml"],
-  "values": { "station": "Kingsbury Junction", "temperature": -3, "online": false, "weather": "rain" },
+  "values": { "station": "Kingsbury Junction", "temperature": -3, "online": false, "weather": "rain",
+              "outside": [201, 204, null, 215] },
   "rows": {
     "screens/screen_home.xml": {
       "meter": [ { "value": 40, "note": "steady" } ]
@@ -455,7 +483,7 @@ This set is for the
 |---|---|
 | `u8g2gl_samples` | The format version, `1`. Required. |
 | `screens` | Optional: the screen files the set belongs to, project-relative. Without it, the set fits the screens its `rows` name; with neither, every screen. |
-| `values` | By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied. |
+| `values` | By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A series takes an array of whole numbers, the oldest first, with `null` for a missing reading. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied. |
 | `rows` | By screen file, then element name: the rows of an element whose manifest declares one `<data>`, each an object keyed by its `<field>` names. A `repeat` field is an array of strings. |
 
 A set's name is letters, digits, spaces, `_`, `.` and `-`, starting with a

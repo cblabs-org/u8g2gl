@@ -24,7 +24,7 @@ npm install -g u8g2gl
 u8g2gl --version
 ```
 
-It prints the CLI's version, such as `1.2.0`. To update later, run the
+It prints the CLI's version, such as `1.3.0`. To update later, run the
 first command again.
 
 If npm answers `EACCES`, it isn't allowed to write to its global folder. Skip the

@@ -97,6 +97,13 @@ Unreleased	tests only, no component version	U8G2GL
     required for any project that changes the designer, whose paths
     feed the scenarios.
 
+2026-12-31	runtime v1.3.xx	U8G2GL
+  * 1.3.0: u8g2gl_series_n holds a list of numbers that elements bind to like a
+    single value: the newest readings, the oldest dropping off when it is full.
+    It takes 24 bytes and the readings, with one observer.
+    The schema is 1.2.
+    U8G2 2.36.18.
+
 2026-12-31	runtime v1.2.xx	U8G2GL
   * 1.2.0: Colour for shapes, and shadows for buttons.
     u8g2gl_color_scope draws in one colour and puts the old one back.
@@ -394,6 +401,12 @@ Unreleased	tests only, no component version	U8G2GL
     (7168 bytes on 32-bit). U8G2GL_GENERATED_CONFIG still works and is
     harmless. Exhaustion still returns false; nothing is allocated.
     Built and tested against U8G2 2.36.18.
+
+2026-12-31	cli v1.3.xx	U8G2GL
+  * 1.3.0: <series> among the subjects: a list of readings held on the device,
+    filled with ui_add_<name>(), ui_set_<name>() and ui_clear_<name>().
+    New in schema 1.2. A 1.0 or 1.1 project stays valid and generates the same
+    code.
 
 2026-12-31	cli v1.2.xx	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0

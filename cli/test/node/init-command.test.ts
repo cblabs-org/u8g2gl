@@ -83,7 +83,7 @@ describe('initFiles(): the exact text written', () => {
         path: 'u8g2gl.xml',
         text:
           '<?xml version="1.0" encoding="UTF-8"?>\n' +
-          '<u8g2gl schema="1.1" name="my_board" version="0.1.0">\n' +
+          '<u8g2gl schema="1.2" name="my_board" version="0.1.0">\n' +
           '    <targets>\n' +
           '        <target name="main" />\n' +
           '    </targets>\n' +

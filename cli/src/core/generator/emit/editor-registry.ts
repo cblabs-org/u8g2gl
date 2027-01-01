@@ -166,16 +166,17 @@ const RUNTIME_READS: Readonly<Partial<Record<PropType, { readonly type: string; 
   };
 
 /** The manifest's subject types and the runtime base class each binds through (§8.1). */
-const SUBJECT_TYPES = ['int', 'string', 'bool', 'time'] as const;
+const SUBJECT_TYPES = ['int', 'string', 'bool', 'time', 'series'] as const;
 
 // subjectBase, subjectEnumerator
 // The `u8g2gl_subject_<type>_base` a binding thunk casts to, and the
-// `u8g2gl_subject_type_t` enumerator its entry is keyed by.
+// `u8g2gl_subject_type_t` value its entry is keyed by. A series is no subject
+// to the runtime, so it has a base and a key of its own.
 function subjectBase(type: string): string {
-  return `u8g2gl_subject_${type}_base`;
+  return type === 'series' ? 'u8g2gl_series_base' : `u8g2gl_subject_${type}_base`;
 }
 function subjectEnumerator(type: string): string {
-  return `U8G2GL_SUBJECT_${type.toUpperCase()}`;
+  return type === 'series' ? 'U8G2GL_EDITOR_SUBJECT_SERIES' : `U8G2GL_SUBJECT_${type.toUpperCase()}`;
 }
 
 // isSubjectType

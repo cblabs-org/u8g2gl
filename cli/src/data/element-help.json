@@ -406,7 +406,7 @@
         },
         {
           "name": "bind",
-          "help": "One binding: `type` is the subject type it takes. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. Attributes: `name`, `type`, `setter`, `prop`, `fmt`."
+          "help": "One binding: `type` is the subject type it takes; `series` needs `schema=\"1.2\"` and a `setter`. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. Attributes: `name`, `type`, `setter`, `prop`, `fmt`."
         },
         {
           "name": "element",
@@ -529,7 +529,7 @@
           },
           {
             "name": "values",
-            "help": "By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied."
+            "help": "By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A series takes an array of whole numbers, the oldest first, with `null` for a missing reading. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied."
           },
           {
             "name": "rows",
@@ -541,7 +541,8 @@
         "{",
         "  \"u8g2gl_samples\": 1,",
         "  \"screens\": [\"screens/screen_home.xml\"],",
-        "  \"values\": { \"station\": \"Kingsbury Junction\", \"temperature\": -3, \"online\": false, \"weather\": \"rain\" },",
+        "  \"values\": { \"station\": \"Kingsbury Junction\", \"temperature\": -3, \"online\": false, \"weather\": \"rain\",",
+        "              \"outside\": [201, 204, null, 215] },",
         "  \"rows\": {",
         "    \"screens/screen_home.xml\": {",
         "      \"meter\": [ { \"value\": 40, \"note\": \"steady\" } ]",
@@ -578,6 +579,7 @@
       "    <bool name=\"online\" value=\"true\" />",
       "    <time name=\"now\" />",
       "    <enum name=\"weather\" values=\"clear,cloud,rain\" value=\"clear\" />",
+      "    <series name=\"outside\" type=\"int16\" length=\"96\" />",
       "</subjects>"
     ],
     "styles": [

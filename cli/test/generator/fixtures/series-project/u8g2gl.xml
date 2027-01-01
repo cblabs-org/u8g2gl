@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A generator fixture for series (§8.1): lists of readings, shown by a
+     widget written in C++, on its own and inside a layout widget that is handed
+     the series by name. The C++ suite compiles it (test_series_fixture.cpp),
+     fills each one and reads the frame. -->
+<u8g2gl schema="1.2" name="series_project" version="1.0.0">
+    <targets>
+        <target name="primary">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        </target>
+    </targets>
+    <output dir="generated" />
+</u8g2gl>

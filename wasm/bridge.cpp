@@ -158,6 +158,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
@@ -178,6 +179,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_series.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_types.h"
@@ -267,6 +269,52 @@ public:
           u8g2gl_subject_string_base(buffer.data(), static_cast<uint16_t>(max_len + 1u), slots.data(), observers) {
         init(max_len);
     }
+};
+
+/** One of the four types a series stores its readings as. */
+struct reading_format {
+    const char* name;
+    u8g2gl_series_type_t type;
+    size_t bytes;
+    int32_t missing;  ///< The type's lowest value, which is how set() is given a missing reading
+};
+constexpr reading_format kReadingFormats[] = {
+    {"int8", U8G2GL_SERIES_INT8, sizeof(int8_t), INT8_MIN},
+    {"uint8", U8G2GL_SERIES_UINT8, sizeof(uint8_t), 0},
+    {"int16", U8G2GL_SERIES_INT16, sizeof(int16_t), INT16_MIN},
+    {"int32", U8G2GL_SERIES_INT32, sizeof(int32_t), INT32_MIN},
+};
+
+/** Observer slots plus room for a series's readings, aligned for the widest type. */
+struct readings_storage : observer_storage {
+    readings_storage(uint16_t length, uint8_t count) : observer_storage(count), readings(length, 0) {}
+    std::vector<int32_t> readings;
+};
+
+class host_series : private readings_storage, public u8g2gl_series_base {
+public:
+    host_series(const reading_format& format, uint16_t length, uint8_t observers)
+        : readings_storage(length, observers),
+          u8g2gl_series_base(readings.data(), length, format.type, slots.data(), observers),
+          format_(format) {}
+
+    /**
+     * @brief Replace every reading, as the generated `ui_set_<name>()` does.
+     * @param items JSON numbers, the oldest first; anything else is a missing reading.
+     */
+    void set_sample(const std::vector<scene_json>& items) {
+        // The low bytes of an int32_t are the narrower integer: Wasm, like
+        // every host this builds for, is little-endian.
+        std::vector<uint8_t> packed(items.size() * format_.bytes);
+        for (size_t i = 0; i < items.size(); ++i) {
+            const int32_t reading = items[i].is_number() ? items[i].as_int() : format_.missing;
+            std::memcpy(packed.data() + i * format_.bytes, &reading, format_.bytes);
+        }
+        set_values(packed.data(), items.size());
+    }
+
+private:
+    const reading_format& format_;
 };
 
 // --- Placeholder: an element whose class the loaded Wasm does not have ---
@@ -367,6 +415,7 @@ struct subject_slot {
     std::unique_ptr<host_bool_subject> bool_subject;
     std::unique_ptr<host_string_subject> string_subject;
     std::unique_ptr<host_time_subject> time_subject;
+    std::unique_ptr<host_series> series;  // type U8G2GL_EDITOR_SUBJECT_SERIES, and base a u8g2gl_series_base
 };
 
 /** One element built as a placeholder, for getPlaceholders(). */
@@ -667,6 +716,8 @@ bool subject_type_of(const scene_json& json, u8g2gl_subject_type_t* out) {
         *out = U8G2GL_SUBJECT_STRING;
     } else if (type == "time") {
         *out = U8G2GL_SUBJECT_TIME;
+    } else if (type == "series") {
+        *out = U8G2GL_EDITOR_SUBJECT_SERIES;
     } else {
         return false;
     }
@@ -1961,6 +2012,18 @@ int applyScene(const char* json_str) {
             slot->type = U8G2GL_SUBJECT_TIME;
             slot->time_subject = std::make_unique<host_time_subject>(observers);
             slot->base = static_cast<u8g2gl_subject_time_base*>(slot->time_subject.get());
+        } else if (type == "series") {
+            slot->type = U8G2GL_EDITOR_SUBJECT_SERIES;
+            const std::string& stored = described.get("reading_type").as_string();
+            const auto* format = std::find_if(std::begin(kReadingFormats), std::end(kReadingFormats),
+                                              [&](const reading_format& each) { return stored == each.name; });
+            const int32_t length = described.get("length").as_int();
+            if (format == std::end(kReadingFormats) || length < 2 || length > U8G2GL_SERIES_MAX_LENGTH) {
+                set_error("series '" + slot->name + "' has an invalid type or length");
+                return 0;
+            }
+            slot->series = std::make_unique<host_series>(*format, static_cast<uint16_t>(length), observers);
+            slot->base = static_cast<u8g2gl_series_base*>(slot->series.get());
         } else {
             set_error("subject '" + slot->name + "' has unknown type '" + type + "'");
             return 0;
@@ -2039,6 +2102,12 @@ int applySampleData(const char* sample_data_json) {
             continue;  // Ignored or lenient for unspecified keys
         }
         const scene_json& val = pair.second;
+        if (slot->series) {
+            if (val.is_array()) {
+                slot->series->set_sample(val.items());
+            }
+            continue;
+        }
         switch (slot->type) {
             case U8G2GL_SUBJECT_INT:
                 if (val.is_number()) {

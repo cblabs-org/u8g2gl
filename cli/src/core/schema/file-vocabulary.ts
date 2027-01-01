@@ -161,7 +161,10 @@ function respelt(on: readonly string[], name: string, instead: string): RetiredW
   return { on, name, instead, remedy: `write '${instead}'` };
 }
 
-const SUBJECT_IDS: readonly string[] = PROJECT_VOCABULARY.filter((element) => element.parent === 'subjects').map((element) => element.id);
+/** The subjects with a `value`: all but a series, which starts empty. */
+const SUBJECT_IDS: readonly string[] = PROJECT_VOCABULARY.filter(
+  (element) => element.parent === 'subjects' && element.attributes.some((attribute) => attribute.name === 'value'),
+).map((element) => element.id);
 
 /** For a size written on a `<view>`: never read, but often tried. */
 const VIEW_SIZE = "a view has no size of its own: a screen's is the display, and a widget's is the element it is placed as";

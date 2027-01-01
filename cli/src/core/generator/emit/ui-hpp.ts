@@ -91,7 +91,7 @@ import { fontDeclarations } from './fonts.js';
 import { imageDeclarations, PROGMEM_MACRO } from './images.js';
 import { LOOKS_TABLE } from './looks.js';
 import { styleIdentifiers } from './styles.js';
-import { SUBJECTS_INIT_FUNCTION, subjectDeclarations, subjectEnumLines } from './subjects.js';
+import { SERIES_HEADERS, SUBJECTS_INIT_FUNCTION, subjectDeclarations, subjectEnumLines } from './subjects.js';
 import { includeBlock, section, type DisplayContract, type EmittedUnit, type ProjectEmitInput } from './unit.js';
 import { elementHandles, projectInputOf, type ElementHandle } from './screen-model.js';
 import { UI_DISPATCH_FUNCTION } from '../../schema/input-model.js';
@@ -227,6 +227,7 @@ function handlesByScreen(input: ProjectEmitInput): Map<ProjectEmitInput['screens
 export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   const guard = 'UI_HPP';
   const subjects = subjectDeclarations(input);
+  const hasSeries = subjects.some(({ subject }) => subject.type === 'series');
   const styles = styleIdentifiers(input);
   const fonts = fontDeclarations(input);
   const images = imageDeclarations(input);
@@ -244,10 +245,14 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     `#include "${GENERATED_CONFIG_HEADER}"`,
     '',
     section('Runtime'),
-    // The facades' signatures need size_t and initializer_list (§9.2).
-    includeBlock(['#include <cstdint>', ...(input.capacities.collections.length > 0 ? FACADE_HEADERS : [])]),
+    // The facades' signatures need size_t and initializer_list (§9.2), and a
+    // series's setter size_t.
+    includeBlock([
+      '#include <cstdint>',
+      ...new Set([...(input.capacities.collections.length > 0 ? FACADE_HEADERS : []), ...(hasSeries ? [SERIES_HEADERS.standard] : [])]),
+    ]),
     '',
-    includeBlock(RUNTIME_HEADERS),
+    includeBlock([...RUNTIME_HEADERS, ...(hasSeries ? [SERIES_HEADERS.runtime] : [])]),
     '',
     section('Flash storage'),
     '// PROGMEM exists only on AVR, and this runtime also builds for 32-bit',
@@ -269,14 +274,14 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   if (subjects.length === 0) {
     lines.push('// globals.xml declares no subjects.');
   }
-  for (const { subject, type, identifier, setter } of subjects) {
+  for (const { subject, type, identifier, functions } of subjects) {
     if (subject.values !== undefined) {
       // An enum subject: an int subject holding the index of its value (§8.1).
       lines.push('', `// ${subject.name} (enum, held as an int: the index of its value)`, ...subjectEnumLines(subject));
     } else {
       lines.push('', `// ${subject.name} (${subject.type})`);
     }
-    lines.push(`extern ${type} ${identifier};`, `${setter};`);
+    lines.push(`extern ${type} ${identifier};`, ...functions.map(({ signature }) => `${signature};`));
   }
 
   // --- Styles (§10) ---
