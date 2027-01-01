@@ -1,9 +1,9 @@
 # 2.7: multi-line text
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
+**Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.7 of [phase 2](../PLAN.md). After 2.2, which changes the same code.
-**Branch:** `project/2.7-wrapped-text`, one pull request into `phase-2`, merge commit.
-**Ships:** in CLI and runtime 1.2.0.
+**Branch:** `project/2.7-wrapped-text`, one pull request into `next`, merge commit.
+**Ships:** in CLI and runtime 1.2.1.
 
 ## What someone will be able to do
 
@@ -35,7 +35,7 @@ and bound text, and shows on the canvas exactly as on the device.
    more than a label.
 7. **`valign` places the block of lines**, as it places one line now.
 8. **`overflow_changed` fires** when text starts or stops being left over.
-9. **Not with `rotation` or `scale` in 1.2.** Validation says so plainly.
+9. **Not with `rotation` or `scale`.** Validation says so plainly.
 
 ## Work orders
 
@@ -70,6 +70,27 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
   told.
 - **The editor's one label class** has the same question as 2.2, settled there.
 
+## As built
+
+| | Flash: ESP32, ESP32-C3, RP2040 | RAM |
+|---|---|---|
+| First label that wraps | 1396, 1310, 1156 | 4 each, whatever its text |
+| A plain label | 0 (ESP32-C3) | 0 |
+
+- **Tests:** a wrapped label is pixel for pixel one label for each of its lines, at every
+  alignment, in three fonts, with lines spread out and closed up. The line-breaking
+  function loses nothing and always moves on, over 1200 made-up texts and widths.
+- **In the designer** the text field takes line breaks (Shift+Enter) while the label
+  wraps, or when its text already has one. It stays one line otherwise.
+- **`wrap` through a widget's prop** (`long_mode="$mode"`) is refused, with the line to
+  write instead. That label's class is chosen before the value is known, and stays the
+  one that scrolls, so such widgets generate the same code as before.
+- **No overflow warning to change:** the command line has none for text.
+- **With `font_mode="solid"`** and lines closed up, each line paints over the foot of the
+  one above. The attribute's help says so.
+- **Not done:** the [board test](board-test/README.md), which also times a full 128x64 of
+  small text against separate labels.
+
 ## Decisions for the owner
 
 [16](../PLAN.md#the-owners-decisions) a label mode or an element of its own.
@@ -80,3 +101,4 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2027-01-01 | Built under the owner's go-ahead for the rest of the phase |

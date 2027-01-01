@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: c605087818168a55-367
+// fingerprint: 3294d14628ede811-377
 
 #include "ui.hpp"
 
@@ -18,7 +18,7 @@
 constexpr u8g2gl_style ui_looks[] = {
     // [0] labels.clipped, labels.dotted, labels.scrolled, labels.circled, labels.card_line,
     //     labels.still, labels.still_tag, labels.news, labels.plate, labels.tape, labels.side,
-    //     labels.wide
+    //     labels.wide, labels.wrapped
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_tr),
 };

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 128x64 of small text in one label. Never shown: only timed. -->
+<screen name="timed_wrap">
+    <view>
+        <u8g2gl_label name="all" x="0" y="0" width="130" height="64" font="u8g2_font_5x8_tr" long_mode="wrap"
+                      text="The quick brown fox jumps&#10;over the lazy dog, then it&#10;rests by the gate for some&#10;time before it goes around&#10;the field again. The dog a&#10;little later wakes up, and&#10;looks for the fox all over&#10;the farm, but it has gone." />
+    </view>
+</screen>

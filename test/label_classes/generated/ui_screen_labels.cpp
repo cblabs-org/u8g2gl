@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 97c7d13b39b65588-2c4f
+// fingerprint: af788bff99d036ad-2ed5
 
 #include "ui.hpp"
 
@@ -18,6 +18,7 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/label/u8g2gl_turned_label.h"
 #include "widgets/label/u8g2gl_turned_scroll_label.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 
 // --- Objects, in document order: index is draw order ---
 static u8g2gl_label ui_obj_clipped;  // 0
@@ -33,6 +34,7 @@ static wd_plate ui_obj_plate;  // 9
 static wd_tape ui_obj_tape;  // 10
 static u8g2gl_turned_label ui_obj_side;  // 11
 static u8g2gl_turned_scroll_label ui_obj_wide;  // 12
+static u8g2gl_wrap_label ui_obj_wrapped;  // 13
 // "still_rule" is not here: no object required
 // "news_rule" is not here: no object required
 
@@ -48,6 +50,7 @@ wd_plate& ui_labels_plate = ui_obj_plate;
 wd_tape& ui_labels_tape = ui_obj_tape;
 u8g2gl_turned_label& ui_labels_side = ui_obj_side;
 u8g2gl_turned_scroll_label& ui_labels_wide = ui_obj_wide;
+u8g2gl_wrap_label& ui_labels_wrapped = ui_obj_wrapped;
 
 // --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -67,6 +70,7 @@ static u8g2gl_obj* const ui_screen_labels_objs[] = {
     &ui_obj_tape,
     &ui_obj_side,
     &ui_obj_wide,
+    &ui_obj_wrapped,
 };
 static const uint8_t ui_screen_labels_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_clipped
@@ -82,6 +86,7 @@ static const uint8_t ui_screen_labels_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_tape
     U8G2GL_NO_PARENT,  // ui_obj_side
     U8G2GL_NO_PARENT,  // ui_obj_wide
+    U8G2GL_NO_PARENT,  // ui_obj_wrapped
 };
 
 // --- init: construct, set looks, set properties, register bindings, view ready ---
@@ -89,7 +94,7 @@ void ui_screen_labels_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
     // binding or a widget's view-ready hook) carries its contents.
-    const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 13);
+    const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 14);
 
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static. Each layout +
@@ -111,6 +116,7 @@ void ui_screen_labels_init() {
     ui_obj_tape.set_look(ui_looks[0]);
     ui_obj_side.set_look(ui_looks[0]);
     ui_obj_wide.set_look(ui_looks[0]);
+    ui_obj_wrapped.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_clipped.set_coords(0, 0, 60, 10);
@@ -167,6 +173,12 @@ void ui_screen_labels_init() {
     ui_obj_wide.set_long_mode(U8G2GL_LONG_SCROLL);
     ui_obj_wide.set_scale(2);
 
+    ui_obj_wrapped.set_coords(0, 0, 60, 30);
+    ui_obj_wrapped.set_text("Two words\nand a line");
+    ui_obj_wrapped.set_long_mode(U8G2GL_LONG_WRAP);
+    ui_obj_wrapped.set_line_spacing(1);
+    ui_obj_wrapped.set_max_lines(2);
+
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object ---
     // No bindings to register.
@@ -191,7 +203,7 @@ uint32_t ui_screen_labels_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
     // is not shown; inside ui_handler() it is the tree already open.
-    const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 13);
+    const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 14);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_clipped.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_dotted.tick(now_ms));
@@ -206,6 +218,7 @@ uint32_t ui_screen_labels_tick(uint32_t now_ms) {
     next = u8g2gl_min(next, ui_obj_tape.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_side.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_wide.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_wrapped.tick(now_ms));
     return next;
 }
 
@@ -237,13 +250,14 @@ void ui_screen_labels_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 10);  // ui_obj_tape
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 11);  // ui_obj_side
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 12);  // ui_obj_wide
+    u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 13);  // ui_obj_wrapped
 }
 
 // --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_labels_desc = {
     ui_screen_labels_objs,
     ui_screen_labels_parents,
-    13,
+    14,
     ui_screen_labels_init,
     ui_screen_labels_activate,
     ui_screen_labels_deactivate,

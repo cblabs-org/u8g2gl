@@ -86,7 +86,7 @@ The events each element offers its C++ ancestors' `on_child_event()` hook, as it
 | [`u8g2gl_clock`](u8g2gl_clock.md) | `minute_changed` | The minute it shows changed, including when its time first became known. |
 | [`u8g2gl_clock`](u8g2gl_clock.md) | `time_unknown` | Its known time became unknown (--:--); not repeated while it stays so. |
 | [`u8g2gl_label`](u8g2gl_label.md) | `scroll_cycle` | A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms. |
-| [`u8g2gl_label`](u8g2gl_label.md) | `overflow_changed` | Its text started or stopped being wider than its box, in any long_mode. |
+| [`u8g2gl_label`](u8g2gl_label.md) | `overflow_changed` | Its text started or stopped being wider than its box, in any long_mode; under wrap, having more lines than are drawn. |
 | [`u8g2gl_list`](u8g2gl_list.md) | `value_changed` | A press chose another row, after the subject was written. |
 | [`u8g2gl_progress_bar`](u8g2gl_progress_bar.md) | `animation_done` | Its animated fill reached its value; not for an instant change (animate_duration_ms 0). |
 | [`u8g2gl_radio`](u8g2gl_radio.md) | `value_changed` | A press chose it, after the subject was written. A press on the one already chosen changes nothing. |

@@ -64,6 +64,7 @@
 
 .field-controls { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
 .field-controls input[type='text'],
+.field-controls textarea,
 .field-controls select {
   flex: 1;
   min-width: 0;
@@ -74,7 +75,8 @@
   color: var(--text);
   font: 12px ui-monospace, Menlo, monospace;
 }
-.field-controls input[type='text'].default::placeholder { color: var(--text-dim); }
+.field-controls textarea { resize: vertical; }
+.field-controls input[type='text'].default::placeholder, .field-controls textarea.default::placeholder { color: var(--text-dim); }
 .field-controls input[aria-invalid='true'] { border-color: var(--error); }
 .field-controls button {
   padding: 1px 6px;
