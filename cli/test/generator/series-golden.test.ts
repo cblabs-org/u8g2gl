@@ -97,7 +97,7 @@ describe('series: the generated C++', () => {
       compiledFonts: compiledAssets.fonts,
       bdfLicenceFiles: loaded.bdfLicenceFiles,
       generatorVersion: GOLDEN_GENERATOR_VERSION,
-      target: loaded.model.project.targets[0]!,
+      target: generated.target!,
     }).files;
     for (const [folder, files] of [['expected', generated.files], ['expected_editor', editor]] as const) {
       const directory = join(fixtureDir, folder);
@@ -128,7 +128,7 @@ describe('series: the reports', async () => {
     realised: generated.realised!,
     resolved: generated.resolved!,
     capacities: generated.capacities!,
-    target: generated.target!,
+    target: loaded.model.project.targets[0]!,
     generatorVersion: GOLDEN_GENERATOR_VERSION,
     images: compiledAssets.images,
     compiledFonts: compiledAssets.fonts,
