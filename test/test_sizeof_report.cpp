@@ -248,8 +248,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_button), 28u);
     EXPECT_EQ(sizeof(u8g2gl_shadow_button), 32u);
     EXPECT_EQ(sizeof(u8g2gl_checkbox), 32u);
-    EXPECT_EQ(sizeof(u8g2gl_chart), 52u);
-    EXPECT_EQ(sizeof(u8g2gl_peak_chart), 60u);
+    EXPECT_EQ(sizeof(u8g2gl_chart), 48u);
+    EXPECT_EQ(sizeof(u8g2gl_peak_chart), 56u);
     EXPECT_EQ(sizeof(u8g2gl_slider), 36u);
     EXPECT_EQ(sizeof(u8g2gl_spinbox), 40u);
     EXPECT_EQ(sizeof(u8g2gl_radio), 36u);

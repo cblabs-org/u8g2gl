@@ -70,25 +70,25 @@ Drawn by a trial, with the real U8g2 and the 3.1 series:
 15. **With no series bound** it draws nothing on the device. The palette's chart arrives
     with its outline showing on the canvas and "Declare a subject…" offered for its binding.
 
-## What it is expected to cost
+## What it costs
 
-| | RAM | Flash | Basis |
+Measured in linked firmware on ESP32, ESP32-C3 and RP2040, over a program that already has
+the series. The approved estimates are beside them.
+
+| | RAM | Flash | Approved estimate |
 |---|---:|---:|---|
-| First chart, line or trace, fixed scale | 48 to 60 | 1100 to 1500 | the drawing is 652 to 840; the rest is judged from the slider |
-| Having both line and trace | 0 | under 50 | one function |
-| Bars as well | 0 | 250 to 350 | compiled |
-| Automatic scale | 0 | 440 to 610 | compiled; 64-bit sums, to be made smaller |
-| Numbers | 0 | 200 to 330 | compiled |
-| Peak marks | 8, and 1 for each bar | 200 to 300 | estimate |
-| Each further chart | 48 to 60 | 80 to 130 | estimate, from the slider |
+| First chart, line or trace, fixed scale | 64 to 72 | 1852 to 2914 | 68 to 80 RAM, 1100 to 1500 flash |
+| First chart, bars | 64 to 72 | 1236 to 2122 | none |
+| Having both line and trace | 0 | 40 to 84 | under 50 |
+| Bars as well as a line | 0 | 288 to 474 | 250 to 350 |
+| Automatic scale | 0 | 300 to 436 | 440 to 610 |
+| Numbers, without their font | 0 | 517 to 857 | 200 to 330 |
+| Peak marks | 8, and 1 for each bar | 708 to 1092 | 200 to 300 |
+| Each further chart | 64 to 80 | 60 to 146 | 68 to 80 RAM, 80 to 130 flash |
 
-The binding is 20 bytes of RAM more, as 3.1 says. "Compiled" is the trial's code built for
-ESP32, ESP32-C3 and RP2040, before linking. The phase plan guessed 900 to 1500 of flash and
-40 to 48 of RAM: **the RAM is likely to be higher than that.** WO2 measures it, and tries
-to bring it down.
-
-**A whole example:** a day of temperatures, 96 readings, with numbers and automatic scale is
-284 to 296 bytes of RAM and about 2.1 to 3.0 KB of flash, the series included.
+**RAM came out as planned or lower; flash came out higher** for the line, the numbers and the
+peak marks, which had been judged from the slider. The first line chart was 3180 on ESP32
+until it stopped using the general line drawing, which saved 800.
 
 ## Work orders
 
@@ -175,3 +175,4 @@ falling peak marks were drawn once, not moved.
 |---|---|
 | 2027-01-01 | Drafted for the owner's review |
 | 2027-01-01 | **Approved by the owner in the phase 3 session** ("Approve 3.2"), with decisions 6, 7, 10 and 11 as recommended |
+| 2027-01-01 | **WO1 to WO5 built.** `type` must be written, so that a design with bars alone does not link the line. `smallest_range` is also the step a nearly steady scale moves by. Peak memory is sized by the bound series. A project's own widgets cannot use the new manifest marks (`used_when`, `needs`, `column_each`) yet |

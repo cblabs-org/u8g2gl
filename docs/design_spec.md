@@ -796,6 +796,7 @@ C++.
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
+| `<u8g2gl_chart>` | A series as a line, bars, or a trace that overwrites itself, on a fixed or an automatic scale (schema 1.2) | `type`, `bind_series`, `scale`, `min_value`, `max_value`, `smallest_range`, `show_range`, `decimals`, `font`, `grid_lines`, `bar_gap`, `peaks`, `peak_fall_px_per_sec` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -2139,7 +2140,11 @@ the CLI or the editor host names a widget that uses one.
   instance's attribute or, unwritten, the prop's default. An unknown factor, one
   naming a prop that is not `int`, or an empty one is a manifest error
   (`U8G2GL_INVALID_DATA_DECLARATION`). Any bounds on the factors are the props'
-  own to state.
+  own to state. **A framework manifest may also name** a `bool` prop, which is 1
+  or 0, or a `series` binding, which is how many readings the series an instance
+  is given holds, 0 with none (*3.2*): the chart's peak marks are
+  `bytes="peaks*bind_series"`. Nothing is declared or reported for a prop that is
+  off. In a project's widget those are refused as any other unknown factor is.
 - **`help`** is the reference page's description.
 - Only a widget with a C++ class of its own may declare one. The
   schema version is unchanged.
@@ -2837,6 +2842,18 @@ draws for itself. `excludes="<prop>"` on a `<prop>` names another that cannot be
 written beside it, because only one of the two could be drawn (`glyph` and
 `glyphs`): both written is `U8G2GL_OVERCONSTRAINED`. A name in either that is not
 a property of the element is `U8G2GL_UNKNOWN_ATTRIBUTE`.
+
+**What depends on another attribute** (*3.2*). Three more marks, in a framework
+manifest only:
+
+- `used_when="type=bar"` on a `<prop>`: it does nothing unless that prop has that
+  value, written or by default. Writing it otherwise is
+  `U8G2GL_INERT_ATTRIBUTE`, and the designer offers it only when it holds.
+- `needs="font"` on a `bool` prop: `true` needs that other prop to have a value,
+  its own or a style's, or it is `U8G2GL_MISSING_REQUIRED`.
+- `column_each="type=bar"` on a series `<bind>`: while it holds, each place in the
+  series needs a column of pixels, and a width with fewer is
+  `U8G2GL_SERIES_TOO_LONG`, a warning.
 
 ### 13.2 Type mapping
 

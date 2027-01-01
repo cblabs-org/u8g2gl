@@ -52,7 +52,7 @@ generated code goes ([§5.1](../design_spec.md#51-u8g2glxml)).
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main" ram_budget="8192">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="180" />
@@ -71,7 +71,7 @@ The root.
 
 | Attribute | Required | Description |
 |---|---|---|
-| `schema` | yes | The XML vocabulary's version, `1.0`, `1.1` or `1.2`. New projects start on `1.2`. An older one can keep its number until you use something a later one added: `1.1` added `draw_color` on a shape and `shadow` on a button, and `1.2` added `<series>`. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
+| `schema` | yes | The XML vocabulary's version, `1.0`, `1.1` or `1.2`. New projects start on `1.2`. An older one can keep its number until you use something a later one added: `1.1` added `draw_color` on a shape and `shadow` on a button, and `1.2` added `<series>` and the chart that draws one. A later `u8g2gl` reads every 1.x version up to its own. One older than `1.0` is refused with a list of what to change, and a newer one until you update `u8g2gl` ([§15.4](../design_spec.md#154-schema-versioning)). |
 | `name` | yes | The project's name, shown by the designer and in generated file headers. |
 | `version` | yes | Your project's own version. Recorded, never interpreted. |
 
@@ -101,7 +101,7 @@ designer's display picker chooses one. `validate` warns
 
 <!-- check: project expect=U8G2GL_TARGET_NO_DISPLAY -->
 ```xml
-<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main" />
     </targets>
@@ -116,7 +116,7 @@ display, with a placeholder for each pin.
 
 <!-- check: project expect=U8G2GL_REMOVED_ATTRIBUTE -->
 ```xml
-<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" address="0x3C" />
@@ -208,8 +208,9 @@ An enum subject is an int subject at run time, so it binds wherever an int one
 does. The generator also declares a C++ enum of its values, so your firmware
 writes `ui_set_weather(UI_WEATHER_RAIN)`.
 
-A series keeps the newest readings, and is drawn by a widget with a
-`<bind type="series">` ([how to write one](customising-with-cpp.md#draw-a-graph-of-readings)).
+A series keeps the newest readings, and is drawn by a
+[chart](attributes.md#charts), or by a widget with a `<bind type="series">`
+([how to write one](customising-with-cpp.md#draw-a-graph-of-readings)).
 Your firmware has three functions for it:
 
 ```cpp

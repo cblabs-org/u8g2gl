@@ -41,6 +41,11 @@ function headerFor(stem: string): string | undefined {
   return path === undefined ? undefined : readFileSync(path, 'utf-8');
 }
 
+/** The class a setter takes for a subject type: a series has one of its own (u8g2gl_series.h). */
+function subjectClass(type: string): string {
+  return type === 'series' ? 'u8g2gl_series_base' : `u8g2gl_subject_${type}_base`;
+}
+
 const texts = runtimeManifestTexts();
 
 // The manifests on disk, not the bundle: a manifest edit is checked here before
@@ -258,16 +263,16 @@ describe('Widget Manifests', () => {
           const methods = methodsAlongChain(manifest);
           const missing = manifest.api.bindings
             .filter((b) => {
-              const subjectParam = `u8g2gl_subject_${b.type}_base*`;
+              const subjectParam = `${subjectClass(b.type)}*`;
               return !methods.some((m) => m.name === b.setter && m.params[0]?.type === subjectParam);
             })
-            .map((b) => `${b.name} -> ${b.setter}(u8g2gl_subject_${b.type}_base*)`);
+            .map((b) => `${b.name} -> ${b.setter}(${subjectClass(b.type)}*)`);
           expect(missing).toEqual([]);
         });
 
         it('every <bind type=> is a subject type', () => {
           const invalid = manifest.api.bindings
-            .filter((b) => !subjectTypes.includes(b.type))
+            .filter((b) => b.type !== 'series' && !subjectTypes.includes(b.type))
             .map((b) => `${b.name}: ${b.type}`);
           expect(invalid).toEqual([]);
         });

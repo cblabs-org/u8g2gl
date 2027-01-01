@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="charts">
+    <view>
+        <u8g2gl_chart name="heart" x="0" y="0" width="120" height="30" type="trace" max_value="255" bind_series="heart" />
+        <u8g2gl_chart name="day" x="0" y="33" width="120" height="31" type="line" scale="auto" smallest_range="20" show_range="true" decimals="1" grid_lines="1" font="u8g2_font_4x6_tr" bind_series="outside" />
+        <u8g2gl_chart name="music" x="128" y="0" width="128" height="64" type="bar" max_value="255" peaks="true" bind_series="bands" />
+    </view>
+</screen>

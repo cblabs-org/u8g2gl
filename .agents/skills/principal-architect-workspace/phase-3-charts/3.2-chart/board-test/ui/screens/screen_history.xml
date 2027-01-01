@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="history">
+    <view>
+        <u8g2gl_label name="title" x="0" y="0" width="256" height="10" font="u8g2_font_6x10_tr" text="16383 readings, one is 900" />
+        <u8g2gl_chart name="years" x="0" y="12" width="256" height="52" type="line" scale="auto" show_range="true" font="u8g2_font_4x6_tr" bind_series="years" />
+    </view>
+</screen>

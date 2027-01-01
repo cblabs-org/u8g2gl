@@ -294,7 +294,7 @@ The table writes:
 it's a real enum, `ui_units_t`, with `UI_UNITS_METRIC` and
 `UI_UNITS_IMPERIAL`, so your firmware can't set a value the screens don't know.
 Elements compare against it by name. See
-[subjects](../reference/project-files.md#subjects-int-string-bool-time-and-enum).
+[subjects](../reference/project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 **Gotchas:**
 

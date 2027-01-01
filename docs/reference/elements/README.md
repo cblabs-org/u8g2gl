@@ -43,6 +43,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 
 | Element | What it is |
 |---|---|
+| [`<u8g2gl_chart>`](u8g2gl_chart.md) | A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's. |
 | [`<u8g2gl_progress_bar>`](u8g2gl_progress_bar.md) | A bar filled in proportion to a value, optionally animated and labelled with a percentage. |
 
 ## Layout

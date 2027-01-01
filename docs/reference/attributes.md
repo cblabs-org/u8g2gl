@@ -25,6 +25,8 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <bool name="online" value="true" />
         <string name="station" value="Ashby Road" max_len="24" />
         <enum name="weather" values="clear,cloud,rain" value="clear" />
+        <series name="outside" type="int16" length="96" />
+        <series name="bands" type="uint8" length="16" />
     </subjects>
     <styles>
         <style name="body" font="u8g2_font_6x10_tr" />
@@ -32,6 +34,7 @@ that shows a mistake says which diagnostic it gets. The examples share this
     </styles>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />
+        <builtin name="u8g2_font_4x6_tr" />
     </fonts>
 </globals>
 ```
@@ -709,6 +712,76 @@ ui_wifi_networks_items.commit();
 
 If there are fewer rows than before, a highlight past the end moves to the last
 one. The value stays as it was until someone chooses.
+
+## Charts
+
+A [`<u8g2gl_chart>`](elements/u8g2gl_chart.md) draws a
+[series](project-files.md#subjects-int-string-bool-time-enum-and-series), the list
+of readings your sketch adds to. `type` says how:
+
+| `type` | Draws | Good for |
+|---|---|---|
+| `line` | The newest reading at the right, the oldest at the left | A day of temperatures |
+| `bar` | One bar for each place in the series, standing on zero | An equalizer, rain for each day |
+| `trace` | A line that stays still, where each new reading overwrites the oldest, with a small gap ahead of it | A heartbeat, a sensor read many times a second |
+
+This one shows a day of temperatures, a reading every 15 minutes, above an
+equalizer with 16 bands. `outside` counts in tenths of a degree, so 205 is 20.5:
+
+<!-- check: view -->
+```xml
+<u8g2gl_chart name="day" x="0" y="0" width="128" height="40" type="line" scale="auto"
+              show_range="true" decimals="1" font="u8g2_font_4x6_tr" bind_series="outside" />
+<u8g2gl_chart name="music" x="0" y="42" width="128" height="22" type="bar" max_value="255"
+              peaks="true" bind_series="bands" />
+```
+
+```cpp
+ui_add_outside(205);         // every 15 minutes
+ui_set_bands(levels, 16);    // many times a second, from a uint8_t levels[16]
+```
+
+**A line takes a series of any length.** When it has more readings than the chart
+has columns, several share one, which is drawn from the lowest to the highest, so
+a single spike still shows. With fewer, they are joined. A missing reading,
+`U8G2GL_NO_READING`, leaves a gap. Bars need a pixel each, so keep their series
+shorter than the chart is wide.
+
+**The scale** is `min_value` to `max_value`, 0 to 100 when left out. A reading off
+the scale is drawn at its edge. With `scale="auto"` the chart finds the nearest round
+numbers that hold every reading, steps of 1, 2 or 5 times a power of ten, so it
+changes only now and then. `smallest_range` stops small changes in a steady
+reading from filling the chart. Write it in the series's own units: 20 is two
+degrees here.
+
+**`show_range`** writes the top and bottom of the scale at the left, which takes
+about 18 columns with a 4x6 font. **`grid_lines`** adds dotted lines across.
+
+**Two lines on one chart:** put two charts in the same place, with the same fixed
+scale, each on its own series.
+
+**A trace is as smooth as the display is fast.** Every new reading sends the whole
+display again, so add several readings at a time if yours come faster than that.
+
+### What a chart costs
+
+Bytes added to a program that already has the series:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First chart, `line` or `trace` | 64 to 72 | 2384 | 2914 | 1852 |
+| First chart, `bar` | 64 to 72 | 1712 | 2122 | 1236 |
+| `bar` beside a `line` or `trace` | 0 | 344 | 474 | 288 |
+| `scale="auto"` | 0 | 332 | 436 | 300 |
+| `show_range="true"`, without its font | 0 | 805 | 857 | 517 |
+| `peaks="true"` | 8, and 1 for each bar | 944 | 1092 | 708 |
+| Each further chart | 64 to 80 | 60 | 146 | 84 |
+
+Each part is in your firmware only if some chart uses it. Of the RAM, 48 bytes are the
+chart (56 with peak marks) and the rest is its binding. The [series](optional-features.md#series)
+adds its own. Measured on 2027-01-01 as
+[the optional features were](optional-features.md#what-each-one-costs), with runtime
+and CLI 1.3.0.
 
 ## Events
 

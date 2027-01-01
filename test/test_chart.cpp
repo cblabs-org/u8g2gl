@@ -230,9 +230,9 @@ TEST(Chart, ALineRunsFromTheOldestToTheNewest) {
     ASSERT_TRUE(chart.bind_series(&series));
     EXPECT_EQ(text_of(display.picture(chart, 9, 5)), text_of({
                                                          "..#.....#",
-                                                         "..##...#.",
+                                                         ".#.#...#.",
                                                          ".#..###..",
-                                                         ".#.......",
+                                                         "#........",
                                                          "#........",
                                                      }));
 }

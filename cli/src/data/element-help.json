@@ -291,6 +291,23 @@
         "                     show_percent_text=\"true\" font=\"u8g2_font_6x10_tr\" />"
       ]
     },
+    "u8g2gl_chart": {
+      "globals": [
+        "<subjects>",
+        "    <series name=\"outside\" type=\"int16\" length=\"96\" />",
+        "    <series name=\"bands\" type=\"uint8\" length=\"16\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_4x6_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_chart name=\"day\" x=\"0\" y=\"0\" width=\"128\" height=\"40\" type=\"line\" scale=\"auto\"",
+        "              show_range=\"true\" decimals=\"1\" font=\"u8g2_font_4x6_tr\" bind_series=\"outside\" />",
+        "<u8g2gl_chart name=\"music\" x=\"0\" y=\"42\" width=\"128\" height=\"22\" type=\"bar\" max_value=\"255\"",
+        "              peaks=\"true\" bind_series=\"bands\" />"
+      ]
+    },
     "u8g2gl_switch": {
       "globals": [
         "<subjects>",
