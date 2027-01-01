@@ -1100,7 +1100,7 @@ function checkElements(
     checkImageSize(element, context, rules.images, emit);
     for (const diagnostic of [
       ...rangeDiagnostics(element, manifest, rules.styles(element), describeNode(element.node)),
-      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, describeNode(element.node))),
+      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, rules.styles(element), describeNode(element.node))),
     ]) {
       emit(element.node, diagnostic);
     }
