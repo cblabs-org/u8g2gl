@@ -14,7 +14,8 @@
  * Description: Each example folder holds, in the layout `init --arduino`
  *              writes:
  *              - src/u8g2gl/: the tutorial's scenario's finished project
- *                (test/scenarios/<name>/project/), byte for byte.
+ *                (test/scenarios/<name>/project/), or a sample's
+ *                (test/samples/<name>/project/), byte for byte.
  *              - src/u8g2gl/generated/: what the built CLI generates from it
  *                now, stamped 0.0.0-golden as the scenarios' own is, so a CLI
  *                release rewrites no example. build-arduino-library.mjs puts
@@ -42,7 +43,7 @@
  * Exports:
  * - EXAMPLES_DIR:             The folder's name at the repository root
  * - EXAMPLE_GENERATOR_VERSION: The version stamped into committed generated code
- * - EXAMPLES:                 Each example: its folder, scenario, tutorial and header text
+ * - EXAMPLES:                 Each example: its folder, scenario and tutorial or sample, and header text
  * - isLocalExampleFile():     Whether a path under examples/ is a local build's, not an example's
  * - boardBlocks():            A tutorial's board blocks, by name
  * - assembleSketch():         The starter with a tutorial's blocks in place
@@ -72,6 +73,9 @@ const REFRESH = 'node scripts/examples.mjs';
 const HAND_WRITTEN = ['README.md'];
 
 const TUTORIALS = 'docs/tutorials';
+const SAMPLES = 'test/samples';
+/** The encoder and button code the sketch of every sample worked by hand starts with. */
+const SAMPLE_INPUTS = `${SAMPLES}/inputs.cpp`;
 /** The newest stable release's (scripts/hosting/generate-firebase-json.mjs): an example ships with the runtime, so it knows no CLI release. */
 const TUTORIALS_URL = `https://u8g2gl.com/${TUTORIALS}`;
 
@@ -80,8 +84,20 @@ const OLED_128X64 = [
   'ESP32 boards GPIO 22 is SCL and GPIO 21 is SDA), with no reset pin.',
 ];
 
+const WIDE_WITH_CONTROLS = [
+  'Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the',
+  'board\'s own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and',
+  'reset go to the DISPLAY_ pins set below.',
+  'Controls: a rotary encoder, or previous, next and press buttons, or both, each',
+  'between its pin below and GND.',
+];
+
+const WIDE = WIDE_WITH_CONTROLS.slice(0, 3);
+
 /**
- * The examples, numbered after the tutorials (owner decision, A-1 Q3).
+ * The examples, numbered after the tutorials (owner decision, A-1 Q3), then the
+ * samples, which no tutorial builds (test/samples/README.md). `controls` marks
+ * one worked by an encoder or buttons, whose sketch starts with inputs.cpp.
  * `shows` and `wiring` are the header comment's lines. The wiring names no pin
  * the sketch itself sets, so the comment can't disagree with the code.
  */
@@ -132,7 +148,50 @@ export const EXAMPLES = [
     ],
     wiring: OLED_128X64,
   },
+  {
+    folder: '05_AlarmClock',
+    sample: 'alarm',
+    controls: true,
+    title: 'an alarm clock',
+    shows: [
+      'One focus ring through two numbers, two checkboxes and a button. Turn to move,',
+      'press a number, and turn to change it.',
+    ],
+    wiring: WIDE_WITH_CONTROLS,
+  },
+  {
+    folder: '06_Sliders',
+    sample: 'sliders',
+    controls: true,
+    title: 'sliders and number steppers',
+    shows: ['Volume, heating, balance, and the brightness of the display itself.'],
+    wiring: WIDE_WITH_CONTROLS,
+  },
+  {
+    folder: '07_MenuAndLists',
+    sample: 'menu',
+    controls: true,
+    title: 'a menu and lists',
+    shows: [
+      'A menu that opens three screens, with radio buttons, a selector, and a list',
+      'the sketch fills while it runs.',
+    ],
+    wiring: WIDE_WITH_CONTROLS,
+  },
+  {
+    folder: '08_Charts',
+    sample: 'charts',
+    title: 'charts',
+    shows: [
+      'A heartbeat, a temperature and a music equalizer: the chart\'s three types. The',
+      'sketch makes the readings up, so it needs nothing but the display.',
+    ],
+    wiring: WIDE,
+  },
 ];
+
+/** Where an example's project is, from the repository root: a tutorial's scenario, or a sample with no tutorial. */
+const projectFolder = (example) => (example.sample === undefined ? `test/scenarios/${example.scenario}/project` : `${SAMPLES}/${example.sample}/project`);
 
 /** Code-unit order, never locale order (§13.9): one order on every machine. */
 const codeUnitOrder = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
@@ -263,8 +322,9 @@ function sketchHeader(example, number, libraries) {
     `Example ${number}: ${example.title}`,
     '',
     ...example.shows,
-    'This is the finished project of the tutorial that builds it step by step:',
-    `${TUTORIALS_URL}/${example.tutorial}`,
+    ...(example.tutorial === undefined
+      ? ['The hosted designer has it too: File > Open a sample, at', 'https://design.u8g2gl.com']
+      : ['This is the finished project of the tutorial that builds it step by step:', `${TUTORIALS_URL}/${example.tutorial}`]),
     '',
     ...example.wiring,
     '',
@@ -355,8 +415,8 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     const folder = `${EXAMPLES_DIR}/${example.folder}`;
     const add = (path, content, from) => expected.set(`${folder}/${path}`, { bytes: Buffer.from(content), from });
 
-    // --- Step 1: The scenario's finished project ---
-    const project = `test/scenarios/${example.scenario}/project`;
+    // --- Step 1: The scenario's or the sample's finished project ---
+    const project = projectFolder(example);
     for (const path of filesUnder(join(repoRoot, project))) {
       add(`src/u8g2gl/${path}`, readFileSync(join(repoRoot, project, path)), `${project}/${path}`);
     }
@@ -377,16 +437,20 @@ export async function expectedExamples(cli, repoRoot = REPO) {
       add(`src/u8g2gl/generated/${file.path}`, file.content, `what the CLI generates from ${project}`);
     }
 
-    // --- Step 3: The sketch, from init's starter and the tutorial's blocks ---
-    const tutorial = `${TUTORIALS}/${example.tutorial}`;
-    const layout = (kind, path) => cli.layoutFiles(kind, example.scenario, undefined, example.folder, kind === 'platformio' ? runtime : undefined).find((f) => f.path === path).text;
+    // --- Step 3: The sketch, from init's starter and the tutorial's or the sample's blocks ---
+    const source = example.sample === undefined ? `${TUTORIALS}/${example.tutorial}` : `${SAMPLES}/${example.sample}/board.md`;
+    const layout = (kind, path) => cli.layoutFiles(kind, example.sample ?? example.scenario, undefined, example.folder, kind === 'platformio' ? runtime : undefined).find((f) => f.path === path).text;
     let code;
     try {
-      code = assembleSketch(layout('arduino', `${example.folder}.ino`), boardBlocks(readFileSync(join(repoRoot, tutorial), 'utf8')));
+      const blocks = boardBlocks(readFileSync(join(repoRoot, source), 'utf8'));
+      if (example.controls === true) {
+        blocks.set('above-setup', `${readFileSync(join(repoRoot, SAMPLE_INPUTS), 'utf8')}\n${blocks.get('above-setup')}`);
+      }
+      code = assembleSketch(layout('arduino', `${example.folder}.ino`), blocks);
     } catch (error) {
-      throw new Error(`${tutorial}: ${error.message}`);
+      throw new Error(`${source}: ${error.message}`);
     }
-    add(`${example.folder}.ino`, `${sketchHeader(example, index + 1, libraries)}${code}`, `the sketch ${tutorial} builds`);
+    add(`${example.folder}.ino`, `${sketchHeader(example, index + 1, libraries)}${code}`, `the sketch ${source} builds`);
 
     // --- Step 4: PlatformIO's project file ---
     add('platformio.ini', platformioIni(example, layout('platformio', 'platformio.ini')), 'the environment init --platformio writes, naming the runtime in library.json');

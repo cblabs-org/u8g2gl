@@ -38,7 +38,8 @@ The IDE doesn't put a new ZIP over an old copy, so delete the old one first:
 
 ## Try an example
 
-**File › Examples › U8G2GL** lists the finished project of each tutorial:
+**File › Examples › U8G2GL** lists the finished project of each tutorial, and four that
+show the controls and the charts:
 
 | Example | Tutorial |
 |---|---|
@@ -46,6 +47,10 @@ The IDE doesn't put a new ZIP over an old copy, so delete the old one first:
 | `02_DeparturesBoard` | [A departures board](../tutorials/02-departures-board.md) |
 | `03_SettingsMenu` | [A settings menu](../tutorials/03-settings-menu.md) |
 | `04_LayoutCppWidget` | [A layout + C++ widget](../tutorials/04-layout-cpp-widget.md) |
+| `05_AlarmClock` | None: a focus ring through numbers, checkboxes and a button |
+| `06_Sliders` | None: sliders and number steppers |
+| `07_MenuAndLists` | None: a menu, radio buttons, a selector and lists |
+| `08_Charts` | None: a heartbeat, a temperature and a music equalizer |
 
 Open one, change its pins to the ones you wired, choose your board and press
 **Verify**. The comment at the top says which display it is for. To change what

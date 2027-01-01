@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="about">
+    <view>
+        <u8g2gl_label name="title" x="0" y="4" width="200" height="14" font="u8g2_font_helvB10_tf" text="Fan controller" />
+        <u8g2gl_label name="version" x="0" y="24" width="200" height="10" font="u8g2_font_6x10_tf" text="Version 1.0" />
+        <u8g2gl_label name="made_with" x="0" y="38" width="200" height="10" font="u8g2_font_6x10_tf" text="Made with U8G2GL" />
+        <u8g2gl_button name="back" x="206" y="48" width="48" height="14" font="u8g2_font_6x10_tf" text="Back" radius="3" shadow="1">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

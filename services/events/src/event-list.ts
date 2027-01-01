@@ -34,7 +34,7 @@
  */
 
 /** The bundled samples, and `empty` for the empty project. */
-const SAMPLES = ['smoke', 'settings', 'departures', 'empty'] as const;
+const SAMPLES = ['smoke', 'settings', 'departures', 'alarm', 'sliders', 'menu', 'charts', 'empty'] as const;
 
 /** Every event, with the one extra field it must carry (none for most) and that field's values. */
 export const EVENTS = {

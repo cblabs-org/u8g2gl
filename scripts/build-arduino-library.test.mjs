@@ -137,7 +137,7 @@ describe('the examples', () => {
 
   test('each is a sketch the IDE lists, with its project beside it', () => {
     const inZip = new Set(built.files.map((f) => f.slice(LIBRARY_FOLDER.length + 1)));
-    for (const name of ['01_FirstScreen', '02_DeparturesBoard', '03_SettingsMenu', '04_LayoutCppWidget']) {
+    for (const name of ['01_FirstScreen', '02_DeparturesBoard', '03_SettingsMenu', '04_LayoutCppWidget', '05_AlarmClock', '06_Sliders', '07_MenuAndLists', '08_Charts']) {
       assert.ok(inZip.has(`examples/${name}/${name}.ino`), name);
       assert.ok(inZip.has(`examples/${name}/src/u8g2gl/u8g2gl.xml`), name);
       assert.ok(inZip.has(`examples/${name}/src/u8g2gl/generated/ui.hpp`), name);
