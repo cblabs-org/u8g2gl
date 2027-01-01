@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 1.2.0
 // target: main
-// fingerprint: 78ebf019fff91fe1-2953
+// fingerprint: d625ea0d681ad56f-296f
 
 #include "ui.hpp"
 
@@ -118,7 +118,7 @@ void ui_screen_settings_init() {
     ui_obj_cap_volume.set_text("Volume");
 
     ui_obj_volume.set_coords(50, 2, 96, 9);
-    ui_obj_volume.set_range(u8g2gl_range_of<0, 10>);
+    ui_obj_volume.set_range(u8g2gl_range_of<0, 10>::value);
 
     ui_obj_lbl_volume.set_coords(154, 2, 72, 10);
 
@@ -128,7 +128,7 @@ void ui_screen_settings_init() {
     ui_obj_heat.set_coords(50, 16, 72, 14);
     ui_obj_heat.set_format("%d\302\260C");
     ui_obj_heat.set_decimals(1);
-    ui_obj_heat.set_range(u8g2gl_range_of<50, 300, 5>);
+    ui_obj_heat.set_range(u8g2gl_range_of<50, 300, 5>::value);
 
     ui_obj_lbl_mode.set_coords(154, 18, 72, 10);
 
@@ -137,11 +137,11 @@ void ui_screen_settings_init() {
 
     ui_obj_balance.set_coords(50, 33, 48, 14);
     ui_obj_balance.set_format("%+d");
-    ui_obj_balance.set_range(u8g2gl_range_of<-5, 5>);
+    ui_obj_balance.set_range(u8g2gl_range_of<-5, 5>::value);
 
     ui_obj_brightness.set_coords(240, 0, 11, 64);
     ui_obj_brightness.set_orientation(U8G2GL_ORIENTATION_VERTICAL);
-    ui_obj_brightness.set_range(u8g2gl_range_of<0, 255, 25>);
+    ui_obj_brightness.set_range(u8g2gl_range_of<0, 255, 25>::value);
 
     ui_obj_cap_event.set_coords(0, 53, 36, 10);
     ui_obj_cap_event.set_text("Event:");
