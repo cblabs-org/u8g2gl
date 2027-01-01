@@ -555,6 +555,13 @@ export const DIAGNOSTIC_CODES = {
    */
   CHOICE_OPTIONS: 'U8G2GL_CHOICE_OPTIONS',
   /**
+   * A warning: the widest option of an element that shows one at a time, with
+   * the arrows beside it, does not fit its width. Judged by the font's
+   * narrowest character, so only what cannot fit is reported. Located at
+   * `width`.
+   */
+  OPTION_TOO_WIDE: 'U8G2GL_OPTION_TOO_WIDE',
+  /**
    * A warning: an element that is one of several choices is bound to no
    * subject, so it cannot be on and nothing hears that it was pressed.
    */

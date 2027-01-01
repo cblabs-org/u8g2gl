@@ -103,7 +103,8 @@ and its pixels did not change.
 - **A widget made from the list takes written options only.** Rows are declared by the
   list itself and are not inherited; `validate` says so.
 - **Nothing warns that an option is too wide** for a selector, as it does for a stepper's
-  number. It is clipped, or touches the arrows.
+  number. It is clipped, or touches the arrows. Added afterwards, for 1.2.1:
+  `U8G2GL_OPTION_TOO_WIDE`.
 
 ## Risks
 

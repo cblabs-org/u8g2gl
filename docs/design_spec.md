@@ -3415,6 +3415,7 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
    | `U8G2GL_NUMBER_TOO_WIDE` | The widest number an element with a `<range>` can show, written with its format and beside its arrows, is wider than the element. Warning, at `width`. Measured with the font's narrowest character, so it is never wrong but a proportional font may hide a near miss. Built-in fonts only |
+   | `U8G2GL_OPTION_TOO_WIDE` | The widest option of an element with a `<choice>` that shows one at a time (it takes no `rows`), beside its arrows, is wider than the element. Warning, at `width`. Measured as the row above is; one option alone has no arrows and is not judged |
 
    And those for an attribute that does nothing where it is written (§13.1, *V-1 WO2B*):
 

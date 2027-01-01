@@ -1342,6 +1342,29 @@ measured.
 
 More: [adjusting a value](attributes.md#adjusting-a-value).
 
+### OPTION_TOO_WIDE
+
+`U8G2GL_OPTION_TOO_WIDE`, a warning.
+
+A selector is too narrow for its widest option, so the option will be cut off or
+run into the arrows beside it.
+
+**Common cause:** a longer option added later, or a selector that shows the names
+of an enum subject's values.
+
+**Fix:** make it as wide as the message says, shorten the option, or use a
+narrower font. To show shorter words than an enum's names, write `options` with
+one for each value. The size is measured with the font's narrowest character, so
+with a proportional font leave a little more. A `<bdf>` font is not measured.
+
+<!-- check: view -->
+```xml
+<u8g2gl_selector name="speed" x="0" y="0" width="62" height="12" font="u8g2_font_6x10_tr"
+                 options="Automatic|Low|High" />
+```
+
+More: [choosing from options](attributes.md#choosing-from-options).
+
 ### CHOICE_OPTIONS
 
 `U8G2GL_CHOICE_OPTIONS`, an error, or a warning when it only does less than you
