@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="fan">
+    <view>
+        <u8g2gl_label name="cap_speed" x="0" y="1" width="100" height="10" font="u8g2_font_6x10_tf" text="Speed" />
+        <u8g2gl_radio name="speed_auto" x="0" y="15" width="100" height="12" font="u8g2_font_6x10_tf" text="Automatic" value="Auto" bind_value="fan" />
+        <u8g2gl_radio name="speed_low" x="0" y="30" width="100" height="12" font="u8g2_font_6x10_tf" text="Low" value="Low" bind_value="fan" />
+        <u8g2gl_radio name="speed_high" x="0" y="45" width="100" height="12" font="u8g2_font_6x10_tf" text="High" value="High" bind_value="fan" />
+        <u8g2gl_line name="divider" x1="109" y1="0" x2="109" y2="63" />
+        <u8g2gl_label name="cap_off" x="118" y="1" width="138" height="10" font="u8g2_font_6x10_tf" text="Switch off after" />
+        <u8g2gl_selector name="off_after" x="118" y="15" width="138" height="14" font="u8g2_font_6x10_tf" options="Never|30 minutes|1 hour|8 hours" bind_value="off_after" />
+        <u8g2gl_button name="back" x="206" y="48" width="48" height="14" font="u8g2_font_6x10_tf" text="Back" radius="3" shadow="1">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="speed_auto" />
+            <focus name="speed_low" />
+            <focus name="speed_high" />
+            <focus name="off_after" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

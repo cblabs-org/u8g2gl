@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <enum name="fan" values="Auto,Low,High" />
+        <int name="off_after" value="0" />
+        <string name="network" value="Not joined" max_len="20" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+        <builtin name="u8g2_font_helvB10_tf" />
+    </fonts>
+</globals>
