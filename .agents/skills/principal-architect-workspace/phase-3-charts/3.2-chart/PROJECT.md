@@ -95,7 +95,9 @@ to bring it down.
 In order, except that WO3 can start once WO2's header is settled.
 
 ### WO1: bring phase 2 up to date
-- Merge `phase-2` (2.6 is in) into `phase-3` with a direct git merge. A trial merge shows
+- Bring 2.6 into `phase-3` with a direct git merge: from `next` once phase 2's handover,
+  [pull request 283](https://github.com/cblabs-org/u8g2gl/pull/283), is merged, or from
+  `phase-2` if it is not. A trial merge of `phase-2` shows
   conflicts in one source file, `sample-shape.ts`, and in six generated ones, which are
   made again.
 - **Done when** the C++, CLI and designer unit tests pass on the merged `phase-3`.

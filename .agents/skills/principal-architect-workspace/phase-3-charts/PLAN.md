@@ -50,7 +50,12 @@ The files that hold most of 3.1 are untouched by phase 2: how subjects are parse
 named, counted, generated and budgeted. Phase 2 has changed the runtime's binding code
 (`u8g2gl_obj.cpp`), and 3.1 is designed not to need it.
 
-**How they stay together:** after each phase 2 project merges, `phase-2` is merged into
+**From 2027-01-01** the owner is moving phase 2 into `next`
+([pull request 283](https://github.com/cblabs-org/u8g2gl/pull/283)). Once that is merged,
+`phase-2` is gone and `phase-3` takes its updates from `next`, also by a direct git merge.
+`phase-3` stays separate and keeps 1.3.0.
+
+**How they stay together until then:** after each phase 2 project merges, `phase-2` is merged into
 `phase-3` before the next piece of work starts there. Fixes travel the same way. It is a
 direct git merge, never a pull request from `phase-2`: GitHub deletes a branch when a pull
 request from it merges, and only `next` is protected. For the same reason the only pull
