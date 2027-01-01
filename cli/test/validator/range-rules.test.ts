@@ -44,6 +44,36 @@ describe('a range has a lowest value below its highest', () => {
   });
 });
 
+describe('elements that show a value in a range', () => {
+  const gauge = (rest: string): string => `<u8g2gl_gauge name="g" x="0" y="0" width="32" height="32" ${rest} />`;
+  const bar = (rest: string): string => `<u8g2gl_progress_bar name="b" x="0" y="0" width="60" height="8" ${rest} />`;
+
+  it('a gauge and a bar take one, and a value inside it', () => {
+    expect(check(gauge('min_value="-20" max_value="50" value="-5"'))).toEqual([]);
+    expect(check(bar('min_value="-20" max_value="50" value="-5"'))).toEqual([]);
+    expect(check(bar('max_value="5000" value="4000"'))).toEqual([]);
+  });
+
+  it('a bar with none is still a percentage', () => {
+    expect(check(bar('value="100"'))).toEqual([]);
+    expect(check(bar('value="101"'))).toEqual(["OUT_OF_BOUNDS: 'value' on <u8g2gl_progress_bar> 'b' is 101, outside its range, 0 to 100."]);
+    expect(check(bar('value="-1"'))).toEqual([expect.stringContaining('is -1, outside its range, 0 to 100.')]);
+  });
+
+  it('a bar’s ends need schema 1.1, and a gauge does', () => {
+    const old = (view: string): readonly string[] => problemsOf({ globals, view, schema: '1.0' });
+    expect(old(bar('value="50"'))).toEqual([]);
+    expect(old(bar('max_value="10"'))).toEqual([expect.stringContaining('NEWER_SCHEMA_REQUIRED')]);
+    expect(old(gauge(''))).toEqual([expect.stringContaining('NEWER_SCHEMA_REQUIRED')]);
+  });
+
+  it('holds a gauge’s angles to a turn, and lets its sizes follow the dial', () => {
+    expect(check(gauge('start_angle="0" end_angle="360" arc_width="0" gauge_style="arc"'))).toEqual([]);
+    expect(check(gauge('end_angle="-90"'))).toEqual([expect.stringContaining('Use 270, the same direction.')]);
+    expect(check(gauge('gauge_style="ring"'))).toHaveLength(1);
+  });
+});
+
 describe('a starting value is inside the range', () => {
   it('refuses one that is not, at the value', () => {
     expect(check(slider('max_value="10" value="11"'))).toEqual([

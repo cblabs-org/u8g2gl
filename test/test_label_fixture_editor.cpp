@@ -75,8 +75,8 @@ std::unique_ptr<editor_host> loaded_host() {
 bool set_mode(u8g2gl_obj* object, const char* tag, const char* mode) {
     const u8g2gl_editor_class* cls = u8g2gl_editor_find_class(ui_editor_registry(), tag);
     u8g2gl_style look;  // unused: long_mode is the label's own property, not a style's
-    u8g2gl_range range{};
-    return cls != nullptr && u8g2gl_editor_set_property(*cls, object, look, range, "long_mode", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, mode));
+    u8g2gl_editor_constants constants{};
+    return cls != nullptr && u8g2gl_editor_set_property(*cls, object, look, constants, "long_mode", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, mode));
 }
 
 }  // namespace

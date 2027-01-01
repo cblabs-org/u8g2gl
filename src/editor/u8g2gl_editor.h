@@ -36,6 +36,7 @@
  * Exported Classes:
  * - u8g2gl_editor_value:     One property or argument value, tagged with its §13.2 type
  * - u8g2gl_editor_property:  Set-by-name thunk for one manifest `<prop>`
+ * - u8g2gl_editor_constants: One object's own range and dial, which the firmware keeps in flash
  * - u8g2gl_editor_binding:   Bind-by-name thunk for one `<bind>`, per subject type
  * - u8g2gl_editor_class:     Construct-by-name entry for one classed element,
  *                             and a layout + C++ widget's attach-view thunk
@@ -56,7 +57,7 @@
  * - u8g2gl_editor_set_fn, u8g2gl_editor_style_fn, u8g2gl_editor_rect_fn, u8g2gl_editor_bind_fn,
  *   u8g2gl_editor_construct_fn, u8g2gl_editor_attach_fn, u8g2gl_editor_element_fn,
  *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
- *   u8g2gl_editor_flag_clear_fn, u8g2gl_editor_range_fn: The generated thunks' signatures, one per table
+ *   u8g2gl_editor_flag_clear_fn, u8g2gl_editor_range_fn, u8g2gl_editor_dial_fn: The generated thunks' signatures, one per table
  *
  * Exported Constants:
  * - U8G2GL_EDITOR_SUBJECT_SERIES: What a binding that takes a series is keyed by
@@ -114,6 +115,7 @@
 #include "binding/u8g2gl_series.h"
 #include "core/u8g2gl_range.h"
 #include "style/u8g2gl_style.h"
+#include "widgets/gauge/u8g2gl_gauge.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_types.h"
 
@@ -247,6 +249,8 @@ using u8g2gl_editor_draw_fn = bool (*)(U8G2& display, const u8g2gl_editor_value*
 using u8g2gl_editor_style_fn = bool (*)(u8g2gl_style& look, const u8g2gl_editor_value& value);
 /** @brief Write one part of a range into the host's own and give it to the object. */
 using u8g2gl_editor_range_fn = bool (*)(u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value);
+/** @brief Write one setting of a gauge's dial into the host's own and give it to the object. */
+using u8g2gl_editor_dial_fn = bool (*)(u8g2gl_obj* obj, u8g2gl_dial& dial, const u8g2gl_editor_value& value);
 /** @brief Register a flag directive (`bind_flag_if_*`). */
 using u8g2gl_editor_flag_bind_fn = bool (*)(u8g2gl_obj* obj, void* subject, const u8g2gl_editor_value& ref,
                                             uint8_t flag);
@@ -260,8 +264,8 @@ using u8g2gl_editor_flag_clear_fn = bool (*)(const void* subject, const u8g2gl_e
  * a constant look when it is generated. The host changes them live, so it keeps
  * one `u8g2gl_style` per object and the thunk writes there. A part of a range
  * (`min_value`) is the same: firmware's is a constant, the host's is its own
- * `u8g2gl_range` for the object. Exactly one of `set`, `set_style` and
- * `set_range` is not null.
+ * `u8g2gl_range` for the object, and so is a setting of a gauge's dial. Exactly
+ * one of the four functions is not null.
  */
 struct u8g2gl_editor_property {
     const char* name;           ///< The attribute, e.g. "font"
@@ -269,6 +273,7 @@ struct u8g2gl_editor_property {
     u8g2gl_editor_type_t type;  ///< What the value must be
     u8g2gl_editor_style_fn set_style = nullptr;  ///< Writes a style property into the object's look
     u8g2gl_editor_range_fn set_range = nullptr;  ///< Writes one part of the object's range
+    u8g2gl_editor_dial_fn set_dial = nullptr;    ///< Writes one setting of the object's dial
 };
 
 /**
@@ -536,6 +541,16 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
                                const char* const* member_tags, size_t count);
 
 /**
+ * @brief What firmware has as constants in flash and the host changes live: its
+ *        own copies for one object, which keeps pointers to them, so they must
+ *        outlive it. Each is used only by a class that has one.
+ */
+struct u8g2gl_editor_constants {
+    u8g2gl_range range;  ///< The object's range
+    u8g2gl_dial dial;    ///< The object's dial
+};
+
+/**
  * @brief Set-by-name.
  *
  * A style property is written into `look`, which becomes the object's look:
@@ -544,14 +559,13 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
  * @param look The host's own style for this object, one each, starting as its
  *             named styles merged. The object keeps a pointer to it, so it must
  *             outlive the object.
- * @param range The host's own range for this object, on the same terms. Used
- *              only by a class with one.
+ * @param constants The host's own range and dial for this object, on the same terms.
  * @return false if the class declares no such property, the value's type is not
  *         the property's, or an enum text matches none of its values. Nothing is
  *         set in any of those cases.
  */
 bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_style& look,
-                                u8g2gl_range& range, const char* name, const u8g2gl_editor_value& value);
+                                u8g2gl_editor_constants& constants, const char* name, const u8g2gl_editor_value& value);
 
 /**
  * @brief Add one static child by name: its access method, with its arguments.

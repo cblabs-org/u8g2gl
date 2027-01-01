@@ -97,6 +97,13 @@ export const STATIC_SAMPLES: readonly StaticSample[] = [
     description: 'A menu that opens screens of radio buttons, a selector and a list',
   },
   {
+    id: 'gauges',
+    name: 'Gauges',
+    folder: 'test/samples/gauges/project',
+    picture: 'test/samples/gauges/picture.png',
+    description: 'A dashboard with a needle, a thin line, an arc and a bar',
+  },
+  {
     id: 'charts',
     name: 'Charts',
     folder: 'test/samples/charts/project',

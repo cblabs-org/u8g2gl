@@ -53,6 +53,7 @@
 #include "widgets/list/u8g2gl_list.h"
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/gauge/u8g2gl_gauge.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
@@ -198,6 +199,7 @@ enum element_kind : uint8_t {
     KIND_XBM,
     KIND_GLYPH,
     KIND_CHECKBOX,
+    KIND_GAUGE,
     KIND_SLIDER,
     KIND_SPINBOX,
     KIND_RADIO,
@@ -208,6 +210,7 @@ enum element_kind : uint8_t {
 const element_kind kAllKinds[] = {
     KIND_OBJ, KIND_LABEL, KIND_BUTTON, KIND_SWITCH, KIND_PROGRESS_BAR, KIND_CLOCK, KIND_XBM, KIND_GLYPH,
     KIND_CHECKBOX,
+    KIND_GAUGE,
     KIND_SLIDER,
     KIND_SPINBOX,
     KIND_RADIO,
@@ -226,6 +229,7 @@ const char* kind_name(element_kind k) {
         case KIND_XBM: return "u8g2gl_xbm";
         case KIND_GLYPH: return "u8g2gl_glyph";
         case KIND_CHECKBOX: return "u8g2gl_checkbox";
+        case KIND_GAUGE: return "u8g2gl_gauge";
         case KIND_SLIDER: return "u8g2gl_slider";
         case KIND_SPINBOX: return "u8g2gl_spinbox";
         case KIND_RADIO: return "u8g2gl_radio";
@@ -246,6 +250,7 @@ struct element_set {
     u8g2gl_xbm image;
     styled<u8g2gl_glyph> glyph;
     styled<u8g2gl_checkbox> checkbox;
+    u8g2gl_gauge gauge;
     u8g2gl_slider slider;
     styled<u8g2gl_spinbox> spinbox;
     styled<u8g2gl_radio> radio;
@@ -300,6 +305,11 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
             set.checkbox.set_text("Hi");
             set.checkbox.set_value(true);
             return set.checkbox;
+        case KIND_GAUGE:
+            set.gauge.set_coords(kX, kY, kW, kH);
+            set.gauge.set_dial(u8g2gl_dial_of<u8g2gl_gauge_needle>::value);
+            set.gauge.set_value(50);
+            return set.gauge;
         case KIND_SLIDER:
             set.slider.set_coords(kX, kY, kW, kH);
             set.slider.set_value(50);

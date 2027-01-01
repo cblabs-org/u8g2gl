@@ -167,6 +167,12 @@ export interface ApiBlock {
    */
   readonly range?: RangeDef;
   /**
+   * The props that are settled in the design and make up one constant in flash
+   * (`<constant>`), set by one call. A framework manifest's only, and inherited
+   * through `extends`, both as `range` is.
+   */
+  readonly constant?: ConstantDef;
+  /**
    * What makes the element a choice between several things (`<choice>`): the
    * prop whose value may be an enum subject's name, and where its options come
    * from. A framework manifest's only, and inherited through `extends`, both as
@@ -401,6 +407,26 @@ export interface RangeDef {
   readonly step?: string;
   /** The prop that says where in the range the element starts. */
   readonly value?: string;
+}
+
+/**
+ * Settings that do not change while the sketch runs (`<constant>`), kept in
+ * flash as one struct and not in the object. They share one setter, which takes
+ * the constant `<type>_of<draw, …>::value`, so equal ones are one constant.
+ */
+export interface ConstantDef {
+  /** The setter, e.g. `set_dial`, which each of the props names too. */
+  readonly setter: string;
+  /** The C++ struct, e.g. `u8g2gl_dial`. */
+  readonly type: string;
+  /**
+   * The enum prop whose value is spelled as the function that draws it, the
+   * struct's `draw`. The object draws nothing without one, and naming it in the
+   * constant is what links it, so the call is made even when nothing is written.
+   */
+  readonly draw: string;
+  /** The other props, in the template's order. Each is the member it is named for. */
+  readonly props: readonly string[];
 }
 
 /**

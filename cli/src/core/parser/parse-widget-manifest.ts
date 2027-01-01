@@ -63,6 +63,7 @@ import {
   type PropDef,
   type PropType,
   type ChoiceDef,
+  type ConstantDef,
   type RangeDef,
   type WidgetBuffer,
   type WidgetData,
@@ -160,6 +161,7 @@ export function parseWidgetManifest(
   const buffers: WidgetBuffer[] = [];
   const variants: ClassVariant[] = [];
   let range: RangeDef | undefined;
+  let constant: ConstantDef | undefined;
   let choice: ChoiceDef | undefined;
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
@@ -310,6 +312,8 @@ export function parseWidgetManifest(
         variants.push(parseVariant(child, filename, diagnostics));
       } else if (child.name === 'range' && mayDeclareVariants) {
         range = parseRange(child, filename, diagnostics);
+      } else if (child.name === 'constant' && mayDeclareVariants) {
+        constant = parseConstant(child, filename, diagnostics);
       } else if (child.name === 'choice' && mayDeclareVariants) {
         choice = parseChoice(child, filename, diagnostics);
       }
@@ -325,6 +329,7 @@ export function parseWidgetManifest(
     buffers,
     ...(variants.length > 0 ? { variants } : {}),
     ...(range !== undefined ? { range } : {}),
+    ...(constant !== undefined ? { constant } : {}),
     ...(choice !== undefined ? { choice } : {}),
     ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
     ...(apiEl && mayDeclareVariants ? parseStartSize(apiEl) : {}),
@@ -467,6 +472,21 @@ function parseRange(el: RawXmlElement, filename: string, diagnostics: Diagnostic
     max: requireAttribute(el, 'max', filename, diagnostics)?.value ?? '',
     ...withValue('step', getAttributeValue(el, 'step')),
     ...withValue('value', getAttributeValue(el, 'value')),
+  };
+}
+
+// parseConstant
+// The `<constant>` of a framework manifest: the setter, the struct, and which
+// props are its members.
+//   el          — the `<constant>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseConstant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ConstantDef {
+  return {
+    setter: requireAttribute(el, 'setter', filename, diagnostics)?.value ?? '',
+    type: requireAttribute(el, 'type', filename, diagnostics)?.value ?? '',
+    draw: requireAttribute(el, 'draw', filename, diagnostics)?.value ?? '',
+    props: commaNames(getAttributeValue(el, 'props')),
   };
 }
 

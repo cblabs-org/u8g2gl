@@ -81,7 +81,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
     id: 'api',
     tag: 'api',
     attributes: [...PALETTE_METADATA_KEYS, 'icon', 'unused'],
-    children: ['prop', 'bind', 'element', 'event', 'data', 'buffer', 'variant', 'range', 'choice'],
+    children: ['prop', 'bind', 'element', 'event', 'data', 'buffer', 'variant', 'range', 'constant', 'choice'],
   },
   {
     id: 'prop',
@@ -100,6 +100,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
   { id: 'variant', tag: 'variant', attributes: ['class', 'when', 'values', 'props'], children: [] },
   { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows'], children: [] },
   { id: 'range', tag: 'range', attributes: ['setter', 'min', 'max', 'step', 'value'], children: [] },
+  { id: 'constant', tag: 'constant', attributes: ['setter', 'type', 'draw', 'props'], children: [] },
 ];
 
 /**
@@ -115,7 +116,7 @@ export const FRAMEWORK_BIND_ATTRIBUTES: ReadonlySet<string> = new Set(['column_e
 export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since', 'start_size']);
 
 /** The `<api>` children only a framework manifest may write. See ApiBlock. */
-export const FRAMEWORK_API_CHILDREN: ReadonlySet<string> = new Set(['variant', 'range', 'choice']);
+export const FRAMEWORK_API_CHILDREN: ReadonlySet<string> = new Set(['variant', 'range', 'constant', 'choice']);
 
 /** Every rule, by id. */
 export const FILE_VOCABULARY: ReadonlyMap<string, TagRule> = new Map(

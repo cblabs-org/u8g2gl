@@ -16,7 +16,7 @@
  *
  * "U8g2lib.h: No such file or directory" means 1 is missing; "u8g2gl.h", 2.
  *
- * Example 8: charts
+ * Example 9: charts
  *
  * A heartbeat, a temperature and a music equalizer: the chart's three types. The
  * sketch makes the readings up, so it needs nothing but the display.

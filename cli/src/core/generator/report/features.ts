@@ -92,12 +92,14 @@ const CLASS_REASONS: Readonly<Partial<Record<OptionalFeatureId, string>>> = {
 /**
  * The feature each second class of an element is, by the class its manifest's
  * `<variant>` names. Held to the framework's manifests and to the linked
- * programs by the same test as {@link CLASS_FEATURES}.
+ * programs by the same test as {@link CLASS_FEATURES}. Null for a class that is
+ * no feature worth reporting: a bar's range is one pointer and a few lines.
  */
-export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId>> = {
+export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId | null>> = {
   u8g2gl_scroll_label: 'scrolling_labels',
   u8g2gl_shadow_button: 'button_shadows',
   u8g2gl_row_list: 'filled_lists',
+  u8g2gl_range_bar: null,
   u8g2gl_peak_chart: 'peak_marks',
 };
 
@@ -225,7 +227,7 @@ function classCauses(
     if (feature === undefined) {
       throw new Error(`No optional feature is named for '${variant.className}', which '${variant.when}' chooses.`);
     }
-    add(feature, `${variant.when}="${String(value)}"`);
+    if (feature !== null) add(feature, `${variant.when}="${String(value)}"`);
   }
 
   // --- Step 2: What the class itself always links ---

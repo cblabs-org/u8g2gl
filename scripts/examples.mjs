@@ -74,7 +74,7 @@ const HAND_WRITTEN = ['README.md'];
 
 const TUTORIALS = 'docs/tutorials';
 const SAMPLES = 'test/samples';
-/** The encoder and button code the sketch of every sample worked by hand starts with. */
+/** The encoder and button code a sample's sketch starts with when it has controls. */
 const SAMPLE_INPUTS = `${SAMPLES}/inputs.cpp`;
 /** The newest stable release's (scripts/hosting/generate-firebase-json.mjs): an example ships with the runtime, so it knows no CLI release. */
 const TUTORIALS_URL = `https://u8g2gl.com/${TUTORIALS}`;
@@ -84,21 +84,23 @@ const OLED_128X64 = [
   'ESP32 boards GPIO 22 is SCL and GPIO 21 is SDA), with no reset pin.',
 ];
 
-const WIDE_WITH_CONTROLS = [
+/** How the wide display is wired. */
+const WIDE = [
   'Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the',
   'board\'s own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and',
   'reset go to the DISPLAY_ pins set below.',
+];
+
+const WIDE_WITH_CONTROLS = [
+  ...WIDE,
   'Controls: a rotary encoder, or previous, next and press buttons, or both, each',
   'between its pin below and GND.',
 ];
 
-const WIDE = WIDE_WITH_CONTROLS.slice(0, 3);
-
 /**
  * The examples, numbered after the tutorials (owner decision, A-1 Q3), then the
- * samples, which no tutorial builds (test/samples/README.md). `controls` marks
- * one worked by an encoder or buttons, whose sketch starts with inputs.cpp.
- * `shows` and `wiring` are the header comment's lines. The wiring names no pin
+ * samples, which no tutorial builds (test/samples/README.md). `shows` and
+ * `wiring` are the header comment's lines. The wiring names no pin
  * the sketch itself sets, so the comment can't disagree with the code.
  */
 export const EXAMPLES = [
@@ -119,11 +121,7 @@ export const EXAMPLES = [
       'A clock, three departures and a scrolling message. Each departure is one',
       'widget, laid out once and placed three times.',
     ],
-    wiring: [
-      'Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the',
-      'board\'s own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and',
-      'reset go to the DISPLAY_ pins set below.',
-    ],
+    wiring: WIDE,
   },
   {
     folder: '03_SettingsMenu',
@@ -151,7 +149,6 @@ export const EXAMPLES = [
   {
     folder: '05_AlarmClock',
     sample: 'alarm',
-    controls: true,
     title: 'an alarm clock',
     shows: [
       'One focus ring through two numbers, two checkboxes and a button. Turn to move,',
@@ -162,7 +159,6 @@ export const EXAMPLES = [
   {
     folder: '06_Sliders',
     sample: 'sliders',
-    controls: true,
     title: 'sliders and number steppers',
     shows: ['Volume, heating, balance, and the brightness of the display itself.'],
     wiring: WIDE_WITH_CONTROLS,
@@ -170,7 +166,6 @@ export const EXAMPLES = [
   {
     folder: '07_MenuAndLists',
     sample: 'menu',
-    controls: true,
     title: 'a menu and lists',
     shows: [
       'A menu that opens three screens, with radio buttons, a selector, and a list',
@@ -179,7 +174,17 @@ export const EXAMPLES = [
     wiring: WIDE_WITH_CONTROLS,
   },
   {
-    folder: '08_Charts',
+    folder: '08_Gauges',
+    sample: 'gauges',
+    title: 'gauges and a bar',
+    shows: [
+      'A dashboard: a gauge in each of its three styles, and a progress bar that',
+      'counts in metres. The sketch makes the numbers up, so it needs no sensors.',
+    ],
+    wiring: WIDE,
+  },
+  {
+    folder: '09_Charts',
     sample: 'charts',
     title: 'charts',
     shows: [
@@ -443,7 +448,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     let code;
     try {
       const blocks = boardBlocks(readFileSync(join(repoRoot, source), 'utf8'));
-      if (example.controls === true) {
+      if (example.wiring === WIDE_WITH_CONTROLS) {
         blocks.set('above-setup', `${readFileSync(join(repoRoot, SAMPLE_INPUTS), 'utf8')}\n${blocks.get('above-setup')}`);
       }
       code = assembleSketch(layout('arduino', `${example.folder}.ino`), blocks);

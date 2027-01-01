@@ -17202,11 +17202,11 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "01b4e535d427687599a64e8098b9a51a1fe6c8b4ec113a0e4cfecb5f480162af",
+   "sha256": "6f2efec1c57653b8e30bfdd0096a9ab5db115c26e5ad5a5b7d86c145329248d1",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "21:1",
+    "endLoc": "28:1",
     "attributes": [
      [
       "name",
@@ -17226,7 +17226,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "20:3",
+      "endLoc": "27:3",
       "attributes": [
        [
         "label",
@@ -17264,47 +17264,41 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:70",
+        "endLoc": "5:55",
         "attributes": [
          [
           "name",
-          "value",
+          "min_value",
           "4:17",
           "4:11"
          ],
          [
           "type",
           "int",
-          "4:30",
-          "4:24"
+          "4:34",
+          "4:28"
          ],
          [
           "setter",
-          "set_value",
-          "4:43",
-          "4:35"
+          "set_range",
+          "4:47",
+          "4:39"
          ],
          [
           "default",
           "0",
-          "4:63",
-          "4:54"
+          "4:67",
+          "4:58"
          ],
          [
-          "min",
-          "0",
-          "4:71",
-          "4:66"
-         ],
-         [
-          "max",
-          "100",
-          "4:79",
-          "4:74"
+          "since",
+          "1.1",
+          "4:77",
+          "4:70"
          ],
          [
           "help",
-          "How full the bar is, as a percentage from 0 to 100.",
+          "The value at which the bar is empty.",
           "5:17",
           "5:11"
          ]
@@ -17315,47 +17309,80 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "9:82",
+        "endLoc": "7:89",
         "attributes": [
          [
           "name",
-          "fill_style",
+          "max_value",
           "6:17",
           "6:11"
          ],
          [
           "type",
-          "enum",
-          "6:35",
-          "6:29"
+          "int",
+          "6:34",
+          "6:28"
          ],
          [
           "setter",
-          "set_fill_style",
-          "6:49",
-          "6:41"
-         ],
-         [
-          "values",
-          "solid,stipple",
-          "7:19",
-          "7:11"
+          "set_range",
+          "6:47",
+          "6:39"
          ],
          [
           "default",
-          "stipple",
-          "7:43",
-          "7:34"
+          "100",
+          "6:67",
+          "6:58"
          ],
          [
-          "emit",
-          "U8G2GL_FILL_{VALUE^^}",
+          "since",
+          "1.1",
+          "6:79",
+          "6:72"
+         ],
+         [
+          "help",
+          "The value at which the bar is full. The default range is a percentage.",
+          "7:17",
+          "7:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "8:5",
+        "endLoc": "9:119",
+        "attributes": [
+         [
+          "name",
+          "value",
           "8:17",
           "8:11"
          ],
          [
+          "type",
+          "int",
+          "8:30",
+          "8:24"
+         ],
+         [
+          "setter",
+          "set_value",
+          "8:43",
+          "8:35"
+         ],
+         [
+          "default",
+          "0",
+          "8:63",
+          "8:54"
+         ],
+         [
           "help",
-          "Fill pattern for progress bar (solid or 2x2 checkered stipple).",
+          "How full the bar is: a value from min_value to max_value, which is a percentage unless you set them.",
           "9:17",
           "9:11"
          ]
@@ -17366,98 +17393,47 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "11:138",
+        "endLoc": "13:82",
         "attributes": [
          [
           "name",
-          "border",
+          "fill_style",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "int",
-          "10:31",
-          "10:25"
+          "enum",
+          "10:35",
+          "10:29"
          ],
          [
           "setter",
-          "set_border",
-          "10:44",
-          "10:36"
+          "set_fill_style",
+          "10:49",
+          "10:41"
+         ],
+         [
+          "values",
+          "solid,stipple",
+          "11:19",
+          "11:11"
          ],
          [
           "default",
-          "1",
-          "10:65",
-          "10:56"
+          "stipple",
+          "11:43",
+          "11:34"
          ],
          [
-          "min",
-          "0",
-          "10:73",
-          "10:68"
-         ],
-         [
-          "max",
-          "255",
-          "10:81",
-          "10:76"
-         ],
-         [
-          "help",
-          "Width in pixels of the square frame on its box, with the fill inside it; 0 draws none, and the fill uses the whole box.",
-          "11:17",
-          "11:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
-        "loc": "12:5",
-        "endLoc": "13:90",
-        "attributes": [
-         [
-          "name",
-          "animate_duration_ms",
+          "emit",
+          "U8G2GL_FILL_{VALUE^^}",
           "12:17",
           "12:11"
          ],
          [
-          "type",
-          "int",
-          "12:44",
-          "12:38"
-         ],
-         [
-          "setter",
-          "set_animate_duration_ms",
-          "12:57",
-          "12:49"
-         ],
-         [
-          "default",
-          "0",
-          "12:91",
-          "12:82"
-         ],
-         [
-          "min",
-          "0",
-          "12:99",
-          "12:94"
-         ],
-         [
-          "max",
-          "65535",
-          "12:107",
-          "12:102"
-         ],
-         [
           "help",
-          "Animation duration in milliseconds for value transitions (0 = instant).",
+          "Fill pattern for progress bar (solid or 2x2 checkered stipple).",
           "13:17",
           "13:11"
          ]
@@ -17468,35 +17444,47 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "15:76",
+        "endLoc": "15:138",
         "attributes": [
          [
           "name",
-          "show_percent_text",
+          "border",
           "14:17",
           "14:11"
          ],
          [
           "type",
-          "bool",
-          "14:42",
-          "14:36"
+          "int",
+          "14:31",
+          "14:25"
          ],
          [
           "setter",
-          "set_show_percent_text",
-          "14:56",
-          "14:48"
+          "set_border",
+          "14:44",
+          "14:36"
          ],
          [
           "default",
-          "false",
-          "14:88",
-          "14:79"
+          "1",
+          "14:65",
+          "14:56"
+         ],
+         [
+          "min",
+          "0",
+          "14:73",
+          "14:68"
+         ],
+         [
+          "max",
+          "255",
+          "14:81",
+          "14:76"
          ],
          [
           "help",
-          "true draws the value as a percentage, centred in the bar.",
+          "Width in pixels of the square frame on its box, with the fill inside it; 0 draws none, and the fill uses the whole box.",
           "15:17",
           "15:11"
          ]
@@ -17507,29 +17495,47 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "17:55",
+        "endLoc": "17:90",
         "attributes": [
          [
           "name",
-          "font",
+          "animate_duration_ms",
           "16:17",
           "16:11"
          ],
          [
           "type",
-          "font",
-          "16:29",
-          "16:23"
+          "int",
+          "16:44",
+          "16:38"
          ],
          [
           "setter",
-          "set_font",
-          "16:43",
-          "16:35"
+          "set_animate_duration_ms",
+          "16:57",
+          "16:49"
+         ],
+         [
+          "default",
+          "0",
+          "16:91",
+          "16:82"
+         ],
+         [
+          "min",
+          "0",
+          "16:99",
+          "16:94"
+         ],
+         [
+          "max",
+          "65535",
+          "16:107",
+          "16:102"
          ],
          [
           "help",
-          "The font the percentage is drawn in.",
+          "Animation duration in milliseconds for value transitions (0 = instant).",
           "17:17",
           "17:11"
          ]
@@ -17538,33 +17544,192 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "18:5",
-        "endLoc": "18:124",
+        "endLoc": "19:86",
         "attributes": [
          [
           "name",
-          "bind_value",
+          "show_percent_text",
           "18:17",
           "18:11"
          ],
          [
           "type",
+          "bool",
+          "18:42",
+          "18:36"
+         ],
+         [
+          "setter",
+          "set_show_percent_text",
+          "18:56",
+          "18:48"
+         ],
+         [
+          "default",
+          "false",
+          "18:88",
+          "18:79"
+         ],
+         [
+          "help",
+          "true draws how full the bar is as a percentage, centred in the bar.",
+          "19:17",
+          "19:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "20:5",
+        "endLoc": "21:55",
+        "attributes": [
+         [
+          "name",
+          "font",
+          "20:17",
+          "20:11"
+         ],
+         [
+          "type",
+          "font",
+          "20:29",
+          "20:23"
+         ],
+         [
+          "setter",
+          "set_font",
+          "20:43",
+          "20:35"
+         ],
+         [
+          "help",
+          "The font the percentage is drawn in.",
+          "21:17",
+          "21:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "22:5",
+        "endLoc": "22:84",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_range_bar",
+          "22:21",
+          "22:14"
+         ],
+         [
+          "when",
+          "min_value",
+          "22:45",
+          "22:39"
+         ],
+         [
+          "props",
+          "min_value,max_value",
+          "22:63",
+          "22:56"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "23:5",
+        "endLoc": "23:84",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_range_bar",
+          "23:21",
+          "23:14"
+         ],
+         [
+          "when",
+          "max_value",
+          "23:45",
+          "23:39"
+         ],
+         [
+          "props",
+          "min_value,max_value",
+          "23:63",
+          "23:56"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "range",
+        "loc": "24:5",
+        "endLoc": "24:77",
+        "attributes": [
+         [
+          "setter",
+          "set_range",
+          "24:20",
+          "24:12"
+         ],
+         [
+          "min",
+          "min_value",
+          "24:36",
+          "24:31"
+         ],
+         [
+          "max",
+          "max_value",
+          "24:52",
+          "24:47"
+         ],
+         [
+          "value",
+          "value",
+          "24:70",
+          "24:63"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "25:5",
+        "endLoc": "25:122",
+        "attributes": [
+         [
+          "name",
+          "bind_value",
+          "25:17",
+          "25:11"
+         ],
+         [
+          "type",
           "int",
-          "18:35",
-          "18:29"
+          "25:35",
+          "25:29"
          ],
          [
           "setter",
           "bind_value",
-          "18:48",
-          "18:40"
+          "25:48",
+          "25:40"
          ],
          [
           "help",
-          "Sets how full the bar is, as a percentage from 0 to 100.",
-          "18:66",
-          "18:60"
+          "Sets how full the bar is, from min_value to max_value.",
+          "25:66",
+          "25:60"
          ]
         ],
         "comments": [],
@@ -17572,20 +17737,20 @@
        },
        {
         "name": "event",
-        "loc": "19:5",
-        "endLoc": "19:129",
+        "loc": "26:5",
+        "endLoc": "26:129",
         "attributes": [
          [
           "name",
           "animation_done",
-          "19:18",
-          "19:12"
+          "26:18",
+          "26:12"
          ],
          [
           "help",
           "Its animated fill reached its value; not for an instant change (animate_duration_ms 0).",
-          "19:40",
-          "19:34"
+          "26:40",
+          "26:34"
          ]
         ],
         "comments": [],

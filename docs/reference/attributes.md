@@ -579,6 +579,39 @@ input that the design does not declare, such as a focus ring written by hand. It
 does the same and is always there, but calling it links the input code even when
 the UI has no input ([what that costs](optional-features.md#focus-and-input)).
 
+## Showing a value in a range
+
+A [gauge](elements/u8g2gl_gauge.md) and a
+[progress bar](elements/u8g2gl_progress_bar.md) show how far a number is between
+a lowest and a highest. Write both as your sketch counts them, so it does no
+arithmetic:
+
+<!-- check: view -->
+```xml
+<u8g2gl_gauge name="outside" x="0" y="0" width="40" height="40"
+              min_value="-20" max_value="50" value="18" />
+<u8g2gl_gauge name="tank" x="44" y="0" width="40" height="40" gauge_style="arc" value="60" />
+<u8g2gl_progress_bar name="distance" x="0" y="48" width="84" height="10"
+                     max_value="5000" value="1200" />
+```
+
+- **The range** is `min_value` to `max_value`, whole numbers, 0 to 100 when left
+  out. A value outside it shows at the nearest end.
+- **A gauge has three styles**, chosen with `gauge_style`: a tapered `needle`, a
+  thin `line`, which suits a dial under about 30 pixels, and an `arc` that fills.
+- **The dial** starts at `start_angle` and turns clockwise to `end_angle`, in
+  degrees, where 0 is 3 o'clock. Half a circle over the top is 180 to 360. In the
+  designer, drag the round handles at its two ends.
+- **Sizes of 0 follow the gauge's own**, so it still looks right when you resize
+  it. Write one only to change it.
+- **A gauge has no numbers.** Put a label beside it, or inside an arc.
+- **Your sketch changes the value**, by a bound subject or `set_value()`. The
+  style, angles and ticks are kept in flash and stay as designed. To change
+  between two looks, put two gauges in one place and hide one with a
+  [condition](#conditions).
+- **A bar with a range gives back a percentage** from `get_value()`, as a bar
+  without one does.
+
 ## Adjusting a value
 
 Next and previous usually move between the elements of the ring. A control with

@@ -45,6 +45,14 @@ describe('every number prop fits its setter', () => {
     // A class's own header first; the style's, for the ten style properties.
     const signature = new RegExp(`void ${prop.setter}\\((\\w+) \\w+\\)`);
     const from = headers.filter((text) => new RegExp(`File: src/.*/(${tag}|u8g2gl_choice|u8g2gl_peak_chart|u8g2gl_range_control|u8g2gl_row_list|u8g2gl_scroll_label|u8g2gl_shadow_button|u8g2gl_style)\\.h`).test(text));
+    // A dial's setter takes its settings together, each as wide as its member. Its
+    // two angles are held to 0–360 with an arc's, which says what to write instead.
+    if (prop.setter === 'set_dial') {
+      if (prop.name.endsWith('_angle')) return;
+      const member = headers.map((text) => new RegExp(`^    (\\w+) ${prop.name};`, 'm').exec(text)?.[1]).find((found) => found !== undefined);
+      expect(propBoundsOf(prop)).toEqual({ min: HOLDS[member!]![0], max: HOLDS[member!]![1] });
+      return;
+    }
     // A range's setter takes its three numbers together, each an int32_t.
     const type = prop.setter === 'set_range' ? 'int32_t' : from.map((text) => signature.exec(text)?.[1]).find((found) => found !== undefined);
     expect(type, 'its setter, in the header').toBeDefined();
@@ -69,7 +77,7 @@ describe('a value past an end is refused where it is written', () => {
   const globals = '<fonts><builtin name="u8g2_font_6x10_tr" /></fonts>';
 
   it.each([
-    [`<u8g2gl_progress_bar name="a" ${AT} value="@" />`, 0, 100],
+    [`<u8g2gl_gauge name="a" ${AT} arc_width="@" />`, 0, 255],
     [`<u8g2gl_progress_bar name="a" ${AT} animate_duration_ms="@" />`, 0, 65535],
     [`<u8g2gl_button name="a" ${AT} ${FONT} border="@" />`, 0, 255],
     [`<u8g2gl_progress_bar name="a" ${AT} border="@" />`, 0, 255],
@@ -80,7 +88,7 @@ describe('a value past an end is refused where it is written', () => {
     [`<u8g2gl_clock name="a" ${AT} ${FONT} time="@" />`, 0, 4294967295],
     [`<u8g2gl_label name="a" ${AT} ${FONT} long_mode="scroll" scroll_px_per_sec="@" />`, 0, 255],
   ])('%s', (view, least, most) => {
-    const at = (value: number): readonly string[] => problemsOf({ globals, view: view.replace('@', String(value)) });
+    const at = (value: number): readonly string[] => problemsOf({ globals, view: view.replace('@', String(value)), schema: '1.1' });
     expect(at(least)).toEqual([]);
     expect(at(most)).toEqual([]);
     for (const value of [least - 1, most + 1]) {

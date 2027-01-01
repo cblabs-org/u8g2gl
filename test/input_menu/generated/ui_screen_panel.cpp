@@ -3,12 +3,14 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 9e4fa05209302001-1ce6
+// fingerprint: a6f088cbf49c5c72-2600
 
 #include "ui.hpp"
 
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/gauge/u8g2gl_gauge.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_range_bar.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
@@ -20,6 +22,10 @@ static u8g2gl_switch ui_obj_sw_wifi;  // 2
 static u8g2gl_slider ui_obj_sl_level;  // 3
 static u8g2gl_spinbox ui_obj_sp_level;  // 4
 static u8g2gl_button ui_obj_btn_back;  // 5
+static u8g2gl_gauge ui_obj_g_needle;  // 6
+static u8g2gl_gauge ui_obj_g_line;  // 7
+static u8g2gl_gauge ui_obj_g_arc;  // 8
+static u8g2gl_range_bar ui_obj_bar_level;  // 9
 
 // --- Handles: the named objects ui.hpp declares ---
 u8g2gl_label& ui_panel_title = ui_obj_title;
@@ -28,6 +34,10 @@ u8g2gl_switch& ui_panel_sw_wifi = ui_obj_sw_wifi;
 u8g2gl_slider& ui_panel_sl_level = ui_obj_sl_level;
 u8g2gl_spinbox& ui_panel_sp_level = ui_obj_sp_level;
 u8g2gl_button& ui_panel_btn_back = ui_obj_btn_back;
+u8g2gl_gauge& ui_panel_g_needle = ui_obj_g_needle;
+u8g2gl_gauge& ui_panel_g_line = ui_obj_g_line;
+u8g2gl_gauge& ui_panel_g_arc = ui_obj_g_arc;
+u8g2gl_range_bar& ui_panel_bar_level = ui_obj_bar_level;
 
 // --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -40,6 +50,10 @@ static u8g2gl_obj* const ui_screen_panel_objs[] = {
     &ui_obj_sl_level,
     &ui_obj_sp_level,
     &ui_obj_btn_back,
+    &ui_obj_g_needle,
+    &ui_obj_g_line,
+    &ui_obj_g_arc,
+    &ui_obj_bar_level,
 };
 static const uint8_t ui_screen_panel_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_title
@@ -48,6 +62,10 @@ static const uint8_t ui_screen_panel_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_sl_level
     U8G2GL_NO_PARENT,  // ui_obj_sp_level
     U8G2GL_NO_PARENT,  // ui_obj_btn_back
+    U8G2GL_NO_PARENT,  // ui_obj_g_needle
+    U8G2GL_NO_PARENT,  // ui_obj_g_line
+    U8G2GL_NO_PARENT,  // ui_obj_g_arc
+    U8G2GL_NO_PARENT,  // ui_obj_bar_level
 };
 
 // --- Focus ring and events: constants the descriptor points at ---
@@ -73,7 +91,7 @@ void ui_screen_panel_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
     // binding or a widget's view-ready hook) carries its contents.
-    const u8g2gl_event_scope tree_scope(ui_screen_panel_objs, ui_screen_panel_parents, 6);
+    const u8g2gl_event_scope tree_scope(ui_screen_panel_objs, ui_screen_panel_parents, 10);
 
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
@@ -104,6 +122,22 @@ void ui_screen_panel_init() {
     ui_obj_btn_back.set_coords(0, 40, 60, 14);
     ui_obj_btn_back.set_text("Back");
 
+    ui_obj_g_needle.set_coords(104, 13, 24, 24);
+    ui_obj_g_needle.set_range(u8g2gl_range_of<0, 10>::value);
+    ui_obj_g_needle.set_dial(u8g2gl_dial_of<u8g2gl_gauge_needle>::value);
+
+    ui_obj_g_line.set_coords(88, 14, 16, 16);
+    ui_obj_g_line.set_range(u8g2gl_range_of<0, 10>::value);
+    ui_obj_g_line.set_dial(u8g2gl_dial_of<u8g2gl_gauge_line, 180, 0, 5, 0, 1, 0, 6>::value);
+
+    ui_obj_g_arc.set_coords(66, 29, 11, 11);
+    ui_obj_g_arc.set_range(u8g2gl_range_of<-10, 10>::value);
+    ui_obj_g_arc.set_dial(u8g2gl_dial_of<u8g2gl_gauge_arc, 135, 45, 11, 5, 0, 0, 0, 0, 3, false>::value);
+
+    ui_obj_bar_level.set_coords(0, 55, 60, 8);
+    ui_obj_bar_level.set_range(u8g2gl_range_of<-10, 10>::value);
+    ui_obj_bar_level.set_fill_style(U8G2GL_FILL_SOLID);
+
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object ---
     // Each bind_*() returns false only when a pool is full. The pools are
@@ -111,6 +145,10 @@ void ui_screen_panel_init() {
     ui_obj_sw_wifi.bind_value(&ui_subject_wifi_enabled);
     ui_obj_sl_level.bind_value(&ui_subject_level);
     ui_obj_sp_level.bind_value(&ui_subject_level);
+    ui_obj_g_needle.bind_value(&ui_subject_level);
+    ui_obj_g_line.bind_value(&ui_subject_level);
+    ui_obj_g_arc.bind_value(&ui_subject_level);
+    ui_obj_bar_level.bind_value(&ui_subject_level);
 }
 
 // --- activate / deactivate ---
@@ -125,7 +163,7 @@ uint32_t ui_screen_panel_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
     // is not shown; inside ui_handler() it is the tree already open.
-    const u8g2gl_event_scope tree_scope(ui_screen_panel_objs, ui_screen_panel_parents, 6);
+    const u8g2gl_event_scope tree_scope(ui_screen_panel_objs, ui_screen_panel_parents, 10);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_title.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_lbl_wifi.tick(now_ms));
@@ -133,6 +171,10 @@ uint32_t ui_screen_panel_tick(uint32_t now_ms) {
     next = u8g2gl_min(next, ui_obj_sl_level.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_sp_level.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_btn_back.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_g_needle.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_g_line.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_g_arc.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_bar_level.tick(now_ms));
     return next;
 }
 
@@ -151,13 +193,17 @@ void ui_screen_panel_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 3);  // ui_obj_sl_level
     u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 4);  // ui_obj_sp_level
     u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 5);  // ui_obj_btn_back
+    u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 6);  // ui_obj_g_needle
+    u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 7);  // ui_obj_g_line
+    u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 8);  // ui_obj_g_arc
+    u8g2gl_render_object(display, ui_screen_panel_objs, ui_screen_panel_parents, 9);  // ui_obj_bar_level
 }
 
 // --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_panel_desc = {
     ui_screen_panel_objs,
     ui_screen_panel_parents,
-    6,
+    10,
     ui_screen_panel_init,
     ui_screen_panel_activate,
     ui_screen_panel_deactivate,

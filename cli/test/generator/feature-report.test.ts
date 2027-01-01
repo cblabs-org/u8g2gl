@@ -148,7 +148,11 @@ describe('the report and the linked programs hold the same features (test/featur
     for (const { name, api } of framework) {
       if (api.props.some((prop) => prop.draw !== undefined)) continue; // compiled to a draw call, so no class
       classes.set(name, CLASS_FEATURES[name] ?? []);
-      for (const { className } of api.variants ?? []) classes.set(className, [VARIANT_FEATURES[className]!, ...(CLASS_FEATURES[name] ?? [])]);
+      for (const { className } of api.variants ?? []) {
+        const feature = VARIANT_FEATURES[className];
+        expect(feature, className).toBeDefined();
+        classes.set(className, [...(feature ? [feature] : []), ...(CLASS_FEATURES[name] ?? [])]);
+      }
     }
     expect(Object.fromEntries(listed('class').map(({ name, features }) => [name, features]))).toEqual(
       Object.fromEntries(classes),
