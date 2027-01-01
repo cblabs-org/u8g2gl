@@ -26,16 +26,16 @@ import { FALLBACK_ICON, resolveIcon } from '../icons/icon-names';
 export { FALLBACK_ICON };
 
 /**
- * The framework's categories' icons. A category is data an author can
- * write too; one this table does not know falls to {@link FALLBACK_ICON}.
+ * The framework's categories' icons, in the order the Palette shows the
+ * categories (`palette-entries.ts`). A category is data an author can write too; one this table does not know falls to {@link FALLBACK_ICON}.
  */
 export const CATEGORY_ICONS: ReadonlyMap<string, string> = new Map([
-  ['Controls', 'toggle-left'],
   ['Drawing', 'shapes'],
-  ['Images', 'image'],
-  ['Indicators', 'gauge'],
-  ['Layout', 'layout-template'],
+  ['Controls', 'toggle-left'],
   ['Text', 'type'],
+  ['Images', 'image'],
+  ['Layout', 'layout-template'],
+  ['Indicators', 'gauge'],
 ]);
 
 /**
