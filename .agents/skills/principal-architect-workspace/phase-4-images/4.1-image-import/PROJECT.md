@@ -71,7 +71,9 @@ Drawn by a throwaway program. The picture was made for the trial.
 12. **The import works from the reduced copy from the start,** whether or not it is kept. So the
     crop means the same when the picture is adjusted again, the result is the same, and every
     change shows at once. The original file is read once and let go.
-13. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
+13. **A kept original stays kept.** The designer cannot delete a picture file, so the tick box is not
+    shown when adjusting. *Adjust image…* appears only on an image whose settings are there.
+14. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
     the designer and open the file.
 
 ## What it costs a device
@@ -108,7 +110,7 @@ pixels, crop handles, the controls, the preview at 1:1 and enlarged, the cost, a
 mouse; a 12-megapixel photo does not freeze the page; the preview's pixels equal the finished
 file's; and closing the window writes nothing.
 
-### WO3: the ways in, and adjusting again
+### [WO3](wo3-ways-in/WORKORDER.md): the ways in, and adjusting again
 
 **In:**
 - dropping on the canvas and pasting (`canvas-panel.tsx`, `clipboard-events.ts`,
@@ -166,3 +168,4 @@ the one most worth a look.
 | 2027-01-01 | **The owner approved this plan and its four work orders,** in their own words: "Approved, create phase-4 and build 4.1 as recommended." |
 | 2027-01-01 | WO1 built and checked by the architect: its tests run again, and the code read against the rulings. Ruling 12 added, as a crop measured on the original would not fit the smaller copy |
 | 2027-01-01 | WO2 built and checked by the architect: 42 unit tests and 42 browser tests (14 in each of three engines) run again and passing, and the window opened in a live designer. Waiting for the owner to see it before WO3 |
+| 2027-01-01 | **The owner saw WO2 and said "go ahead."** to joining the window to the canvas and the forms. Ruling 13 added |
