@@ -174,3 +174,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Owner: start 2.6. Built; pull request into `phase-2` |
 | 2027-01-01 | Owner merged 2.6, and asked to test what is built so far on the board, with an Arduino build |
 | 2027-01-01 | Owner ran all five board test sketches from the Arduino IDE: all worked perfectly |
+| 2027-01-01 | Owner merged 2.8 and the selector warning into `next`, and gave the go-ahead for 2.2, 2.7 and 2.3. 2.2 built; pull request into `next` |

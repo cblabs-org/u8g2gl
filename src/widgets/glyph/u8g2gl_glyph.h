@@ -176,6 +176,24 @@ public:
      */
     void render(U8G2& display) override;
 
+protected:
+    // --- Shared with u8g2gl_turned_glyph ---
+
+    /** @brief Where a glyph goes in its box, in pixels from the box's corner. */
+    struct place {
+        int x = 0;  ///< Its origin
+        int y = 0;  ///< The top of the font's glyph box
+    };
+
+    /**
+     * @brief Fills the inverted box and sets the font and colours.
+     * @return The codepoint to draw, or 0 for none.
+     */
+    uint16_t prepare(U8G2& display, const u8g2gl_style& style);
+
+    /** @brief Places a glyph drawn at `scale` times its size in a box `w` by `h`. */
+    static place placed(U8G2& display, const u8g2gl_style& style, uint16_t codepoint, int w, int h, int scale);
+
 private:
     /**
      * @brief Observer callback for bind_index(); applies the subject's value.

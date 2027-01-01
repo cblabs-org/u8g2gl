@@ -29,6 +29,7 @@
 #          only it, and a row in docs/reference/optional-features.md.
 
 feature scrolling_labels 19u8g2gl_scroll_label
+feature turned_text 17u8g2gl_turn_scope
 feature rounded_shapes u8g2gl_draw_rounded_box|u8g2_DrawRBox|u8g2_DrawRFrame
 feature button_shadows 20u8g2gl_shadow_button
 feature filled_lists 15u8g2gl_row_list
@@ -48,6 +49,7 @@ scenario/greenhouse: scrolling_labels rounded_shapes input
 
 design/minimal:
 design/scrolling_labels: scrolling_labels
+design/turned_text: turned_text
 design/rounded_shapes: rounded_shapes
 design/button_shadows: button_shadows
 design/filled_lists: filled_lists
@@ -69,6 +71,7 @@ class/u8g2gl_peak_chart: peak_marks series
 class/u8g2gl_clock:
 class/u8g2gl_gauge:
 class/u8g2gl_glyph:
+class/u8g2gl_turned_glyph: turned_text
 class/u8g2gl_list:
 class/u8g2gl_row_list: filled_lists
 class/u8g2gl_log:
@@ -80,6 +83,8 @@ class/u8g2gl_signal:
 class/u8g2gl_slider:
 class/u8g2gl_spinbox:
 class/u8g2gl_switch: rounded_shapes
+class/u8g2gl_turned_label: turned_text
+class/u8g2gl_turned_scroll_label: scrolling_labels turned_text
 class/u8g2gl_xbm:
 
 cpp/square_boxes:

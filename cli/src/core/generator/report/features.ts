@@ -15,7 +15,7 @@
  *              - scrolling labels: the class of each object
  *                (`Placement.variant`), and for a layout + C++ widget that
  *                extends a label, the class its generated base derives from
- *                (`baseVariantOf()`)
+ *                (`variantNeedsOf()`)
  *              - rounded shapes: every style in the firmware with a radius
  *                above 0, whether declared or combined for an element
  *                (`projectLooks()`); every `u8g2gl_draw_box()` call whose
@@ -41,7 +41,7 @@
 import { styleProperties, type Globals } from '../../schema/globals.js';
 import type { SourceLocation } from '../../schema/source-location.js';
 import {
-  baseVariantOf,
+  variantNeedsOf,
   isHybrid,
   ROOT_CLASS_MANIFEST,
   type ManifestRegistry,
@@ -90,17 +90,20 @@ const CLASS_REASONS: Readonly<Partial<Record<OptionalFeatureId, string>>> = {
 };
 
 /**
- * The feature each second class of an element is, by the class its manifest's
+ * The features each second class of an element links, by the class its manifest's
  * `<variant>` names. Held to the framework's manifests and to the linked
- * programs by the same test as {@link CLASS_FEATURES}. Null for a class that is
+ * programs by the same test as {@link CLASS_FEATURES}. None for a class that is
  * no feature worth reporting: a bar's range is one pointer and a few lines.
  */
-export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId | null>> = {
-  u8g2gl_scroll_label: 'scrolling_labels',
-  u8g2gl_shadow_button: 'button_shadows',
-  u8g2gl_row_list: 'filled_lists',
-  u8g2gl_range_bar: null,
-  u8g2gl_peak_chart: 'peak_marks',
+export const VARIANT_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[]>> = {
+  u8g2gl_scroll_label: ['scrolling_labels'],
+  u8g2gl_turned_label: ['turned_text'],
+  u8g2gl_turned_scroll_label: ['scrolling_labels', 'turned_text'],
+  u8g2gl_turned_glyph: ['turned_text'],
+  u8g2gl_shadow_button: ['button_shadows'],
+  u8g2gl_row_list: ['filled_lists'],
+  u8g2gl_range_bar: [],
+  u8g2gl_peak_chart: ['peak_marks'],
 };
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
@@ -121,6 +124,7 @@ const REFERENCE = 'docs/reference/optional-features.md';
 /** Every optional feature, in reporting order. */
 const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   { id: 'scrolling_labels', name: 'scrolling labels' },
+  { id: 'turned_text', name: 'turned and double-size text' },
   { id: 'rounded_shapes', name: 'rounded shapes' },
   { id: 'button_shadows', name: 'button shadows' },
   { id: 'filled_lists', name: 'filled lists' },
@@ -213,21 +217,16 @@ function classCauses(
   const { manifest } = placement;
   const written = element.element.source.attributes;
 
-  // --- Step 1: A second class, chosen by an attribute its manifest names ---
-  // Every instance of a layout + C++ widget shares one base class, which
-  // scrolls if any of them does, so each that asks for it is a cause.
-  const variant =
-    placement.variant ??
-    (isHybrid(manifest.declared)
-      ? baseVariantOf(manifest, manifests, [{ tag: element.element.node.tag, written }])
-      : undefined);
-  if (variant !== undefined) {
-    const value = written[variant.when] ?? manifest.api.props.find((prop) => prop.name === variant.when)?.default;
-    const feature = VARIANT_FEATURES[variant.className];
-    if (feature === undefined) {
-      throw new Error(`No optional feature is named for '${variant.className}', which '${variant.when}' chooses.`);
+  // --- Step 1: A second class, chosen by attributes its manifest names ---
+  // Every instance of a layout + C++ widget shares one base class, which has
+  // what any of them asks for, so each that asks for it is a cause.
+  for (const { when, className } of variantNeedsOf(manifest, manifests, written)) {
+    const value = written[when] ?? manifest.api.props.find((prop) => prop.name === when)?.default;
+    const features = VARIANT_FEATURES[className];
+    if (features === undefined) {
+      throw new Error(`No optional feature is named for '${className}', which '${when}' chooses.`);
     }
-    if (feature !== null) add(feature, `${variant.when}="${String(value)}"`);
+    for (const feature of features) add(feature, `${when}="${String(value)}"`);
   }
 
   // --- Step 2: What the class itself always links ---

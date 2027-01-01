@@ -55,6 +55,7 @@ import {
   type ApiBlock,
   type BindDef,
   type ClassVariant,
+  type VariantCondition,
   type ElementArgDef,
   type ElementDef,
   type EventDef,
@@ -159,7 +160,7 @@ export function parseWidgetManifest(
   const events: EventDef[] = [];
   const data: WidgetData[] = [];
   const buffers: WidgetBuffer[] = [];
-  const variants: ClassVariant[] = [];
+  const conditions = new Map<string, VariantCondition[]>();
   let range: RangeDef | undefined;
   let constant: ConstantDef | undefined;
   let choice: ChoiceDef | undefined;
@@ -309,7 +310,8 @@ export function parseWidgetManifest(
       } else if (child.name === 'buffer') {
         buffers.push(parseBuffer(child, filename, diagnostics));
       } else if (child.name === 'variant' && mayDeclareVariants) {
-        variants.push(parseVariant(child, filename, diagnostics));
+        const { className, ...condition } = parseVariant(child, filename, diagnostics);
+        conditions.set(className, [...(conditions.get(className) ?? []), condition]);
       } else if (child.name === 'range' && mayDeclareVariants) {
         range = parseRange(child, filename, diagnostics);
       } else if (child.name === 'constant' && mayDeclareVariants) {
@@ -320,6 +322,7 @@ export function parseWidgetManifest(
     }
   }
 
+  const variants: ClassVariant[] = [...conditions].map(([className, asked]) => ({ className, conditions: asked }));
   const apiBlock: ApiBlock = {
     props,
     bindings,
@@ -430,12 +433,12 @@ function parseStartSize(apiEl: RawXmlElement): Pick<ApiBlock, 'startSize'> {
 }
 
 // parseVariant
-// One `<variant>` of a framework manifest: the class, the prop that chooses it,
-// with the values that do if only some do, and the props only it has.
+// One `<variant>` of a framework manifest: the class, a prop that asks for it,
+// with the values that do if only some do, and the props that come with it.
 //   el          — the `<variant>` element
 //   filename    — for diagnostics
 //   diagnostics — collector
-function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ClassVariant {
+function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): VariantCondition & { readonly className: string } {
   return {
     className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',

@@ -42,7 +42,8 @@
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
  * - WidgetDataField: One `<field>` of a `<data>` row
  * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
- * - ClassVariant: A `<variant>` — a second class a framework element compiles to
+ * - ClassVariant: A second class a framework element compiles to
+ * - VariantCondition: A `<variant>` — what makes an instance need that class
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
  * - PropCondition, propConditionOf(), conditionHolds(): `name=value`, read and judged
@@ -96,19 +97,25 @@ export interface WidgetManifest {
 }
 
 /**
- * A `<variant>` of a framework element: a class derived from the element's own,
- * which an instance compiles to when `when` has one of `values` ([D-19]), or,
- * when none are named, any value but its default: a button's `shadow`. Its
- * header sits beside the manifest, as every framework class's does ([D-23]).
+ * A class derived from a framework element's own, which an instance compiles to
+ * when it needs what the class adds ([D-19]). Its header sits beside the
+ * manifest, as every framework class's does ([D-23]). Each `<variant>` of the
+ * manifest is one condition; those naming one class are gathered here.
  */
 export interface ClassVariant {
   /** The C++ class, e.g. `u8g2gl_scroll_label`. */
   readonly className: string;
-  /** The prop that chooses it, e.g. `long_mode`: an enum when `values` names some. */
+  /** Everything an instance may ask of it; an instance needs a class that has all it asks. */
+  readonly conditions: readonly VariantCondition[];
+}
+
+/** One `<variant>`: a prop that asks for the class, and what it then may set. */
+export interface VariantCondition {
+  /** The prop that asks, e.g. `long_mode`: an enum when `values` names some. */
   readonly when: string;
-  /** The values of that prop only this class has. Empty: every value but the default. */
+  /** The values that do, e.g. `scroll`. Empty: every value but the default, as a button's `shadow`. */
   readonly values: readonly string[];
-  /** The props whose setters only this class has. */
+  /** The props whose setters come with it. */
   readonly props: readonly string[];
 }
 

@@ -20,12 +20,31 @@ One character from a font, such as an icon: a fixed glyph, or one of a table cho
 | `glyphs` | [string](common.md#types) | — |  | A table of glyphs, one per character, which index chooses from: index 0 is the first. Write the characters themselves, any UTF-8 the font has. A space draws nothing. Write this or glyph, not both. |
 | `index` | [int](common.md#types) | `0` |  | Which of glyphs is drawn, from 0. Outside the table, nothing is drawn. bind_index drives it from an int or enum subject. |
 | `font` | [font](common.md#types) | **required** | a font name | U8G2 font containing the glyph. |
+| `rotation` | [enum](common.md#types) | `0` | `0`, `90`, `180`, `270` | Degrees clockwise the glyph is turned within its box. The box does not turn: width and height are as seen on the screen, and align and valign follow the glyph. Needs schema 1.1. |
+| `scale` | [enum](common.md#types) | `1` | `1`, `2` | How large the glyph is drawn: 1 is the font's own size, and 2 draws each of its pixels as four. Needs schema 1.1. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
 It takes `padding`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+## C++ classes
+
+One element, two classes, so a design links only the code it uses ([§6.3](../../design_spec.md#63-framework-elements-with-state)). The generator picks, for each instance, the first of these that has everything its attributes ask for:
+
+| Class | Has | Header |
+|---|---|---|
+| `u8g2gl_glyph` | Nothing below | [`src/widgets/glyph/u8g2gl_glyph.h`](../../../src/widgets/glyph/u8g2gl_glyph.h) |
+| `u8g2gl_turned_glyph`, derived from it | `rotation` other than `0`; `scale` other than `1` | [`src/widgets/glyph/u8g2gl_turned_glyph.h`](../../../src/widgets/glyph/u8g2gl_turned_glyph.h) |
+
+One of `rotation`, `scale` passed through a widget's prop (`rotation="$name"`) asks too, as its value is not known when the class is chosen.
+
+On an instance whose class does not have it, each of `rotation`, `scale` is unused, and nothing is generated for it.
+
+**From C++**, only the classes above have what the table lists: on a plain `u8g2gl_glyph` it does not compile. To change one while the firmware runs, write it in the XML with a value that asks for the class, or declare the class in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from the class that has what it may take.
 
 ## Bindings
 

@@ -1,11 +1,11 @@
 # Optional features
 
-Ten parts of the U8G2GL runtime are in your firmware only if something uses
+Eleven parts of the U8G2GL runtime are in your firmware only if something uses
 them. You switch nothing on or off: a design that uses a feature links it, and
 one that does not pays nothing for it. This page says what links each one, from
 a design and from C++, and what it costs.
 
-`u8g2gl generate` lists all ten in its report, under `OPTIONAL FEATURES`, with
+`u8g2gl generate` lists all eleven in its report, under `OPTIONAL FEATURES`, with
 the elements, styles or bindings that link each one
 ([CLI](cli.md#u8g2gl-generate)). It can see only the design. What your C++ uses,
 including the class of a custom widget, is for you to know, and each section
@@ -18,6 +18,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | Feature | `--json` id | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
 |---|---|---:|---:|---:|---:|
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
+| [Turned and double-size text](#turned-and-double-size-text) | `turned_text` | 1924 | 1772 | 1528 | 4 for each such label, 0 for a glyph |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
 | [Filled lists](#filled-lists) | `filled_lists` | 944 | 946 | 696 | 16 for each filled list, and its rows |
@@ -47,7 +48,9 @@ Button shadows and inverted curves were measured the same way on 2026-12-31, wit
 runtime 1.2.0 and CLI 1.2.0: a button with `shadow="2"` less the same button
 without it, and a circle with `draw_color="xor"` less the same circle without it.
 Filled lists too: a list with `rows="4"` and one row added, less the same list with
-four written options.
+four written options. Turned text was measured on 2027-01-01, with runtime and CLI
+1.2.1: a label with `rotation="90"` less the same label without it, and a glyph the
+same way.
 
 Focus and input includes [adjusting a value](attributes.md#adjusting-a-value),
 added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 bytes
@@ -76,6 +79,24 @@ label with no scrolling mode is compiled to `u8g2gl_label`, which cannot scroll,
 and `set_long_mode(U8G2GL_LONG_SCROLL)` on it does not compile. Give it a
 scrolling `long_mode` in the XML. C++ can then switch it to any mode, `clip` and
 `dots` included.
+
+## Turned and double-size text
+
+Labels and glyphs turned by a quarter, a half or three quarters, or drawn at twice
+their font's size. It draws with U8g2's own text routines and turns each line they
+draw, so it holds no second copy of the font reader.
+
+- **In a design:** a `<u8g2gl_label>` or `<u8g2gl_glyph>` with a `rotation` other than
+  0 or a `scale` of 2, or with either taken from a widget's prop.
+- **From C++:** declaring a `u8g2gl_turned_label`, `u8g2gl_turned_scroll_label` or
+  `u8g2gl_turned_glyph`, or deriving a class from one.
+
+The cost above is for a turned label. A turned glyph alone adds 1412, 1408 and 1204
+bytes.
+
+As with scrolling labels, the class is chosen when the code is generated. Write
+`rotation` or `scale` in the XML, and C++ can then change both, back to level and the
+font's own size included.
 
 ## Rounded shapes
 

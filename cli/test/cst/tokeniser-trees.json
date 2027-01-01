@@ -14564,11 +14564,11 @@
   },
   {
    "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-   "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
+   "sha256": "867dfec1b2fe7d96b49e5eca6b4e353d9aae8fa3c959748de19ce6fbf2afb6d8",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "18:1",
+    "endLoc": "31:1",
     "attributes": [
      [
       "name",
@@ -14588,7 +14588,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "17:3",
+      "endLoc": "30:3",
       "attributes": [
        [
         "label",
@@ -14621,7 +14621,9 @@
         "3:173"
        ]
       ],
-      "comments": [],
+      "comments": [
+       " The class a glyph compiles to when it is turned or enlarged, so a\n         design with none links no code for it. Its header is beside this file. "
+      ],
       "children": [
        {
         "name": "prop",
@@ -14786,33 +14788,201 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "16:5",
-        "endLoc": "16:130",
+        "endLoc": "20:53",
         "attributes": [
          [
           "name",
-          "bind_index",
+          "rotation",
           "16:17",
           "16:11"
          ],
          [
           "type",
+          "enum",
+          "16:33",
+          "16:27"
+         ],
+         [
+          "setter",
+          "set_rotation",
+          "16:47",
+          "16:39"
+         ],
+         [
+          "since",
+          "1.1",
+          "16:68",
+          "16:61"
+         ],
+         [
+          "values",
+          "0,90,180,270",
+          "17:19",
+          "17:11"
+         ],
+         [
+          "default",
+          "0",
+          "17:42",
+          "17:33"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "17:51",
+          "17:45"
+         ],
+         [
+          "help",
+          "Degrees clockwise the glyph is turned within its box. The box\n                does not turn: width and height are as seen on the screen, and\n                align and valign follow the glyph.",
+          "18:17",
+          "18:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "21:5",
+        "endLoc": "24:52",
+        "attributes": [
+         [
+          "name",
+          "scale",
+          "21:17",
+          "21:11"
+         ],
+         [
+          "type",
+          "enum",
+          "21:30",
+          "21:24"
+         ],
+         [
+          "setter",
+          "set_scale",
+          "21:44",
+          "21:36"
+         ],
+         [
+          "since",
+          "1.1",
+          "21:62",
+          "21:55"
+         ],
+         [
+          "values",
+          "1,2",
+          "22:19",
+          "22:11"
+         ],
+         [
+          "default",
+          "1",
+          "22:33",
+          "22:24"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "22:42",
+          "22:36"
+         ],
+         [
+          "help",
+          "How large the glyph is drawn: 1 is the font's own size, and 2\n                draws each of its pixels as four.",
+          "23:17",
+          "23:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "25:5",
+        "endLoc": "25:130",
+        "attributes": [
+         [
+          "name",
+          "bind_index",
+          "25:17",
+          "25:11"
+         ],
+         [
+          "type",
           "int",
-          "16:35",
-          "16:29"
+          "25:35",
+          "25:29"
          ],
          [
           "setter",
           "bind_index",
-          "16:48",
-          "16:40"
+          "25:48",
+          "25:40"
          ],
          [
           "help",
           "Chooses which of glyphs is drawn, from an int or enum subject.",
-          "16:66",
-          "16:60"
+          "25:66",
+          "25:60"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "28:5",
+        "endLoc": "28:75",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_glyph",
+          "28:21",
+          "28:14"
+         ],
+         [
+          "when",
+          "rotation",
+          "28:48",
+          "28:42"
+         ],
+         [
+          "props",
+          "rotation",
+          "28:65",
+          "28:58"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "29:5",
+        "endLoc": "29:69",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_glyph",
+          "29:21",
+          "29:14"
+         ],
+         [
+          "when",
+          "scale",
+          "29:48",
+          "29:42"
+         ],
+         [
+          "props",
+          "scale",
+          "29:62",
+          "29:55"
          ]
         ],
         "comments": [],
@@ -15116,11 +15286,11 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
+   "sha256": "512249f1b3abca69c50607408420f95c4246483834540bf3e43b70e5749f52ed",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "48:1",
+    "endLoc": "66:1",
     "attributes": [
      [
       "name",
@@ -15140,7 +15310,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "47:3",
+      "endLoc": "65:3",
       "attributes": [
        [
         "label",
@@ -15174,7 +15344,7 @@
        ]
       ],
       "comments": [
-       " The class a label compiles to when it scrolls, so a design with none\n         links no scrolling code. Its header is beside this file. "
+       " The class a label compiles to when it scrolls, is turned, or both, so\n         a design with none links no code for it: the first that has all the\n         label asks for. Their headers are beside this file. "
       ],
       "children": [
        {
@@ -15562,39 +15732,114 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "37:5",
-        "endLoc": "38:97",
+        "endLoc": "42:35",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "rotation",
           "37:17",
           "37:11"
          ],
          [
           "type",
-          "string",
-          "37:34",
-          "37:28"
+          "enum",
+          "37:33",
+          "37:27"
          ],
          [
           "setter",
-          "bind_text",
-          "37:50",
-          "37:42"
+          "set_rotation",
+          "37:47",
+          "37:39"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "38:16",
+          "since",
+          "1.1",
+          "37:68",
+          "37:61"
+         ],
+         [
+          "values",
+          "0,90,180,270",
+          "38:19",
           "38:11"
          ],
          [
+          "default",
+          "0",
+          "38:42",
+          "38:33"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "38:51",
+          "38:45"
+         ],
+         [
           "help",
-          "Sets the text shown to a string subject's value, as it is.",
-          "38:37",
-          "38:31"
+          "Degrees clockwise the text is turned within its box: 90 reads\n                down, 270 reads up. The box does not turn: width and height\n                are as seen on the screen, and align, valign and long_mode\n                follow the text.",
+          "39:17",
+          "39:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "43:5",
+        "endLoc": "47:31",
+        "attributes": [
+         [
+          "name",
+          "scale",
+          "43:17",
+          "43:11"
+         ],
+         [
+          "type",
+          "enum",
+          "43:30",
+          "43:24"
+         ],
+         [
+          "setter",
+          "set_scale",
+          "43:44",
+          "43:36"
+         ],
+         [
+          "since",
+          "1.1",
+          "43:62",
+          "43:55"
+         ],
+         [
+          "values",
+          "1,2",
+          "44:19",
+          "44:11"
+         ],
+         [
+          "default",
+          "1",
+          "44:33",
+          "44:24"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "44:42",
+          "44:36"
+         ],
+         [
+          "help",
+          "How large the text is drawn: 1 is the font's own size, and 2\n                draws each of its pixels as four, so a large label needs no\n                second font.",
+          "45:17",
+          "45:11"
          ]
         ],
         "comments": [],
@@ -15602,38 +15847,77 @@
        },
        {
         "name": "bind",
-        "loc": "39:5",
-        "endLoc": "40:132",
+        "loc": "48:5",
+        "endLoc": "49:97",
         "attributes": [
          [
           "name",
           "bind_text",
-          "39:17",
-          "39:11"
+          "48:17",
+          "48:11"
          ],
          [
           "type",
-          "int",
-          "39:34",
-          "39:28"
+          "string",
+          "48:34",
+          "48:28"
          ],
          [
           "setter",
           "bind_text",
-          "39:47",
-          "39:39"
+          "48:50",
+          "48:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "40:16",
-          "40:11"
+          "49:16",
+          "49:11"
+         ],
+         [
+          "help",
+          "Sets the text shown to a string subject's value, as it is.",
+          "49:37",
+          "49:31"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "50:5",
+        "endLoc": "51:132",
+        "attributes": [
+         [
+          "name",
+          "bind_text",
+          "50:17",
+          "50:11"
+         ],
+         [
+          "type",
+          "int",
+          "50:34",
+          "50:28"
+         ],
+         [
+          "setter",
+          "bind_text",
+          "50:47",
+          "50:39"
+         ],
+         [
+          "fmt",
+          "bind_text_fmt",
+          "51:16",
+          "51:11"
          ],
          [
           "help",
           "Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
-          "40:37",
-          "40:31"
+          "51:37",
+          "51:31"
          ]
         ],
         "comments": [],
@@ -15641,20 +15925,20 @@
        },
        {
         "name": "event",
-        "loc": "41:5",
-        "endLoc": "41:180",
+        "loc": "52:5",
+        "endLoc": "52:180",
         "attributes": [
          [
           "name",
           "scroll_cycle",
-          "41:18",
-          "41:12"
+          "52:18",
+          "52:12"
          ],
          [
           "help",
           "A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms.",
-          "41:38",
-          "41:32"
+          "52:38",
+          "52:32"
          ]
         ],
         "comments": [],
@@ -15662,20 +15946,20 @@
        },
        {
         "name": "event",
-        "loc": "42:5",
-        "endLoc": "42:115",
+        "loc": "53:5",
+        "endLoc": "53:115",
         "attributes": [
          [
           "name",
           "overflow_changed",
-          "42:18",
-          "42:12"
+          "53:18",
+          "53:12"
          ],
          [
           "help",
           "Its text started or stopped being wider than its box, in any long_mode.",
-          "42:42",
-          "42:36"
+          "53:42",
+          "53:36"
          ]
         ],
         "comments": [],
@@ -15683,32 +15967,173 @@
        },
        {
         "name": "variant",
-        "loc": "45:5",
-        "endLoc": "46:73",
+        "loc": "57:5",
+        "endLoc": "58:73",
         "attributes": [
          [
           "class",
           "u8g2gl_scroll_label",
-          "45:21",
-          "45:14"
+          "57:21",
+          "57:14"
          ],
          [
           "when",
           "long_mode",
-          "45:48",
-          "45:42"
+          "57:48",
+          "57:42"
          ],
          [
           "values",
           "scroll,scroll_circular",
-          "45:67",
-          "45:59"
+          "57:67",
+          "57:59"
          ],
          [
           "props",
           "scroll_px_per_sec,initial_delay_ms,static_dwell_ms",
-          "46:21",
-          "46:14"
+          "58:21",
+          "58:14"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "59:5",
+        "endLoc": "59:75",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_label",
+          "59:21",
+          "59:14"
+         ],
+         [
+          "when",
+          "rotation",
+          "59:48",
+          "59:42"
+         ],
+         [
+          "props",
+          "rotation",
+          "59:65",
+          "59:58"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "60:5",
+        "endLoc": "60:69",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_label",
+          "60:21",
+          "60:14"
+         ],
+         [
+          "when",
+          "scale",
+          "60:48",
+          "60:42"
+         ],
+         [
+          "props",
+          "scale",
+          "60:62",
+          "60:55"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "61:5",
+        "endLoc": "62:73",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_scroll_label",
+          "61:21",
+          "61:14"
+         ],
+         [
+          "when",
+          "long_mode",
+          "61:55",
+          "61:49"
+         ],
+         [
+          "values",
+          "scroll,scroll_circular",
+          "61:74",
+          "61:66"
+         ],
+         [
+          "props",
+          "scroll_px_per_sec,initial_delay_ms,static_dwell_ms",
+          "62:21",
+          "62:14"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "63:5",
+        "endLoc": "63:82",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_scroll_label",
+          "63:21",
+          "63:14"
+         ],
+         [
+          "when",
+          "rotation",
+          "63:55",
+          "63:49"
+         ],
+         [
+          "props",
+          "rotation",
+          "63:72",
+          "63:65"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "64:5",
+        "endLoc": "64:76",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_scroll_label",
+          "64:21",
+          "64:14"
+         ],
+         [
+          "when",
+          "scale",
+          "64:55",
+          "64:49"
+         ],
+         [
+          "props",
+          "scale",
+          "64:69",
+          "64:62"
          ]
         ],
         "comments": [],

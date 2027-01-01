@@ -33,27 +33,20 @@ It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hce
 
 ## C++ classes
 
-One element, two classes, so a design links only the code it uses. The generator picks each instance's from its `min_value`:
+One element, two classes, so a design links only the code it uses ([§6.3](../../design_spec.md#63-framework-elements-with-state)). The generator picks, for each instance, the first of these that has everything its attributes ask for:
 
-| `min_value` | Class | Header |
+| Class | Has | Header |
 |---|---|---|
-| `0`, or not written | `u8g2gl_progress_bar` | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
-| Anything else, or passed through a widget's prop (`min_value="$name"`) | `u8g2gl_range_bar`, derived from it | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
+| `u8g2gl_progress_bar` | Nothing below | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
+| `u8g2gl_range_bar`, derived from it | `min_value` other than `0`; `max_value` other than `100` | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
 
-**From C++**, only `u8g2gl_range_bar` has `set_min_value()`. To change it while the firmware runs, write `min_value` in the XML with a value other than `0`, or declare a `u8g2gl_range_bar` in hand-written code.
+One of `min_value`, `max_value` passed through a widget's prop (`min_value="$name"`) asks too, as its value is not known when the class is chosen.
 
-**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_range_bar` if it may take `min_value`, and from `u8g2gl_progress_bar` if not.
+On an instance whose class does not have it, each of `min_value`, `max_value` is unused, and nothing is generated for it.
 
-One element, two classes, so a design links only the code it uses. The generator picks each instance's from its `max_value`:
+**From C++**, only the classes above have what the table lists: on a plain `u8g2gl_progress_bar` it does not compile. To change one while the firmware runs, write it in the XML with a value that asks for the class, or declare the class in hand-written code.
 
-| `max_value` | Class | Header |
-|---|---|---|
-| `100`, or not written | `u8g2gl_progress_bar` | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
-| Anything else, or passed through a widget's prop (`max_value="$name"`) | `u8g2gl_range_bar`, derived from it | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
-
-**From C++**, only `u8g2gl_range_bar` has `set_max_value()`. To change it while the firmware runs, write `max_value` in the XML with a value other than `100`, or declare a `u8g2gl_range_bar` in hand-written code.
-
-**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_range_bar` if it may take `max_value`, and from `u8g2gl_progress_bar` if not.
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from the class that has what it may take.
 
 ## Bindings
 
