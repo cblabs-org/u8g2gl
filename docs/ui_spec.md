@@ -452,7 +452,7 @@ There are two kinds of hidden, and they never mix:
 
 **Selection, both ways.** Focusing a section, item or part highlights its element in the XML, scrolling it into view if need be; moving the XML caret into an element marks its form section and scrolls the form to it. Neither takes focus, and neither is an edit.
 
-**`u8g2gl.xml`.** *Project:* `name` and `version` are edited; `schema` is shown, never edited, and its ⓘ says why (a schema change is a migration, §15.4). *Targets* are added (a new one starts with the first target's display, so it draws at once), renamed, reordered and removed, never the last. *Output:* `dir` and `prefix`, with a live example of the file names and symbols they produce.
+**`u8g2gl.xml`.** *Project:* `name` and `version` are edited; `schema` is shown, never edited, and its ⓘ says why (a schema change is a migration, §15.4). *2026-12-31 (2.1).* The designer raises it itself, within 1.x, when an edit in the panel or on the canvas adds an attribute a later schema brought; one undo takes back both. *Targets* are added (a new one starts with the first target's display, so it draws at once), renamed, reordered and removed, never the last. *Output:* `dir` and `prefix`, with a live example of the file names and symbols they produce.
 
 **The display picker** replaces the bare `setup` field. *2026-12-29 (V-1 WO2B).* A display still written on the `<target>`, as `init` wrote it before 1.0, shows with *Move it to `<display>`*; that, choosing any display, or changing the rotation writes the `<display>` and takes `setup` and `rotation` off the target, as one undo stop, keeping the rotation. It steps **controller**, then **size and variant**, then **bus wiring**, or searches the setup name (every word of the query in the name, falling back to `u8g2gl find`'s matching). Every option shows what the catalogue knows: pixels, framebuffer bytes, bus family and wiring, driver and tiles, and nothing it does not. *2026-11-14 (E-4a).* A size and variant's row is its size and name (`128×64 NONAME`), so it fits the narrowest picker in every browser; its bytes and tiles are in its tooltip and in each wiring's facts. *2026-12-27 (U-5).* Pixels are the panel's own size, because that is the part being chosen; when the target's rotation turns it a quarter, the size it is shown at follows: `256×64 · shown 64×256 at R1`. The status bar's target names the panel the same way. The controller links to U8G2's setup reference. Choosing a setup shows it as a **candidate**: its name, its facts and *Use this display* sit under the results and stay in view while the picker scrolls, with the preview of every screen below them (*2026-12-25, U-2*); only *Use this display* writes it, as one edit. A target with no display yet shows *no display* here, and the canvas's *Choose a display…* opens this picker on it (§8).
 
@@ -734,12 +734,12 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 |---|---|---|
 | ◀ Prev | ← or ↑ | `BUTTON_PREV`: focus back |
 | Next ▶ | → or ↓ | `BUTTON_NEXT`: focus forward |
-| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch toggles, writing its bound subject |
+| Press | Enter | `BUTTON_PRESS`: the focused element's `press` — a switch or checkbox toggles and a radio button is chosen, writing the bound subject; a slider, number stepper, selector or list starts and finishes being adjusted, with Prev and Next stepping through its values between |
 | Long | Shift+Enter | `BUTTON_LONG_PRESS`: its `long_press` |
 | ↩ Back | Backspace | Back through the screen stack, as a `<screen_back_event>` does |
 | ◎ Stop preview | Esc | Leave the preview |
 
-The keys are the preview's while it runs, except where the author is typing (a form control or the XML editor). A `<screen_load_event>` or a back switches the canvas to the screen it lands on. A callback is never run: the toolbar shows it, with its target and trigger — `callback on_reset(btn_reset, press)`. The toolbar names the focused element. Any edit to the text ends the preview; stopping it applies the scene afresh and returns to the screen it began on, so a toggled subject goes back to what the text and the sample set say.
+The keys are the preview's while it runs, except where the author is typing (a form control or the XML editor). A `<screen_load_event>` or a back switches the canvas to the screen it lands on. A callback is never run: the toolbar shows it, with its target and trigger — `callback on_reset(btn_reset, press)`. The toolbar names the focused element: `focus: volume`, or `adjusting: volume` while next and previous change its value (design_spec §12.5). Any edit to the text ends the preview; stopping it applies the scene afresh and returns to the screen it began on, so a toggled subject goes back to what the text and the sample set say.
 
 ---
 
@@ -757,6 +757,8 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `bool` | Toggle |
 | `string` | Text field; multiline where the manifest says so |
 | `enum` | Segmented control for ≤3 options, dropdown above that |
+| The options of a selector or a list | One text field an option, each with ↑, ↓ and ×, and *Add option*; the bars between them are never shown (design_spec §12.6). With none, bound to an enum subject, it says which names it shows and offers to write others |
+| The value of an element that chooses | Dropdown of its options, or of its enum subject's names; the `int` field when there are none, or for an expression |
 | `font` | Dropdown, each option rendered in its own face |
 | `image` | Picker with thumbnails at 1:1. On an element that is its image's size (`exact_size`), choosing one sets `width` and `height` in the same undo step; those two are read-only, their bindings are not offered, and the canvas refuses a resize with its reason |
 | `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |
@@ -859,7 +861,7 @@ ring as written; a ring's `<focus>` entries are no rows of their own.
 
 **Problems where they are made.** Each event row and ring member shows the
 diagnostics located inside it: an unknown target screen or an invalid callback
-on its row; a ring member with no events that is not a switch
+on its row; a ring member with no events whose value input does not change
 (`U8G2GL_INERT_FOCUS_STOP`, a warning — a highlight-only stop can be
 deliberate) or a duplicate on its member.
 

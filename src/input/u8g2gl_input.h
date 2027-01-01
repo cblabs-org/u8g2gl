@@ -19,8 +19,8 @@
  *          the screen's focus ring and its elements' events, as const tables
  *          the screen's u8g2gl_screen_desc points at. Nothing is registered at
  *          run time and nothing allocates ([D-1]); the only mutable state is the
- *          focus position in each u8g2gl_screen and the fixed-depth screen
- *          stack here.
+ *          focus position in each u8g2gl_screen, whether its focused element is
+ *          being adjusted (§12.5), and the fixed-depth screen stack here.
  *
  * Description: The ring and event table types the generator emits, the
  *              `<event_cb>` callback signature, dispatch, and the screen stack
@@ -178,6 +178,23 @@ struct u8g2gl_screen_input {
  *   PRESS or LONG_PRESS, then VALUE_CHANGED when the press changed the value.
  *   A focus move offers FOCUS_LOST and FOCUS_GAINED the same way.
  *
+ * **Adjusting (§12.5).** When the focused element answers a press with "I can be
+ * adjusted" (u8g2gl_obj::on_adjust_input()), that press starts adjusting and
+ * fires nothing. From then on:
+ *
+ * - **CW and NEXT** step its value up, **CCW and PREV** down. Each fires
+ *   `value_changed` when the value was written. At an end of the range the event
+ *   does nothing, and focus stays.
+ * - **CLICK and PRESS** finish: the element keeps what was chosen, then its
+ *   `press` events run, then `value_changed` if finishing wrote the value.
+ * - **The two long events** stop, choosing nothing new, and fire nothing.
+ *
+ * It also stops when the screen is left, or at the first event after the element
+ * was hidden or disabled. On a screen whose ring has one member there is nowhere
+ * for focus to go, so an element that can be adjusted always is: a press
+ * finishes and it carries on, and a long press drops the choice and still fires
+ * `long_press`.
+ *
  * An element's events run in table order, and stop as soon as one changes the
  * active screen: the rest belong to a screen that is no longer showing.
  *
@@ -186,8 +203,8 @@ struct u8g2gl_screen_input {
  * from a callback it runs.
  *
  * @param event The event; U8G2GL_EVENT_NONE does nothing.
- * @return true if the event did something: focus moved, or a press reached a
- *         focused element. false if the screen has no ring, nothing is
+ * @return true if the event did something: focus moved, a press reached a
+ *         focused element, or it went to an element being adjusted. false if the screen has no ring, nothing is
  *         focusable, or a move was refused at an end of an unwrapped ring.
  */
 bool u8g2gl_dispatch(u8g2gl_event_t event);

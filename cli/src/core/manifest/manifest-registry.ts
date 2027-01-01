@@ -466,6 +466,8 @@ export function buildManifestRegistry(input: ManifestRegistryInput): ManifestReg
       tag,
       eventKey,
     );
+    const range = manifest.api.range ?? parent?.api.range;
+    const choice = manifest.api.choice ?? parent?.api.choice;
     const result: EffectiveManifest = {
       ...manifest,
       api: {
@@ -473,6 +475,8 @@ export function buildManifestRegistry(input: ManifestRegistryInput): ManifestReg
         props: props.map((entry) => entry.decl),
         bindings: bindings.map((entry) => entry.decl),
         events: events.map((entry) => entry.decl),
+        ...(range !== undefined ? { range } : {}),
+        ...(choice !== undefined ? { choice } : {}),
       },
       origin,
       declared: manifest,

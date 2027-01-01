@@ -46,6 +46,8 @@
  * - rectangleOf():        The one rectangle-setter call an object makes
  * - writtenProperties():  The setter props the author wrote, in manifest order
  * - usedProperties():     Those of them the object's class has a setter for
+ * - rangeMemberOf():      Which part of an element's range a prop sets, if any
+ * - rangeCallOf():        The one call that gives an object its range
  * - styleOverridesOf():   An element's `style_*` overrides, resolved to props
  * - bindingFormatOf():    The format string a binding passes to its setter, if any
  * - flagComparison():     A directive's method, comparison, ref and flag
@@ -96,6 +98,7 @@ import {
 } from '../../realise/index.js';
 import { objectIdentifier } from '../../resolver/mangle.js';
 import { resolvedLiteralFor } from './draw-args.js';
+import { cppValue } from './value.js';
 import { absoluteElement, childOrigin, DISPLAY_ORIGIN, POSITION_BINDINGS, type Origin } from './placement.js';
 
 /** One element, placed: its manifest and its resolved model in device coordinates. */
@@ -533,6 +536,55 @@ export function writtenProperties(placement: Placement): readonly WrittenPropert
  */
 export function usedProperties(placement: Placement): readonly WrittenProperty[] {
   return writtenProperties(placement).filter(({ prop }) => !placement.unused.has(prop.name));
+}
+
+/**
+ * @brief The part of an element's range a prop sets, or undefined when it is
+ *        no part of one. A widget that gives a prop of the same name a setter
+ *        of its own has taken it out of the range.
+ *
+ * @param manifest An effective manifest.
+ * @param prop     One of its props.
+ * @return The `u8g2gl_range` member the prop's value goes to.
+ */
+export function rangeMemberOf(
+  manifest: EffectiveManifest,
+  prop: PropDef,
+): 'min_value' | 'max_value' | 'step' | undefined {
+  const range = manifest.api.range;
+  if (range === undefined || prop.setter !== range.setter) return undefined;
+  if (prop.name === range.min) return 'min_value';
+  if (prop.name === range.max) return 'max_value';
+  return prop.name === range.step ? 'step' : undefined;
+}
+
+/**
+ * @brief The one call that gives an object its range, or undefined when the
+ *        author wrote no part of it and the class's own stands.
+ *
+ * The argument names a constant by its numbers (`u8g2gl_range_of<0, 10>`), so
+ * the linker keeps one for every object with that range, in flash. A part left
+ * out has its declared default, and a step of 1 is the template's own.
+ *
+ * @param placement The object's manifest and device-space model.
+ * @return The setter and its argument, as C++.
+ */
+export function rangeCallOf(placement: Placement): { readonly setter: string; readonly argument: string } | undefined {
+  const { manifest } = placement;
+  const range = manifest.api.range;
+  const written = new Map(
+    writtenProperties(placement)
+      .filter(({ prop }) => rangeMemberOf(manifest, prop) !== undefined)
+      .map(({ prop, literal }) => [prop.name, literal]),
+  );
+  if (range === undefined || written.size === 0) return undefined;
+  const part = (name: string | undefined, fallback: string): string => {
+    const prop = manifest.api.props.find((candidate) => candidate.name === name && candidate.setter === range.setter);
+    return prop === undefined ? fallback : cppValue(prop, written.get(prop.name) ?? prop.default ?? fallback);
+  };
+  const step = part(range.step, '1');
+  const numbers = [part(range.min, '0'), part(range.max, '100'), ...(step === '1' ? [] : [step])];
+  return { setter: range.setter, argument: `u8g2gl_range_of<${numbers.join(', ')}>` };
 }
 
 /**

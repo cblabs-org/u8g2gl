@@ -43,12 +43,12 @@ async function generateAs(schema: string): Promise<ReturnType<typeof generate>> 
 }
 
 describe('the generated schema guard is the generator’s schema', () => {
-  it('generates REQUIRE_SCHEMA_VERSION(1, 0), and stamps what the project declared', async () => {
+  it('generates REQUIRE_SCHEMA_VERSION(1, 1), and stamps what the project declared', async () => {
     const result = await generateAs('1.0');
     expect(result.errors, JSON.stringify(result.diagnostics.slice(0, 2))).toBe(0);
 
     const config = result.files.find((file) => file.path === 'u8g2gl_generated_config.h')?.content ?? '';
-    expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(1, 0);');
+    expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(1, 1);');
     // Provenance: every file records what it was generated from.
     for (const file of result.files.filter((f) => f.path.endsWith('.cpp') || f.path.endsWith('.h') || f.path.endsWith('.hpp'))) {
       expect(file.content, file.path).toContain('// schema: 1.0\n');
@@ -68,6 +68,6 @@ describe('the generated schema guard is the generator’s schema', () => {
       major: macro('U8G2GL_SCHEMA_VERSION_MAJOR'),
       minor: macro('U8G2GL_SCHEMA_VERSION_MINOR'),
     });
-    expect(CURRENT_SCHEMA_VERSION).toBe('1.0');
+    expect(CURRENT_SCHEMA_VERSION).toBe('1.1');
   });
 });

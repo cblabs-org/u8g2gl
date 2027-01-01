@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="sound">
+    <view>
+        <wd_volume name="volume" x="0" y="0" width="128" height="14">
+            <event_cb trigger="value_changed" callback="on_volume" />
+        </wd_volume>
+        <u8g2gl_button name="done" x="0" y="20" width="60" height="14" font="u8g2_font_6x10_tr" text="Done">
+            <screen_back_event />
+        </u8g2gl_button>
+
+        <focus_ring>
+            <focus name="volume" />
+            <focus name="done" />
+        </focus_ring>
+    </view>
+</screen>

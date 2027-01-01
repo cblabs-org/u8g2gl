@@ -117,7 +117,16 @@ import {
   type RealisedScreen,
   type VisibilityTerm,
 } from '../../realise/index.js';
-import { drawArgumentSources, drawCallFor, drawClipObject, SUBJECT_READ_SUFFIX } from './draw-args.js';
+import {
+  COLOR_SCOPE,
+  drawArgumentSources,
+  drawCallFor,
+  drawClipObject,
+  drawColorOf,
+  INVERT_SCOPE,
+  SUBJECT_READ_SUFFIX,
+  type DrawColor,
+} from './draw-args.js';
 import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import {
   bindingFormatOf,
@@ -137,6 +146,8 @@ import {
   staticChildCalls,
   styleOverridesOf,
   typed,
+  rangeCallOf,
+  rangeMemberOf,
   usedProperties,
   type FlagComparison,
   type InitStep,
@@ -262,6 +273,9 @@ function bufferAttachLine(storage: BufferStorage): string | undefined {
 /** The runtime header declaring `u8g2gl_draw_*` (§6.2). */
 const DRAW_HEADER = '#include "draw/u8g2gl_draw.h"';
 
+/** The runtime header of the guards a coloured draw call is drawn inside; only in a unit that has one. */
+const DRAW_COLOR_HEADER = '#include "draw/u8g2gl_draw_color.h"';
+
 /**
  * The runtime header declaring `u8g2gl_coord_bound()`, which every bound integer
  * draw argument is spelled through (`draw-args.ts`, PR-4R WO4). Emitted with
@@ -335,10 +349,15 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 // (§13.7 "set properties"), then each static child as its access call; which
 // props and calls those are is screen-model.ts's answer.
 function propertyLines(object: RealisedElement, placement: Placement): string[] {
-  const own = usedProperties(placement).filter(({ prop }) => stylePropertyOf(prop) === undefined);
+  const own = usedProperties(placement).filter(
+    ({ prop }) => stylePropertyOf(prop) === undefined && rangeMemberOf(placement.manifest, prop) === undefined,
+  );
   const setters = own.map(
     ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
   );
+  // The range's props are one constant between them, so one call.
+  const range = rangeCallOf(placement);
+  if (range !== undefined) setters.push(`    ${cpp(object)}.${range.setter}(${range.argument});`);
   // Static children (§6.5) after the setters, one access call each in
   // document order, so a capacity a setter declares is already in force.
   const calls = staticChildCalls(placement).map(
@@ -502,6 +521,18 @@ interface RenderStep {
 /** The runtime guard a clipped draw call is drawn inside (`u8g2gl_core.h`). */
 const CLIP_SCOPE = 'u8g2gl_clip_scope';
 
+// coloured
+// A draw call inside the guard its colour needs, or as it is without one. The
+// guard is a local, so the caller gives the lines a block of their own.
+//   statement — the call
+//   color     — the element's colour, if it names one
+function coloured(statement: string, color: DrawColor | undefined): string[] {
+  if (color === undefined) return [statement];
+  return color.invertsOnce
+    ? [`for (${INVERT_SCOPE} invert(display); invert.next();) {`, `    ${statement}`, '}']
+    : [`const ${COLOR_SCOPE} color(display, ${cppValue(color.prop, color.literal)});`, statement];
+}
+
 // drawCallStep
 // A draw-call element's statement and its guard. (A literal `hidden` never
 // reaches here: a drawing manifest declares no `hidden` prop, so Pass 4 refuses
@@ -565,18 +596,20 @@ function drawCallStep(
     }
     return { guard: '', lines: [], ownBlock: false };
   }
-  const call = drawCallFor({
+  const input = {
     manifest: placement.manifest,
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
     container,
-  });
-  const statement = `${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object`;
+  };
+  const call = drawCallFor(input);
+  const color = drawColorOf(input);
+  const statements = coloured(`${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object`, color);
   const guard = guardOf(element, node.tag, context);
   const clipObject = drawClipObject(element, sources);
   if (clipObject === undefined) {
-    return { guard, lines: [`    ${statement}`], ownBlock: false };
+    return { guard, lines: statements.map((line) => `    ${line}`), ownBlock: color !== undefined };
   }
   const clipContainer = context.objects[clipObject];
   const containerName = clipContainer === undefined ? String(clipObject) : cpp(clipContainer);
@@ -585,7 +618,7 @@ function drawCallStep(
     lines: [
       `    ${CLIP_SCOPE} clip(display, ${tables.objs}, ${tables.parents}, ${clipObject});  // ${containerName}'s effective clip`,
       '    if (clip.drawable()) {',
-      `        ${statement}`,
+      ...statements.map((line) => `        ${line}`),
       '    }',
     ],
     ownBlock: true,
@@ -745,6 +778,14 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const includes = objects.map((object) => classInclude(placed(object).manifest, input.outputDir, placed(object).variant));
   if (realised.drawOrder.some((step) => step.kind === 'draw_calls')) {
     includes.push(DRAW_HEADER, COORD_HEADER);
+  }
+  const hasColour = realised.drawOrder.some((step) => {
+    if (step.kind !== 'draw_calls') return false;
+    const { manifest, absolute } = placed(step.element);
+    return drawColorOf({ manifest, resolved: absolute, bindings: step.element.bindings }) !== undefined;
+  });
+  if (hasColour) {
+    includes.push(DRAW_COLOR_HEADER);
   }
   const collections = input.collections;
   if (collections.length > 0) {

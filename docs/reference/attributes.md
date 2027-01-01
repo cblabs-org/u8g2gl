@@ -208,11 +208,11 @@ other element has none, and a switch cannot have one.
 - **Half the box or more fills it.** A 10-pixel-high element with `border="5"` is
   solid.
 
-Stacking helpers (`<row>`, `<col>`) are not part of schema 1.0; the spec
+Stacking helpers (`<row>`, `<col>`) are not part of schema 1; the spec
 records them as deferred
 ([§7.2](../design_spec.md#72-build-time-layout-helpers)).
 
-**Per-target overrides are designed but not in schema 1.0.** §7.3 sketches a
+**Per-target overrides are designed but not in schema 1.** §7.3 sketches a
 `<target_override target="compact" height="18" />` child, for a layout that
 cannot scale between very different displays (256×64 against 128×32). It is
 not implemented: whether an override per attribute is enough, or a screen
@@ -221,6 +221,50 @@ until two real targets exist to test it against
 ([§7.3](../design_spec.md#73-multi-target-portability)). Until then, use
 anchors, centring and `#screen_width` / `#screen_height`, which already let
 one screen file serve several sizes.
+
+### Colour
+
+`draw_color` says what a shape does to the pixels it covers. All the drawing
+elements take it: box, line, horizontal and vertical line, circle, ellipse, arc,
+triangle and pixel.
+
+| Value | The shape |
+|---|---|
+| `1` | lights them |
+| `0` | clears them |
+| `xor` | inverts them: lit goes dark, and dark lights |
+
+Without it, a shape draws in the colour your sketch last set, which is 1 unless
+you change it. The colour is put back afterwards, so one shape's never reaches the
+next. Elements are drawn in the order they are written, so put the shape after
+what it clears or inverts:
+
+<!-- check: view -->
+```xml
+<u8g2gl_box name="bar" x="0" y="0" width="40" height="16" />
+<u8g2gl_box name="slot" x="4" y="4" width="12" height="8" draw_color="0" />
+<u8g2gl_circle name="ring" x="40" y="8" radius="6" filled="true" draw_color="xor" />
+```
+
+It needs `schema="1.1"`, which the designer writes for you. It cannot be bound.
+Labels, buttons and the other objects take `draw_color` from a [style](#styles)
+instead. Inverting a curve costs
+[a little flash](optional-features.md#inverted-curves).
+
+### Shadows
+
+`shadow` on a `<u8g2gl_button>` is the thickness of a drop shadow, in pixels. It
+lies along the right and bottom edges **inside** the button's box, a pixel clear of
+the button, so the button itself is drawn that much smaller. It follows `radius`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_button name="ok" x="4" y="4" width="48" height="20" font="u8g2_font_6x10_tr"
+               text="OK" radius="3" shadow="2" />
+```
+
+It needs `schema="1.1"` too, and
+[only buttons with one pay for it](optional-features.md#button-shadows).
 
 ## Bindings
 
@@ -468,7 +512,8 @@ element never draws inverted.
 </focus_ring>
 ```
 
-**Gotchas.** A stop with no events that is not a switch is
+**Gotchas.** A stop with no events whose value input does not change
+(every built-in control but the button has one) is
 `U8G2GL_INERT_FOCUS_STOP`, a warning: focus stops on it and a press does
 nothing, which is right only for a highlight-only stop. A stop listed twice is
 `U8G2GL_DUPLICATE_FOCUS_ENTRY`, an error.
@@ -528,6 +573,143 @@ input that the design does not declare, such as a focus ring written by hand. It
 does the same and is always there, but calling it links the input code even when
 the UI has no input ([what that costs](optional-features.md#focus-and-input)).
 
+## Adjusting a value
+
+Next and previous usually move between the elements of the ring. A control with
+a range, such as a volume, needs them for its own value. It takes them over
+between two presses ([§12.5](../design_spec.md#125-adjusting)):
+
+| Event | Usually | While adjusting |
+|---|---|---|
+| Next, or the encoder clockwise | The next element | The value goes up a step |
+| Previous, or the encoder anticlockwise | The previous element | The value goes down a step |
+| Press | Starts adjusting, if the element can | Finishes, then runs the `press` events |
+| Long press | Runs the `long_press` events | Stops, and runs nothing |
+
+**The application does nothing for this.** It passes the same events to
+`ui_dispatch()`, and the runtime decides what each one does.
+
+- **At either end of the range** a step does nothing. Focus never moves because
+  someone turned too far.
+- **The press that starts it runs no `press` event.** The one that finishes does.
+- **It stops by itself** when the element is hidden or disabled, or another
+  screen is shown. Whatever was already written stays.
+- **An element alone in its ring** is adjusted from the start, because there is
+  nowhere else to go. A long press there still runs its `long_press` events, so
+  a screen with one control can have a way out.
+
+**The built-in elements that are adjusted** are the
+[slider](elements/u8g2gl_slider.md), the
+[number stepper](elements/u8g2gl_spinbox.md), and the
+[selector and the list](#choosing-from-options). Each step of a slider or a
+stepper writes the bound subject at once, so a volume is heard while it is
+turned. A switch, a checkbox and a radio button need one press, so they change at
+once. A widget with a class of its own
+can be adjusted too:
+[make a control the encoder can turn](customising-with-cpp.md#make-a-control-the-encoder-can-turn).
+
+**A range** is `min_value`, `max_value` and `step`, whole numbers, 0, 100 and 1
+when left out. For tenths of a degree, count in tenths: 215 with
+`decimals="1"` on a number stepper is shown as 21.5.
+
+<!-- check: view -->
+```xml
+<u8g2gl_slider name="volume" x="0" y="0" width="80" height="8" max_value="10" />
+<u8g2gl_spinbox name="heat" x="0" y="12" width="64" height="12" font="u8g2_font_6x10_tr"
+                min_value="50" max_value="300" step="5" decimals="1" format="%d C" value="215" />
+<focus_ring>
+    <focus name="volume" />
+    <focus name="heat" />
+</focus_ring>
+```
+
+In the designer, **Preview input** shows `adjusting:` and the element's name
+while it is.
+
+## Choosing from options
+
+Three controls choose one of several things. All of them write the bound subject,
+and `value_changed` fires when the choice is a new one:
+
+| Control | Shows | Good for |
+|---|---|---|
+| [Radio buttons](elements/u8g2gl_radio.md) | Every choice, with a dot in the chosen one | Two to four choices, with room for them |
+| [Selector](elements/u8g2gl_selector.md) | The chosen one, between two arrows | A line in a settings screen |
+| [List](elements/u8g2gl_list.md) | Rows that scroll | A menu, or choices your sketch finds |
+
+**The value is a position**, counted from 0: with `options="Off|Low|High"`, 1 is
+`Low`. A radio button's `value` is any number you like, and each in a group has
+its own. **Radio buttons on the same subject are a group**; there is nothing else
+to declare.
+
+**An enum subject** goes well with all three. A radio button's `value` can be one
+of its names. A selector or a list bound to one shows its names when you leave
+`options` out. Here `weather` has the values `clear`, `cloud` and `rain`:
+
+<!-- check: view -->
+```xml
+<u8g2gl_radio name="is_clear" x="0" y="0" width="80" height="12" font="u8g2_font_6x10_tr"
+              text="Clear" value="clear" bind_value="weather" />
+<u8g2gl_selector name="sky" x="0" y="14" width="80" height="12" font="u8g2_font_6x10_tr"
+                 cycle="true" bind_value="weather" />
+```
+
+**A selector and a list choose on the press that finishes.** Until then next and
+previous only move the highlight, so nothing happens to a device on the way past.
+A long press puts the highlight back. At the ends it stops, or goes round with
+`cycle="true"`.
+
+**Options** have a bar between them. Write `\|` for a bar in one. The designer
+shows them as a list to edit, so you never type either.
+
+**A menu** is a list alone in its ring: next and previous scroll it from the
+start, and each press runs its `press` events, on the row already chosen too.
+
+<!-- check: view -->
+```xml
+<u8g2gl_list name="menu" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tr"
+             options="Clock|Sound|About">
+    <event_cb trigger="press" callback="on_menu" />
+</u8g2gl_list>
+<focus_ring>
+    <focus name="menu" />
+</focus_ring>
+```
+
+Your sketch opens a screen for the chosen row. A `<screen_back_event>` on that
+screen comes back to the menu, with the same row highlighted:
+
+```cpp
+void on_menu(u8g2gl_obj&, u8g2gl_trigger_t) {
+    u8g2gl_screen* const screens[] = {&ui_screen_clock, &ui_screen_sound, &ui_screen_about};
+    u8g2gl_screen_load(screens[ui_home_menu.get_value()]);
+}
+```
+
+**A list your sketch fills** has `rows`, the most it can hold, instead of
+`options`. Each row takes `max_len` + 1 bytes of RAM, rounded up to a multiple of
+4, and the budget report lists them.
+
+<!-- check: view -->
+```xml
+<u8g2gl_list name="networks" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tr"
+             rows="10" max_len="32" />
+```
+
+Fill it with the object the generator names after the screen and the list. Do it
+again to change it:
+
+```cpp
+ui_wifi_networks_items.begin();
+for (int i = 0; i < found; ++i) {
+    ui_wifi_networks_items.add_row(WiFi.SSID(i).c_str());  // false when it is full
+}
+ui_wifi_networks_items.commit();
+```
+
+If there are fewer rows than before, a highlight past the end moves to the last
+one. The value stays as it was until someone chooses.
+
 ## Events
 
 An event is a child of a class-backed element that does something on a trigger
@@ -538,7 +720,7 @@ An event is a child of a class-backed element that does something on a trigger
 |---|---|
 | `press` (the default) | A press reaches the element while it has focus |
 | `long_press` | A long press reaches it while it has focus |
-| `value_changed` | **Input** changes the element's value: only a switch does. Never a binding, and never the application's own `ui_set_…()` |
+| `value_changed` | **Input** changes the element's value: every built-in control but the button does, and a [widget that says so](#adjusting-a-value). Never a binding, and never the application's own `ui_set_…()` |
 
 | Element | Does |
 |---|---|
@@ -547,7 +729,7 @@ An event is a child of a class-backed element that does something on a trigger
 | `<event_cb callback="name">` | Calls your C++ function |
 
 **A press, in order:** the focused element's own response first (a switch
-toggles, and writes a bound bool subject, so every other binding of it updates),
+or a checkbox toggles, a radio button is chosen, and each writes its bound subject, so every other binding of it updates),
 then its `press` events, then its `value_changed` events if the press changed
 its value, so a `press` callback already sees the new value. Events run in
 document order and stop as soon as one changes the screen.
@@ -601,7 +783,7 @@ calls `on_reset` on a long press.
 
 **Gotchas.** `press` or `long_press` on an element no ring lists can never fire
 (`U8G2GL_PRESS_UNREACHABLE`, a warning), and nor can `value_changed` on an
-element other than a switch (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning). A
+element whose value input never changes (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning). A
 `screen` names the screen's `name`, not its file: `screen_settings` is
 `U8G2GL_UNKNOWN_SCREEN`.
 

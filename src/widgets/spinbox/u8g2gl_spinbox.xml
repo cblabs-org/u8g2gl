@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_spinbox" extends="u8g2gl_obj">
+  <api label="Number stepper" category="Controls" description="A number between two arrows, for a value chosen exactly, such as a set temperature." icon="chevrons-left-right" unused="align,valign,bitmap_mode" since="1.1">
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the number is drawn in. The arrows are as tall as its capital letters." />
+    <prop name="value" type="int" setter="set_value" default="0"
+          help="The number it starts at. Next and previous change it, once a press has started adjusting it." />
+    <prop name="min_value" type="int" setter="set_range" default="0"
+          help="The lowest value." />
+    <prop name="max_value" type="int" setter="set_range" default="100"
+          help="The highest value." />
+    <prop name="step" type="int" setter="set_range" default="1" min="1"
+          help="How far one step goes, counted from the lowest value. The last step stops at the highest, even if it is short." />
+    <prop name="format" type="string" setter="set_format" default="%d" number_format="decimals"
+          help="How the number is written: one %d for the number, with any text round it, such as %d C. %+d shows a plus sign, %03d fills with zeros, and %% is a percent sign." />
+    <prop name="decimals" type="int" setter="set_decimals" default="0" min="0" max="9"
+          help="How many digits follow a decimal point. The value stays a whole number: with 1, a value of 215 is shown as 21.5." />
+    <range setter="set_range" min="min_value" max="max_value" step="step" value="value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Shows an int subject's value; each step writes the subject back." />
+    <event name="value_changed" help="A step changed the value, after the subject was written." />
+  </api>
+</widget>

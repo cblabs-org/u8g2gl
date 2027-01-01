@@ -202,8 +202,8 @@ pre { padding: var(--s3); overflow-x: auto; border: 1px solid var(--line); borde
 .card > p { font-size: 0.9375rem; color: var(--muted); }
 .action { margin-top: var(--s2); }
 .command { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px var(--s2); border: 1px solid var(--line); border-radius: var(--radius); background: var(--sunken); }
-.command pre { flex: 1; padding: var(--s2) 0; border: 0; white-space: nowrap; }
-.command pre code { white-space: nowrap; }
+.command pre { flex: 1; padding: var(--s2) 0; border: 0; white-space: pre; }
+.command pre code { white-space: pre; }
 /* Wide enough for "Copied", so the box does not move when the word changes. */
 .command .button { min-width: 4.5rem; padding-inline: 0.625rem; }
 /* Three across or one, never two and an orphan. */

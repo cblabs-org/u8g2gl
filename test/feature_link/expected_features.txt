@@ -28,6 +28,9 @@
 
 feature scrolling_labels 19u8g2gl_scroll_label
 feature rounded_shapes u8g2gl_draw_rounded_box|u8g2_DrawRBox|u8g2_DrawRFrame
+feature button_shadows 20u8g2gl_shadow_button
+feature filled_lists 15u8g2gl_row_list
+feature inverted_curves 19u8g2gl_invert_scope
 feature input u8g2gl_focus_(enter|leave)|u8g2gl_dispatch|u8g2gl_screen_(load|back|stack)
 feature timers u8g2gl_timer
 feature printf_formats format_printf|10u8g2gl_log6printf|snprintf
@@ -42,6 +45,9 @@ scenario/greenhouse: scrolling_labels rounded_shapes input
 design/minimal:
 design/scrolling_labels: scrolling_labels
 design/rounded_shapes: rounded_shapes
+design/button_shadows: button_shadows
+design/filled_lists: filled_lists
+design/inverted_curves: inverted_curves
 design/input: input
 design/printf_formats: printf_formats
 design/unused_style:
@@ -50,10 +56,18 @@ class/u8g2gl_obj:
 class/u8g2gl_label:
 class/u8g2gl_scroll_label: scrolling_labels
 class/u8g2gl_button:
+class/u8g2gl_checkbox:
+class/u8g2gl_shadow_button: button_shadows
 class/u8g2gl_clock:
 class/u8g2gl_glyph:
+class/u8g2gl_list:
+class/u8g2gl_row_list: filled_lists
 class/u8g2gl_log:
 class/u8g2gl_progress_bar:
+class/u8g2gl_radio:
+class/u8g2gl_selector:
+class/u8g2gl_slider:
+class/u8g2gl_spinbox:
 class/u8g2gl_switch: rounded_shapes
 class/u8g2gl_xbm:
 
@@ -61,6 +75,8 @@ cpp/square_boxes:
 cpp/plain_binding:
 cpp/scroll_label: scrolling_labels
 cpp/rounded_box: rounded_shapes
+cpp/color_scope:
+cpp/invert_scope: inverted_curves
 cpp/set_radius: rounded_shapes
 cpp/style_radius: rounded_shapes
 cpp/square_style:

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_selector" extends="u8g2gl_obj">
+  <api label="Selector" category="Controls" description="One of several options at a time, between two arrows, for a choice that has only one line." icon="arrow-left-right" unused="align,valign,bitmap_mode" since="1.1">
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the option is drawn in. The arrows are as tall as its capital letters." />
+    <prop name="options" type="string" setter="set_options" default=""
+          help="The options, with a bar between them: Off|Low|High. Write \| for a bar in one. Bound to an enum subject, it shows the names of its values if you leave this out." />
+    <prop name="value" type="int" setter="set_value" default="0" min="0"
+          help="Which option it starts at, counted from 0. Next and previous show the others, once a press has started choosing; the next press chooses." />
+    <prop name="cycle" type="bool" setter="set_cycle" default="false"
+          help="Whether next on the last option goes to the first, and previous on the first to the last." />
+    <choice options="options" value="value" bind="bind_value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Shows the option an int or enum subject says, counted from 0; choosing one writes the subject back." />
+    <event name="value_changed" help="A press chose another option, after the subject was written." />
+  </api>
+</widget>

@@ -221,15 +221,16 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project used something that its declared schema version does not have. Not
-reported now: `1.0` is the first version of schema 1, so there is nothing newer
-to use.
+The project uses an attribute that its declared schema version does not have.
+Schema `1.1` added `draw_color` on shapes and `shadow` on a button.
 
-**Common cause:** a widget copied from a newer project, with an older `u8g2gl`.
+**Common cause:** XML typed by hand or copied from a newer project. The designer
+changes the number itself when you set such an attribute in the property panel.
 
-**Fix:** declare the version the message names in `u8g2gl.xml`.
+**Fix:** write the version the message names on the `<u8g2gl>` line of
+`u8g2gl.xml`.
 
-More: [the manifest](project-files.md#the-manifest).
+More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
 ### OUTPUT_DIR_OUTSIDE_PROJECT
 
@@ -320,7 +321,7 @@ for it.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
@@ -624,7 +625,7 @@ it to `<display>`**, or choose any display.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
@@ -752,11 +753,14 @@ More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
 
 `U8G2GL_FORMAT_MISMATCH`, an error.
 
-`bind_text_fmt` does not suit the subject it formats.
+`bind_text_fmt` does not suit the subject it formats, or a number stepper's
+`format` is not one it can write.
 
 **Common cause:** `%s` or `%f` with an int subject, a percent sign written `%`
 rather than `%%`, two conversions where there is one value, or any format at all
-with a string subject, which is always shown as it is.
+with a string subject, which is always shown as it is. In a stepper's `format`,
+anything but one `%d`: it takes `+`, `0` and a width, but no precision, `-` or
+`%x`. For a decimal point, use `decimals`.
 
 **Fix:** use exactly one `%d`, `%i`, `%u`, `%x` or `%X` for an int subject. It may
 have flags, a width and a precision, as `%03d` has. Remove `bind_text_fmt` for a
@@ -822,6 +826,9 @@ size, or an element that runs past the edge of the element it is inside. Also: a
 `radius` more than half the element's shorter side, an arc's angle outside 0 to
 360, or a value outside the range its page gives: a progress bar's `value` is 0 to
 100, `padding` is never negative, and a string subject's `max_len` is 1 to 65534.
+On a slider or a number stepper, a `min_value` that is not below its `max_value`,
+or a starting `value` outside them. On a selector or a list, a starting `value`
+past the last option, and on a radio button one past its enum subject's names.
 
 **Fix:** bring it inside the limits the message gives. A child can be sized by
 its container:
@@ -1154,14 +1161,17 @@ More: [focus ring](attributes.md#focus-ring).
 `U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning.
 
 A `value_changed` event is on an element whose value a press never changes, so it
-can never happen. Only a switch's does. A binding, or your firmware setting a
+can never happen. Every built-in control's but
+a button's does, and so does a widget's whose class changes it and whose file declares the event. A binding, or your firmware setting a
 subject, does not count.
 
 **Common cause:** `value_changed` on a progress bar or a label, to hear when its
 subject changes.
 
-**Fix:** use `trigger="press"`, or put the event on a switch. When your firmware
-sets the subject, it already knows the value has changed.
+**Fix:** use `trigger="press"`, or put the event on one of those. When
+your firmware sets the subject, it already knows the value has changed. For a
+widget of your own whose class returns `true` from `on_press_input()` or
+`on_adjust_input()`, add `<event name="value_changed" />` to its `<api>`.
 
 <!-- check: view -->
 ```xml
@@ -1308,6 +1318,81 @@ filter, and `u8g2gl fonts --height 7-10` has a **Fixed width** column.
 ```
 
 More: [`<u8g2gl_log>`](elements/u8g2gl_log.md).
+
+### NUMBER_TOO_WIDE
+
+`U8G2GL_NUMBER_TOO_WIDE`, a warning.
+
+A number stepper is too narrow for the widest number in its range, so the number
+will be cut off or run into its arrows.
+
+**Common cause:** a `width` chosen for the number it starts at, with a negative
+`min_value` or a longer `max_value`.
+
+**Fix:** make it as wide as the message says, use a narrower font, or shorten the
+range or the text in `format`. The size is measured with the font's narrowest
+character, so with a proportional font leave a little more. A `<bdf>` font is not
+measured.
+
+<!-- check: view -->
+```xml
+<u8g2gl_spinbox name="offset" x="0" y="0" width="56" height="12" font="u8g2_font_6x10_tr"
+                min_value="-1000" max_value="1000" />
+```
+
+More: [adjusting a value](attributes.md#adjusting-a-value).
+
+### CHOICE_OPTIONS
+
+`U8G2GL_CHOICE_OPTIONS`, an error, or a warning when it only does less than you
+meant.
+
+The options of a selector or a list do not work:
+
+- **There are none** (a warning), so there is nothing to choose from.
+- **There are `options` and `rows`.** A list has rows you write or rows your
+  sketch adds, not both.
+- **Their number is not the enum subject's.** More options than it has values is
+  an error; with fewer, the last values cannot be chosen, a warning.
+- **One is longer than 63 bytes**, so its end would not be drawn.
+- **`rows` on a widget that extends the list.** Only `<u8g2gl_list>` itself can
+  hold rows.
+
+**Common cause:** a selector just added and not filled in, or a value added to an
+enum subject and not to the options.
+
+**Fix:** write `options`, with a bar between them and one for each value of an
+enum subject, in its order. Leave them out to show the enum's own names. For a
+list your sketch fills, write `rows` alone.
+
+<!-- check: view -->
+```xml
+<u8g2gl_selector name="mode" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr"
+                 options="Off|Low|High" />
+```
+
+More: [choosing from options](attributes.md#choosing-from-options).
+
+### CHOICE_UNBOUND
+
+`U8G2GL_CHOICE_UNBOUND`, a warning.
+
+A radio button has no `bind_value`, so it never gets its dot and nothing hears a
+press on it.
+
+**Common cause:** a radio button just added, or a group made without a subject to
+hold the choice.
+
+**Fix:** bind each of the choices to the same int or enum subject, and give each
+its own `value`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_radio name="clear" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr"
+              text="Clear" value="clear" bind_value="weather" />
+```
+
+More: [choosing from options](attributes.md#choosing-from-options).
 
 ### IMAGE_CONVERT_FAILED
 

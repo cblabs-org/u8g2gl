@@ -43,6 +43,7 @@
  * - u8g2_font_calc_vref_fnptr: U8G2's font-position function pointer type
  * - u8g2_font_decode_t: U8G2's glyph-decode state, reduced to mode and direction
  * - u8x8_t:      U8G2's UTF-8 decoder state, plus the text one measurement has read
+ * - u8g2_font_info_t: A font's figures, reduced to the one the runtime reads
  * - u8g2_t:      U8G2's state struct, reduced to the members the runtime reads
  * - u8x8_utf8_init/next, u8g2_GetGlyphWidth, u8g2_GetU8x8: U8G2's glyph-by-glyph
  *                measurement, a glyph's advance telescoping the stub's text width
@@ -145,6 +146,14 @@ struct u8x8_t {
     int measured_width = 0;                 ///< The stub's width of measured, as last advanced
 };
 
+/** @brief U8G2's lowest drawing step (u8g2.h), which u8g2gl_invert_scope replaces. */
+typedef void (*u8g2_draw_ll_hvline_cb)(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t len, uint8_t dir);
+
+/** @brief A font's own figures (u8g2.h), reduced to the one the runtime reads. */
+struct u8g2_font_info_t {
+    int8_t ascent_A = 0;  ///< Height of the font's capital 'A'
+};
+
 /**
  * @brief U8G2's state struct, reduced to what the runtime reads.
  *
@@ -157,6 +166,10 @@ struct u8x8_t {
  * reference ascent and descent real U8G2 derives from it.
  */
 struct u8g2_t {
+    // The stub draws nothing, so its shapes never reach ll_hvline: a shape in an
+    // u8g2gl_invert_scope is recorded once and covers no pixels.
+    u8g2_draw_ll_hvline_cb ll_hvline = nullptr;  ///< Lowest drawing step; never called by the stub
+    uint8_t* tile_buf_ptr = nullptr;             ///< The picture's memory; the stub has none
     const uint8_t* font = nullptr;               ///< Current font, as set by setFont()
     u8g2_font_calc_vref_fnptr font_calc_vref;    ///< Font position, as set by setFontPos*()
     u8g2_font_decode_t font_decode;              ///< Font mode and direction
@@ -164,6 +177,7 @@ struct u8g2_t {
     uint8_t draw_color = 1;                      ///< Draw colour, as set by setDrawColor()
     uint8_t font_height_mode = U8G2_FONT_HEIGHT_MODE_TEXT;  ///< As set by setFontRefHeight*()
     int8_t font_ref_ascent = 0;                  ///< Always 0: the stub has no font metrics
+    u8g2_font_info_t font_info;                  ///< The current font's own figures; always 0 here
     // The clip window, far corner excluded, as setClipWindow() stores it; the
     // largest coordinate on both far edges means no clip, as
     // u8g2_SetMaxClipWindow() (u8g2_setup.c) records it and the stub starts.

@@ -261,6 +261,7 @@ bool editor_host::build_object(const scene_json& element) {
     }
     objects_.push_back(obj);
     looks_.push_back(std::make_unique<u8g2gl_style>());
+    ranges_.push_back(std::make_unique<u8g2gl_range>());
     classes_.push_back(cls);
     const scene_json& parent = element.get("parent");
     parents_.push_back(parent.is_null() ? U8G2GL_NO_PARENT : static_cast<uint8_t>(parent.as_int()));
@@ -407,7 +408,7 @@ bool editor_host::configure_object(size_t index, const scene_json& element) {
             return fail(name + "." + prop + ": no such property in the registry");
         }
         if (!value_for(entry->type, property.get("value"), name + "." + prop, &value) ||
-            !u8g2gl_editor_set_property(cls, objects_[index], *looks_[index], prop.c_str(), value)) {
+            !u8g2gl_editor_set_property(cls, objects_[index], *looks_[index], *ranges_[index], prop.c_str(), value)) {
             return fail(name + "." + prop + ": set-by-name refused");
         }
     }
@@ -450,7 +451,7 @@ bool editor_host::apply_styles(size_t index, const scene_json& element) {
             return fail(where + ": <" + element.get("tag").as_string() + "> has no property '" + prop + "' to apply");
         }
         if (!value_for(entry->type, property.get("value"), where, &value) ||
-            !u8g2gl_editor_set_property(cls, objects_[index], *looks_[index], prop.c_str(), value)) {
+            !u8g2gl_editor_set_property(cls, objects_[index], *looks_[index], *ranges_[index], prop.c_str(), value)) {
             return fail(where + ": set-by-name refused");
         }
         return true;
@@ -770,6 +771,7 @@ void editor_host::teardown() {
     }
     objects_.clear();
     looks_.clear();  // after the objects, which point at them
+    ranges_.clear();
     classes_.clear();
     parents_.clear();
     storage_.clear();

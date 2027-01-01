@@ -10,6 +10,12 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | Element | What it is |
 |---|---|
 | [`<u8g2gl_button>`](u8g2gl_button.md) | A bordered button with a text caption. |
+| [`<u8g2gl_checkbox>`](u8g2gl_checkbox.md) | A box that is ticked or empty, with a caption to its right. |
+| [`<u8g2gl_list>`](u8g2gl_list.md) | Options in rows that scroll, for a menu, or for choices the sketch finds while it runs. |
+| [`<u8g2gl_radio>`](u8g2gl_radio.md) | One of several choices that are all in view: a circle with a dot in the chosen one, and a caption. |
+| [`<u8g2gl_selector>`](u8g2gl_selector.md) | One of several options at a time, between two arrows, for a choice that has only one line. |
+| [`<u8g2gl_slider>`](u8g2gl_slider.md) | A track with a thumb on it, for a value chosen by eye, such as a volume. |
+| [`<u8g2gl_spinbox>`](u8g2gl_spinbox.md) | A number between two arrows, for a value chosen exactly, such as a set temperature. |
 | [`<u8g2gl_switch>`](u8g2gl_switch.md) | An on/off toggle showing a boolean value. |
 
 ## Drawing

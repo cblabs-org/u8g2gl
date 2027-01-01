@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(u8g2gl VERSION 1.0.0 LANGUAGES CXX)
+project(u8g2gl VERSION 1.2.0 LANGUAGES CXX)
 
 # --- Runtime version agreement (§16, .agents/rules/03-versioning.md) ---
 # The runtime version is stated three times: here, for CMake packaging; in
@@ -60,15 +60,27 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_obj.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_format.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_options.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_range.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_scroll_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/xbm/u8g2gl_xbm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/glyph/u8g2gl_glyph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_progress_bar.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/range_control/u8g2gl_range_control.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/slider/u8g2gl_slider.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinbox/u8g2gl_spinbox.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/choice/u8g2gl_choice.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/radio/u8g2gl_radio.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/selector/u8g2gl_selector.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_row_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_shadow_button.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/log/u8g2gl_log.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_tree.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_subject.cpp
@@ -76,6 +88,8 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_core.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/input/u8g2gl_input.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw_arrows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw_color.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_timer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_wall_clock.cpp
     # The editor target's checks ([UD-4], PR-04 WO11). Entirely under

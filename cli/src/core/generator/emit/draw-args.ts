@@ -59,6 +59,10 @@
  * - DrawCallInput:       What assembling one needs
  * - PositionAxis:        The corner axis a position is spelled from
  * - DrawFunction:        A drawing element's function and argument props
+ * - DrawColor:           The colour a call is drawn in, and how it is inverted
+ * - COLOR_SCOPE, INVERT_SCOPE: The runtime guards a coloured call is drawn inside
+ * - drawColorPropOf():   A drawing element's colour prop
+ * - drawColorOf():       A drawing element's colour, when it has one of its own
  * - DrawArgumentSource:  Where one argument comes from — bound, written, default
  * - drawFunctionOf():    The function and argument order (shared with the editor registry)
  * - drawArgumentSources(): Each argument's source, by the one precedence rule
@@ -69,6 +73,7 @@
  */
 
 import type { EffectiveManifest } from '../../manifest/manifest-registry.js';
+import type { DrawColor as SchemaColor } from '../../schema/globals.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import { subjectIdentifier, type ResolvedElement } from '../../resolver/index.js';
 import { U8G2GL_NO_PARENT, type RealisedBinding, type RealisedElement } from '../../realise/index.js';
@@ -110,6 +115,28 @@ export const SUBJECT_READ_SUFFIX = '.get()';
  */
 export const BOUND_INTEGER_HELPER = 'u8g2gl_coord_bound';
 
+/** The colour that inverts. */
+const INVERTING_COLOR: SchemaColor = 'xor';
+
+/** The runtime guard that draws in one colour and puts the old one back (`u8g2gl_draw_color.h`). */
+export const COLOR_SCOPE = 'u8g2gl_color_scope';
+
+/** The runtime guard that inverts each pixel of a shape once, for one whose own drawing repeats some. */
+export const INVERT_SCOPE = 'u8g2gl_invert_scope';
+
+/**
+ * The colour a drawing element's call is drawn in. No draw function takes one:
+ * the call is drawn inside a guard, so an element that names no colour costs
+ * nothing and its call is spelled as it was before colours existed.
+ */
+export interface DrawColor {
+  readonly prop: PropDef;
+  /** One of the schema's draw colours, as written. */
+  readonly literal: string;
+  /** Whether it needs {@link INVERT_SCOPE}: xor, on a shape that draws a pixel twice. */
+  readonly invertsOnce: boolean;
+}
+
 /** One `u8g2gl_draw_*` call, ready for a caller to spell as a statement. */
 export interface DrawCall {
   /** The free function, e.g. `u8g2gl_draw_box` (§6.2). */
@@ -125,7 +152,7 @@ export interface DrawCall {
 export interface DrawFunction {
   /** The free function, e.g. `u8g2gl_draw_box` (§6.2). */
   readonly fn: string;
-  /** The `draw=` props, in declaration order — which is parameter order (WO2). */
+  /** The `draw=` props but the colour, in declaration order — which is parameter order (WO2). */
   readonly props: readonly PropDef[];
 }
 
@@ -319,7 +346,46 @@ export function drawFunctionOf(manifest: EffectiveManifest): DrawFunction {
         `'${disagreeing.draw}' on '${disagreeing.name}'. A drawing element compiles to one call.`,
     );
   }
-  return { fn, props: drawProps };
+  // The colour is drawn in, not passed: see DrawColor.
+  return { fn, props: drawProps.filter((prop) => prop.type !== 'color') };
+}
+
+/** @brief The prop that says what colour a drawing element is drawn in, or undefined when it has none. */
+export function drawColorPropOf(manifest: EffectiveManifest): PropDef | undefined {
+  return manifest.api.props.find((candidate) => candidate.draw !== undefined && candidate.type === 'color');
+}
+
+/**
+ * @brief The colour a drawing element's call is drawn in.
+ *
+ * @param input The element's manifest, resolved model and realised bindings.
+ * @return The colour, or undefined when the element names none and is drawn in
+ *         whatever colour the display is set to.
+ */
+export function drawColorOf(input: DrawCallInput): DrawColor | undefined {
+  const prop = drawColorPropOf(input.manifest);
+  const literal = prop === undefined ? undefined : resolvedLiteralFor(prop, input.resolved);
+  if (prop === undefined || literal === undefined) return undefined;
+  return { prop, literal, invertsOnce: literal === INVERTING_COLOR && overlaps(prop, input) };
+}
+
+// overlaps
+// Whether this instance's draw function draws some pixel more than once, as its
+// manifest's `overlaps` says. A bound value may be anything when it is drawn.
+//   prop  — the colour prop, which carries the condition
+//   input — the element
+function overlaps(prop: PropDef, input: DrawCallInput): boolean {
+  const condition = prop.overlaps;
+  if (condition === undefined || condition === 'always') return condition !== undefined;
+  const negated = condition.startsWith('!');
+  const name = negated ? condition.slice(1) : condition;
+  const source = drawArgumentSources(input).find((candidate) => candidate.prop.name === name);
+  if (source === undefined) {
+    throw new Error(`<${input.manifest.name}> says its drawing overlaps by '${name}', which is not one of its draw props.`);
+  }
+  if (source.kind === 'bound') return true;
+  const on = source.kind !== 'none' && (source.literal === 'true' || Number(source.literal) > 0);
+  return on !== negated;
 }
 
 /**

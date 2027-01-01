@@ -36,7 +36,7 @@
  * Exports:
  * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, EVENTS_FIXTURE, HYBRID_DATA_FIXTURE,
  *   HYBRID_STATIC_FIXTURE, CONTAINER_MOVE_FIXTURE, BOUND_CONTAINER_FIXTURE,
- *   STATUS_BAR_FIXTURE: Where things are
+ *   STATUS_BAR_FIXTURE, CPP_GUIDE_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
@@ -66,6 +66,8 @@ export const CONTAINER_MOVE_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fi
 export const BOUND_CONTAINER_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'bound-container-project');
 /** The worked layout + C++ widget: a status bar whose `connected` prop calls its class's setter. */
 export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-bar-project');
+/** The project of docs/reference/customising-with-cpp.md, whose volume widget is adjusted with next and previous. */
+export const CPP_GUIDE_FIXTURE = join(REPO, 'test', 'cpp_guide', 'src', 'u8g2gl');
 /** The built CLI. */
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
 /** Scratch, inside the worktree and git-ignored. */

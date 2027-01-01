@@ -56,7 +56,8 @@
  *     - on_font_changed():     Default no-op hook
  *
  *     Input and child events:
- *     - on_press_input(), on_child_event():  Defaults that handle nothing
+ *     - on_press_input(), on_adjust_input(), on_child_event(): Defaults that handle nothing
+ *     - is_adjusting():        Read from the active screen, which holds the state
  *     - offer_child_event():   Deliver an event up the tree in scope
  *
  *     Bindings:
@@ -569,6 +570,22 @@ uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display, const u8g2gl_style& style)
 // `press` events still run.
 bool u8g2gl_obj::on_press_input() {
     return false;
+}
+
+// u8g2gl_obj::on_adjust_input
+// Default: not a control that is adjusted, so the press that asked goes to
+// on_press_input() and next and previous move focus.
+bool u8g2gl_obj::on_adjust_input(u8g2gl_adjust_t /*what*/) {
+    return false;
+}
+
+// u8g2gl_obj::is_adjusting
+// The state is the active screen's, since only its focused member can be
+// adjusted; an element pays no RAM for it. Dispatch notices a disabled member
+// at the next event, so one disabled in between is excluded here.
+bool u8g2gl_obj::is_adjusting() const {
+    const u8g2gl_screen* screen = u8g2gl_get_active_screen();
+    return screen != nullptr && screen->adjusting && is_focused() && !is_disabled();
 }
 
 // u8g2gl_obj::on_child_event

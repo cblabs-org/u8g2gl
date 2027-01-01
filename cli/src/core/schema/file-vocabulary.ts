@@ -81,7 +81,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
     id: 'api',
     tag: 'api',
     attributes: [...PALETTE_METADATA_KEYS, 'icon', 'unused'],
-    children: ['prop', 'bind', 'element', 'event', 'data', 'buffer', 'variant'],
+    children: ['prop', 'bind', 'element', 'event', 'data', 'buffer', 'variant', 'range', 'choice'],
   },
   {
     id: 'prop',
@@ -96,9 +96,23 @@ const MANIFEST_RULES: readonly TagRule[] = [
   { id: 'data', tag: 'data', attributes: ['name', 'access', 'capacity', 'help'], children: ['field'] },
   { id: 'field', tag: 'field', attributes: ['name', 'type', 'min', 'max', 'values', 'max_len', 'repeat', 'help'], children: [] },
   { id: 'buffer', tag: 'buffer', attributes: ['name', 'bytes', 'help'], children: [] },
-  // A framework manifest's only: the check refuses it in a project's.
+  // A framework manifest's only: the check refuses them in a project's.
   { id: 'variant', tag: 'variant', attributes: ['class', 'when', 'values', 'props'], children: [] },
+  { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows'], children: [] },
+  { id: 'range', tag: 'range', attributes: ['setter', 'min', 'max', 'step', 'value'], children: [] },
 ];
+
+/**
+ * The `<prop>` attributes only a framework manifest may write, so they are no
+ * part of the schema: `overlaps`, `since` and `number_format`. See PropDef.
+ */
+export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'number_format']);
+
+/** The `<api>` attributes only a framework manifest may write: `since`. See ApiBlock. */
+export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since']);
+
+/** The `<api>` children only a framework manifest may write. See ApiBlock. */
+export const FRAMEWORK_API_CHILDREN: ReadonlySet<string> = new Set(['variant', 'range', 'choice']);
 
 /** Every rule, by id. */
 export const FILE_VOCABULARY: ReadonlyMap<string, TagRule> = new Map(

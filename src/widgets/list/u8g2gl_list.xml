@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_list" extends="u8g2gl_obj">
+  <api label="List" category="Controls" description="Options in rows that scroll, for a menu, or for choices the sketch finds while it runs." icon="list" unused="align,valign,bitmap_mode" since="1.1">
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the rows are drawn in. A row is two pixels taller than the font." />
+    <prop name="options" type="string" setter="set_options" default=""
+          help="The rows, with a bar between them: Clock|Setup|About. Write \| for a bar in one. Bound to an enum subject, it shows the names of its values if you leave this out." />
+    <prop name="value" type="int" setter="set_value" default="0" min="0"
+          help="Which row it starts at, counted from 0. Next and previous move through the rows, once a press has started choosing; the next press chooses." />
+    <prop name="cycle" type="bool" setter="set_cycle" default="false"
+          help="Whether next on the last row goes to the first, and previous on the first to the last." />
+    <prop name="rows" type="int" setter="set_rows" default="0" min="0" max="1000"
+          help="For a list your sketch fills instead of options: the most rows it can hold. Each takes max_len + 1 bytes of RAM, rounded up to a multiple of 4." />
+    <prop name="max_len" type="int" setter="set_max_len" default="20" min="1" max="255"
+          help="The most bytes of text in a row your sketch adds; a longer text is cut." />
+    <choice options="options" value="value" bind="bind_value" rows="rows" />
+    <data name="items" access="add_row" capacity="rows" help="The rows, when the sketch fills the list. Filling it again replaces them.">
+      <field name="text" type="string" max_len="max_len" help="The row's text." />
+    </data>
+    <bind name="bind_value" type="int" setter="bind_value" help="Shows the row an int or enum subject says, counted from 0; choosing one writes the subject back." />
+    <event name="value_changed" help="A press chose another row, after the subject was written." />
+    <!-- The class a list the sketch fills compiles to, so a list with written
+         options links no code for rows. Its header is beside this file. -->
+    <variant class="u8g2gl_row_list" when="rows" props="rows,max_len" />
+  </api>
+</widget>

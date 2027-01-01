@@ -46,6 +46,12 @@
 #include "memory_display.h"
 #include "scene_json.h"
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/slider/u8g2gl_slider.h"
+#include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
@@ -146,6 +152,12 @@ std::vector<std::string> s_firmware_calls;
 // The firmware handle an object is, by address, for the recorded call.
 std::string name_of(const u8g2gl_obj& target) {
     if (&target == &ui_settings_sw_wifi) return "sw_wifi";
+    if (&target == &ui_settings_chk_wifi) return "chk_wifi";
+    if (&target == &ui_panel_sl_level) return "sl_level";
+    if (&target == &ui_panel_sp_level) return "sp_level";
+    if (&target == &ui_choices_sel_fan) return "sel_fan";
+    if (&target == &ui_choices_rb_high) return "rb_high";
+    if (&target == &ui_choices_ls_level) return "ls_level";
     if (&target == &ui_settings_btn_reset) return "btn_reset";
     if (&target == &ui_settings_btn_display) return "btn_display";
     return "?";
@@ -164,6 +176,8 @@ void record(const char* callback, u8g2gl_obj& target, u8g2gl_trigger_t trigger) 
 }  // namespace
 
 void on_wifi_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_wifi_changed", target, trigger); }
+void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_level_changed", target, trigger); }
+void on_fan_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_fan_changed", target, trigger); }
 void on_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_reset", target, trigger); }
 void on_factory_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_factory_reset", target, trigger); }
 
@@ -175,6 +189,12 @@ std::string focused_name() {
     const u8g2gl_obj* focused = u8g2gl_get_focused();
     if (focused == &ui_settings_btn_display) return "btn_display";
     if (focused == &ui_settings_sw_wifi) return "sw_wifi";
+    if (focused == &ui_panel_sl_level) return "sl_level";
+    if (focused == &ui_panel_sp_level) return "sp_level";
+    if (focused == &ui_choices_sel_fan) return "sel_fan";
+    if (focused == &ui_choices_rb_high) return "rb_high";
+    if (focused == &ui_choices_ls_level) return "ls_level";
+    if (focused == &ui_settings_chk_wifi) return "chk_wifi";
     if (focused == &ui_settings_btn_reset) return "btn_reset";
     if (focused == &ui_settings_lbl_about) return "lbl_about";
     if (focused == &ui_panel_btn_back) return "btn_back";
@@ -183,7 +203,8 @@ std::string focused_name() {
 
 std::string screen_name() {
     const u8g2gl_screen* active = u8g2gl_get_active_screen();
-    return active == &ui_screen_settings ? "settings" : active == &ui_screen_panel ? "panel" : "";
+    return active == &ui_screen_settings ? "settings" : active == &ui_screen_panel ? "panel"
+           : active == &ui_screen_choices ? "choices" : "";
 }
 
 // run_firmware
@@ -313,6 +334,12 @@ TEST(InputParity, FirmwareAndEditorAgreeAfterEveryStep) {
     EXPECT_NE(firmware[2].frame, firmware[1].frame);  // the switch toggled
     EXPECT_NE(firmware[6].frame, firmware[5].frame);  // the about label's focus style drew
     EXPECT_EQ(firmware[7].frame, firmware[6].frame);  // a press on the about label does nothing
-    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the display screen loaded
-    EXPECT_EQ(firmware[11].frame, firmware[8].frame); // back: settings, focus on btn_display again
+    EXPECT_NE(firmware[9].frame, firmware[8].frame);  // the checkbox changed, and the switch with it
+    EXPECT_NE(firmware[11].frame, firmware[10].frame);  // the display screen loaded
+    EXPECT_NE(firmware[13].frame, firmware[12].frame);  // adjusting the slider has a look of its own
+    EXPECT_NE(firmware[14].frame, firmware[13].frame);  // its value went up, and the stepper's with it
+    EXPECT_EQ(firmware[15].frame, firmware[13].frame);  // and down
+    EXPECT_EQ(firmware[17].frame, firmware[12].frame);  // adjusting ended
+    EXPECT_NE(firmware[19].frame, firmware[18].frame);  // the stepper's look while adjusted
+    EXPECT_EQ(firmware[24].frame, firmware[10].frame);  // back: settings, focus on btn_display again
 }

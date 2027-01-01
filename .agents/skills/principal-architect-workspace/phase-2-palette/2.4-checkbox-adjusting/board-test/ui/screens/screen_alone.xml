@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="alone">
+    <view>
+        <u8g2gl_label name="cap_title" x="0" y="2" width="256" height="10" font="u8g2_font_6x10_tr" text="One control. Hold to go back." />
+        <wd_volume name="solo" x="0" y="18" width="142" height="14">
+            <event_cb trigger="press" callback="on_input" />
+            <event_cb trigger="value_changed" callback="on_input" />
+            <screen_back_event trigger="long_press" />
+        </wd_volume>
+        <u8g2gl_label name="lbl_level2" x="152" y="20" width="104" height="10" font="u8g2_font_6x10_tr" bind_text="level" bind_text_fmt="Level %d" />
+        <u8g2gl_label name="lbl_mode2" x="152" y="36" width="104" height="10" font="u8g2_font_6x10_tr" bind_text="mode" />
+        <u8g2gl_label name="cap_event" x="0" y="53" width="36" height="10" font="u8g2_font_6x10_tr" text="Event:" />
+        <u8g2gl_label name="lbl_last2" x="42" y="53" width="214" height="10" font="u8g2_font_6x10_tr" bind_text="last" />
+        <focus_ring>
+            <focus name="solo" />
+        </focus_ring>
+    </view>
+</screen>

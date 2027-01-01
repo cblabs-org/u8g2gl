@@ -432,10 +432,9 @@ export const DIAGNOSTIC_CODES = {
    */
   INVALID_ICON: 'U8G2GL_INVALID_ICON',
   /**
-   * A project's file used vocabulary newer than the schema version it declares.
-   * Not reported while `1.0` is the only accepted schema (§15.4). Kept because
-   * a code is never removed, and for the first minor version that adds words
-   * `1.0` lacks.
+   * An attribute that a later schema version added than the one the project
+   * declares (§15.4), such as a box's `draw_color`, from 1.1, in a project that
+   * says 1.0. The message names the line of `u8g2gl.xml` to change.
    */
   NEWER_SCHEMA_REQUIRED: 'U8G2GL_NEWER_SCHEMA_REQUIRED',
   /**
@@ -542,6 +541,25 @@ export const DIAGNOSTIC_CODES = {
    */
   PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',
   /**
+   * A warning: the widest number an element with a range can show, written as
+   * its format says and with its arrows, does not fit its width. Judged by the
+   * font's narrowest character, so only what cannot fit is reported. Located
+   * at `width`.
+   */
+  NUMBER_TOO_WIDE: 'U8G2GL_NUMBER_TOO_WIDE',
+  /**
+   * The options of an element that chooses between several do not work: it has
+   * both written options and rows for the sketch to fill, rows it cannot hold, more options than its
+   * enum subject has values, or one too long to be drawn whole (errors); or it
+   * has none, or fewer than the enum has values (warnings).
+   */
+  CHOICE_OPTIONS: 'U8G2GL_CHOICE_OPTIONS',
+  /**
+   * A warning: an element that is one of several choices is bound to no
+   * subject, so it cannot be on and nothing hears that it was pressed.
+   */
+  CHOICE_UNBOUND: 'U8G2GL_CHOICE_UNBOUND',
+  /**
    * An element that draws an image over its whole box (a prop marked
    * `exact_size="true"`) is not the image's size, or binds its `width` or
    * `height`. The bitmap's bytes are read by the element's size, so any other
@@ -582,13 +600,13 @@ export const DIAGNOSTIC_CODES = {
   UNKNOWN_TRIGGER: 'U8G2GL_UNKNOWN_TRIGGER',
   /**
    * A `value_changed` event on an element whose input never changes its value
-   * (§12.3): only input fires it, never a binding or a setter, and in schema
-   * 0.7 only the switch's press changes a value. A warning, located at the
+   * (§12.3): only input fires it, never a binding or a setter
+   * (producesValueChanged() has the elements it can change). A warning, located at the
    * event, naming the element: the event is valid but can never fire.
    */
   VALUE_CHANGED_UNREACHABLE: 'U8G2GL_VALUE_CHANGED_UNREACHABLE',
   /**
-   * A focus-ring member with no events that is not a switch (§12.2): focus
+   * A focus-ring member with no events whose value input never changes (§12.2): focus
    * stops on it and a press does nothing. A warning, not an error, because a
    * highlight-only stop — stepping through labels to show a `focus_style` —
    * can be deliberate. Located at its `<focus>`, naming the element.

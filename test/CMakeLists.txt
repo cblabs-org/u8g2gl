@@ -984,6 +984,49 @@ target_compile_options(test_arc_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_arc_pixels)
 
+# --- Real U8G2: a shape's own draw colour, inverted curves above all ---
+add_executable(test_draw_color_pixels
+    test_draw_color_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_draw_color_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_draw_color_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_draw_color_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_draw_color_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_draw_color_pixels)
+
+# --- Real U8G2: a button's shadow, corners and gap above all ---
+add_executable(test_button_shadow_pixels
+    test_button_shadow_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_button_shadow_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+    ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_include_directories(test_button_shadow_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_button_shadow_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_button_shadow_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_button_shadow_pixels)
+
 # --- Real U8G2: the arc's pixel boxes, the table the CLI's port is held to ---
 # The validator measures an arc by an integer port of u8g2_draw_arc
 # (cli/src/core/resolver/arc-extent.ts). This writes the real boxes for a grid
@@ -1486,6 +1529,76 @@ target_compile_options(test_input PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_input)
+
+# --- Real U8G2: the checkbox ---
+# Its state and binding, and its box and tick pixel for pixel in small and large
+# fonts, through the runtime compiled against real U8G2.
+add_executable(test_checkbox
+    test_checkbox.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_checkbox PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_checkbox SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_checkbox PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_checkbox PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_checkbox)
+
+# --- Real U8G2: the slider and the number stepper ---
+# Their range, steps and binding, and what they draw, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_range_controls
+    test_range_controls.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_range_controls PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_range_controls SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_range_controls PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_range_controls PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_range_controls)
+
+# --- Real U8G2: the slider and the number stepper ---
+# Their options, highlight and binding, and what they draw, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_choice_controls
+    test_choice_controls.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_choice_controls PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_choice_controls SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_choice_controls PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_choice_controls PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_choice_controls)
 
 # --- Real U8G2: the clock's seconds share its HH:MM baseline ---
 # The panel is an SSD1322 256x64, so the test draws through that driver, which
@@ -2508,6 +2621,7 @@ add_executable(test_input_parity
     ${U8G2GL_INPUT_DIR}/generated/ui.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_fonts.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_images.cpp
+    ${U8G2GL_INPUT_DIR}/generated/ui_screen_choices.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_panel.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_settings.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_styles.cpp

@@ -139,7 +139,7 @@ import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
 import { isCppSource } from '../ui/file-actions';
 import { widgetKind, type WidgetKind } from '../ui/widget-kind';
-import { CanvasEditor } from '../editing/canvas-editor';
+import { CanvasEditor, landEdits } from '../editing/canvas-editor';
 import { propTypesOf } from '../samples/saved-frames';
 import { withRows, type RowsChange } from '../samples/sample-sets';
 import type { FrameCollection } from '../samples/widget-previews';
@@ -771,25 +771,14 @@ export class PanelController {
 
   // apply
   // Lands edits computed from a document's current text on its model as one
-  // undo stop; false, and no stop, when there are none.
+  // undo stop, with the schema number they need; false, and no stop, when
+  // there are none.
   //   file  — the document
   //   edits — in the coordinates of its current text
   private apply(file: string, edits: readonly TextEdit[]): boolean {
     const model = this.workspace.documents.open(file);
     if (model === undefined || edits.length === 0) return false;
-    // One stop on each side, so neither the edit before nor the one after
-    // joins it: undo takes back exactly this commit.
-    model.pushStackElement();
-    model.pushEditOperations(
-      [],
-      edits.map((edit) => {
-        const start = model.getPositionAt(edit.start);
-        const end = model.getPositionAt(edit.end);
-        return { range: { startLineNumber: start.lineNumber, startColumn: start.column, endLineNumber: end.lineNumber, endColumn: end.column }, text: edit.text };
-      }),
-      () => null,
-    );
-    model.pushStackElement();
+    landEdits(model, edits, this.workspace.schemaRaiseFor(file, model.getValue(), edits));
     return true;
   }
 
@@ -911,7 +900,7 @@ export class PanelController {
     this.api.set(undefined);
     const props = run.result.widget?.file === file ? widgetProps(run) : undefined;
     const supplies = cst === undefined ? undefined : suppliesOf(run, cst, facts);
-    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props, supplies };
+    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props, supplies, subjects: run.result.model.globals.subjects };
     this.updateFields(view.layout, view.fields, facts, context);
 
     // --- Step 4: The static child tables, for one element (§6.5) ---

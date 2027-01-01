@@ -21,6 +21,7 @@ A filled or outlined rectangle, optionally with rounded corners.
 | `height` | [int](common.md#types) | — |  | Height in pixels. |
 | `filled` | [bool](common.md#types) | `true` | `true`, `false` | true, as it starts, fills the box, as U8g2's drawBox() does; false draws only its one-pixel outline, as drawFrame() does. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
+| `draw_color` | [color](common.md#types) | — | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it. Needs schema 1.1. |
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`. A drawing element takes no style: it has no object to apply one to.
 

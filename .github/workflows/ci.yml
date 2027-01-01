@@ -89,6 +89,13 @@ jobs:
         run: |
           node --test scripts/check-source-headers.test.mjs
           node scripts/check-source-headers.mjs
+      - name: Every U8g2 drawing routine is covered or left out on purpose
+        # Against the pinned submodule, so moving to a later U8g2 that draws
+        # something new fails here until the list says what became of it. The
+        # tests first, as for the checks above.
+        run: |
+          node --test scripts/check-u8g2-coverage.test.mjs
+          node scripts/check-u8g2-coverage.mjs
       - name: Docs-only change detection (ci-changes)
         # The rule that lets a documentation-only PR skip the heavy jobs. Its
         # tests run here, in a job that always runs, so a rule that has

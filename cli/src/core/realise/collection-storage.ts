@@ -62,6 +62,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { dataCountOf, type PropDef, type WidgetData, type WidgetDataField } from '../schema/widget-manifest.js';
 import type { WidgetNode } from '../schema/widget-node.js';
+import { unusedPropsOf } from '../manifest/class-variant.js';
 import type { ManifestRegistry } from '../manifest/manifest-registry.js';
 import type { ResolvedElement, ResolvedScreen } from '../resolver/index.js';
 import type { RealisedElement, RealisedScreen } from './model.js';
@@ -359,7 +360,11 @@ export function collectionStorage(input: CollectionStorageInput): CollectionStor
       const blocks = manifest?.api.data ?? [];
       if (manifest === undefined || blocks.length === 0) continue;
       const resolved = byNode.get(element.element.node);
+      // Rows of a variant this instance does not compile to: a list with
+      // written options has no class to hand them to.
+      const unused = unusedPropsOf(manifest, input.manifests, element.element.node.attributes);
       for (const [dataIndex, data] of blocks.entries()) {
+        if (data.capacity !== undefined && unused.has(data.capacity)) continue;
         const sized = sizeBlock(element, resolved, data, manifest.declared.api.props);
         if ('code' in sized) {
           diagnostics.push(sized);

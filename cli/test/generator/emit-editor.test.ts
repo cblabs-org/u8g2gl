@@ -161,10 +161,16 @@ describe('the editor registry unit (WO11, [UD-4])', () => {
       const { fn, props } = drawFunctionOf(manifests.get(tag)!);
       const params = table(unit, `ui_editor_${tag}_params`);
       expect([...params.matchAll(/\{"([^"]+)", U8G2GL_EDITOR_/g)].map((m) => m[1]), tag).toEqual(
-        props.map((prop) => prop.name),
+        [...props.map((prop) => prop.name), 'draw_color'],
       );
       expect(unit, tag).toContain(`${fn}(display, ${props.map((_, i) => `a${i}`).join(', ')});`);
     }
+  });
+
+  it('draws in the colour the host gives, and in the display\'s own when it gives none', () => {
+    expect(unit).toContain('if (args[2].type == U8G2GL_EDITOR_NONE) {\n                u8g2gl_draw_pixel(display, a0, a1);\n                return true;');
+    expect(unit).toContain('for (u8g2gl_invert_scope invert(display); invert.next();) {\n                    u8g2gl_draw_pixel(display, a0, a1);');
+    expect(unit).toContain('const u8g2gl_color_scope color(display, a2);\n                u8g2gl_draw_pixel(display, a0, a1);');
   });
 
   it('takes each absent argument from the manifest default, spelled as firmware spells it', () => {

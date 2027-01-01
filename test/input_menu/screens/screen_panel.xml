@@ -7,6 +7,17 @@
                       font="u8g2_font_6x10_mr" text="Wi-Fi" />
         <u8g2gl_switch name="sw_wifi" x="64" y="17" width="24" height="12" bind_value="wifi_enabled" />
 
+        <!-- Two controls that are adjusted: the encoder moves the value, not the
+             focus, from one click to the next (§12.5). They share a range. -->
+        <u8g2gl_slider name="sl_level" x="0" y="31" width="60" height="7"
+                       max_value="10" bind_value="level">
+            <event_cb trigger="value_changed" callback="on_level_changed" />
+        </u8g2gl_slider>
+        <u8g2gl_spinbox name="sp_level" x="64" y="40" width="64" height="14" font="u8g2_font_6x10_mr"
+                        max_value="10" decimals="1" format="%d V" bind_value="level">
+            <event_cb trigger="value_changed" callback="on_level_changed" />
+        </u8g2gl_spinbox>
+
         <u8g2gl_button name="btn_back" x="0" y="40" width="60" height="14"
                        font="u8g2_font_6x10_mr" text="Back">
             <screen_back_event trigger="press" />
@@ -14,6 +25,8 @@
 
         <focus_ring wrap="false">
             <focus name="btn_back" />
+            <focus name="sl_level" />
+            <focus name="sp_level" />
         </focus_ring>
     </view>
 </screen>

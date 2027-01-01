@@ -21,6 +21,7 @@ An ellipse, outlined or filled, whole or in quarters.
 | `ry` | [int](common.md#types) | **required** |  | Vertical radius in pixels. |
 | `filled` | [bool](common.md#types) | `false` | `true`, `false` | false, as it starts, draws only the outline, as U8g2's drawEllipse() does; true fills it, as drawFilledEllipse() does. |
 | `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the ellipse, or one quarter of it. |
+| `draw_color` | [color](common.md#types) | — | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it. Needs schema 1.1. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

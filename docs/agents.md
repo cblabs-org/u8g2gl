@@ -110,7 +110,7 @@ has written `u8g2gl.xml`:
 <!-- file: coldstore/src/u8g2gl/u8g2gl.xml -->
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="1.0" name="coldstore" version="0.1.0">
+<u8g2gl schema="1.1" name="coldstore" version="0.1.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />

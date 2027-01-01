@@ -31,6 +31,9 @@ import { encodeAttributeValue } from '../cst/entities.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
+  FRAMEWORK_API_ATTRIBUTES,
+  FRAMEWORK_API_CHILDREN,
+  FRAMEWORK_PROP_ATTRIBUTES,
   movedAttributes,
   retiredAttribute,
   retiredElement,
@@ -53,7 +56,7 @@ export const REMOVED_BUS_ELEMENT = 'bus';
 export interface VocabularyOptions {
   /** The manifests' static child tags, per parent tag. */
   readonly staticChildren?: StaticChildNames | undefined;
-  /** Whether this manifest may declare a `<variant>`: the framework's own may. */
+  /** Whether this is a framework manifest, which may declare {@link FRAMEWORK_API_CHILDREN}, {@link FRAMEWORK_API_ATTRIBUTES} and {@link FRAMEWORK_PROP_ATTRIBUTES}. */
   readonly mayDeclareVariants?: boolean;
 }
 
@@ -94,7 +97,7 @@ export function checkVocabulary(
 function checkTag(element: RawXmlElement, rule: TagRule, walk: Walk): void {
   checkAttributes(element, rule, walk);
   checkText(element, walk);
-  const allowed = rule.children.map(tagRule).filter((child) => child.id !== 'variant' || walk.options.mayDeclareVariants === true);
+  const allowed = rule.children.map(tagRule).filter((child) => !FRAMEWORK_API_CHILDREN.has(child.id) || walk.options.mayDeclareVariants === true);
   for (const child of element.children) {
     const childRule = allowed.find((candidate) => candidate.tag === child.name);
     if (childRule !== undefined) {
@@ -138,6 +141,10 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
   const wiring = rule.id === 'target' || rule.id === 'display';
   for (const attribute of element.attributes) {
     if (rule.attributes.includes(attribute.name) || (wiring && REMOVED_PIN_ATTRIBUTES.has(attribute.name))) {
+      continue;
+    }
+    const framework = rule.id === 'prop' ? FRAMEWORK_PROP_ATTRIBUTES : rule.id === 'api' ? FRAMEWORK_API_ATTRIBUTES : undefined;
+    if (walk.options.mayDeclareVariants === true && framework?.has(attribute.name) === true) {
       continue;
     }
     const retired = retiredAttribute(rule.id, attribute.name);
