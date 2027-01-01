@@ -24,6 +24,8 @@ One line of text, clipped, cut short with dots, or scrolled when it is too long.
 | `scroll_px_per_sec` | [int](common.md#types) | `25` | 0 to 255 | Marquee scroll speed in pixels per second. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
 | `initial_delay_ms` | [int](common.md#types) | `3000` | 0 to 65535 | Initial pause delay in milliseconds before scrolling starts. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
 | `static_dwell_ms` | [int](common.md#types) | `5000` | 0 to 65535 | Dwell duration in milliseconds for text that fits within bounds before signalling completion. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
+| `rotation` | [enum](common.md#types) | `0` | `0`, `90`, `180`, `270` | Degrees clockwise the text is turned within its box: 90 reads down, 270 reads up. The box does not turn: width and height are as seen on the screen, and align, valign and long_mode follow the text. Needs schema 1.1. |
+| `scale` | [enum](common.md#types) | `1` | `1`, `2` | How large the text is drawn: 1 is the font's own size, and 2 draws each of its pixels as four, so a large label needs no second font. Needs schema 1.1. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `font_mode`, `bitmap_mode`.
 
@@ -33,18 +35,22 @@ It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hce
 
 ## C++ classes
 
-One element, two classes, so a design links only the code it uses ([§6.3](../../design_spec.md#63-framework-elements-with-state)). The generator picks each instance's from its `long_mode`:
+One element, four classes, so a design links only the code it uses ([§6.3](../../design_spec.md#63-framework-elements-with-state)). The generator picks, for each instance, the first of these that has everything its attributes ask for:
 
-| `long_mode` | Class | Header |
+| Class | Has | Header |
 |---|---|---|
-| `clip`, `dots`, or not written | `u8g2gl_label` | [`src/widgets/label/u8g2gl_label.h`](../../../src/widgets/label/u8g2gl_label.h) |
-| `scroll`, `scroll_circular`, or passed through a widget's prop (`long_mode="$name"`) | `u8g2gl_scroll_label`, derived from it | [`src/widgets/label/u8g2gl_scroll_label.h`](../../../src/widgets/label/u8g2gl_scroll_label.h) |
+| `u8g2gl_label` | Nothing below | [`src/widgets/label/u8g2gl_label.h`](../../../src/widgets/label/u8g2gl_label.h) |
+| `u8g2gl_scroll_label`, derived from it | `long_mode` of `scroll` or `scroll_circular` | [`src/widgets/label/u8g2gl_scroll_label.h`](../../../src/widgets/label/u8g2gl_scroll_label.h) |
+| `u8g2gl_turned_label`, derived from it | `rotation` other than `0`; `scale` other than `1` | [`src/widgets/label/u8g2gl_turned_label.h`](../../../src/widgets/label/u8g2gl_turned_label.h) |
+| `u8g2gl_turned_scroll_label`, derived from it | `long_mode` of `scroll` or `scroll_circular`; `rotation` other than `0`; `scale` other than `1` | [`src/widgets/label/u8g2gl_turned_scroll_label.h`](../../../src/widgets/label/u8g2gl_turned_scroll_label.h) |
 
-`scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` are `u8g2gl_scroll_label`'s alone: on an instance that compiles to `u8g2gl_label` they are unused, and nothing is generated for them.
+One of `long_mode`, `rotation`, `scale` passed through a widget's prop (`long_mode="$name"`) asks too, as its value is not known when the class is chosen.
 
-**From C++**, `set_long_mode()` on a `u8g2gl_label` takes `clip`, `dots` only; any other value does not compile. To switch between them all while the firmware runs, write one of `scroll`, `scroll_circular` in the XML, or declare a `u8g2gl_scroll_label` in hand-written code, and call `set_long_mode()` on that.
+On an instance whose class does not have it, each of `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms`, `rotation`, `scale` is unused, and nothing is generated for it.
 
-**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_scroll_label` if it may take `scroll`, `scroll_circular`, and from `u8g2gl_label` if not; `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` are then always generated when written.
+**From C++**, only the classes above have what the table lists: on a plain `u8g2gl_label` it does not compile. To change one while the firmware runs, write it in the XML with a value that asks for the class, or declare the class in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from the class that has what it may take.
 
 ## Bindings
 

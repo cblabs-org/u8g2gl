@@ -139,7 +139,9 @@
  *
  *              `u8g2gl_progress_bar.xml`'s range adds two props, two
  *              `<variant>`s and a `<range>`, so its entry was rewritten the same
- *              way, by a scanner that first reproduced its committed record.
+ *              way, by a scanner that first reproduced its committed record. So
+ *              were `u8g2gl_label.xml`'s and `u8g2gl_glyph.xml`'s for `rotation`
+ *              and `scale`, with their `<variant>`s.
  *
  *              Schema 1.1's `draw_color` is one more: one single-line `<prop>`
  *              is inserted after the last `<prop>` of eight of the shape

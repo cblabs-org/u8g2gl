@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+        <builtin name="u8g2_font_helvR08_tr" />
+        <builtin name="u8g2_font_open_iconic_weather_2x_t" />
+    </fonts>
+    <subjects>
+        <int name="level" value="18" />
+    </subjects>
+</globals>

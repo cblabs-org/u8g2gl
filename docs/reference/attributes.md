@@ -266,6 +266,31 @@ the button, so the button itself is drawn that much smaller. It follows `radius`
 It needs `schema="1.1"` too, and
 [only buttons with one pay for it](optional-features.md#button-shadows).
 
+### Turned and double-size text
+
+`rotation` on a `<u8g2gl_label>` or a `<u8g2gl_glyph>` turns it clockwise, by 90, 180
+or 270 degrees. `scale="2"` draws it at twice its font's size, each pixel as four, so
+one large number needs no second font. They work together, and with every other
+attribute.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="side" x="0" y="0" width="12" height="64" font="u8g2_font_6x10_tr"
+              text="Kitchen" rotation="270" align="center" />
+<u8g2gl_label name="temperature" x="16" y="0" width="80" height="24" font="u8g2_font_6x10_tr"
+              text="21.5" scale="2" />
+```
+
+- **`width` and `height` are the box as you see it on the screen**, and do not turn.
+  The label above is 12 wide and 64 high, so it has 64 pixels for its text.
+- **`align` and `valign` follow the text.** `align="left"` is where the text starts:
+  the top of the box at 90 degrees, and the bottom at 270.
+- **So does `long_mode`.** Text too long for the box is cut short, or scrolls, along
+  the way it reads.
+
+Both need `schema="1.1"`, and cannot be bound.
+[Only text that uses them pays for them](optional-features.md#turned-and-double-size-text).
+
 ## Bindings
 
 A binding attribute names a subject, bare, and the element redraws from it

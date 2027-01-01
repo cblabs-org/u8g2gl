@@ -430,7 +430,7 @@
     },
     {
       "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-      "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
+      "sha256": "867dfec1b2fe7d96b49e5eca6b4e353d9aae8fa3c959748de19ce6fbf2afb6d8",
       "diagnostics": []
     },
     {
@@ -440,7 +440,7 @@
     },
     {
       "file": "src/widgets/label/u8g2gl_label.xml",
-      "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
+      "sha256": "512249f1b3abca69c50607408420f95c4246483834540bf3e43b70e5749f52ed",
       "diagnostics": []
     },
     {

@@ -10,7 +10,7 @@
      cli/test/generator/label-classes.test.ts fails if regenerating this project
      changes a committed byte. Refresh deliberately with
      cli/test/generator/refresh-goldens.mjs. -->
-<u8g2gl schema="1.0" name="label_classes" version="1.0.0">
+<u8g2gl schema="1.1" name="label_classes" version="1.0.0">
     <targets>
         <target name="host">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />

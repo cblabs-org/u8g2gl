@@ -244,6 +244,23 @@ protected:
     /** @brief Draws the marquee under a scrolling mode, else as u8g2gl_label. */
     void draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) override;
 
+    // --- Shared with u8g2gl_turned_scroll_label ---
+
+    /**
+     * @brief Advances the marquee, as tick() describes.
+     * @param now_ms  Current system millisecond timestamp.
+     * @param extent  How much of the text the box shows, in screen pixels.
+     * @param message How long the text is, in screen pixels.
+     */
+    uint32_t advance(uint32_t now_ms, int16_t extent, int16_t message);
+
+    /** @brief Whether the text is a marquee: a scrolling mode, and too long to fit. */
+    bool is_moving() const { return needs_scroll_; }
+
+    /** @brief The alignment a text that is not moving is drawn by: under a
+     *         scrolling mode, centred unless `right` or an explicit `left`. */
+    u8g2gl_align_t still_align(const u8g2gl_style& style) const;
+
 private:
     // u8g2gl_scroll_label::is_scrolling_mode
     // Whether the mode is one of the two that scroll.
@@ -266,7 +283,11 @@ private:
 
     // Ordered largest-alignment-first: sixteen bytes with no padding.
     uint32_t next_due_ms_ = 0;            ///< When the next step, or the end of the dwell, is due
-    int16_t scroll_x_ = 0;                ///< Current marquee horizontal pixel offset
+
+protected:
+    int16_t scroll_x_ = 0;                ///< How far the marquee has moved, in screen pixels
+
+private:
     uint16_t initial_delay_ms_ = 3000;    ///< Milliseconds before scroll begins
     uint16_t static_dwell_ms_ = 5000;     ///< Milliseconds before static text finishes
     uint8_t scroll_px_per_sec_ = 25;      ///< Marquee speed in pixels per second

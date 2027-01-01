@@ -6,7 +6,7 @@ Once, before the first sketch
 1. Install the library. In Finder, delete the folder
        Documents/Arduino/libraries/U8G2GL
    (an older version will not compile these). Then in the IDE: Sketch > Include Library >
-   Add .ZIP Library, and choose u8g2gl-runtime-1.2.0.zip from this folder.
+   Add .ZIP Library, and choose the u8g2gl-runtime ZIP from this folder.
    U8g2 is already installed. Leave it as it is.
 
 2. Choose the board: Tools > Board > esp32 > Arduino Nano ESP32, or the one of the same
@@ -25,6 +25,7 @@ says what to do and what should happen. The first compile takes a minute or two.
   3_adjusting     16 steps
   4_slider        13 steps
   5_choosing      18 steps
+  6_turned_text   Needs only the display. 8 things to look at
 
 Wiring
 ------

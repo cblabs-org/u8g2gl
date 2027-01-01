@@ -130,3 +130,17 @@ TEST(LabelFixtureEditor, AHandWrittenWidgetTakesAScrollingModeOnlyOverTheScrolli
     EXPECT_FALSE(set_mode(host->object(kPlate), "wd_plate", "scroll"));
     EXPECT_TRUE(set_mode(host->object(kPlate), "wd_plate", "clip"));
 }
+
+// Neither of the two can be turned, and both say so and keep what they have.
+TEST(LabelFixtureEditor, AHandWrittenWidgetIsNotTurnedUnlessItsClassCanBe) {
+    std::unique_ptr<editor_host> host = loaded_host();
+    ASSERT_TRUE(host->build("labels")) << host->error();
+    u8g2gl_style look;
+    u8g2gl_editor_constants constants{};
+    for (const auto& each : {std::make_pair(kPlate, "wd_plate"), std::make_pair(kTape, "wd_tape")}) {
+        const u8g2gl_editor_class* cls = u8g2gl_editor_find_class(ui_editor_registry(), each.second);
+        ASSERT_NE(cls, nullptr);
+        EXPECT_FALSE(u8g2gl_editor_set_property(*cls, host->object(each.first), look, constants, "rotation",
+                                                u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "90")));
+    }
+}

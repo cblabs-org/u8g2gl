@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="side" x="0" y="0" width="14" height="64" font="u8g2_font_helvR08_tr" text="Greenhouse"
+                      rotation="270" align="center" />
+        <u8g2gl_vline name="rule" x="16" y="0" height="64" />
+        <u8g2gl_label name="big" x="20" y="0" width="72" height="28" font="u8g2_font_helvR08_tr" bind_text="level"
+                      bind_text_fmt="%d deg" scale="2" />
+        <u8g2gl_label name="same" x="20" y="28" width="72" height="12" font="u8g2_font_helvR08_tr" bind_text="level"
+                      bind_text_fmt="%d deg" />
+        <u8g2gl_label name="over" x="20" y="46" width="72" height="14" font="u8g2_font_helvR08_tr" text="Upside down"
+                      rotation="180" />
+        <u8g2gl_label name="down" x="98" y="0" width="12" height="64" font="u8g2_font_6x10_tr"
+                      text="Scrolls down the side" rotation="90" long_mode="scroll_circular" />
+        <u8g2gl_label name="up" x="114" y="0" width="22" height="64" font="u8g2_font_6x10_tr"
+                      text="Up, twice the size" rotation="270" scale="2" long_mode="scroll" />
+        <u8g2gl_label name="lit" x="140" y="0" width="14" height="64" font="u8g2_font_6x10_tr" text="Cut short here"
+                      rotation="90" long_mode="dots" invert="true" />
+        <u8g2gl_glyph name="icon_0" x="160" y="0" width="20" height="20" font="u8g2_font_open_iconic_weather_2x_t"
+                      glyph="65" align="center" />
+        <u8g2gl_glyph name="icon_90" x="160" y="22" width="20" height="20" font="u8g2_font_open_iconic_weather_2x_t"
+                      glyph="65" align="center" rotation="90" />
+        <u8g2gl_glyph name="icon_180" x="160" y="44" width="20" height="20" font="u8g2_font_open_iconic_weather_2x_t"
+                      glyph="65" align="center" rotation="180" />
+        <u8g2gl_glyph name="icon_big" x="188" y="14" width="36" height="36" font="u8g2_font_open_iconic_weather_2x_t"
+                      glyph="65" align="center" scale="2" />
+    </view>
+</screen>

@@ -95,17 +95,17 @@ export function inertAttributes(
   ]);
 
   // --- Step 2: What only another of its classes has ---
-  // A value that is a prop or a constant could choose any class.
+  // A chooser, written as the default, is what the author means by none.
   const variants = variantSourceOf(manifest, manifests)?.declared.api.variants ?? [];
-  const chosenLater = variants.some((variant) => /^[$#]/.test(String(node.attributes[variant.when] ?? '')));
-  if (chosenLater) return found;
-  const unused = unusedPropsOf(manifest, manifests, node.attributes);
-  for (const variant of variants) {
-    for (const name of variant.props) {
-      // Its own chooser, written as the default, is what the author means by none.
-      if (unused.has(name) && name !== variant.when) {
-        const when = variant.values.length === 0 ? 'set' : variant.values.join(' or ');
-        found.push(...inert(name, `it is used only when ${variant.when} is ${when}`));
+  const conditions = variants.flatMap((variant) => variant.conditions);
+  const unused = new Set(unusedPropsOf(manifest, manifests, node.attributes));
+  for (const condition of conditions) unused.delete(condition.when);
+  for (const condition of conditions) {
+    for (const name of condition.props) {
+      // Several classes may have the prop, on the same condition.
+      if (unused.delete(name)) {
+        const when = condition.values.length === 0 ? 'set' : condition.values.join(' or ');
+        found.push(...inert(name, `it is used only when ${condition.when} is ${when}`));
       }
     }
   }
