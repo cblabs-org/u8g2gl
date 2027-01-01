@@ -63,6 +63,13 @@ export interface ArrayImage extends XbmImage {
 /** The longest text read, in characters (4 MB of ASCII). */
 const MAX_TEXT = 4 * 1024 * 1024;
 
+/**
+ * The longest identifier taken as an array's name. Every list nested in one
+ * declaration repeats its name's size lookup, so an unbounded name would make
+ * the work quadratic.
+ */
+const MAX_NAME = 256;
+
 /** The most pixels one image may have. */
 const MAX_PIXELS = 50_000_000;
 
@@ -206,6 +213,13 @@ function scan(text: string): Scanned {
       while (end < text.length && (text[end - 1] === '\\' || (text[end - 1] === '\r' && text[end - 2] === '\\'))) {
         end = endOfLine(end + 1);
       }
+      const line = text.slice(i + 1, end);
+      // A block comment left open here runs onto later lines, so hand it to the
+      // comment branch rather than reading its remainder as code.
+      const opened = line.lastIndexOf('/*');
+      if (opened >= 0 && !line.includes('*/', opened + 2)) {
+        end = i + 1 + opened;
+      }
       readDefine(text.slice(i + 1, end), defines);
       i = end;
     } else if (char === '"' || char === "'") {
@@ -288,7 +302,8 @@ function declarationOf(statement: readonly Token[]): Declaration | undefined {
     return undefined;
   }
   const named = tokens[end - 1];
-  const name = named?.word === true && !startsWithDigit(named.text) ? named.text : undefined;
+  const name =
+    named?.word === true && !startsWithDigit(named.text) && named.text.length <= MAX_NAME ? named.text : undefined;
   const wide = tokens.slice(0, Math.max(0, end - 1)).some((token) => WIDE_TYPES.has(token.text));
   return name === undefined ? { wide } : { name, wide };
 }

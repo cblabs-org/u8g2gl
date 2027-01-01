@@ -49,6 +49,10 @@ describe('findByteArrays', () => {
     ]);
   });
 
+  it('does not read a comment that a #define line opens as code', () => {
+    expect(findByteArrays('#define A 1 /* see\n { 9 } */\nuint8_t a[] = { 1 };')).toEqual([{ name: 'a', bytes: [1] }]);
+  });
+
   it('gives each inner list of a two-dimensional array', () => {
     expect(findByteArrays('const uint8_t f[2][2] = { { 1, 2 }, { 3, 4 } };')).toEqual([
       { name: 'f', bytes: [1, 2] },
@@ -104,6 +108,7 @@ describe('findByteArrays', () => {
     ['spaces after a comment quote', `// '${' '.repeat(1_000_000)}`],
     ['a suffix run', `{1${'u'.repeat(1_000_000)}x}`],
     ['underscores and digits in a name', `uint8_t ${'_1x'.repeat(200_000)}y[] = {1};`],
+    ['a huge name over many lists', `uint8_t ${'a'.repeat(1_000_000)}[] = {${'{1},'.repeat(200_000)}};`],
     ['quotes', '"\\'.repeat(500_000)],
     ['brackets', `${'[['.repeat(500_000)}{1}`],
   ])('stays fast on hostile input: %s', (_name, text) => {
