@@ -327,6 +327,29 @@ TEST(IconMenu, OneIconAndTwentyAreDrawn) {
     }
 }
 
+TEST(IconMenu, ShowsDotsOnlyWhenAnIconCanBeOutOfSight) {
+    // 8-pixel icons with 8 between them. Of three, the last is two places from
+    // the first, or one the other way round.
+    struct {
+        bool cycle;
+        int16_t width;
+        bool dots;
+    } const cases[] = {{false, 71, true}, {false, 72, false}, {true, 39, true}, {true, 40, false}};
+    real_display display;
+    for (const auto& it : cases) {
+        for (const int32_t value : {0, 1, 2}) {  // The same wherever it is turned to.
+            image_menu menu;
+            menu.set_cycle(it.cycle);
+            menu.set_coords(0, 0, it.width, 32);
+            menu.set_value(value);
+            menu.tick(0);
+            const int without = lit(display.picture(menu, it.width, 32));
+            menu.set_dots(true);
+            EXPECT_EQ(lit(display.picture(menu, it.width, 32)) > without, it.dots) << it.width << " " << value;
+        }
+    }
+}
+
 // --- Choosing, and the slide ---
 
 TEST(IconMenu, TurnsAndChoosesAsTheListDoes) {

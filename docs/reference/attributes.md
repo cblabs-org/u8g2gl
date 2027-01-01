@@ -825,6 +825,10 @@ opens screens just as the list above does.
 
 In the designer you choose each icon by its picture, either way.
 
+**`dots="true"`** shows how many icons there are, in a row along the bottom, when they
+don't all fit. While every icon can be seen wherever the menu is turned to, no dots are
+drawn.
+
 **They jump, or slide.** `animate_duration_ms="150"` slides. Your sketch waits while
 each step is drawn and sent, an estimated 25 ms for 128x64 over I²C, so leave it
 at 0 if something else has to run often.
