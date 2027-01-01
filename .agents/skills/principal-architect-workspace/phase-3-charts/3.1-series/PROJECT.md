@@ -194,3 +194,4 @@ numbers · 4 how it is written · 5 missing readings.
 | 2026-12-31 | **Approved by the owner in the phase 3 session** ("Approve 3.1"), with decisions 1 to 5 as recommended |
 | 2026-12-31 | WO1 to WO6 built on `project/3.1-series`. Firmware sizes measured on three boards. The board test compiles; it has not been flashed. In the designer, the forms had never raised the schema number, for phase 2's words either; they do now |
 | 2026-12-31 | 3.1 finished: [pull request 281](https://github.com/cblabs-org/u8g2gl/pull/281) into `phase-3`, for the owner to merge |
+| 2027-01-01 | Merged into `phase-3` by the owner |
