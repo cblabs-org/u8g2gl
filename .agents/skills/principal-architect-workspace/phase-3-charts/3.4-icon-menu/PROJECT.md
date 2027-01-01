@@ -36,7 +36,7 @@ Drawn with the real U8g2 and U8G2GL's own choosing code, by a throwaway program.
 
 | Icons from | 16 pixels | 32 pixels |
 |---|---:|---:|
-| Open Iconic, all 288 or so | 5617 | 11460 |
+| Open Iconic, all 223 | 5617 | 11460 |
 | Open Iconic, one of its groups, such as `app` or `thing` | 149 to 772 | 262 to 1541 |
 | An image, each | 32 | 128 |
 
