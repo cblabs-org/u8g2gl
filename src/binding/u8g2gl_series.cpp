@@ -20,7 +20,7 @@
  *
  * - u8g2gl_series_base:
  *     - add(), set_values(), clear(): Change the readings, and tell the observers
- *     - get(), get_count():           Read them
+ *     - get(), get_count(), get_start(): Read them
  *     - slot_of():                    A reading's place in the ring
  */
 #include "binding/u8g2gl_series.h"
@@ -35,6 +35,10 @@ static unsigned width_shift(u8g2gl_series_type_t type) {
 
 uint16_t u8g2gl_series_base::get_count() const {
     return static_cast<uint16_t>(static_cast<uint32_t>(u8g2gl_subject_int_base::get()));
+}
+
+uint16_t u8g2gl_series_base::get_start() const {
+    return static_cast<uint16_t>(static_cast<uint32_t>(u8g2gl_subject_int_base::get()) >> 16);
 }
 
 // u8g2gl_series_base::slot_of

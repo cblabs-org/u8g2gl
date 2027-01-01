@@ -56,6 +56,8 @@
 #include "widgets/list/u8g2gl_row_list.h"
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/chart/u8g2gl_chart.h"
+#include "widgets/chart/u8g2gl_peak_chart.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "core/u8g2gl_config.h"
@@ -98,6 +100,8 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_button);
     U8G2GL_REPORT_SIZE(u8g2gl_shadow_button);
     U8G2GL_REPORT_SIZE(u8g2gl_checkbox);
+    U8G2GL_REPORT_SIZE(u8g2gl_chart);
+    U8G2GL_REPORT_SIZE(u8g2gl_peak_chart);
     U8G2GL_REPORT_SIZE(u8g2gl_slider);
     U8G2GL_REPORT_SIZE(u8g2gl_spinbox);
     U8G2GL_REPORT_SIZE(u8g2gl_radio);
@@ -133,6 +137,8 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_switch), 56u);
     EXPECT_LE(sizeof(u8g2gl_button), 64u);
     EXPECT_LE(sizeof(u8g2gl_checkbox), 64u);
+    EXPECT_LE(sizeof(u8g2gl_chart), 88u);
+    EXPECT_LE(sizeof(u8g2gl_peak_chart), 104u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
     EXPECT_LE(sizeof(u8g2gl_spinbox), 72u);
     EXPECT_LE(sizeof(u8g2gl_radio), 56u);
@@ -170,6 +176,8 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_switch), 48u);
         EXPECT_EQ(sizeof(u8g2gl_button), 48u);
         EXPECT_EQ(sizeof(u8g2gl_checkbox), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_chart), 88u);
+        EXPECT_EQ(sizeof(u8g2gl_peak_chart), 104u);
         EXPECT_EQ(sizeof(u8g2gl_slider), 56u);
         EXPECT_EQ(sizeof(u8g2gl_spinbox), 72u);
         EXPECT_EQ(sizeof(u8g2gl_radio), 56u);
@@ -213,6 +221,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_LE(sizeof(u8g2gl_switch), 56u);
     EXPECT_LE(sizeof(u8g2gl_button), 64u);
     EXPECT_LE(sizeof(u8g2gl_checkbox), 64u);
+    EXPECT_LE(sizeof(u8g2gl_chart), 88u);
+    EXPECT_LE(sizeof(u8g2gl_peak_chart), 104u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
     EXPECT_LE(sizeof(u8g2gl_spinbox), 72u);
     EXPECT_LE(sizeof(u8g2gl_radio), 56u);
@@ -238,6 +248,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_button), 28u);
     EXPECT_EQ(sizeof(u8g2gl_shadow_button), 32u);
     EXPECT_EQ(sizeof(u8g2gl_checkbox), 32u);
+    EXPECT_EQ(sizeof(u8g2gl_chart), 52u);
+    EXPECT_EQ(sizeof(u8g2gl_peak_chart), 60u);
     EXPECT_EQ(sizeof(u8g2gl_slider), 36u);
     EXPECT_EQ(sizeof(u8g2gl_spinbox), 40u);
     EXPECT_EQ(sizeof(u8g2gl_radio), 36u);
