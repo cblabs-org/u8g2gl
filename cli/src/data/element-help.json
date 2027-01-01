@@ -346,6 +346,36 @@
         "               min_value=\"1\" max_value=\"4\" bind_value=\"mobile_bars\" />"
       ]
     },
+    "u8g2gl_icon_menu": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"page\" value=\"0\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "    <builtin name=\"u8g2_font_open_iconic_embedded_4x_t\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_icon_menu name=\"menu\" x=\"0\" y=\"0\" width=\"128\" height=\"64\" font=\"u8g2_font_6x10_tr\"",
+        "                  options=\"Home|Settings|Alerts\" glyphs=\"DBA\"",
+        "                  icon_font=\"u8g2_font_open_iconic_embedded_4x_t\" bind_value=\"page\"",
+        "                  cycle=\"true\" dots=\"true\" animate_duration_ms=\"150\" />",
+        "<focus_ring>",
+        "    <focus name=\"menu\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_page_dots": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"page\" value=\"0\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_page_dots name=\"pages\" x=\"44\" y=\"59\" width=\"40\" height=\"5\" count=\"4\" bind_value=\"page\" />"
+      ]
+    },
     "u8g2gl_switch": {
       "globals": [
         "<subjects>",
@@ -384,7 +414,7 @@
     {
       "name": "events",
       "file": "screen",
-      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_icon_menu`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
       "tags": [
         {
           "name": "screen_load_event",
@@ -568,6 +598,10 @@
           {
             "name": "image",
             "help": "The name of an image declared in `globals.xml` `<images>`."
+          },
+          {
+            "name": "images",
+            "help": "The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`."
           },
           {
             "name": "color",

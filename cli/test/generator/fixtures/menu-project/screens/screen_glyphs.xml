@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="glyphs">
+    <view>
+        <!-- Its captions are the names of the enum subject's values. -->
+        <u8g2gl_icon_menu name="modes" x="0" y="0" width="128" height="40" font="u8g2_font_5x7_tr"
+                          glyphs="ABH" icon_font="u8g2_font_open_iconic_embedded_2x_t" icon_gap="14" bind_value="mode" />
+        <u8g2gl_page_dots name="still" x="0" y="50" width="30" height="9" count="3" value="2" />
+        <focus_ring><focus name="modes" /></focus_ring>
+    </view>
+</screen>

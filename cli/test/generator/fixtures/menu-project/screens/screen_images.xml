@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="images">
+    <view>
+        <u8g2gl_icon_menu name="main" x="0" y="0" width="128" height="44" font="u8g2_font_5x7_tr"
+                          options="Home|Settings|Alerts|Battery" images="icon_home|icon_settings|icon_alerts|icon_battery"
+                          bind_value="page" cycle="true" dots="true" animate_duration_ms="150">
+            <screen_load_event trigger="value_changed" screen="glyphs" />
+        </u8g2gl_icon_menu>
+        <u8g2gl_page_dots name="pages" x="24" y="52" width="80" height="7" count="4" bind_value="page" />
+        <focus_ring><focus name="main" /></focus_ring>
+    </view>
+</screen>

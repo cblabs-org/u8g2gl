@@ -1411,7 +1411,7 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
             'type',
           ),
         );
-      } else if (!VALID_PROP_TYPES.has(prop.type)) {
+      } else if (!VALID_PROP_TYPES.has(prop.type) && !(prop.type === 'images' && manifests.get(manifest.name)?.origin === 'framework')) {
         diagnostics.push(
           createDiagnostic(
             DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
@@ -1498,8 +1498,8 @@ function checkIcon(manifest: WidgetManifest): Diagnostic[] {
 }
 
 // checkPropReferences
-// The props a manifest names by `unused` on `<api>`, by `excludes`, `used_when`
-// and `needs` on a `<prop>`, and by `column_each` on a `<bind>`: each must be one
+// The props a manifest names by `unused` on `<api>`, by `excludes`, `used_when`,
+// `needs` and `drawn_in` on a `<prop>`, by `icons` on a `<choice>`, and by `column_each` on a `<bind>`: each must be one
 // the element takes, or the mark does nothing.
 //   manifest  — a declared manifest
 //   manifests — the registry, for what it inherits
@@ -1527,7 +1527,9 @@ function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput[
         ? []
         : problem(propConditionOf(prop.usedWhen)?.prop ?? prop.usedWhen, `used_when= on prop '${prop.name}'`, prop.loc)),
       ...(prop.needs === undefined ? [] : problem(prop.needs, `needs= on prop '${prop.name}'`, prop.loc)),
+      ...(prop.drawnIn === undefined ? [] : problem(prop.drawnIn, `drawn_in= on prop '${prop.name}'`, prop.loc)),
     ]),
+    ...(manifest.api.choice?.icons ?? []).flatMap((name) => problem(name, '<choice icons>', undefined)),
     ...manifest.api.bindings.flatMap((binding) =>
       binding.columnEach === undefined
         ? []

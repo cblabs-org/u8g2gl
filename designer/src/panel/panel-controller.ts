@@ -407,15 +407,17 @@ export class PanelController {
    * @param key   The field's attribute.
    * @param value The decoded value to write, or undefined to remove the
    *              attribute and fall back to the manifest's default (reset).
+   * @param beside Other attributes to write in the same stop, such as the icons
+   *              of options that moved.
    * @return True if the text changed now.
    */
-  commit(key: string, value: string | undefined): boolean {
+  commit(key: string, value: string | undefined, beside: Readonly<Record<string, string | undefined>> = {}): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
     const along = this.settledBy(key, value);
     const write = (): boolean => {
       const model = this.workspace.documents.open(view.file);
-      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along));
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along, beside));
     };
     const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
     if (asked === undefined) return write();
@@ -441,6 +443,9 @@ export class PanelController {
       const size = project.imageSizes?.get(value);
       return size === undefined ? {} : { width: String(size.width), height: String(size.height) };
     }
+    // Characters that go take the font they were in.
+    const characters = value === undefined ? api.props.find((prop) => prop.name === key)?.drawnIn : undefined;
+    if (characters !== undefined) return { [characters]: undefined };
     const formats = api.bindings.flatMap((binding) => (binding.name === key && binding.fmt !== undefined ? [binding.fmt] : []));
     const formatted = value !== undefined && project.globals.subjects.find((subject) => subject.name === value)?.type !== 'string';
     return formatted ? {} : Object.fromEntries(formats.map((format) => [format, undefined]));

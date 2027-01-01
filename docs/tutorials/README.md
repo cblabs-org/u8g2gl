@@ -124,7 +124,8 @@ carries the real version. The comment at the top of each sketch is in
 `scripts/examples.mjs`, and [`examples/README.md`](../../examples/README.md) is
 the one file there written by hand.
 
-The last four examples have no tutorial: they show the controls and the charts. Their projects
+The last six examples have no tutorial: they show the controls, the gauges, the charts and an icon
+menu. Their projects
 and sketches come from [`test/samples/`](../../test/samples/README.md) in the same
 way.
 

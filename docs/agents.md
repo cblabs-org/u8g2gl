@@ -443,6 +443,9 @@ void loop() {
   or bitmaps. Bind the battery to a percentage, with -1 for not known. A signal is
   `type="wifi"` or `"bars"`, always written; bind `WiFi.RSSI()` as it is. Make a
   battery at least 16x9, a fan 12x9 and bars 12x8.
+- **A menu of icons is `<u8g2gl_icon_menu>`,** alone in its focus ring, with as many
+  images as captions, all one size: `options="Alarm|Sound" images="alarm|sound"`.
+  `<u8g2gl_page_dots>` shows which page is open.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of

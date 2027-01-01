@@ -1106,7 +1106,7 @@ function checkElements(
       ...(rules.subjects === undefined
         ? []
         : [
-            ...choiceDiagnostics(element, manifest, rules.subjects, rules.styles(element), describeNode(element.node)),
+            ...choiceDiagnostics(element, manifest, rules.subjects, rules.styles(element), rules.images, describeNode(element.node)),
             ...seriesDiagnostics(element, manifest, rules.subjects, describeNode(element.node)),
           ]),
     ]) {

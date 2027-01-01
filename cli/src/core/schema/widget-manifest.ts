@@ -273,6 +273,8 @@ export type PropType =
   | 'enum'
   | 'font'
   | 'image'
+  /** Names of images of one size, with a bar between them (`splitImages()`). A framework manifest's only. */
+  | 'images'
   | 'subject'
   | 'style'
   | 'color';
@@ -373,6 +375,13 @@ export interface PropDef {
    * manifest's only.
    */
   readonly needs?: string;
+  /**
+   * On a string prop: its characters are drawn in the font this other prop
+   * names, and not in the element's `font` (`drawn_in="icon_font"`). The two
+   * are written together: the first alone is `U8G2GL_MISSING_REQUIRED`, and the
+   * font alone `U8G2GL_INERT_ATTRIBUTE`. A framework manifest's only.
+   */
+  readonly drawnIn?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -396,6 +405,11 @@ export interface ChoiceDef {
   readonly options?: string;
   /** The prop that reserves rows for the sketch to fill, instead of options. */
   readonly rows?: string;
+  /**
+   * The props that may hold an icon for each option, of which one is written:
+   * an `images` prop's names, or a string prop's characters.
+   */
+  readonly icons?: readonly string[];
 }
 
 /**

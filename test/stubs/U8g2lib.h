@@ -166,6 +166,7 @@ inline const u8g2_cb_t* u8g2_stub_callbacks() {
 /** @brief A font's own figures (u8g2.h), reduced to the one the runtime reads. */
 struct u8g2_font_info_t {
     int8_t ascent_A = 0;  ///< Height of the font's capital 'A'
+    int8_t y_offset = 0;   ///< From the baseline to the bottom of the largest glyph
 };
 
 /**

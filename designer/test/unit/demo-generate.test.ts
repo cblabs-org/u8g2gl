@@ -38,6 +38,7 @@ const PROJECTS: ReadonlyArray<readonly [string, string]> = [
   ['menu', join(REPO, 'test', 'samples', 'menu', 'project')],
   ['gauges', join(REPO, 'test', 'samples', 'gauges', 'project')],
   ['charts', join(REPO, 'test', 'samples', 'charts', 'project')],
+  ['icons', join(REPO, 'test', 'samples', 'icons', 'project')],
   ['bdf-and-xbm', join(REPO, 'cli', 'test', 'integration', 'fixtures', 'valid-project')],
 ];
 

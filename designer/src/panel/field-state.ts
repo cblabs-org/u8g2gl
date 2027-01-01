@@ -110,6 +110,10 @@ export interface FieldState {
    * the selected elements differ.
    */
   readonly choices?: FieldChoices | undefined;
+  /** On the options of an element that has an icon for each: the attribute that holds them, its type and its text. */
+  readonly icons?: { readonly key: string; readonly type: FieldSpec['type']; readonly text: string } | undefined;
+  /** The font the field's characters are drawn in (`FieldSpec.drawnIn`), when written alike on every element. */
+  readonly drawnIn?: string | undefined;
   /**
    * No selected element does anything with the prop, because another prop is
    * not what it needs (`FieldSpec.usedWhen`): not offered, unless written.
@@ -262,6 +266,16 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   // --- Step 7: What an element that chooses has to choose from ---
   const choices = spec.choice === undefined ? undefined : choicesFor(spec, spec.choice, elements, context.subjects ?? []);
 
+  const alike = (name: string): string | undefined => {
+    const text = elements[0]?.attributes.get(name);
+    return elements.every((element) => element.attributes.get(name) === text) ? text : undefined;
+  };
+  const icons = [...(spec.iconTypes ?? [])].flatMap(([key, type]) => {
+    const text = alike(key) ?? '';
+    return text === '' || propReference(text) !== undefined ? [] : [{ key, type, text }];
+  })[0];
+  const drawnIn = spec.drawnIn === undefined ? undefined : alike(spec.drawnIn);
+
   // --- Step 8: Whether any of them does something with it ---
   const { usedWhen } = spec;
   const usedBy = (element: ElementFacts): boolean => {
@@ -284,6 +298,8 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...(fromStyle === undefined ? {} : { fromStyle }),
     ...(inherited === undefined ? {} : { inherited }),
     ...(choices === undefined ? {} : { choices }),
+    ...(icons === undefined ? {} : { icons }),
+    ...(drawnIn === undefined ? {} : { drawnIn }),
     ...(unused ? { unused: true as const } : {}),
   };
 }
@@ -308,6 +324,9 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.fromStyle?.value === b.fromStyle?.value &&
     sameInherited(a.inherited, b.inherited) &&
     a.choices?.subject === b.choices?.subject &&
+    a.icons?.key === b.icons?.key &&
+    a.icons?.text === b.icons?.text &&
+    a.drawnIn === b.drawnIn &&
     joinOptions(a.choices?.labels ?? []) === joinOptions(b.choices?.labels ?? []) &&
     (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
     (a.propChoices === undefined) === (b.propChoices === undefined) &&

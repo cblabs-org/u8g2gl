@@ -16,6 +16,7 @@
  * - OPTION_MAX_BYTES:  The longest option the runtime draws whole
  * - splitOptions():    The options a text holds
  * - joinOptions():     The text that holds some options
+ * - splitImages():     The image names an `images` value holds
  * - isValueName():     Whether a choice's value is written as a name
  * - boundEnum():       The enum subject an element's choice is bound to
  */
@@ -50,6 +51,14 @@ export function splitOptions(text: string): string[] {
  */
 export function joinOptions(options: readonly string[]): string {
   return options.map((option) => option.replace(/[|\\]/g, '\\$&')).join('|');
+}
+
+/**
+ * @brief The names an `images` value holds: `home|clock`. A name holds no bar,
+ *        so there is nothing to escape.
+ */
+export function splitImages(text: string): string[] {
+  return text === '' ? [] : text.split('|');
 }
 
 /**

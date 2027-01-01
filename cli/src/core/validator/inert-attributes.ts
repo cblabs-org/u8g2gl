@@ -121,6 +121,14 @@ export function inertAttributes(
     const { prop: other, value } = propConditionOf(prop.usedWhen)!;
     found.push(...inert(prop.name, `it is used only when ${other} is ${value}`));
   }
+
+  // --- Step 4: A font for characters that are not written ---
+  for (const prop of manifest.api.props) {
+    const characters = node.attributes[prop.name];
+    if (prop.drawnIn !== undefined && (characters === undefined || characters === '')) {
+      found.push(...inert(prop.drawnIn, `it is the font of ${prop.name}, which is not written`));
+    }
+  }
   return found;
 }
 

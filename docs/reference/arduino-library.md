@@ -38,8 +38,8 @@ The IDE doesn't put a new ZIP over an old copy, so delete the old one first:
 
 ## Try an example
 
-**File › Examples › U8G2GL** lists the finished project of each tutorial, and four that
-show the controls, the gauges and the charts:
+**File › Examples › U8G2GL** lists the finished project of each tutorial, and six that
+show the controls, the gauges, the charts and an icon menu:
 
 | Example | Tutorial |
 |---|---|
@@ -52,6 +52,7 @@ show the controls, the gauges and the charts:
 | `07_MenuAndLists` | None: a menu, radio buttons, a selector and lists |
 | `08_Gauges` | None: a dashboard of gauges, with no controls to wire |
 | `09_Charts` | None: a heartbeat, a temperature and a music equalizer |
+| `10_IconMenu` | None: a menu of icons that opens four screens, one with page dots |
 
 Open one, change its pins to the ones you wired, choose your board and press
 **Verify**. The comment at the top says which display it is for. To change what

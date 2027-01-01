@@ -98,7 +98,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
   { id: 'buffer', tag: 'buffer', attributes: ['name', 'bytes', 'help'], children: [] },
   // A framework manifest's only: the check refuses them in a project's.
   { id: 'variant', tag: 'variant', attributes: ['class', 'when', 'values', 'props'], children: [] },
-  { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows'], children: [] },
+  { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows', 'icons'], children: [] },
   { id: 'range', tag: 'range', attributes: ['setter', 'min', 'max', 'step', 'value'], children: [] },
   { id: 'constant', tag: 'constant', attributes: ['setter', 'type', 'draw', 'props'], children: [] },
 ];
@@ -107,7 +107,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
  * The `<prop>` attributes only a framework manifest may write, so they are no
  * part of the schema. See PropDef.
  */
-export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'number_format', 'used_when', 'needs']);
+export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'number_format', 'used_when', 'needs', 'drawn_in']);
 
 /** The `<bind>` attributes only a framework manifest may write: `column_each`. See BindDef. */
 export const FRAMEWORK_BIND_ATTRIBUTES: ReadonlySet<string> = new Set(['column_each']);

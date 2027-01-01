@@ -802,6 +802,7 @@ C++.
 | `<u8g2gl_chart>` | A series as a line, bars, or a trace that overwrites itself, on a fixed or an automatic scale (schema 1.2) | `type`, `bind_series`, `scale`, `min_value`, `max_value`, `smallest_range`, `show_range`, `decimals`, `font`, `grid_lines`, `bar_gap`, `peaks`, `peak_fall_px_per_sec` |
 | `<u8g2gl_battery>` | A battery that fills pixel by pixel, lying or standing, with a mark when it is low, charging or not known (schema 1.2) | `value`, `bind_value`, `charging`, `bind_charging`, `low_value`, `orientation` |
 | `<u8g2gl_signal>` | A signal's strength in four steps, as a fan or as bars. A bound one changes its step only a quarter of a step past the line; with a range below zero, 0 or more is not known (schema 1.2) | `type`, `value`, `bind_value`, `min_value`, `max_value` |
+| `<u8g2gl_page_dots>` | A dot for each page, with the current one filled. It takes no input (schema 1.2) | `count`, `value`, `bind_value` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -810,6 +811,7 @@ C++.
 | `<u8g2gl_radio>` | One of several choices, a round mark and a caption; those bound to one subject are a group (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
 | `<u8g2gl_selector>` | One of several options at a time, between two arrows (schema 1.1) | `options`, `value`, `bind_value`, `cycle`, `font` |
 | `<u8g2gl_list>` | Options in rows that scroll, written or filled by the application (schema 1.1) | `options`, `rows`, `max_len`, `value`, `bind_value`, `cycle`, `font` |
+| `<u8g2gl_icon_menu>` | Options as a row of icons, images or characters of an icon font, the current one in the middle with its caption under it (schema 1.2) | `options`, `images`, `glyphs`, `icon_font`, `font`, `value`, `bind_value`, `cycle`, `dots`, `icon_gap`, `animate_duration_ms` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -2630,7 +2632,9 @@ No transition animations. A full-screen transition on a monochrome SPI panel is 
 - **An enum subject's names** serve as the options when none are written, and may be written for `value`. Expansion replaces both (§13.6), so the passes after it, the firmware and the canvas see numbers and options.
 - **A list the application fills** has `rows` above 0. Its rows are the collection `items` (§9.2), one string of `max_len`, stored and filled as any widget's. It compiles to `u8g2gl_row_list`, so a list with written options links none of that. When it is filled again with fewer rows, a highlight past the last moves to it and the value stays. Rows belong to `<u8g2gl_list>` itself: `<data>` is not inherited, so a widget extending it cannot have them.
 
-**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it.
+- **An icon menu** (*3.4*) is a list with an icon for each option. The current icon is always in the middle and the row moves under it, so nothing scrolls. `dots` show the highlight, not the value. With `animate_duration_ms` the icons slide to their new places while the caption changes at once, and a turn during a slide carries on from where the icons are. Going round with `cycle`, each icon is drawn once, on whichever side is nearer, so a few small icons can leave a space at one end. What draws an image, a character or the dots is linked only by the setter that asks for it.
+
+**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it. An icon menu marks its current icon in the same way, and is the same exception.
 
 The checks are `U8G2GL_CHOICE_OPTIONS`, `U8G2GL_CHOICE_UNBOUND` and, for a `value` outside the options, `U8G2GL_OUT_OF_BOUNDS`.
 
@@ -2896,6 +2900,23 @@ manifest only:
 - `column_each="type=bar"` on a series `<bind>`: while it holds, each place in the
   series needs a column of pixels, and a width with fewer is
   `U8G2GL_SERIES_TOO_LONG`, a warning.
+
+**Icons for a choice** (*3.4*). Three more, in a framework manifest only:
+
+- `type="images"` on a `<prop>`: names of images with a bar between them,
+  `alarm|sound`. Each is a reference of its own, checked, found and renamed as an
+  `image` prop's is. The images have to be one size, or it is
+  `U8G2GL_IMAGE_SIZE_MISMATCH`. The setter takes one constant,
+  `u8g2gl_images_of<16, 16, ui_image_alarm, ui_image_sound>::value`, so the same
+  list in two menus is in flash once.
+- `drawn_in="icon_font"` on a `string` prop: its characters are drawn in the font
+  that prop names, not in `font`. Characters without it are
+  `U8G2GL_MISSING_REQUIRED`, and it without characters is
+  `U8G2GL_INERT_ATTRIBUTE`.
+- `icons="images,glyphs"` on `<choice>`: the props that may hold an icon for each
+  option. None written, or a number that is not the options', is
+  `U8G2GL_CHOICE_OPTIONS`, and the designer's options editor moves, adds and
+  removes an icon with its option.
 
 ### 13.2 Type mapping
 

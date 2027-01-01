@@ -85,6 +85,9 @@ export const INSERT_SIZE = { width: 16, height: 8 } as const;
 /** The options an inserted selector or list starts with, for the author to change. */
 export const INSERT_OPTIONS = 'One|Two|Three';
 
+/** What one with an icon for each option starts with: captions, and the font's characters that are a house, a cog and a bell. */
+export const INSERT_ICONS = { options: 'Home|Settings|Alerts', characters: 'DBA', font: 'u8g2_font_open_iconic_embedded_4x_t' } as const;
+
 /** Room for {@link INSERT_OPTIONS} beside a selector's arrows, in most fonts. */
 const CHOICE_WIDTH = 60;
 
@@ -148,7 +151,7 @@ export interface InsertRequest {
  * `declareFont`: the caller adds it to `globals.xml` before the edit.
  */
 export type InsertPlan =
-  | { readonly kind: 'insert'; readonly name: string; readonly text: string; readonly edits: readonly TextEdit[]; readonly declareFont?: string }
+  | { readonly kind: 'insert'; readonly name: string; readonly text: string; readonly edits: readonly TextEdit[]; readonly declareFonts: readonly string[] }
   | { readonly kind: 'refused'; readonly reason: string };
 
 // widgetChildren
@@ -254,7 +257,7 @@ function attributesFor(
     const value = prop.default ?? simplestValue(prop, globals);
     if (value === undefined) continue;
     required.push([prop.name, value]);
-    if (prop.type === 'font' && manifest.origin !== 'project') height = fontHeight(value, globals.fonts, assets) ?? height;
+    if (prop.type === 'font' && manifest.origin !== 'project' && manifest.declared.api.startSize === undefined) height = fontHeight(value, globals.fonts, assets) ?? height;
     // An image element is its image's size.
     const image = prop === exactImageProp(manifest.api.props) ? images?.get(value) : undefined;
     if (image !== undefined) ({ width, height } = image);
@@ -262,7 +265,10 @@ function attributesFor(
   // One that chooses from options starts with some, and room to show them: a
   // list, which may hold rows instead, all of them.
   const { choice } = manifest.api;
-  if (choice?.options !== undefined && manifest.origin !== 'project') {
+  const characters = manifest.api.props.find((prop) => prop.drawnIn !== undefined && choice?.icons?.includes(prop.name) === true);
+  if (choice?.options !== undefined && characters?.drawnIn !== undefined && manifest.origin !== 'project') {
+    required.push([choice.options, INSERT_ICONS.options], [characters.name, INSERT_ICONS.characters], [characters.drawnIn, INSERT_ICONS.font]);
+  } else if (choice?.options !== undefined && manifest.origin !== 'project') {
     required.push([choice.options, INSERT_OPTIONS]);
     width = CHOICE_WIDTH;
     if (choice.rows !== undefined) height = CHOICE_ROWS * (height + CHOICE_ROW_GAP);
@@ -351,22 +357,33 @@ export function planInsert(request: InsertRequest): InsertPlan {
     const own = base.bounds.get(nameOf(container) ?? '');
     origin = sibling?.origin ?? (own === undefined ? origin : { x: own.x, y: own.y });
   }
-  const x = request.x - origin.x;
-  const y = request.y - origin.y;
+  // One that starts at a size of its own is kept whole inside what it is dropped
+  // in, so a menu as large as the display can be dropped anywhere on it.
+  const display = findOrientedDisplay(base.target, base.model.catalogue);
+  const room = container === view ? (root?.name === 'screen' ? display : undefined) : base.bounds.get(nameOf(container) ?? '');
+  const starts = manifest.origin === 'project' ? undefined : manifest.declared.api.startSize;
+  const wanted = widgetSize(tag, base);
+  const size = starts === undefined || room === undefined ? wanted : { width: Math.min(wanted.width, room.width), height: Math.min(wanted.height, room.height) };
+  const fitted = (at: number, length: number, limit: number | undefined): number => (starts === undefined || limit === undefined ? at : Math.max(0, Math.min(at, limit - length)));
+  const x = fitted(request.x - origin.x, size.width, room?.width);
+  const y = fitted(request.y - origin.y, size.height, room?.height);
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base), request.assets, base.model.imageSizes);
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, size, request.assets, base.model.imageSizes);
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);
-  // A font prop given the default, in a project that declares no font,
-  // declares it too: globals.xml with it is part of what is checked.
+  // A font the element starts with and the project does not declare is
+  // declared too: globals.xml with it is part of what is checked.
   const isFontProp = (attribute: string): boolean => manifest.api.props.some((prop) => prop.name === attribute && prop.type === 'font');
-  const usesDefault = attributes.some(([attribute, value]) => value === DEFAULT_LABEL_FONT && isFontProp(attribute));
-  const declareFont = base.model.globals.fonts.length === 0 && usesDefault ? DEFAULT_LABEL_FONT : undefined;
-  const globals = declareFont === undefined ? undefined : withBuiltinFont(request.texts.get(GLOBALS_PATH), declareFont);
-  if (declareFont !== undefined && globals === undefined) return { kind: 'refused', reason: `globals.xml cannot be read, so ${declareFont} cannot be declared in it` };
+  const declared = new Set(base.model.globals.fonts.map((font) => font.name));
+  const declareFonts = [...new Set(attributes.flatMap(([attribute, value]) => (isFontProp(attribute) && !declared.has(value) ? [value] : [])))];
+  let globals: string | undefined;
+  for (const font of declareFonts) {
+    globals = withBuiltinFont(globals ?? request.texts.get(GLOBALS_PATH), font);
+    if (globals === undefined) return { kind: 'refused', reason: `globals.xml cannot be read, so ${font} cannot be declared in it` };
+  }
   const textsWith = (edits: readonly TextEdit[]): Map<string, string> =>
     new Map([...request.texts, ...(globals === undefined ? [] : ([[GLOBALS_PATH, globals]] as const)), [file, applyEdits(text, edits)]]);
   const required = attributes.filter(([attribute]) => manifest.api.props.some((prop) => prop.name === attribute && prop.required === true && prop.type === 'int' && prop.default === undefined));
@@ -378,5 +395,5 @@ export function planInsert(request: InsertRequest): InsertPlan {
   // --- Step 4: Refused if the project with it has an error it does not have now ---
   const [added] = addedErrors(base, runAgain(base, request.assets, file, textsWith(edits)));
   if (added !== undefined) return { kind: 'refused', reason: added.message };
-  return { kind: 'insert', name, text, edits, ...(declareFont !== undefined ? { declareFont } : {}) };
+  return { kind: 'insert', name, text, edits, declareFonts };
 }

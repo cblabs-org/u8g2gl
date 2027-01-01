@@ -22,7 +22,7 @@
 import { expect, test } from '@playwright/test';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { CanvasEditor } from '../../src/editing/canvas-editor';
-import { INSERT_OPTIONS, INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
+import { INSERT_ICONS, INSERT_OPTIONS, INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
 import { runTextPipeline, type CompiledAssets, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
@@ -67,7 +67,7 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
-for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list', 'chart', 'battery', 'signal']) {
+for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list', 'chart', 'battery', 'signal', 'page_dots']) {
   test(`an element that a later schema added is not refused for the number that lands with it: ${kind}`, () => {
     const texts = project(BOX);
     const { plan } = drop(texts, `u8g2gl_${kind}`, 30, 20);
@@ -94,6 +94,15 @@ test('a battery and a signal start at the size their manifests give, the signal 
   const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
   expect(line('u8g2gl_battery')).toBe('    <u8g2gl_battery name="battery_1" x="4" y="12" width="16" height="9" />');
   expect(line('u8g2gl_signal')).toBe('    <u8g2gl_signal name="signal_1" x="4" y="12" width="16" height="12" type="wifi" />');
+});
+
+test('an icon menu starts with icons to change, from a font it declares, and whole on the display wherever it is dropped', () => {
+  const texts = project(BOX);
+  const { plan } = drop(texts, 'u8g2gl_icon_menu', 30, 20);
+  expect(plan).toMatchObject({ kind: 'insert', declareFonts: [INSERT_ICONS.font] });
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
+    `    <u8g2gl_icon_menu name="icon_menu_1" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_mr" options="${INSERT_ICONS.options}" glyphs="${INSERT_ICONS.characters}" icon_font="${INSERT_ICONS.font}" />`,
+  ]);
 });
 
 test('a label dropped on the screen is one new line: name, drop point, the default width, the first global font and its height', () => {
@@ -130,7 +139,7 @@ test('a label dropped into a project that declares no font uses the default font
   // globals.xml with no fonts, and no globals.xml at all: the same plan.
   for (const texts of [project(BOX, '<globals>\n</globals>\n'), new Map([...project(BOX)].filter(([path]) => path !== 'globals.xml'))]) {
     const { plan } = drop(texts, 'u8g2gl_label', 30, 20);
-    expect(plan, plan.kind === 'refused' ? plan.reason : '').toMatchObject({ kind: 'insert', declareFont: DEFAULT_LABEL_FONT });
+    expect(plan, plan.kind === 'refused' ? plan.reason : '').toMatchObject({ kind: 'insert', declareFonts: [DEFAULT_LABEL_FONT] });
     expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
       `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="10" font="${DEFAULT_LABEL_FONT}" />`,
     ]);
@@ -143,11 +152,11 @@ test('a label dropped into a project that declares no font uses the default font
   // A project that declares a font uses it and declares nothing.
   const { plan } = drop(project(BOX), 'u8g2gl_label', 30, 20);
   expect(plan).toMatchObject({ kind: 'insert' });
-  expect(plan.kind === 'insert' ? plan.declareFont : 'refused').toBeUndefined();
+  expect(plan.kind === 'insert' ? plan.declareFonts : 'refused').toEqual([]);
   // An element with no font prop declares nothing, fonts or none.
   const box = drop(project(BOX, '<globals>\n</globals>\n'), 'u8g2gl_box', 30, 20).plan;
   expect(box).toMatchObject({ kind: 'insert' });
-  expect(box.kind === 'insert' ? box.declareFont : 'refused').toBeUndefined();
+  expect(box.kind === 'insert' ? box.declareFonts : 'refused').toEqual([]);
 });
 
 test('a drawing element gets its manifest defaults only where required; a second insert of a tag takes the next free name', () => {

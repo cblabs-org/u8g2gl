@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="heating">
+    <view>
+        <u8g2gl_xbm name="icon" x="0" y="0" width="32" height="32" src="heating" />
+        <u8g2gl_label name="title" x="44" y="1" width="150" height="17" font="u8g2_font_helvB10_tf" text="Heating" />
+        <u8g2gl_spinbox name="heating" x="44" y="24" width="120" height="28" font="u8g2_font_helvB18_tf"
+                        min_value="50" max_value="300" step="5" decimals="1" format="%d°C" bind_value="heating" />
+        <u8g2gl_button name="back" x="206" y="48" width="48" height="14" font="u8g2_font_6x10_tf" text="Back" radius="3" shadow="1">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="heating" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

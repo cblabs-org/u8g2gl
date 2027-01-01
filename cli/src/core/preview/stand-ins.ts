@@ -43,6 +43,7 @@ import { realiseScreens, type RealisationResult } from '../realise/index.js';
 import type { ExpandedElement, ExpandedScreen, ExpansionResult } from '../resolver/expand.js';
 import { createResolverContext, displayContainer, resolveElements, type OrientedDisplay, type ResolvedScreen } from '../resolver/resolve.js';
 import { BUILTIN_CONSTANTS, constantTokens } from '../resolver/expression.js';
+import { splitImages } from '../schema/choice-options.js';
 import type { ConstDecl, Globals } from '../schema/globals.js';
 import { isElementNode, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 
@@ -141,8 +142,10 @@ function drawnAttributes(node: WidgetNode, revision: Revision): WidgetNode['attr
 // The image an element draws, when the project does not declare it.
 function missingImage(node: WidgetNode, revision: Revision): string | undefined {
   for (const prop of revision.manifests.get(node.tag)?.api.props ?? []) {
-    const value = prop.type === 'image' ? node.attributes[prop.name] : undefined;
-    if (typeof value === 'string' && !revision.images.has(value)) return value;
+    const value = node.attributes[prop.name];
+    if (typeof value !== 'string' || (prop.type !== 'image' && prop.type !== 'images')) continue;
+    const missing = (prop.type === 'images' ? splitImages(value) : [value]).find((name) => !revision.images.has(name));
+    if (missing !== undefined) return missing;
   }
   return undefined;
 }

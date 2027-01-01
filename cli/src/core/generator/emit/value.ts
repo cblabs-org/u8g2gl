@@ -36,10 +36,13 @@
  * Exports:
  * - cppStringLiteral():  A C++ string literal, escaped (§13.2)
  * - cppEnumerator():     An enumerator from a manifest's `emit` pattern
+ * - cppImages():         Spell a list of images of one size as C++
  * - cppValue():          Spell one prop's resolved value as C++ (§13.2)
  */
 
 import type { DrawColor } from '../../schema/globals.js';
+import type { ImageSizes } from '../../images/index.js';
+import { splitImages } from '../../schema/choice-options.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import {
   fontIdentifier,
@@ -232,6 +235,9 @@ export function cppValue(prop: PropDef, value: string): string {
       return fontIdentifier(value);
     case 'image':
       return imageIdentifier(value);
+    case 'images':
+      // Their size is part of the constant, and is not known here.
+      throw unspellable(prop, value, 'a list of images is spelled by cppImages()');
     case 'subject':
       // The address: every runtime binding method takes a subject pointer
       // (`bind_text(u8g2gl_subject_string_base*)`), and §13.2 spells this row
@@ -249,4 +255,19 @@ export function cppValue(prop: PropDef, value: string): string {
       return enumerator;
     }
   }
+}
+
+/**
+ * @brief Spells a list of images as the constant an `images` prop's setter takes.
+ *
+ * @param value `home|clock`: declared images of one size, as Pass 6 has checked.
+ * @param sizes Each image's size, by name.
+ * @return `u8g2gl_images_of<16, 16, ui_image_home, ui_image_clock>::value`.
+ * @throws Error if an image has no size: a gap in validation.
+ */
+export function cppImages(value: string, sizes: ImageSizes): string {
+  const names = splitImages(value);
+  const size = sizes.get(names[0] ?? '');
+  if (size === undefined) throw new Error(`Image '${names[0] ?? ''}' has no size. The checks before generating should have caught this.`);
+  return `u8g2gl_images_of<${[size.width, size.height, ...names.map(imageIdentifier)].join(', ')}>::value`;
 }

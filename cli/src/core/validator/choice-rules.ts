@@ -17,12 +17,64 @@
  */
 
 import type { EffectiveManifest } from '../manifest/manifest-registry.js';
+import type { ImageSizes } from '../images/index.js';
 import type { ResolvedElement } from '../resolver/index.js';
-import { boundEnum, OPTION_MAX_BYTES, splitOptions } from '../schema/choice-options.js';
+import { boundEnum, OPTION_MAX_BYTES, splitImages, splitOptions } from '../schema/choice-options.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SubjectDecl } from '../schema/globals.js';
 import { tooWideForArrows } from './beside-arrows.js';
 import type { StyleScope } from './validate-widget-props.js';
+
+// iconProblems
+// What is wrong with the icons of a choice that has them: none, a number that is
+// not the options', or images of more than one size.
+//   icons      — the props that may hold them
+//   attributes — the element's, as resolved
+//   manifest   — its effective manifest, for what each prop holds
+//   options    — how many options there are
+//   images     — the images' sizes, as far as the host knows them
+function iconProblems(
+  icons: readonly string[],
+  attributes: ResolvedElement['node']['attributes'],
+  manifest: EffectiveManifest,
+  options: number,
+  images: ImageSizes | undefined,
+): { readonly code: string; readonly severity: Diagnostic['severity']; readonly attribute: string; readonly text: string }[] {
+  // --- Step 1: Which of them is written; both is the schema's to refuse ---
+  const code = DIAGNOSTIC_CODES.CHOICE_OPTIONS;
+  const attribute = icons.find((name) => (attributes[name] ?? '') !== '');
+  const text = attribute === undefined ? undefined : attributes[attribute];
+  const [first] = icons;
+  if (first === undefined) return [];
+  if (attribute === undefined || typeof text !== 'string') {
+    return [{ code, severity: 'warning', attribute: first, text: `has no icons. Write ${icons.join(' or ')}, one for each option.` }];
+  }
+  if (/^\$\w+$/.test(text)) return []; // Expansion's report.
+
+  // --- Step 2: As many as the options ---
+  const isImages = manifest.api.props.some((prop) => prop.name === attribute && prop.type === 'images');
+  const names = isImages ? splitImages(text) : Array.from(text);
+  if (names.length !== options) {
+    const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' : 's'}`;
+    return [{ code, severity: 'error', attribute, text: `has ${count(options, 'option')} but ${count(names.length, 'icon')} in ${attribute}. Write one for each option, in the same order.` }];
+  }
+
+  // --- Step 3: Images of one size ---
+  const sizes = isImages ? names.flatMap((name) => [{ name, size: images?.get(name) }]) : [];
+  const usual = sizes.find(({ size }) => size !== undefined);
+  const other = sizes.find(({ size }) => size !== undefined && (size.width !== usual?.size?.width || size.height !== usual.size.height));
+  if (usual?.size === undefined || other?.size === undefined) return [];
+  return [
+    {
+      code: DIAGNOSTIC_CODES.IMAGE_SIZE_MISMATCH,
+      severity: 'error',
+      attribute,
+      text:
+        `has icons of different sizes: image '${usual.name}' is ${usual.size.width}x${usual.size.height} and ` +
+        `'${other.name}' is ${other.size.width}x${other.size.height}. Use images of one size.`,
+    },
+  ];
+}
 
 /**
  * @brief Everything wrong with one element's choice.
@@ -31,6 +83,7 @@ import type { StyleScope } from './validate-widget-props.js';
  * @param manifest Its effective manifest.
  * @param subjects The project's subjects.
  * @param styles   The named styles in scope, which may give its font.
+ * @param images   The images' sizes, as far as the host knows them.
  * @param name     Prose naming the element, for messages.
  * @return The diagnostics; none for an element that makes no choice.
  */
@@ -39,6 +92,7 @@ export function choiceDiagnostics(
   manifest: EffectiveManifest | undefined,
   subjects: readonly SubjectDecl[],
   styles: StyleScope,
+  images: ImageSizes | undefined,
   name: string,
 ): Diagnostic[] {
   const choice = manifest?.api.choice;
@@ -143,7 +197,12 @@ export function choiceDiagnostics(
     );
   }
 
-  // --- Step 5: A starting value among them ---
+  // --- Step 5: An icon for each option, all of one size ---
+  for (const problem of iconProblems(choice.icons ?? [], node.attributes, manifest, options.length, images)) {
+    report(problem.code, problem.severity, problem.attribute, `${name} ${problem.text}`);
+  }
+
+  // --- Step 6: A starting value among them ---
   const count = rows > 0 ? rows : options.length;
   if (value !== undefined && value >= count) {
     report(
@@ -154,11 +213,11 @@ export function choiceDiagnostics(
     );
   }
 
-  // --- Step 6: The widest option, in the element's box ---
+  // --- Step 7: The widest option, in the element's box ---
   // A choice that takes no rows shows one option at a time, between arrows.
   // One option alone has nothing beside it, and one that would be cut has to be
   // shortened first, so neither is judged.
-  const wide = choice.rows === undefined && options.length > 1 && long === undefined ? tooWideForArrows(element, styles, options) : undefined;
+  const wide = choice.rows === undefined && choice.icons === undefined && options.length > 1 && long === undefined ? tooWideForArrows(element, styles, options) : undefined;
   if (wide !== undefined) {
     report(
       DIAGNOSTIC_CODES.OPTION_TOO_WIDE,

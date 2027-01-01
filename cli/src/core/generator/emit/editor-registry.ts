@@ -163,6 +163,7 @@ const RUNTIME_READS: Readonly<Partial<Record<PropType, { readonly type: string; 
     string: { type: 'const char*', read: (v) => `${v}.text` },
     font: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
     image: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
+    images: { type: 'const u8g2gl_images&', read: (v) => `*static_cast<const u8g2gl_images*>(${v}.pointer)` },
     style: { type: 'const u8g2gl_style&', read: (v) => `*static_cast<const u8g2gl_style*>(${v}.pointer)` },
   };
 

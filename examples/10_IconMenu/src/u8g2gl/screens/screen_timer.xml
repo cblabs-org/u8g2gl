@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="timer">
+    <view>
+        <u8g2gl_xbm name="icon" x="0" y="0" width="32" height="32" src="timer" />
+        <u8g2gl_label name="title" x="44" y="1" width="150" height="17" font="u8g2_font_helvB10_tf" text="Timer" />
+        <u8g2gl_label name="cap_timer" x="44" y="22" width="120" height="10" font="u8g2_font_6x10_tf" text="Switch off after" />
+        <u8g2gl_selector name="timer" x="44" y="38" width="120" height="14" font="u8g2_font_6x10_tf"
+                         options="Never|10 minutes|30 minutes|1 hour" bind_value="timer" />
+        <u8g2gl_button name="back" x="206" y="48" width="48" height="14" font="u8g2_font_6x10_tf" text="Back" radius="3" shadow="1">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="timer" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

@@ -54,8 +54,8 @@ describe('the committed examples', () => {
   });
 
   test('are one per tutorial and then the samples, numbered in order', () => {
-    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04', '05', '06', '07', '08', '09']);
-    assert.deepEqual(EXAMPLES.map((e) => e.tutorial?.slice(0, 2) ?? e.sample), ['01', '02', '03', '04', 'alarm', 'sliders', 'menu', 'gauges', 'charts']);
+    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']);
+    assert.deepEqual(EXAMPLES.map((e) => e.tutorial?.slice(0, 2) ?? e.sample), ['01', '02', '03', '04', 'alarm', 'sliders', 'menu', 'gauges', 'charts', 'icons']);
   });
 
   test('build on PlatformIO from the same sketch, never from .pio/', () => {
@@ -132,7 +132,7 @@ describe('drift in what an example comes from', () => {
     const root = copyOf('inputs', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     edit(root, 'test/samples/inputs.cpp', (text) => text.replace('#define ENCODER_A       32', '#define ENCODER_A       4'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
-    assert.deepEqual(drift, EXAMPLES.filter((e) => ['alarm', 'sliders', 'menu'].includes(e.sample)).map(({ folder }) => `examples/${folder}/${folder}.ino`));
+    assert.deepEqual(drift, EXAMPLES.filter((e) => ['alarm', 'sliders', 'menu', 'icons'].includes(e.sample)).map(({ folder }) => `examples/${folder}/${folder}.ino`));
   });
 
   test("a tutorial's board block change shows in the sketch", async () => {

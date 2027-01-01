@@ -1,6 +1,6 @@
 # 3.4: icon menu and page dots
 
-**Status: approved to build, 2027-01-01.**
+**Status: built, 2027-01-01, for the owner's review. Its board test waits for 3.5.**
 **Roadmap:** project 3.4 of [phase 3](../PLAN.md). Needs 2.6's choosing, which is in `phase-3`.
 **Branch:** `project/3.4-icon-menu`, one pull request into `phase-3`, merge commit.
 **Ships:** in CLI and runtime 1.3.0, schema 1.2.
@@ -83,6 +83,19 @@ also has a list, the two share the choosing code, so the second costs less; not 
 The build will link the dots only for a menu that asks for them. It should also get below the
 trial's RAM: the trial keeps its slide in full-size numbers.
 
+**As built:**
+
+| | RAM | Flash | Against the trial |
+|---|---:|---:|---|
+| First icon menu, no dots, icons jump | 88 to 96 | 2764 to 4450 | 3 to 5% less flash, the same RAM |
+| Sliding | 0 | 16 to 38 | Less, because every menu now holds the code for it |
+| Its dots | 0 | 432 to 664 | 6% more |
+| Images instead of an icon font | 0 | 124 to 164 | About half |
+| Each further menu | 80 to 88 | 84 to 144 | Less |
+| Page dots alone | 48 | 1048 to 1870 | 20 to 21% more flash, up to 16 bytes less RAM |
+
+The menu did not get below the trial's RAM, as this plan hoped. It is 68 bytes, and the dots 28.
+
 **Speed.** Each step of a slide draws and sends the display, and the sketch waits for it: an
 estimated 25 ms for 128x64 over I2C, so about 6 steps in 150 ms. 3.2's board test measured 13 ms
 for 256x64 over SPI.
@@ -151,3 +164,6 @@ designer's part was not tried.
 |---|---|
 | 2027-01-01 | Planned at the owner's request, passed on by the roadmap session ("tell phase 3 to plan 3.4"). `next` at 1.2.1 merged into `phase-3` first |
 | 2027-01-01 | **Approved by the owner in the phase 3 session** ("approved"), with decisions 9 and 19 to 22 as recommended |
+| 2027-01-01 | `next`'s turned text (1.2.1) merged in first |
+| 2027-01-01 | Built. Four things the plan did not say: choosing icons by sight was needed here for both kinds, because nobody can type the gear, so 4.2 has a start; adding a menu to a screen starts it with three icons of a 906-byte font; a character without its font is an error; and the example, `10_IconMenu`, has icons drawn for it |
+| 2027-01-01 | **For the owner:** the hosted designer's first download is 1,305,632 bytes and its limit is 1,300,000. It was 1,300,207 before 3.4, once `next` was merged. Raising the limit is a hosting-cost decision, so that one test is left failing |

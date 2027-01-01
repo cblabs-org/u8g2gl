@@ -49,6 +49,8 @@ export const ROOT_TARGET = '';
  * @param along     Other attributes this value settles, where an element writes
  *                  them: a new value, or undefined to remove one. An image
  *                  brings its size; a binding that goes takes its format.
+ * @param beside    Attributes written with it on every element, whether it has
+ *                  them or not; undefined removes one.
  * @return The edits, non-overlapping, in the coordinates of `text`.
  */
 export function attributeEdits(
@@ -58,6 +60,7 @@ export function attributeEdits(
   attribute: string,
   value: string | undefined,
   along: Readonly<Record<string, string | undefined>> = {},
+  beside: Readonly<Record<string, string | undefined>> = {},
 ): TextEdit[] {
   const { cst } = parseCst(text, file);
   const elements = namedCstElements(cst);
@@ -66,15 +69,12 @@ export function attributeEdits(
     return element === undefined ? [] : [element];
   });
   return targets.flatMap((element) => {
-    const existing = element.attributes.find((a) => a.name === attribute);
-    const own =
-      value === undefined
-        ? existing === undefined
-          ? []
-          : removeAttribute(cst, existing)
-        : existing === undefined
-          ? insertAttribute(cst, element, attribute, value)
-          : replaceAttributeValue(existing, value);
+    const write = (name: string, next: string | undefined): TextEdit[] => {
+      const existing = element.attributes.find((a) => a.name === name);
+      if (next === undefined) return existing === undefined ? [] : removeAttribute(cst, existing);
+      return existing === undefined ? insertAttribute(cst, element, name, next) : replaceAttributeValue(existing, next);
+    };
+    const own = [[attribute, value] as const, ...Object.entries(beside)].flatMap(([name, next]) => write(name, next));
     const others = Object.entries(along).flatMap(([name, next]) => {
       const attr = element.attributes.find((a) => a.name === name);
       if (attr === undefined) return [];

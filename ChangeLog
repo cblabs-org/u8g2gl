@@ -107,7 +107,9 @@ Unreleased	tests only, no component version	U8G2GL
     u8g2gl_battery fills pixel by pixel and shows when it is low, charging or not
     known. u8g2gl_signal shows a strength as a Wi-Fi fan or as four bars, straight
     from WiFi.RSSI(), and does not flicker between two steps.
-    One more example in the Arduino library: 09_Charts.
+    u8g2gl_icon_menu chooses from a row of icons, images or characters of an icon
+    font, which jump or slide, and u8g2gl_page_dots shows which page is open.
+    Two more examples in the Arduino library: 09_Charts and 10_IconMenu.
     The schema is 1.2.
     U8G2 2.36.18.
 
@@ -444,9 +446,14 @@ Unreleased	tests only, no component version	U8G2GL
     a warning, and so is an attribute the chosen kind does not use, which the
     property panel leaves out.
     <u8g2gl_battery> and <u8g2gl_signal> (Battery and Signal in the Add panel).
+    <u8g2gl_icon_menu> and <u8g2gl_page_dots> (Icon menu and Page dots in the Add
+    panel). Each icon is chosen by its picture, from the project's images or the
+    characters of a font. A menu with no icons, or not one for each option, is
+    U8G2GL_CHOICE_OPTIONS, and images of different sizes are
+    U8G2GL_IMAGE_SIZE_MISMATCH.
     All new in schema 1.2. A 1.0 or 1.1 project
     stays valid and generates the same code.
-    The hosted designer has one more sample: charts.
+    The hosted designer has two more samples: charts and an icon menu.
 
 2026-12-31	cli v1.2.xx	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0

@@ -67,7 +67,7 @@ test('the menu is worked from the keyboard: arrows, Home, End, a submenu, Escape
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => focused(page)).toBe('First screen');
   await page.keyboard.press('End');
-  expect(await focused(page)).toBe('Charts');
+  expect(await focused(page)).toBe('Icon menu');
   await page.keyboard.press('Escape');
   expect(await focused(page)).toBe('Open a sample›');
   await page.keyboard.press('Escape');

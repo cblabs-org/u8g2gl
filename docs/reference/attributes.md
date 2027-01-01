@@ -30,6 +30,7 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <int name="wifi_strength" value="0" />
         <int name="battery_percent" value="-1" />
         <bool name="plugged_in" value="false" />
+        <int name="page" value="0" />
     </subjects>
     <styles>
         <style name="body" font="u8g2_font_6x10_tr" />
@@ -692,7 +693,7 @@ while it is.
 
 ## Choosing from options
 
-Three controls choose one of several things. All of them write the bound subject,
+Four controls choose one of several things. All of them write the bound subject,
 and `value_changed` fires when the choice is a new one:
 
 | Control | Shows | Good for |
@@ -700,14 +701,15 @@ and `value_changed` fires when the choice is a new one:
 | [Radio buttons](elements/u8g2gl_radio.md) | Every choice, with a dot in the chosen one | Two to four choices, with room for them |
 | [Selector](elements/u8g2gl_selector.md) | The chosen one, between two arrows | A line in a settings screen |
 | [List](elements/u8g2gl_list.md) | Rows that scroll | A menu, or choices your sketch finds |
+| [Icon menu](elements/u8g2gl_icon_menu.md) | Icons that move, the current one in the middle | A menu of a few things, [chosen by picture](#a-menu-of-icons) |
 
 **The value is a position**, counted from 0: with `options="Off|Low|High"`, 1 is
 `Low`. A radio button's `value` is any number you like, and each in a group has
 its own. **Radio buttons on the same subject are a group**; there is nothing else
 to declare.
 
-**An enum subject** goes well with all three. A radio button's `value` can be one
-of its names. A selector or a list bound to one shows its names when you leave
+**An enum subject** goes well with all four. A radio button's `value` can be one
+of its names. A selector, a list or an icon menu bound to one shows its names when you leave
 `options` out. Here `weather` has the values `clear`, `cloud` and `rain`:
 
 <!-- check: view -->
@@ -718,7 +720,7 @@ of its names. A selector or a list bound to one shows its names when you leave
                  cycle="true" bind_value="weather" />
 ```
 
-**A selector and a list choose on the press that finishes.** Until then next and
+**A selector, a list and an icon menu choose on the press that finishes.** Until then next and
 previous only move the highlight, so nothing happens to a device on the way past.
 A long press puts the highlight back. At the ends it stops, or goes round with
 `cycle="true"`.
@@ -773,6 +775,61 @@ ui_wifi_networks_items.commit();
 
 If there are fewer rows than before, a highlight past the end moves to the last
 one. The value stays as it was until someone chooses.
+
+### A menu of icons
+
+An [icon menu](elements/u8g2gl_icon_menu.md) is a list whose rows are icons: the
+current one stays in the middle with its caption under it, and the others move. It
+opens screens just as the list above does.
+
+<!-- check: none (needs a project with three 32x32 images) -->
+```xml
+<u8g2gl_icon_menu name="menu" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tf"
+                  options="Alarm|Sound|Setup" images="alarm|sound|setup" dots="true">
+    <event_cb trigger="press" callback="on_menu" />
+</u8g2gl_icon_menu>
+```
+
+**Icons are images or characters,** one for each option, in the same order.
+
+- `images` names images declared in `globals.xml`, all the same size. A 32x32 one
+  takes 128 bytes of flash.
+- `glyphs` and `icon_font` take them from an icon font, which is quick to try:
+  `glyphs="DBA" icon_font="u8g2_font_open_iconic_embedded_4x_t"`. The whole font is in
+  your firmware: that one takes 906 bytes, and U8g2's largest at that size 11,460.
+
+In the designer you choose each icon by its picture, either way.
+
+**They jump, or slide.** `animate_duration_ms="150"` slides. Your sketch waits while
+each step is drawn and sent, an estimated 25 ms for 128x64 over I²C, so leave it
+at 0 if something else has to run often.
+
+**What fits:** 32-pixel icons, a 6x10 caption and `dots` on 128x64, or 16-pixel icons and
+a 5x8 caption on 128x32.
+
+**Page dots** on their own are [`<u8g2gl_page_dots>`](elements/u8g2gl_page_dots.md): one
+dot for each of `count` pages, with the one its subject says filled. They take no input.
+For pages in one screen, hide each with a [condition](#conditions) on the same subject.
+
+<!-- check: view -->
+```xml
+<u8g2gl_page_dots name="pages" x="44" y="58" width="40" height="5" count="3" bind_value="page" />
+```
+
+Bytes added to a program that already has a focus ring and the subject:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First icon menu, from an icon font | 88 to 96 | 3972 | 4450 | 2764 |
+| From images instead | 0 | 164 | 124 | 156 |
+| Its `dots` | 0 | 652 | 664 | 432 |
+| `animate_duration_ms` | 0 | 24 | 38 | 16 |
+| Each further icon menu | 80 to 88 | 124 | 144 | 84 |
+| First page dots, on their own | 48 | 1592 | 1870 | 1048 |
+
+Icons and fonts are extra. Of the RAM, 68 bytes are the menu, or 28 the dots, and the
+rest is the binding. For comparison, a first list takes 1960 to
+3352 bytes of flash. Measured on 2027-01-01 with runtime and CLI 1.3.0.
 
 ## Charts
 

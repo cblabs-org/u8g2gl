@@ -11,7 +11,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { editOptions, optionProblem, valueChoices } from '../../src/panel/option-edits';
+import { characterName, editIcons, editOptions, optionProblem, setIcon, valueChoices } from '../../src/panel/option-edits';
 
 test('each action writes the options it leaves, and none removes the attribute', () => {
   expect(editOptions('', { kind: 'add' })).toBe('Option 1');
@@ -37,4 +37,26 @@ test('a value is shown as the choice it stands for, and written as the subject t
   expect(valueChoices(named, '1')?.chosen).toBe('Low');
   // Anything else keeps its text field.
   for (const value of ['#start', '2', '-1', '$which', 'High']) expect(valueChoices(named, value), value).toBeUndefined();
+});
+
+test('an icon goes with its option: images by name, characters one by one', () => {
+  const images = 'home|cog|bell';
+  expect(editIcons(images, 'images', 3, { kind: 'move', index: 0, by: 1 })).toBe('cog|home|bell');
+  expect(editIcons(images, 'images', 3, { kind: 'remove', index: 1 })).toBe('home|bell');
+  expect(editIcons(images, 'images', 3, { kind: 'add' })).toBe('home|cog|bell|bell');
+  expect(editIcons(images, 'images', 3, { kind: 'set', index: 0, text: 'House' })).toBe(images);
+  expect(editIcons('D\u{10a}A', 'string', 3, { kind: 'move', index: 2, by: -1 })).toBe('DA\u{10a}');
+  // At an end it stays, and the last one goes with the attribute.
+  expect(editIcons(images, 'images', 3, { kind: 'move', index: 2, by: 1 })).toBe(images);
+  expect(editIcons('home', 'images', 1, { kind: 'remove', index: 0 })).toBeUndefined();
+  // Not one for each: which belongs to which is for the author to say.
+  expect(editIcons('home', 'images', 3, { kind: 'remove', index: 0 })).toBe('home');
+});
+
+test('one icon is changed, and any missing before it become the same', () => {
+  expect(setIcon('home|cog', 'images', 1, 'bell')).toBe('home|bell');
+  expect(setIcon('', 'images', 1, 'bell')).toBe('bell|bell');
+  expect(setIcon('DB', 'string', 0, '\u{81}')).toBe('\u{81}B');
+  expect(characterName('D')).toBe('68 D');
+  expect(characterName('\u{81}')).toBe('129');
 });

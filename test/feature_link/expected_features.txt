@@ -72,9 +72,11 @@ class/u8g2gl_clock:
 class/u8g2gl_gauge:
 class/u8g2gl_glyph:
 class/u8g2gl_turned_glyph: turned_text
+class/u8g2gl_icon_menu:
 class/u8g2gl_list:
 class/u8g2gl_row_list: filled_lists
 class/u8g2gl_log:
+class/u8g2gl_page_dots:
 class/u8g2gl_progress_bar:
 class/u8g2gl_radio:
 class/u8g2gl_range_bar:
@@ -109,6 +111,8 @@ cpp/chart_line: series
 cpp/chart_bar: series
 cpp/chart_all: series
 cpp/signal_wifi:
+cpp/icon_menu_glyphs:
+cpp/icon_menu_images:
 cpp/signal_bars:
 cpp/format_binding: printf_formats
 cpp/log_printf: printf_formats
@@ -143,5 +147,9 @@ holds cpp/chart_all chart_scale_auto
 holds cpp/chart_all chart_numbers
 holds cpp/signal_wifi draw_fan
 lacks cpp/signal_wifi draw_bars
+holds cpp/icon_menu_glyphs draw_glyph|draw_page_dots
+lacks cpp/icon_menu_glyphs draw_image
+holds cpp/icon_menu_images draw_image
+lacks cpp/icon_menu_images draw_glyph|draw_page_dots
 holds cpp/signal_bars draw_bars
 lacks cpp/signal_bars draw_fan
