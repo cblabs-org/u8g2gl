@@ -1,6 +1,6 @@
 # 2.6: choosing from a list
 
-**Status: built, waiting to be merged into `phase-2`.** Decisions accepted 2026-12-30; owner said to start 2026-12-31.
+**Status: merged into `phase-2`.** Decisions accepted 2026-12-30; owner said to start 2026-12-31.
 **Roadmap:** project 2.6 of [phase 2](../PLAN.md). Needs 2.4.
 **Branch:** `project/2.6-choosing`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.

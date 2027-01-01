@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Inverted shapes and buttons with shadows, for the board test of project 2.1. See ../README.md. -->
+<u8g2gl schema="1.1" name="colour_test" version="0.1.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" />
+        </target>
+    </targets>
+</u8g2gl>
