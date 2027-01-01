@@ -118,5 +118,51 @@ Keep the owner's email address out of everything. Temporary files go in your scr
 
 ## Completion Report
 
-*Filled in by the worker: what was built, decisions made, test counts for each engine, and anything
-found outside the boundary.*
+Commits `ed34ceec` (source) and `19d57b3e` (tests).
+
+### What was built
+
+All in `designer/src/image-import/` unless said otherwise.
+
+- `ways-in.ts`: every way in (free name, writes, declare, element, refusals) and the window's
+  file-drop listener. `image-files.ts`: free stem, the three writes, reading back for adjusting.
+- `adjust.ts`, `size-change.ts`: adjusting again, and which elements change size or refuse.
+- `image-question.tsx`: the message and confirm box. `image-actions.tsx`: the two buttons.
+- Hooks elsewhere: drop relay in `canvas-gestures.ts`; paste routing in `clipboard-events.ts` and
+  `canvas-commands.ts`; `workspace.ts`, `app.tsx`, the globals form and the panel's image field.
+  `insert-element.ts` and `panel-controller.ts` did not need to change.
+
+### Decisions
+
+- A stem is taken if any of its `.xbm`, `.png` or `.json` exists, in any case of letters, even
+  when the original is not being kept.
+- `canvas-panel.tsx` is outside the boundary, so the canvas gestures pass a dropped file on as a
+  DOM event. A drop in the designer but off the display says where a picture can be dropped.
+- Before the window opens, an insert is tried with a 1x1 stand-in, to refuse early; after the
+  image's size is known, and before any write, it is planned again.
+- The size change includes elements that use another declared name for the same `.xbm`, and
+  refuses any image that reaches an element through a widget's prop.
+- Adjusting does not rewrite the kept PNG.
+- *Edit > Paste* takes a byte array, but not a picture: that menu reads text only.
+- One file beyond the listed ones: `e2e/static/image-import.static.ts`, for the folder and zip.
+
+### Checks
+
+- `npm run typecheck`: passes.
+- Unit tests: 910 passed, 17 failed. The 17 are in `render-command` and `render-parity`, and fail
+  the same way (17 failed, 68 passed in those two files) with `designer/src` as at `672f2e87`.
+  The message is "The module that draws screens refused ...: no such property in registry", so
+  the built drawing module in this worktree looks older than the registry.
+- Image import, clipboard, file chooser, palette, panel and undo specs: 142 passed, 2 skipped.
+  Chromium 68 passed; Firefox 37 passed, 1 skipped; WebKit 37 passed, 1 skipped. The skips are
+  the real picture-on-clipboard paste, which only Chromium allows a test to set up. The image and
+  panel cases (82) passed again after a last styling change.
+- `e2e/static/image-import.static.ts`: 4 passed, 2 skipped (folders open in Chromium only).
+  `demo-download.static.ts`, the zip page's drop and asset download cases: passed in all three.
+- Drops, and pastes outside `clipboard.spec.ts`, are events built in the page. No drag from the
+  desktop, and no real picture paste in Firefox or WebKit, was tried.
+
+### Found outside the boundary
+
+- The drawing module above.
+- `dist-static/` in this worktree was stale (30 December) until rebuilt for the static specs.
