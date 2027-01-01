@@ -132,7 +132,7 @@ describe('drift in what an example comes from', () => {
     const root = copyOf('inputs', ['test/scenarios', 'test/samples', 'docs/tutorials', 'library.json']);
     edit(root, 'test/samples/inputs.cpp', (text) => text.replace('#define ENCODER_A       32', '#define ENCODER_A       4'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
-    assert.deepEqual(drift, EXAMPLES.filter((e) => ['alarm', 'sliders', 'menu'].includes(e.sample)).map(({ folder }) => `examples/${folder}/${folder}.ino`));
+    assert.deepEqual(drift, EXAMPLES.filter((e) => ['alarm', 'sliders', 'menu', 'icons'].includes(e.sample)).map(({ folder }) => `examples/${folder}/${folder}.ino`));
   });
 
   test("a tutorial's board block change shows in the sketch", async () => {

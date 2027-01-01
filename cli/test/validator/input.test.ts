@@ -177,7 +177,7 @@ describe('Pass 11: focus rings and events (§12)', () => {
     // `a` has an event, so it is not an inert stop, though that event cannot fire.
     expect(summary(project)).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
     expect(inputDiagnostics(project)[0]?.message).toContain("<u8g2gl_button> 'a'");
-    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox>, <u8g2gl_list>, <u8g2gl_radio>, <u8g2gl_selector>, <u8g2gl_slider>, <u8g2gl_spinbox> and <u8g2gl_switch>.');
+    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox>, <u8g2gl_icon_menu>, <u8g2gl_list>, <u8g2gl_radio>, <u8g2gl_selector>, <u8g2gl_slider>, <u8g2gl_spinbox> and <u8g2gl_switch>.');
   });
 
   it('counts a checkbox as a switch: a press changes its value', () => {

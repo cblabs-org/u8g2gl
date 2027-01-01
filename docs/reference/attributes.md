@@ -30,6 +30,7 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <int name="wifi_strength" value="0" />
         <int name="battery_percent" value="-1" />
         <bool name="plugged_in" value="false" />
+        <int name="page" value="0" />
     </subjects>
     <styles>
         <style name="body" font="u8g2_font_6x10_tr" />
