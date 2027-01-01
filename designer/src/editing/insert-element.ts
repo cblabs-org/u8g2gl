@@ -92,22 +92,20 @@ const CHOICE_WIDTH = 60;
 const CHOICE_ROWS = 3;
 const CHOICE_ROW_GAP = 2;
 
-/** The size of an inserted element that draws a series. */
-const SERIES_SIZE = { width: 60, height: 30 } as const;
-
 // widgetSize
 // The size a project widget dropped on the canvas takes (ui_spec §7.2): its
 // first usage's, so a second instance matches the first; else the reach its
 // <view>'s content takes in a frame the size of the cap, where content tied to
 // an edge takes the whole of that axis; else INSERT_SIZE on an axis with
-// nothing to measure. Any other element takes INSERT_SIZE.
+// nothing to measure. Any other element takes its manifest's start_size, or
+// INSERT_SIZE.
 //   tag  — the element dropped
 //   base — the run the drop is planned against
 function widgetSize(tag: string, base: TextPipelineResult): { readonly width: number; readonly height: number } {
   // --- Step 1: Only a project's own widget has usages or content to measure ---
   const { model } = base;
   const manifest = model.manifests.get(tag);
-  if (manifest?.origin !== 'project') return INSERT_SIZE;
+  if (manifest?.origin !== 'project') return manifest?.declared.api.startSize ?? INSERT_SIZE;
 
   // --- Step 2: Its first usage with a resolved size ---
   const display = findOrientedDisplay(base.target, model.catalogue);
@@ -269,8 +267,6 @@ function attributesFor(
     width = CHOICE_WIDTH;
     if (choice.rows !== undefined) height = CHOICE_ROWS * (height + CHOICE_ROW_GAP);
   }
-  // One that draws a series needs room to tell its readings apart.
-  if (manifest.origin !== 'project' && manifest.api.bindings.some((binding) => binding.type === 'series')) ({ width, height } = SERIES_SIZE);
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],

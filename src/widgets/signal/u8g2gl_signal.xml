@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_signal" extends="u8g2gl_obj">
+  <api label="Signal" category="Indicators" description="The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network." icon="wifi" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_size="16x12">
+    <prop name="type" type="enum" setter="set_type" required="true"
+          values="wifi,bars"
+          emit="u8g2gl_signal_{VALUE}"
+          help="How it is drawn: wifi is a dot with up to three arcs over it; bars is four bars, each taller than the last." />
+    <prop name="value" type="int" setter="set_value"
+          help="The strength, in the unit of min_value and max_value. Without one it is not known, and shows a cross. With both of those below zero, 0 or more is not known either." />
+    <prop name="min_value" type="int" setter="set_range" default="-90"
+          help="The strength that lights the first step. The default suits Wi-Fi, in dBm." />
+    <prop name="max_value" type="int" setter="set_range" default="-50"
+          help="The strength that lights all four steps." />
+    <range setter="set_range" min="min_value" max="max_value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Follows an int subject's strength, such as WiFi.RSSI(). One that hovers between two steps does not flicker." />
+  </api>
+</widget>

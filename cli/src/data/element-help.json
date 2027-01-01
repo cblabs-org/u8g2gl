@@ -308,6 +308,31 @@
         "              peaks=\"true\" bind_series=\"bands\" />"
       ]
     },
+    "u8g2gl_battery": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"battery_percent\" value=\"-1\" />",
+        "    <bool name=\"plugged_in\" value=\"false\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_battery name=\"battery\" x=\"111\" y=\"0\" width=\"16\" height=\"9\"",
+        "                bind_value=\"battery_percent\" bind_charging=\"plugged_in\" />"
+      ]
+    },
+    "u8g2gl_signal": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"wifi_strength\" value=\"0\" />",
+        "    <int name=\"mobile_bars\" value=\"0\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_signal name=\"wifi\" x=\"93\" y=\"0\" width=\"12\" height=\"9\" type=\"wifi\" bind_value=\"wifi_strength\" />",
+        "<u8g2gl_signal name=\"mobile\" x=\"76\" y=\"1\" width=\"12\" height=\"8\" type=\"bars\"",
+        "               min_value=\"1\" max_value=\"4\" bind_value=\"mobile_bars\" />"
+      ]
+    },
     "u8g2gl_switch": {
       "globals": [
         "<subjects>",

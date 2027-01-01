@@ -144,8 +144,8 @@ public:
 
 private:
     // u8g2gl_signal::level_of
-    // The step of any strength. 64 bits, so that a margin can be added to one.
-    int8_t level_of(int64_t value) const;
+    // The step of a strength that is known.
+    int8_t level_of(int32_t value) const;
 
     /**
      * @brief Observer callback for bind_value().

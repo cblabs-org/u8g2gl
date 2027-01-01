@@ -58,6 +58,7 @@ design/unused_style:
 class/u8g2gl_obj:
 class/u8g2gl_label:
 class/u8g2gl_scroll_label: scrolling_labels
+class/u8g2gl_battery:
 class/u8g2gl_button:
 class/u8g2gl_checkbox:
 class/u8g2gl_shadow_button: button_shadows
@@ -71,6 +72,7 @@ class/u8g2gl_log:
 class/u8g2gl_progress_bar:
 class/u8g2gl_radio:
 class/u8g2gl_selector:
+class/u8g2gl_signal:
 class/u8g2gl_slider:
 class/u8g2gl_spinbox:
 class/u8g2gl_switch: rounded_shapes
@@ -94,6 +96,8 @@ cpp/wall_clock: timers
 cpp/chart_line: series
 cpp/chart_bar: series
 cpp/chart_all: series
+cpp/signal_wifi:
+cpp/signal_bars:
 cpp/format_binding: printf_formats
 cpp/log_printf: printf_formats
 
@@ -117,3 +121,7 @@ holds cpp/chart_all draw_bars
 holds cpp/chart_all draw_readings
 holds cpp/chart_all chart_scale_auto
 holds cpp/chart_all chart_numbers
+holds cpp/signal_wifi draw_fan
+lacks cpp/signal_wifi draw_bars
+holds cpp/signal_bars draw_bars
+lacks cpp/signal_bars draw_fan

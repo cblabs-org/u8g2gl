@@ -2534,6 +2534,44 @@ target_compile_options(test_chart_fixture PRIVATE
 )
 u8g2gl_discover_tests(test_chart_fixture)
 
+# --- The battery and the signal, from their XML (design_spec §6.3) ---
+# The CLI's status-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/status-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_STATUS_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/status-project)
+u8g2gl_stage_project(status
+    GENERATED ${U8G2GL_STATUS_DIR}/expected
+    EDITOR ${U8G2GL_STATUS_DIR}/expected_editor
+)
+
+add_executable(test_status_fixture
+    test_status_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${status_STAGED}/generated/ui.cpp
+    ${status_STAGED}/generated/ui_fonts.cpp
+    ${status_STAGED}/generated/ui_images.cpp
+    ${status_STAGED}/generated/ui_screen_home.cpp
+    ${status_STAGED}/generated/ui_styles.cpp
+    ${status_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_status_fixture.cpp ${status_STAGED})
+target_include_directories(test_status_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_status_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_status_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_status_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_status_fixture)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are
@@ -2896,7 +2934,7 @@ u8g2gl_discover_tests(test_cpp_guide)
 # Arduino's cores compile C++11 (its own ESP32 package, SAMD, Due), C++14 (Mbed)
 # and C++17; Espressif's and Arduino-Pico go to C++20 and past it. So the
 # runtime, the examples, the C++ guide's widget classes and the generated projects
-# with every control and every chart are compiled as the oldest, the one between and the newest
+# with every control, chart and status icon are compiled as the oldest, the one between and the newest
 # CMake 3.16 knows, each strict, with no warning. Compiled only: the tests run
 # the runtime itself.
 file(GLOB U8G2GL_FLOOR_SOURCES CONFIGURE_DEPENDS
@@ -2904,6 +2942,7 @@ file(GLOB U8G2GL_FLOOR_SOURCES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/examples/*/src/u8g2gl/widgets/*/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/input_menu/generated/*.cpp
     ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/chart-project/expected/*.cpp
+    ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/status-project/expected/*.cpp
 )
 foreach(standard 11 14 20)
   add_library(u8g2gl_floor_${standard} OBJECT

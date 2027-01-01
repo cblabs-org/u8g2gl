@@ -327,6 +327,7 @@ export function parseWidgetManifest(
     ...(range !== undefined ? { range } : {}),
     ...(choice !== undefined ? { choice } : {}),
     ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
+    ...(apiEl && mayDeclareVariants ? parseStartSize(apiEl) : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     ...(apiEl ? parseUnused(apiEl) : {}),
@@ -412,6 +413,15 @@ function parseUnused(apiEl: RawXmlElement): Pick<ApiBlock, 'unused' | 'unusedLoc
   const unusedLoc = getAttributeLocation(apiEl, 'unused');
   if (unusedLoc === undefined) return {};
   return { unused: commaNames(getAttributeValue(apiEl, 'unused')), unusedLoc };
+}
+
+// parseStartSize
+// Reads `start_size` from a framework manifest's `<api>`, e.g. "16x9". Absent,
+// or not two whole numbers, leaves the field absent.
+//   apiEl — the `<api>` element
+function parseStartSize(apiEl: RawXmlElement): Pick<ApiBlock, 'startSize'> {
+  const size = /^(\d+)x(\d+)$/.exec(getAttributeValue(apiEl, 'start_size') ?? '');
+  return size === null ? {} : { startSize: { width: Number(size[1]), height: Number(size[2]) } };
 }
 
 // parseVariant

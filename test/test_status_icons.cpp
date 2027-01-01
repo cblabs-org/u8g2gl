@@ -349,6 +349,26 @@ TEST(Signal, TheLargestRangeDoesNotOverflow) {
     EXPECT_EQ(signal.get_level(), 1);
 }
 
+TEST(Signal, TheLinesAreAThirdAndTwoThirdsOfTheWayInAnyRange) {
+    u8g2gl_signal signal;
+    const auto holds = [&](const u8g2gl_range& range) {
+        signal.set_range(range);
+        const int64_t span = static_cast<int64_t>(range.max_value) - range.min_value;
+        for (int64_t value = range.min_value; value < range.max_value; ++value) {
+            signal.set_value(static_cast<int32_t>(value));
+            const int64_t threefold = (value - range.min_value) * 3;
+            ASSERT_EQ(signal.get_level(), 1 + (threefold >= span ? 1 : 0) + (threefold >= 2 * span ? 1 : 0))
+                << value << " in " << range.min_value << " to " << range.max_value;
+        }
+    };
+    holds(u8g2gl_range_of<1, 2>::value);
+    holds(u8g2gl_range_of<1, 3>::value);
+    holds(u8g2gl_range_of<1, 4>::value);
+    holds(u8g2gl_range_of<0, 31>::value);
+    holds(u8g2gl_range_of<0, 100>::value);
+    holds(u8g2gl_range_of<-20, 21>::value);
+}
+
 TEST(Signal, ABoundOneWaitsForAQuarterStepPastTheLine) {
     u8g2gl_subject_int_n<1> strength(-70);
     u8g2gl_signal signal;

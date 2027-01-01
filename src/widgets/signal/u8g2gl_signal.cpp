@@ -63,20 +63,23 @@ void u8g2gl_signal::set_range(const u8g2gl_range& range) {
 }
 
 // u8g2gl_signal::level_of
-// Multiplied out rather than divided, so no 64-bit division is linked.
+// The two lines between the ends are a third and two thirds of the way, rounded
+// up to a whole number. Unsigned, so that no range is too long to measure.
 //   value — a strength, with or without a margin
-int8_t u8g2gl_signal::level_of(int64_t value) const {
-    const int64_t lowest = range_->min_value;
-    const int64_t highest = range_->max_value;
-    if (value < lowest) {
+int8_t u8g2gl_signal::level_of(int32_t value) const {
+    if (value < range_->min_value) {
         return 0;
     }
-    if (value >= highest) {
+    if (value >= range_->max_value) {
         return 4;
     }
-    const int64_t threefold = (value - lowest) * 3;
-    const int64_t span = highest - lowest;
-    return static_cast<int8_t>(1 + (threefold >= span ? 1 : 0) + (threefold >= 2 * span ? 1 : 0));
+    const uint32_t span = static_cast<uint32_t>(range_->max_value) - static_cast<uint32_t>(range_->min_value);
+    const uint32_t offset = static_cast<uint32_t>(value) - static_cast<uint32_t>(range_->min_value);
+    const uint32_t third = span / 3;
+    if (offset >= span - third) {
+        return 3;
+    }
+    return offset >= third + (span % 3 != 0 ? 1 : 0) ? 2 : 1;
 }
 
 int8_t u8g2gl_signal::get_level() const {
@@ -124,11 +127,16 @@ void u8g2gl_signal::on_value_changed(void* binding) {
         return;
     }
     if (level >= 0 && shown >= 0) {
-        // A quarter of one of the three steps between the ends.
-        const int64_t margin = (static_cast<uint32_t>(signal->range_->max_value) -
-                                static_cast<uint32_t>(signal->range_->min_value)) / 12;
-        const bool clear = level > shown ? signal->level_of(value - margin) > shown
-                                         : signal->level_of(value + margin) < shown;
+        // A quarter of one of the three steps between the ends, back towards
+        // the step shown. Held to what fits, for a range at the end of int32_t.
+        const int32_t margin = static_cast<int32_t>((static_cast<uint32_t>(signal->range_->max_value) -
+                                                     static_cast<uint32_t>(signal->range_->min_value)) / 12);
+        bool clear;
+        if (level > shown) {
+            clear = signal->level_of(value < INT32_MIN + margin ? INT32_MIN : value - margin) > shown;
+        } else {
+            clear = signal->level_of(value > INT32_MAX - margin ? INT32_MAX : value + margin) < shown;
+        }
         if (!clear) {
             signal->value_ = before;
             return;

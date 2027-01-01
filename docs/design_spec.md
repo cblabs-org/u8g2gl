@@ -799,6 +799,8 @@ C++.
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_chart>` | A series as a line, bars, or a trace that overwrites itself, on a fixed or an automatic scale (schema 1.2) | `type`, `bind_series`, `scale`, `min_value`, `max_value`, `smallest_range`, `show_range`, `decimals`, `font`, `grid_lines`, `bar_gap`, `peaks`, `peak_fall_px_per_sec` |
+| `<u8g2gl_battery>` | A battery that fills pixel by pixel, lying or standing, with a mark when it is low, charging or not known (schema 1.2) | `value`, `bind_value`, `charging`, `bind_charging`, `low_value`, `orientation` |
+| `<u8g2gl_signal>` | A signal's strength in four steps, as a fan or as bars. A bound one changes its step only a quarter of a step past the line; with a range below zero, 0 or more is not known (schema 1.2) | `type`, `value`, `bind_value`, `min_value`, `max_value` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -2844,6 +2846,9 @@ draws for itself. `excludes="<prop>"` on a `<prop>` names another that cannot be
 written beside it, because only one of the two could be drawn (`glyph` and
 `glyphs`): both written is `U8G2GL_OVERCONSTRAINED`. A name in either that is not
 a property of the element is `U8G2GL_UNKNOWN_ATTRIBUTE`.
+
+**The size it starts at** (*3.3*). `start_size="16x9"` on a framework manifest's
+`<api>` is the size the designer gives the element when it is added.
 
 **What depends on another attribute** (*3.2*). Three more marks, in a framework
 manifest only:
