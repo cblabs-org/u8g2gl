@@ -66,7 +66,7 @@ void loop() {
     if (millis() - s_second >= 1000) {
         s_second = millis();
         const int32_t phase = static_cast<int32_t>(s_second / 1000) % 40;
-        ui_level.set_value(phase < 20 ? phase : 40 - phase);
+        ui_set_level(phase < 20 ? phase : 40 - phase);
         Serial.print("longest frame, microseconds: ");
         Serial.println(s_longest_us);
         s_longest_us = 0;
