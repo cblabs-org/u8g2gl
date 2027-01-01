@@ -25,7 +25,7 @@ A row of icons to move through, the current one in the middle with its caption u
 | `icon_gap` | [int](common.md#types) | `8` | 2 to 255 | Pixels between two icons. |
 | `value` | [int](common.md#types) | `0` | at least 0 | Which icon it starts at, counted from 0. Next and previous move through them, once a press has started choosing; the next press chooses. |
 | `cycle` | [bool](common.md#types) | `false` | `true`, `false` | Whether next on the last icon goes to the first, and previous on the first to the last. |
-| `dots` | [bool](common.md#types) | `false` | `true`, `false` | Whether a row of dots along the bottom, 5 pixels tall, shows how many icons there are and which is the current one. |
+| `dots` | [bool](common.md#types) | `false` | `true`, `false` | Whether a row of dots along the bottom, 5 pixels tall, shows how many icons there are and which is the current one. They appear only when some icons can be out of sight: none are drawn while every icon fits. |
 | `animate_duration_ms` | [int](common.md#types) | `0` | 0 to 10000 | How long the icons take to slide to the next one. 0 jumps; 150 suits most displays. Your sketch waits while each step is drawn and sent. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
