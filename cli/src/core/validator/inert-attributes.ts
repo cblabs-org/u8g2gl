@@ -103,7 +103,10 @@ export function inertAttributes(
   for (const variant of variants) {
     for (const name of variant.props) {
       // Its own chooser, written as the default, is what the author means by none.
-      if (unused.has(name) && name !== variant.when) found.push(...inert(name, `it is used only when ${variant.when} is ${variant.values.join(' or ')}`));
+      if (unused.has(name) && name !== variant.when) {
+        const when = variant.values.length === 0 ? 'set' : variant.values.join(' or ');
+        found.push(...inert(name, `it is used only when ${variant.when} is ${when}`));
+      }
     }
   }
   return found;

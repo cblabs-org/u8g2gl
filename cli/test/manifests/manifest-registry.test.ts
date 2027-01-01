@@ -362,7 +362,7 @@ describe('buildManifestRegistry', () => {
 
       // D-1 WO2b: u8g2gl_obj no longer declares it, so nothing else inherits it.
       const withBindText = registry.tags.filter((tag) => registry.get(tag)!.api.bindings.some((b) => b.name === 'bind_text'));
-      expect(withBindText.sort()).toEqual(['u8g2gl_button', 'u8g2gl_checkbox', 'u8g2gl_label']);
+      expect(withBindText.sort()).toEqual(['u8g2gl_button', 'u8g2gl_checkbox', 'u8g2gl_label', 'u8g2gl_radio']);
 
       for (const tag of withBindText) {
         const bindText = registry.get(tag)!.api.bindings.filter((b) => b.name === 'bind_text');

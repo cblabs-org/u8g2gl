@@ -166,6 +166,13 @@ export interface ApiBlock {
    */
   readonly range?: RangeDef;
   /**
+   * What makes the element a choice between several things (`<choice>`): the
+   * prop whose value may be an enum subject's name, and where its options come
+   * from. A framework manifest's only, and inherited through `extends`, both as
+   * `range` is.
+   */
+  readonly choice?: ChoiceDef;
+  /**
    * The schema version that added the element, e.g. "1.1", as PropDef's `since`
    * is for one prop. Absent for an element schema 1.0 has. A framework
    * manifest's only, and the element's own: read it along the `extends` chain.
@@ -335,6 +342,27 @@ export interface PropDef {
   readonly numberFormat?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
+}
+
+/**
+ * How an element chooses one of several things (`<choice>`). Its value is an
+ * int, bound to an int subject; when that is an enum subject, the value may be
+ * written as one of the enum's names.
+ */
+export interface ChoiceDef {
+  /** The prop with the value: the one it stands for, or starts at. */
+  readonly value: string;
+  /** The binding that writes the choice back. */
+  readonly bind: string;
+  /**
+   * The prop with the options, with a bar between them (choice-options.ts); the
+   * value is then the position of one. Absent for an element that is itself one
+   * of the choices. Left out on an element bound to an enum subject, its
+   * options are the enum's names.
+   */
+  readonly options?: string;
+  /** The prop that reserves rows for the sketch to fill, instead of options. */
+  readonly rows?: string;
 }
 
 /**
