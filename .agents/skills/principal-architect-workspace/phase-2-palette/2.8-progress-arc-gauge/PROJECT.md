@@ -1,10 +1,11 @@
 # 2.8: progress arc, gauge, and a range for the progress bar
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
+**Status: started 2027-01-01**, on the owner's word to go on with phase 2's remaining projects.
+Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
 started. Its file is gone, and that approval does not carry over.
 **Roadmap:** project 2.8 of [phase 2](../PLAN.md). Needs the range from 2.5.
-**Branch:** `project/2.8-progress-arc-gauge`, one pull request into `phase-2`, merge commit.
-**Ships:** in CLI and runtime 1.2.0.
+**Branch:** `project/2.8-progress-arc-gauge`, one pull request into `next`, merge commit.
+**Ships:** in CLI and runtime 1.2.1 or later.
 
 ## What someone will be able to do
 
@@ -88,3 +89,4 @@ progress arc · 18 numbers on ticks.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2027-01-01 | Owner saw [trial dials](looks.png) at 64, 32 and 24 pixels (a thin needle, a tapered needle with a hub, a progress arc) and chose the tapered needle with a hub as the best. Asked for the three to be a choice in the designer |
