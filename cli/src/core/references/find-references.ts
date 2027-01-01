@@ -52,6 +52,7 @@
  */
 
 import { decodeEntities, parseCst, type CstAttribute, type CstElement, type CstRange } from '../cst/index.js';
+import { splitImages } from '../schema/choice-options.js';
 import type { ManifestRegistry } from '../manifest/manifest-registry.js';
 import { BUILTIN_CONSTANTS, constantTokens } from '../resolver/expression.js';
 import type { PropType } from '../schema/widget-manifest.js';
@@ -169,6 +170,7 @@ const PROP_KINDS: Partial<Readonly<Record<PropType, ReferenceKind>>> = {
   style: 'style',
   font: 'font',
   image: 'image',
+  images: 'image',
 };
 
 /** The event children an element may carry (§12.3): directives, not elements. */
@@ -256,6 +258,17 @@ class Collector {
     if (shape === 'declaration') lists.declarations.push(reference);
     else if (kind === 'style' && this.localStyles.get(scope.file)?.has(name) === true) lists.shadowed.push(reference);
     else lists.uses.push(reference);
+  }
+
+  /** @brief Records each name of an `images` list, `home|clock`. */
+  list(scope: FileScope, kind: ReferenceKind, element: CstElement, attribute: CstAttribute, owner: Owner | undefined): void {
+    const raw = rawOffsets(attribute);
+    let start = 0;
+    for (const name of splitImages(attribute.value)) {
+      const range = { start: raw[start] ?? attribute.valueRange.start, end: raw[start + name.length] ?? attribute.valueRange.end };
+      this.whole(scope, kind, 'prop', element, { ...attribute, value: name }, owner, { range });
+      start += name.length + 1;
+    }
   }
 
   /** @brief Records every `#name` token the expression tokeniser reads in an attribute's value. */
@@ -387,7 +400,8 @@ function collectView(children: readonly CstElement[], parent: CstElement | undef
       } else {
         const type = props.find((prop) => prop.name === attribute.name)?.type;
         const kind = type === undefined ? undefined : PROP_KINDS[type];
-        if (kind !== undefined) into.whole(scope, kind, 'prop', child, attribute, self);
+        if (kind !== undefined && type === 'images') into.list(scope, kind, child, attribute, self);
+        else if (kind !== undefined) into.whole(scope, kind, 'prop', child, attribute, self);
         else into.constants(scope, child, attribute, self);
       }
     }

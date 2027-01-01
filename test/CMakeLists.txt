@@ -2623,6 +2623,45 @@ target_compile_options(test_status_fixture PRIVATE
 )
 u8g2gl_discover_tests(test_status_fixture)
 
+# --- The icon menu and the page dots, from their XML (design_spec §6.3) ---
+# The CLI's menu-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/menu-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_MENU_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/menu-project)
+u8g2gl_stage_project(menu
+    GENERATED ${U8G2GL_MENU_DIR}/expected
+    EDITOR ${U8G2GL_MENU_DIR}/expected_editor
+)
+
+add_executable(test_menu_fixture
+    test_menu_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${menu_STAGED}/generated/ui.cpp
+    ${menu_STAGED}/generated/ui_fonts.cpp
+    ${menu_STAGED}/generated/ui_images.cpp
+    ${menu_STAGED}/generated/ui_screen_glyphs.cpp
+    ${menu_STAGED}/generated/ui_screen_images.cpp
+    ${menu_STAGED}/generated/ui_styles.cpp
+    ${menu_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_menu_fixture.cpp ${menu_STAGED})
+target_include_directories(test_menu_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_menu_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_menu_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_menu_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_menu_fixture)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are

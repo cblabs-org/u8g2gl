@@ -193,6 +193,16 @@ export const EXAMPLES = [
     ],
     wiring: WIDE,
   },
+  {
+    folder: '10_IconMenu',
+    sample: 'icons',
+    title: 'an icon menu',
+    shows: [
+      'A menu of icons that slide as you turn it, and the four screens it opens. One',
+      'turns its own pages, with dots to show which is open.',
+    ],
+    wiring: WIDE_WITH_CONTROLS,
+  },
 ];
 
 /** Where an example's project is, from the repository root: a tutorial's scenario, or a sample with no tutorial. */

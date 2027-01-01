@@ -432,7 +432,11 @@ function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: 
   const diagnostics: Diagnostic[] = [];
   // What a prop that is on asks for, by the name of what it asks.
   const neededBy = new Map(
-    manifest.api.props.flatMap((prop) => (prop.needs !== undefined && node.attributes[prop.name] === 'true' ? [[prop.needs, prop.name]] : [])),
+    manifest.api.props.flatMap((prop): [string, string][] => {
+      const value = node.attributes[prop.name];
+      if (prop.needs !== undefined && value === 'true') return [[prop.needs, `${prop.name}="true"`]];
+      return prop.drawnIn !== undefined && value !== undefined && value !== '' ? [[prop.drawnIn, prop.name]] : [];
+    }),
   );
   for (const prop of manifest.api.props) {
     const asker = neededBy.get(prop.name);
@@ -452,7 +456,7 @@ function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: 
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
           asker === undefined
             ? `Missing required attribute '${prop.name}' on <${node.tag}>.`
-            : `${asker}="true" on <${node.tag}> needs a ${prop.name}: write ${prop.name}, or use a style that has one.`,
+            : `${asker} on <${node.tag}> needs ${/^[aeiou]/.test(prop.name) ? 'an' : 'a'} ${prop.name}: write ${prop.name}${isStyleAttribute(prop.name) ? ', or use a style that has one' : ''}.`,
           node.loc,
           prop.name,
         ),

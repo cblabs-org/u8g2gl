@@ -87,8 +87,12 @@ export interface FieldSpec {
   readonly usedByDefault?: true;
   /** A font whose element lays text out in columns (`fixed_width`). */
   readonly fixedWidth?: true;
-  /** The element's `<choice>`, on the prop that holds its options and the one that holds its value. */
+  /** The element's `<choice>`, on the props that hold its options, its value and its icons. */
   readonly choice?: ChoiceDef;
+  /** The types of its props of icons, by name, where its `<choice>` has any. */
+  readonly iconTypes?: ReadonlyMap<string, PropType>;
+  /** The prop naming the font this one's characters are drawn in (`drawn_in`). */
+  readonly drawnIn?: string;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -202,7 +206,9 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
     ...(unused.has(prop.name) ? { unused: true as const } : {}),
     ...(excludesOf(prop.name).length > 0 ? { excludes: excludesOf(prop.name) } : {}),
-    ...(choice !== undefined && [choice.options, choice.value].includes(prop.name) ? { choice } : {}),
+    ...(choice !== undefined && [choice.options, choice.value, ...(choice.icons ?? [])].includes(prop.name) ? { choice } : {}),
+    ...(choice?.icons !== undefined && choice.options === prop.name ? { iconTypes: new Map(manifest.api.props.flatMap(({ name, type }) => (choice.icons?.includes(name) === true ? [[name, type]] : []))) } : {}),
+    ...(prop.drawnIn === undefined ? {} : { drawnIn: prop.drawnIn }),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,

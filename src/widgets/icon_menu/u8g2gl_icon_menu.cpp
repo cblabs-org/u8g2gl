@@ -18,6 +18,8 @@
  *
  * Implements:
  * File scope:
+ * - kIcon, kFrameMs: A slide's units, and its time between steps
+ * - kMostMargin, kCaptionGap, kDotsHeight: What is beside an icon, in pixels
  * - corner_inset(): How far in a rounded box's row begins
  * - draw_mark():    The box or the frame around the current icon
  *

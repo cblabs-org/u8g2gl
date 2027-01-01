@@ -1391,7 +1391,7 @@ More: [`<u8g2gl_chart>`](elements/u8g2gl_chart.md).
 `U8G2GL_CHOICE_OPTIONS`, an error, or a warning when it only does less than you
 meant.
 
-The options of a selector or a list do not work:
+The options of a selector, a list or an icon menu do not work:
 
 - **There are none** (a warning), so there is nothing to choose from.
 - **There are `options` and `rows`.** A list has rows you write or rows your
@@ -1401,6 +1401,7 @@ The options of a selector or a list do not work:
 - **One is longer than 63 bytes**, so its end would not be drawn.
 - **`rows` on a widget that extends the list.** Only `<u8g2gl_list>` itself can
   hold rows.
+- **An icon menu has no icons** (a warning), or not one for each option.
 
 **Common cause:** a selector just added and not filled in, or a value added to an
 enum subject and not to the options.
@@ -1466,11 +1467,14 @@ An image element is not the size of its image, or its `width` or `height` is
 bound to a subject. An image is drawn at its own size, never cropped or scaled,
 and any other size would draw it garbled.
 
+Or the `images` of an icon menu are not all one size. The message names two that
+differ.
+
 **Common cause:** a `width` and `height` left over from another image, or an
 image file that was replaced by one of another size.
 
 **Fix:** give the element the size the message names. In the designer, choose the
-image again in `src`: it sets both.
+image again in `src`: it sets both. For an icon menu, use images of one size.
 
 <!-- check: none (needs a project with a 16x16 image) -->
 ```xml

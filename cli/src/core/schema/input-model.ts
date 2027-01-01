@@ -78,9 +78,9 @@ export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2g
 /**
  * The runtime classes that are adjusted (§12.5): a press starts it, and next
  * and previous then change the value, so `value_changed` fires for them too.
- * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
+ * Those overriding `u8g2gl_obj::on_adjust_input()`; a list and an icon menu for the same reason.
  */
-export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_list', 'u8g2gl_selector', 'u8g2gl_slider', 'u8g2gl_spinbox'];
+export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_icon_menu', 'u8g2gl_list', 'u8g2gl_selector', 'u8g2gl_slider', 'u8g2gl_spinbox'];
 
 /**
  * Every event an element can fire, by the name a manifest's `<event name>`

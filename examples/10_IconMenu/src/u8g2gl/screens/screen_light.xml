@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="light">
+    <view>
+        <u8g2gl_xbm name="icon" x="0" y="0" width="32" height="32" src="light" />
+        <u8g2gl_label name="title" x="44" y="1" width="150" height="17" font="u8g2_font_helvB10_tf" text="Light" />
+        <u8g2gl_label name="cap_on" x="44" y="22" width="60" height="10" font="u8g2_font_6x10_tf" text="On" />
+        <u8g2gl_switch name="on" x="112" y="21" width="24" height="12" bind_value="light_on" />
+        <u8g2gl_label name="cap_brightness" x="44" y="42" width="62" height="10" font="u8g2_font_6x10_tf" text="Brightness" />
+        <u8g2gl_slider name="brightness" x="112" y="42" width="80" height="11" step="5" bind_value="brightness" />
+        <u8g2gl_button name="back" x="206" y="48" width="48" height="14" font="u8g2_font_6x10_tf" text="Back" radius="3" shadow="1">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="on" />
+            <focus name="brightness" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

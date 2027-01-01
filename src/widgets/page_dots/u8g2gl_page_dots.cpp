@@ -16,6 +16,8 @@
  *
  * Implements:
  * File scope:
+ * - kSmallest, kClosest: The least a dot and its step may be
+ * - kNoPage: What a value too big to keep becomes
  * - draw_dot(): One dot, by rows
  *
  * - u8g2gl_draw_page_dots()
@@ -42,6 +44,9 @@ namespace {
 // from one such dot to the next.
 constexpr int16_t kSmallest = 3;
 constexpr int16_t kClosest = 4;
+
+// What is kept for a value that does not fit in the object: no page.
+constexpr int16_t kNoPage = -1;
 
 // draw_dot
 // A square with its corners cut. An empty dot is a ring at 7 pixels and more,
@@ -134,8 +139,9 @@ void u8g2gl_page_dots::set_count(uint16_t count) {
 // u8g2gl_page_dots::set_value
 //   value — the current page's position
 void u8g2gl_page_dots::set_value(int32_t value) {
-    if (value_ != value) {
-        value_ = value;
+    const int16_t kept = value == static_cast<int16_t>(value) ? static_cast<int16_t>(value) : kNoPage;
+    if (value_ != kept) {
+        value_ = kept;
         mark_dirty();
     }
 }

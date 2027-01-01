@@ -21,6 +21,8 @@
  *
  * Exported Constants:
  * - u8g2gl_images_of: The images of a menu, as one constant
+ *     - bits: Each image's bytes
+ *     - value: What set_images() takes
  *
  * Exported Classes:
  * - u8g2gl_icon_menu: The element

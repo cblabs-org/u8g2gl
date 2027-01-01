@@ -176,6 +176,7 @@
 #include "core/u8g2gl_core.h"
 #include "editor/u8g2gl_editor.h"
 #include "input/u8g2gl_input.h"
+#include "widgets/icon_menu/u8g2gl_icon_menu.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
@@ -542,6 +543,13 @@ std::unordered_map<std::string, injected_asset> s_injected_images;
 // objects may still hold pointers into them, so they are freed only when the
 // objects are (destroy_objects()). Moving a vector keeps its buffer.
 std::vector<std::vector<uint8_t>> s_retired_assets;
+/** The images of one list, and what the element's setter was given of them. */
+struct image_list {
+    std::vector<const uint8_t*> bits;
+    u8g2gl_images images{};
+};
+// The lists the active screen's objects point at.
+std::vector<std::unique_ptr<image_list>> s_image_lists;
 // Fonts the active screen names that are not loaded, each drawn in the
 // fallback; renderFrame() warns of the first, so every frame says so.
 std::vector<std::string> s_missing_fonts;
@@ -725,6 +733,40 @@ bool subject_type_of(const scene_json& json, u8g2gl_subject_type_t* out) {
     return true;
 }
 
+// images_for
+// The images of a list, `home|clock`, as the setter takes them, kept for as long
+// as the active screen's objects, which point at them.
+//   names — the scene's names for them, with a bar between two
+//   what  — the element and property, for the error
+// Returns nullptr, with the error set, when one is not loaded or is of another size.
+const u8g2gl_images* images_for(const std::string& names, const std::string& what) {
+    std::unique_ptr<image_list> list(new image_list());
+    size_t start = 0;
+    while (start <= names.size()) {
+        const size_t bar = std::min(names.find('|', start), names.size());
+        const std::string name = names.substr(start, bar - start);
+        const auto found = s_injected_images.find(name);
+        if (found == s_injected_images.end()) {
+            fail(what + ": no image '" + name + "' is loaded");
+            return nullptr;
+        }
+        const injected_asset& image = found->second;
+        if (list->bits.empty()) {
+            list->images.width = static_cast<uint16_t>(image.width);
+            list->images.height = static_cast<uint16_t>(image.height);
+        } else if (image.width != list->images.width || image.height != list->images.height) {
+            fail(what + ": image '" + name + "' is not the size of the others");
+            return nullptr;
+        }
+        list->bits.push_back(image.bytes.data());
+        start = bar + 1;
+    }
+    list->images.bits = list->bits.data();
+    list->images.count = static_cast<uint16_t>(list->bits.size());
+    s_image_lists.push_back(std::move(list));
+    return &s_image_lists.back()->images;
+}
+
 bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::string& what,
                u8g2gl_editor_value* out) {
     switch (type) {
@@ -767,6 +809,13 @@ bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::str
             *out = u8g2gl_editor_pointer(type, data);
             return true;
         }
+        case U8G2GL_EDITOR_IMAGES: {
+            if (!json.is_string()) break;
+            const u8g2gl_images* images = images_for(json.as_string(), what);
+            if (images == nullptr) return false;
+            *out = u8g2gl_editor_pointer(type, images);
+            return true;
+        }
         default:
             break;
     }
@@ -804,6 +853,7 @@ void destroy_objects() {
     // No object points into a retired asset any more, and the next screen
     // records its own missing fonts.
     s_retired_assets.clear();
+    s_image_lists.clear();
     s_missing_fonts.clear();
 }
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_5x7_tr" />
+        <builtin name="u8g2_font_open_iconic_embedded_2x_t" />
+    </fonts>
+    <images>
+        <xbm name="icon_home" src="assets/icon_home.xbm" />
+        <xbm name="icon_settings" src="assets/icon_settings.xbm" />
+        <xbm name="icon_alerts" src="assets/icon_alerts.xbm" />
+        <xbm name="icon_battery" src="assets/icon_battery.xbm" />
+    </images>
+    <subjects>
+        <int name="page" value="0" />
+        <enum name="mode" values="off,low,high" value="low" />
+    </subjects>
+</globals>

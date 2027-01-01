@@ -70,7 +70,7 @@ An event is a child element of a class-backed element, run on a trigger ([§12.3
 | `<screen_back_event>` | None but `trigger`. Returns to the screen that opened this one; does nothing when there is none. |
 | `<event_cb>` | `callback`: a C++ function you define, `void f(u8g2gl_obj& target, u8g2gl_trigger_t trigger)`, declared for you in `ui.hpp`. |
 
-`press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>` ([§12.2](../../design_spec.md#122-focus-ring)). `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.
+`press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>` ([§12.2](../../design_spec.md#122-focus-ring)). `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_icon_menu`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.
 
 ## Child events
 
@@ -85,6 +85,7 @@ The events each element offers its C++ ancestors' `on_child_event()` hook, as it
 | [`u8g2gl_checkbox`](u8g2gl_checkbox.md) | `value_changed` | A press ticked or cleared it, after its event_cb callbacks. |
 | [`u8g2gl_clock`](u8g2gl_clock.md) | `minute_changed` | The minute it shows changed, including when its time first became known. |
 | [`u8g2gl_clock`](u8g2gl_clock.md) | `time_unknown` | Its known time became unknown (--:--); not repeated while it stays so. |
+| [`u8g2gl_icon_menu`](u8g2gl_icon_menu.md) | `value_changed` | A press chose another icon, after the subject was written. |
 | [`u8g2gl_label`](u8g2gl_label.md) | `scroll_cycle` | A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms. |
 | [`u8g2gl_label`](u8g2gl_label.md) | `overflow_changed` | Its text started or stopped being wider than its box, in any long_mode. |
 | [`u8g2gl_list`](u8g2gl_list.md) | `value_changed` | A press chose another row, after the subject was written. |
@@ -108,6 +109,7 @@ What a property's value may be, by the type its page gives ([§13.2](../../desig
 | `enum` | One of the values listed for the property. |
 | `font` | The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`. |
 | `image` | The name of an image declared in `globals.xml` `<images>`. |
+| `images` | The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`. |
 | `color` | A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath. |
 | `subject` | The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins. |
 | `style` | The name of a style declared in a `<styles>` block in scope. |

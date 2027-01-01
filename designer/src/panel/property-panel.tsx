@@ -96,7 +96,7 @@ import type { Observable } from '../state/observable';
 import { PanelController, type PanelSummary } from './panel-controller';
 import { FileActions } from '../ui/file-actions';
 import { WidgetApiSection } from './widget-api-view';
-import { FieldEditor } from './editors';
+import { FieldEditor, type CommitField } from './editors';
 import { fieldFacts } from './field-facts';
 import type { FieldState } from './field-state';
 import type { FieldSpec, PanelEvent, PanelSection } from './panel-layout';
@@ -277,7 +277,7 @@ function FieldRow({
   const field = useObservable(state);
   const tooltip = useTooltip(placeBesidePanel);
   const disabled = field.disabled !== undefined;
-  const commit = (value: string | undefined): boolean => controller.commit(spec.key, value);
+  const commit: CommitField = (value, beside) => controller.commit(spec.key, value, beside);
   const tooltipId = `field-tooltip-${spec.key}`;
   const { onPointerEnter, onPointerLeave, onFocus, onBlur } = tooltipTriggers(tooltip);
   const hasHelp = spec.help !== undefined;

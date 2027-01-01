@@ -42,7 +42,6 @@ import { styleProperties, type Globals } from '../../schema/globals.js';
 import type { SourceLocation } from '../../schema/source-location.js';
 import {
   variantNeedsOf,
-  isHybrid,
   ROOT_CLASS_MANIFEST,
   type ManifestRegistry,
 } from '../../manifest/index.js';

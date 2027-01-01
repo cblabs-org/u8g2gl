@@ -72,7 +72,8 @@ public:
 
     /**
      * @brief Set the current page. Marks the frame dirty on a change.
-     * @param value Its position, from 0. Outside the pages, no dot is filled.
+     * @param value Its position, from 0. Outside the pages, no dot is filled. One
+     *              that does not fit in 16 bits is kept as -1.
      */
     void set_value(int32_t value);
 
@@ -103,7 +104,7 @@ private:
      */
     static void on_value_changed(void* binding);
 
-    int32_t value_ = 0;   ///< As it was set, which may be outside the pages
+    int16_t value_ = 0;   ///< As it was set, or -1; it may be outside the pages
     uint16_t count_ = 0;  ///< How many pages
 };
 

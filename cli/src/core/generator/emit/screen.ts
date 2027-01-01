@@ -87,6 +87,7 @@
  * - emitScreenUnit():           Emit one screen's translation unit
  */
 
+import type { ImageSizes } from '../../images/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES } from '../../schema/globals.js';
 import { namedStyles } from '../../schema/widget-node.js';
@@ -160,7 +161,7 @@ import {
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { stylePropertyOf, type ProjectLooks } from './looks.js';
 import { facadeDefinition, facadeOf } from './facades.js';
-import { cppEnumerator, cppValue } from './value.js';
+import { cppEnumerator, cppImages, cppValue } from './value.js';
 import { screenDescriptorIdentifier, UI_HEADER } from './ui-hpp.js';
 
 /** Everything emitting one screen needs. */
@@ -183,6 +184,8 @@ export interface ScreenEmitInput {
    * in object order. Emitted, never resized here.
    */
   readonly buffers: readonly BufferStorage[];
+  /** The images' sizes, which a list of them is written with; absent for a project with none. */
+  readonly images?: ImageSizes;
   /** This file's header stamp, already rendered. */
   readonly stamp: string;
   /**
@@ -302,6 +305,8 @@ interface ScreenContext {
   readonly objects: readonly RealisedElement[];
   readonly looks: ScreenEmitInput['looks'];
   readonly diagnostics: Diagnostic[];
+  /** The project's images, for the size of a list's. */
+  readonly images: ImageSizes;
 }
 
 // cpp
@@ -351,7 +356,7 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 // Every other written property that is not part of the look, as setter calls in manifest declaration order
 // (§13.7 "set properties"), then each static child as its access call; which
 // props and calls those are is screen-model.ts's answer.
-function propertyLines(object: RealisedElement, placement: Placement): string[] {
+function propertyLines(object: RealisedElement, placement: Placement, images: ImageSizes): string[] {
   const own = usedProperties(placement).filter(
     ({ prop }) =>
       stylePropertyOf(prop) === undefined &&
@@ -359,7 +364,8 @@ function propertyLines(object: RealisedElement, placement: Placement): string[] 
       constantMemberOf(placement.manifest, prop) === undefined,
   );
   const setters = own.map(
-    ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
+    ({ prop, literal }) =>
+      `    ${cpp(object)}.${prop.setter ?? ''}(${prop.type === 'images' ? cppImages(literal, images) : cppValue(prop, literal)});`,
   );
   // The range's props are one constant between them, so one call.
   const range = rangeCallOf(placement);
@@ -775,6 +781,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     objects: realised.objects,
     looks: input.looks,
     diagnostics: [],
+    images: input.images ?? new Map(),
   };
   const placed = (element: RealisedElement): Placement => {
     const placement = context.placements.get(element);
@@ -825,7 +832,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     // its size was computed from, when it is handed the bytes (§9.7).
     const attached = collections.filter((storage) => storage.element === object).map(attachLine);
     const buffered = input.buffers.filter((storage) => storage.element === object).map(bufferAttachLine);
-    const own = [geometryLine(object, placement), ...propertyLines(object, placement), ...attached, ...buffered].filter(
+    const own = [geometryLine(object, placement), ...propertyLines(object, placement, context.images), ...attached, ...buffered].filter(
       (line): line is string => line !== undefined,
     );
     if (own.length > 0) {

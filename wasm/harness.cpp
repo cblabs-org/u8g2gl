@@ -298,11 +298,13 @@ int runScreen(int index, const uint32_t* times_ms, int count) {
  * @param index  The screen, as getScreenName() numbers them.
  * @param events u8g2gl_event_t values; the caller's memory.
  * @param count  How many.
+ * @param every_ms The time from one frame to the next, for what moves by itself;
+ *               0 when only the events matter. U8G2GL_EVENT_NONE lets it pass.
  * @return 1 on success, 0 on failure (getLastError() says why). Only one run
  *         per module instance succeeds: firmware boots once.
  */
 EMSCRIPTEN_KEEPALIVE
-int runEvents(int index, const uint32_t* events, int count) {
+int runEvents(int index, const uint32_t* events, int count, uint32_t every_ms) {
     s_last_error.clear();
 
     // --- Step 1: Refuse what an application could not do ---
@@ -323,6 +325,7 @@ int runEvents(int index, const uint32_t* events, int count) {
     s_step_callbacks.emplace_back("[]");
     for (int i = 0; i < count; ++i) {
         s_callbacks_json.clear();
+        s_now_ms += every_ms;
         u8g2gl_dispatch(static_cast<u8g2gl_event_t>(events[i]));
         keep_frame();
         s_step_screens.push_back(active_screen_index());

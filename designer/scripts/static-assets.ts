@@ -110,6 +110,13 @@ export const STATIC_SAMPLES: readonly StaticSample[] = [
     picture: 'test/samples/charts/picture.png',
     description: 'A heartbeat, a temperature and a music equalizer',
   },
+  {
+    id: 'icons',
+    name: 'Icon menu',
+    folder: 'test/samples/icons/project',
+    picture: 'test/samples/icons/picture.png',
+    description: 'A menu of icons that opens four screens, one with page dots',
+  },
 ];
 
 /** The empty project's name, as `u8g2gl init` would take it from a folder. */

@@ -77,6 +77,7 @@ const PROP_TYPES = {
   enum: 'One of the values listed for the property.',
   font: 'The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`.',
   image: 'The name of an image declared in `globals.xml` `<images>`.',
+  images: 'The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`.',
   color: 'A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath.',
   subject: 'The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins.',
   style: 'The name of a style declared in a `<styles>` block in scope.',
@@ -379,6 +380,30 @@ export const ELEMENT_EXAMPLES = {
       '<u8g2gl_signal name="mobile" x="76" y="1" width="12" height="8" type="bars"',
       '               min_value="1" max_value="4" bind_value="mobile_bars" />',
     ],
+  },
+  u8g2gl_icon_menu: {
+    globals: [
+      '<subjects>',
+      '    <int name="page" value="0" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_6x10_tr" />',
+      '    <builtin name="u8g2_font_open_iconic_embedded_4x_t" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_icon_menu name="menu" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tr"',
+      '                  options="Home|Settings|Alerts" glyphs="DBA"',
+      '                  icon_font="u8g2_font_open_iconic_embedded_4x_t" bind_value="page"',
+      '                  cycle="true" dots="true" animate_duration_ms="150" />',
+      '<focus_ring>',
+      '    <focus name="menu" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_page_dots: {
+    globals: ['<subjects>', '    <int name="page" value="0" />', '</subjects>'],
+    view: ['<u8g2gl_page_dots name="pages" x="44" y="59" width="40" height="5" count="4" bind_value="page" />'],
   },
   u8g2gl_switch: {
     globals: ['<subjects>', '    <bool name="heater_on" value="false" />', '</subjects>'],

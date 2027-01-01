@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Board test for 3.4: one menu that slides, one that jumps, and page dots. -->
+<u8g2gl schema="1.2" name="board_test" version="1.0.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" />
+        </target>
+    </targets>
+</u8g2gl>

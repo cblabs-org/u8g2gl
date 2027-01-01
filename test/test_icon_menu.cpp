@@ -427,6 +427,8 @@ TEST(PageDots, FollowTheirSubjectAndSendNoFrameForTheSameValue) {
     page.set(2);
     EXPECT_EQ(dots.get_value(), 2);
     EXPECT_TRUE(dots.is_dirty());
+    page.set(65536 + 1);  // Not the second page: it is kept in 16 bits, and never wrapped.
+    EXPECT_EQ(dots.get_value(), -1);
     EXPECT_EQ(dots.tick(0), U8G2GL_IDLE);
 }
 

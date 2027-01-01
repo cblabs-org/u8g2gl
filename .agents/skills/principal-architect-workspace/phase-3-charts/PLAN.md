@@ -93,7 +93,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Chart, one kind | 48 to 60 | 1100 to 1500 | part compiled, part estimate: [3.2](3.2-chart/PROJECT.md#what-it-is-expected-to-cost) |
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
 | Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
-| Icon menu / page dots | 88 to 96 / 52 to 64 | 2836 to 4706 / 872 to 1544 | **firmware**, three boards, trial code: [3.4](3.4-icon-menu/PROJECT.md#what-it-costs) |
+| Icon menu / page dots | 88 to 96 / 48 | 2764 to 4450 / 1048 to 1870 | **firmware**, three boards, as built: [3.4](3.4-icon-menu/PROJECT.md#what-it-costs) |
 | Spinner | 32 to 36 | 300 to 500 | estimate, with nothing close to compare |
 
 The sizes compared with are phase 2's: object files for ESP32, before linking. Each project
@@ -153,3 +153,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | The owner merged 3.3. `next` at 1.2.1 merged into `phase-3`; the charts example is now `09_Charts`, as 1.2.1 has `08_Gauges` |
 | 2027-01-01 | [3.4](3.4-icon-menu/PROJECT.md) planned in detail, with decisions 19 to 22 added, for the owner's review. Its estimates here were far too low, and are corrected |
 | 2027-01-01 | The owner approved building 3.4, with decisions 9 and 19 to 22 as recommended |
+| 2027-01-01 | 3.4 built, for the owner's review. Its board test waits for 3.5, with 3.3's |

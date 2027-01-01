@@ -11,6 +11,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 |---|---|
 | [`<u8g2gl_button>`](u8g2gl_button.md) | A bordered button with a text caption. |
 | [`<u8g2gl_checkbox>`](u8g2gl_checkbox.md) | A box that is ticked or empty, with a caption to its right. |
+| [`<u8g2gl_icon_menu>`](u8g2gl_icon_menu.md) | A row of icons to move through, the current one in the middle with its caption under it. |
 | [`<u8g2gl_list>`](u8g2gl_list.md) | Options in rows that scroll, for a menu, or for choices the sketch finds while it runs. |
 | [`<u8g2gl_radio>`](u8g2gl_radio.md) | One of several choices that are all in view: a circle with a dot in the chosen one, and a caption. |
 | [`<u8g2gl_selector>`](u8g2gl_selector.md) | One of several options at a time, between two arrows, for a choice that has only one line. |
@@ -46,6 +47,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | [`<u8g2gl_battery>`](u8g2gl_battery.md) | A battery that fills with a percentage, and shows when it is low, charging or not known. |
 | [`<u8g2gl_chart>`](u8g2gl_chart.md) | A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's. |
 | [`<u8g2gl_gauge>`](u8g2gl_gauge.md) | A value shown on a dial, by a needle over a scale of ticks or by an arc that fills. |
+| [`<u8g2gl_page_dots>`](u8g2gl_page_dots.md) | A row of dots, one for each page, with the current one filled. |
 | [`<u8g2gl_progress_bar>`](u8g2gl_progress_bar.md) | A bar filled in proportion to a value, optionally animated and labelled with a percentage. |
 | [`<u8g2gl_signal>`](u8g2gl_signal.md) | The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network. |
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- Alone in its ring, so next and previous turn it at once. The sketch
+             opens the screen for the chosen icon. -->
+        <u8g2gl_icon_menu name="menu" x="0" y="0" width="256" height="62" font="u8g2_font_6x10_tf"
+                          options="Light|Heating|Timer|Status" images="light|heating|timer|status"
+                          icon_gap="48" cycle="true" dots="true" animate_duration_ms="150">
+            <event_cb trigger="press" callback="on_menu" />
+        </u8g2gl_icon_menu>
+        <focus_ring>
+            <focus name="menu" />
+        </focus_ring>
+    </view>
+</screen>
