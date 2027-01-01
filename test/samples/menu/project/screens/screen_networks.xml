@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="networks">
+    <view>
+        <!-- The sketch fills this one while it runs. Choosing a row goes back. -->
+        <u8g2gl_list name="found" x="0" y="0" width="160" height="64" font="u8g2_font_6x10_tf" rows="8" max_len="20">
+            <event_cb trigger="press" callback="on_join" />
+            <screen_back_event trigger="press" />
+        </u8g2gl_list>
+        <u8g2gl_label name="cap_choose" x="168" y="4" width="88" height="10" font="u8g2_font_6x10_tf" text="Choose a" />
+        <u8g2gl_label name="cap_network" x="168" y="16" width="88" height="10" font="u8g2_font_6x10_tf" text="network" />
+        <focus_ring>
+            <focus name="found" />
+        </focus_ring>
+    </view>
+</screen>

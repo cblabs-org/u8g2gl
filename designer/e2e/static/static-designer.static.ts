@@ -86,17 +86,18 @@ function projectFiles(root: string): Record<string, string> {
 
 test('every bundled sample opens, takes an edit, and the canvas redraws @cross-browser', async ({ page, request }) => {
   const index = (await (await request.get('./samples/index.json')).json()) as SampleIndex;
-  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'departures', 'settings']);
-  expect(index.samples.map((sample) => sample.name)).toEqual(['First screen', 'Departures board', 'Settings menu']);
+  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'departures', 'settings', 'alarm', 'sliders', 'menu', 'charts']);
+  expect(index.samples.map((sample) => sample.name)).toEqual(['First screen', 'Departures board', 'Settings menu', 'Alarm clock', 'Sliders', 'Menu and lists', 'Charts']);
   for (const sample of index.samples) {
     await test.step(sample.id, async () => {
       await openStatic(page, sample.id);
       await expect(page.locator('.status-item.wasm')).toHaveText(/built-in renderer/);
-      // Every sample's main screen starts with a label, label_1, at y 0 or 10.
+      // A label of its main screen, which is not at y 2.
+      const label = { alarm: 'title', sliders: 'cap_volume', menu: 'cap_fan', charts: 'cap_heart' }[sample.id] ?? 'label_1';
       await openScreen(page, 'main');
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
       const before = await canvasPixels(page);
-      await select(page, 'label_1');
+      await select(page, label);
       await setField(page, 'y', '2');
       await expect.poll(() => canvasPixels(page), { message: `${sample.id}: the canvas redraws after the edit` }).not.toBe(before);
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');

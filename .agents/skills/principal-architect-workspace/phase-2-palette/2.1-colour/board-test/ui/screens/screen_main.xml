@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- Each shape inverts what is under it: half on the lit box, half off. -->
+        <u8g2gl_box name="ground" x="0" y="20" width="192" height="22" />
+        <u8g2gl_circle name="ring" x="18" y="20" radius="14" draw_color="xor" />
+        <u8g2gl_circle name="disc" x="52" y="20" radius="14" filled="true" draw_color="xor" />
+        <u8g2gl_ellipse name="oval" x="88" y="20" rx="16" ry="10" draw_color="xor" />
+        <u8g2gl_ellipse name="oval_full" x="126" y="20" rx="16" ry="10" filled="true" draw_color="xor" />
+        <u8g2gl_box name="round_frame" x="148" y="6" width="18" height="28" radius="5" filled="false" draw_color="xor" />
+        <u8g2gl_box name="round_box" x="170" y="6" width="18" height="28" radius="5" draw_color="xor" />
+        <u8g2gl_button name="one" x="0" y="48" width="44" height="14" font="u8g2_font_6x10_tf" text="One" shadow="1" />
+        <u8g2gl_button name="two" x="52" y="47" width="44" height="14" font="u8g2_font_6x10_tf" text="Two" radius="3" shadow="2" />
+        <u8g2gl_button name="three" x="106" y="48" width="44" height="14" font="u8g2_font_6x10_tf" text="Three" />
+        <!-- Two inverted discs that overlap: the overlap is lit again on a lit ground. -->
+        <u8g2gl_circle name="left_disc" x="214" y="26" radius="14" filled="true" draw_color="xor" />
+        <u8g2gl_circle name="right_disc" x="232" y="26" radius="14" filled="true" draw_color="xor" />
+        <focus_ring>
+            <focus name="one" />
+            <focus name="two" />
+            <focus name="three" />
+        </focus_ring>
+    </view>
+</screen>

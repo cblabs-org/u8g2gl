@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <series name="heart" type="uint8" length="120" />
+        <!-- Tenths of a degree, so 215 shows as 21.5. -->
+        <series name="outside" type="int16" length="96" />
+        <series name="bands" type="uint8" length="16" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_5x7_tf" />
+        <builtin name="u8g2_font_4x6_tr" />
+    </fonts>
+</globals>
