@@ -562,7 +562,7 @@ export function rangeMemberOf(
  * @brief The one call that gives an object its range, or undefined when the
  *        author wrote no part of it and the class's own stands.
  *
- * The argument names a constant by its numbers (`u8g2gl_range_of<0, 10>`), so
+ * The argument names a constant by its numbers (`u8g2gl_range_of<0, 10>::value`), so
  * the linker keeps one for every object with that range, in flash. A part left
  * out has its declared default, and a step of 1 is the template's own.
  *
@@ -584,7 +584,7 @@ export function rangeCallOf(placement: Placement): { readonly setter: string; re
   };
   const step = part(range.step, '1');
   const numbers = [part(range.min, '0'), part(range.max, '100'), ...(step === '1' ? [] : [step])];
-  return { setter: range.setter, argument: `u8g2gl_range_of<${numbers.join(', ')}>` };
+  return { setter: range.setter, argument: `u8g2gl_range_of<${numbers.join(', ')}>::value` };
 }
 
 /**

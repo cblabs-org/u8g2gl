@@ -218,7 +218,7 @@ describe('what the golden fixture is there to pin', () => {
   });
 
   it('emits a builtin font as a reference, never a compiled array (§14.1)', () => {
-    expect(content('ui.hpp')).toContain('inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;');
+    expect(content('ui.hpp')).toContain('constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;');
     expect(content('ui_fonts.cpp')).not.toMatch(/ui_fontdata_u8g2/);
   });
 

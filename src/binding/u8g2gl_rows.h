@@ -55,6 +55,7 @@
  * Functions:
  * - u8g2gl_row_added():  (template) Whether an access call took its row, for the
  *                        generated collection facade
+ * - u8g2gl_row_added_as(): Its two cases, for a call that returns nothing and one that does
  */
 #ifndef U8G2GL_ROWS_H
 #define U8G2GL_ROWS_H
@@ -173,6 +174,18 @@ private:
     size_t capacity_ = 0;
 };
 
+// u8g2gl_row_added()'s two cases, chosen by whether the call returns nothing.
+// Overloads, because C++11 has no `if constexpr`.
+template <typename Call>
+bool u8g2gl_row_added_as(Call& call, std::true_type) {
+    call();
+    return true;
+}
+template <typename Call>
+bool u8g2gl_row_added_as(Call& call, std::false_type) {
+    return static_cast<bool>(call());
+}
+
 /**
  * @brief Whether a `<data>` access call took its row: its `bool` result, or
  *        true for an access method that returns nothing.
@@ -186,12 +199,7 @@ private:
  */
 template <typename Call>
 bool u8g2gl_row_added(Call call) {
-    if constexpr (std::is_void_v<std::invoke_result_t<Call>>) {
-        call();
-        return true;
-    } else {
-        return static_cast<bool>(call());
-    }
+    return u8g2gl_row_added_as(call, std::is_void<decltype(call())>());
 }
 
 #endif  // U8G2GL_ROWS_H

@@ -90,7 +90,7 @@ describe('<bdf> through generate()', () => {
 
     // ui.hpp declares it, in the shared form both font kinds use.
     const uiHpp = result.files.find((f) => f.path === 'ui.hpp');
-    expect(uiHpp?.content).toContain('extern const uint8_t ui_fontdata_small_9[];\ninline constexpr const uint8_t* ui_font_small_9 = ui_fontdata_small_9;');
+    expect(uiHpp?.content).toContain('extern const uint8_t ui_fontdata_small_9[];\nconstexpr const uint8_t* ui_font_small_9 = ui_fontdata_small_9;');
   });
 
   it('interleaves <builtin> and <bdf> in document order, and emits two <bdf>s from one BDF with different ranges', async () => {
@@ -360,9 +360,9 @@ describe('fontDeclarations() — both kinds share one declared form', () => {
     expect(declarations[1]?.array).toBe('u8g2_font_6x10_mr');
 
     const header = emitUiHeader(input);
-    expect(header.content).toContain('extern const uint8_t ui_fontdata_small_9[];\ninline constexpr const uint8_t* ui_font_small_9 = ui_fontdata_small_9;');
+    expect(header.content).toContain('extern const uint8_t ui_fontdata_small_9[];\nconstexpr const uint8_t* ui_font_small_9 = ui_fontdata_small_9;');
     expect(header.content).toContain(
-      'extern "C" const uint8_t u8g2_font_6x10_mr[];\ninline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;',
+      'extern "C" const uint8_t u8g2_font_6x10_mr[];\nconstexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;',
     );
   });
 });

@@ -45,13 +45,20 @@ struct u8g2gl_range {
 };
 
 /**
- * @brief The constant for one range, e.g. `u8g2gl_range_of<0, 10>`.
+ * @brief The constant for one range, e.g. `u8g2gl_range_of<0, 10>::value`.
  *
  * Every use of the same three numbers, in any file, is the same constant, so
  * controls with equal ranges share its 12 bytes of flash.
+ *
+ * A class with one static member, because C++11 has no variable templates. The
+ * definition below is what gives `value` an address before C++17.
  */
 template <int32_t Min, int32_t Max, int32_t Step = 1>
-inline constexpr u8g2gl_range u8g2gl_range_of = {Min, Max, Step};
+struct u8g2gl_range_of {
+    static constexpr u8g2gl_range value = {Min, Max, Step};
+};
+template <int32_t Min, int32_t Max, int32_t Step>
+constexpr u8g2gl_range u8g2gl_range_of<Min, Max, Step>::value;
 
 /**
  * @brief The value nearest to @p value that is inside @p range.

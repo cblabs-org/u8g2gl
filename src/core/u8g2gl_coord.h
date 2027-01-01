@@ -60,20 +60,22 @@
 // the host test stub (test/stubs/) all spell it that way. The quoted fallback
 // covers a build that puts U8G2 only on the quoted search path.
 //
-// The third branch is for the Arduino IDE, and is why a sketch may include
+// The first branch is for the Arduino IDE, and is why a sketch may include
 // <u8g2gl.h> alone. The IDE puts a library on the include path only after an
 // #include of it has failed, and a __has_include() never fails, so without a
-// plain #include here it would never look for U8g2. This header is the first
+// plain #include here it would never look for U8g2. It comes before any
+// __has_include(): having been asked that way about a missing header, GCC
+// before 10 no longer reports an #include of it. This header is the first
 // to need U8G2 on <u8g2gl.h>'s way through the runtime, and <u8g2gl.h> is the
 // only header the IDE finds this library by, so the other guards need no such
 // branch. The compiler quotes the line below when U8g2 is not installed. A unit
 // that has already included U8G2's C API, u8g2.h, has the type and needs none.
-#if __has_include(<U8g2lib.h>)
+#if defined(ARDUINO) && !defined(U8G2_H)
+#include <U8g2lib.h> // not found? Install "U8g2" (by oliver) in the Library Manager
+#elif __has_include(<U8g2lib.h>)
 #include <U8g2lib.h>
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
-#elif defined(ARDUINO) && !defined(U8G2_H)
-#include <U8g2lib.h> // not found? Install "U8g2" (by oliver) in the Library Manager
 #endif
 
 /**
@@ -82,7 +84,7 @@
  * 65535 with U8G2_16BIT (defined unconditionally in U8G2 2.36.18's u8g2.h), 255
  * without it. Read from the type rather than assumed.
  */
-inline constexpr int32_t U8G2GL_U8G2_COORD_MAX =
+static constexpr int32_t U8G2GL_U8G2_COORD_MAX =
     static_cast<int32_t>(std::numeric_limits<u8g2_uint_t>::max());
 
 /**

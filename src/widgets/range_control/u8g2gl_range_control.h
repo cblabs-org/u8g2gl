@@ -47,7 +47,7 @@ class u8g2gl_range_control : public u8g2gl_obj {
 public:
     /**
      * @brief Set the range. Stores a pointer; copies nothing.
-     * @param range The range, e.g. `u8g2gl_range_of<0, 10>`. Must outlive this
+     * @param range The range, e.g. `u8g2gl_range_of<0, 10>::value`. Must outlive this
      *              control.
      */
     void set_range(const u8g2gl_range& range);
@@ -112,7 +112,7 @@ private:
      */
     static void on_value_changed(void* binding);
 
-    const u8g2gl_range* range_ = &u8g2gl_range_of<0, 100>;  ///< In flash; not owned
+    const u8g2gl_range* range_ = &u8g2gl_range_of<0, 100>::value;  ///< In flash; not owned
     int32_t value_ = 0;  ///< As it was set, which may be outside the range
 };
 

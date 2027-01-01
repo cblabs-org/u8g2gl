@@ -135,7 +135,7 @@ describe('the input fixture (§12)', () => {
     const display = file(firmware.files, 'ui_screen_panel.cpp');
     expect(display).toContain('    {nullptr, nullptr, 5, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
     // Two controls with one range name one constant, which the linker keeps once.
-    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>\);/g)).toHaveLength(2);
+    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>::value\);/g)).toHaveLength(2);
     expect(display).toMatch(/ui_screen_panel_input\(ui_screen_panel_ring, \d+, false, /);
   });
 

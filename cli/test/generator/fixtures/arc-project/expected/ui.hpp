@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 5e62d492357fb0df-cf0
+// fingerprint: 63095b1ec1df8850-ce9
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -74,7 +74,7 @@ void ui_set_level_angle(int32_t value);
 // Each name is a constant the compiler knows, so a style that uses one can
 // be a constant in flash. The arrays are U8G2's, or this project's own.
 extern "C" const uint8_t u8g2_font_6x10_mr[];
-inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
+constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 
 // --- Images ---
 // globals.xml declares no <xbm> images.

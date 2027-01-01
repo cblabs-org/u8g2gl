@@ -18,13 +18,12 @@
  *          Where the generator knows the real number it should emit a
  *          right-sized type instead of relying on these (§13).
  *
- *          Generated-config inclusion order ([D-21], §13.7): `u8g2gl generate`
- *          emits `u8g2gl_generated_config.h`, holding the capacities counted
- *          from the document. That header must be seen BEFORE this one. Every
- *          value below is wrapped in #ifndef, so whatever the generated header
- *          defined wins and these defaults fill only the gaps. Include it the
- *          other way round and the defaults are defined first, so the generated
- *          values are ignored or redefined.
+ *          Generated capacities ([D-21], §13.7): `u8g2gl generate` emits
+ *          `u8g2gl_generated_config.h`, holding the capacities counted from the
+ *          document. They win over the defaults below whichever header comes
+ *          first: every default is wrapped in #ifndef, and the generated header
+ *          takes each default away before defining its own value. So a sketch
+ *          can include <u8g2gl.h> first, as the Arduino IDE needs.
  *
  *          No generated capacity has to reach the runtime library's own
  *          compilation. The binding pool, the one store whose size used to be
