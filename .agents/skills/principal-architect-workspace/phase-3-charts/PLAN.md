@@ -1,6 +1,6 @@
 # Phase 3: charts and status
 
-**Status: 3.1 is built and merged. 3.2 is [planned](3.2-chart/PROJECT.md), not approved.
+**Status: 3.1 is built and merged. 3.2 is [approved to build](3.2-chart/PROJECT.md).
 The others are outlines.**
 **Roadmap:** [phase 3](../../../../ROADMAP.md#phase-3-charts-and-status), projects 3.1 to 3.6.
 **Ships:** CLI and runtime 1.3.0, schema 1.2 (decision 3).
@@ -146,3 +146,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2026-12-31 | The owner approved building 3.1 before phase 2 is finished, with decisions 1 to 5 as recommended. Decisions 6 to 9 stay open |
 | 2026-12-31 | 3.1 finished: [pull request 281](https://github.com/cblabs-org/u8g2gl/pull/281) into `phase-3`, for the owner to merge |
 | 2027-01-01 | 3.1 merged by the owner. [3.2](3.2-chart/PROJECT.md) planned in detail, with decisions 10 and 11 added, for the owner's review |
+| 2027-01-01 | The owner approved building 3.2, with decisions 6, 7, 10 and 11 as recommended |

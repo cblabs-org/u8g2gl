@@ -1,6 +1,6 @@
 # 3.2: chart
 
-**Status: DRAFT, not approved to build.**
+**Status: approved to build, 2027-01-01.**
 **Roadmap:** project 3.2 of [phase 3](../PLAN.md). Needs 3.1 and 2.5, both in `phase-3`.
 **Branch:** `project/3.2-chart`, one pull request into `phase-3`, merge commit.
 **Ships:** in CLI and runtime 1.3.0, schema 1.2.
@@ -174,3 +174,4 @@ falling peak marks were drawn once, not moved.
 | Date | Event |
 |---|---|
 | 2027-01-01 | Drafted for the owner's review |
+| 2027-01-01 | **Approved by the owner in the phase 3 session** ("Approve 3.2"), with decisions 6, 7, 10 and 11 as recommended |
