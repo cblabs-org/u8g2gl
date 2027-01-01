@@ -1,6 +1,6 @@
 # Phase 2: a fuller palette
 
-**Status: 2.1, 2.4 and 2.5 are merged into `phase-2`, and 2.6 is built, with a pull request. Board tests wait for the end of the phase: [BOARD-TESTS.md](BOARD-TESTS.md). The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
+**Status: 2.1, 2.4, 2.5 and 2.6 are merged into `phase-2`. Those four are being tested on the board now: [BOARD-TESTS.md](BOARD-TESTS.md). The rest is DRAFT, not approved to build.** The owner accepted all 18 decisions on
 2026-12-30. Each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
@@ -172,3 +172,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Scroll wheel on the canvas: closed, stays as it is. Passed on by the phase 1 session |
 | 2026-12-31 | Owner merged 2.5, and before it the install wording for the homepage and READMEs |
 | 2026-12-31 | Owner: start 2.6. Built; pull request into `phase-2` |
+| 2027-01-01 | Owner merged 2.6, and asked to test what is built so far on the board, with an Arduino build |
