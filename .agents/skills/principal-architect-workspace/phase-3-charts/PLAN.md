@@ -16,7 +16,7 @@ is `project/3.<n>-<name>`, one pull request into `phase-3`, merge commits only.
 | 2 | [3.5 Spinner](OUTLINES.md#35-spinner) | Small, and needs no other project | Nothing |
 | 3 | [3.2 Chart](3.2-chart/PROJECT.md) | The main reason for the phase | 3.1, and **2.5** |
 | 4 | [3.3 Battery and signal](3.3-battery-signal/PROJECT.md) | Signal uses the same range as the chart | **2.5** |
-| 5 | [3.4 Icon menu and page dots](OUTLINES.md#34-icon-menu-and-page-dots) | Built on phase 2's list | 2.6 |
+| 5 | [3.4 Icon menu and page dots](3.4-icon-menu/PROJECT.md) | Built on phase 2's list | 2.6 |
 | Any | [3.6 Pop-up study](OUTLINES.md#36-pop-up-study) | A report, so it conflicts with nothing. Best after 2.6, when menus exist to test it against | Nothing |
 
 **Two needs the roadmap does not list:** 3.2 and 3.3 both use the lowest and highest
@@ -76,7 +76,7 @@ final one.
 | 6 | 3.2, [evidence](3.2-chart/PROJECT.md#decisions-for-the-owner) | How automatic scaling avoids jumping about | **Round the ends outwards to steps of 1, 2 or 5** (20 to 25, not 21.3 to 23.8), with a smallest range the design can set. The scale then moves rarely, and the same readings always look the same | Follow the readings exactly: every new one can move the whole line |
 | 7 | 3.2 | Labels and grid | **Both off at first.** When on: the top and bottom number only, and a few dotted lines. The numbers take about 18 of 128 columns | Always on, or a full axis with ticks |
 | 8 | 3.3 | Steps that can be told apart | **Battery fills pixel by pixel, with no fixed steps. Signal has four bars.** The owner sees both at 12, 16 and 24 pixels before they are built | Fixed steps for the battery, as phones once had: easier to read when tiny, less exact |
-| 9 | 3.4 | Icons slide or jump | **Jump.** A slide redraws the whole display for every step: 8 steps of a 128x64 display take about 0.2 seconds over I2C (estimated), during which the sketch waits | Slide, as an option that is off at first |
+| 9 | 3.4, [evidence](3.4-icon-menu/PROJECT.md#decisions-for-the-owner) | Icons slide or jump | **Jump at first, and slide when asked.** A slide redraws the whole display for every step: 8 steps of a 128x64 display take about 0.2 seconds over I2C (estimated), during which the sketch waits | Slide at first |
 | 10 | 3.2 | How the kind of chart is written | **`type`: `line`, `bar` or `trace`** | LVGL's `type` and `update_mode` |
 | 11 | 3.2 | When to try the chart on the board | **During 3.2** | At the end of the phase |
 
@@ -93,7 +93,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Chart, one kind | 48 to 60 | 1100 to 1500 | part compiled, part estimate: [3.2](3.2-chart/PROJECT.md#what-it-is-expected-to-cost) |
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
 | Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
-| Icon menu / page dots | 40 / 32 | 1000 / 300 | estimate: phase 2's list |
+| Icon menu / page dots | 88 to 96 / 52 to 64 | 2836 to 4706 / 872 to 1544 | **firmware**, three boards, trial code: [3.4](3.4-icon-menu/PROJECT.md#what-it-costs) |
 | Spinner | 32 to 36 | 300 to 500 | estimate, with nothing close to compare |
 
 The sizes compared with are phase 2's: object files for ESP32, before linking. Each project
@@ -150,3 +150,5 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | [3.3](3.3-battery-signal/PROJECT.md) planned in detail, with decisions 12 to 18 added, for the owner's review. Its flash estimate here was two to three times too low, and is corrected |
 | 2027-01-01 | The owner approved building 3.3, with decisions 8 and 12 to 18 as recommended |
 | 2027-01-01 | 3.3 built, for the owner's review. Its board test waits for 3.4 and 3.5 |
+| 2027-01-01 | The owner merged 3.3. `next` at 1.2.1 merged into `phase-3`; the charts example is now `09_Charts`, as 1.2.1 has `08_Gauges` |
+| 2027-01-01 | [3.4](3.4-icon-menu/PROJECT.md) planned in detail, with decisions 19 to 22 added, for the owner's review. Its estimates here were far too low, and are corrected |

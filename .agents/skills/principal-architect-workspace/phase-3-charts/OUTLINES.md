@@ -13,14 +13,7 @@ Planned in detail: [3.3](3.3-battery-signal/PROJECT.md).
 
 ## 3.4 Icon menu and page dots
 
-- **`u8g2gl_icon_menu`:** a row of icons with the chosen one in the middle and its caption
-  below. Turned by the encoder or buttons as 2.6's list is, and chosen the same way.
-- **`u8g2gl_page_dots`:** a number of dots with one filled, bound to a number. Works alone,
-  for a sketch that changes screens.
-- **Icons** are characters of an icon font or the project's images. Phase 4's icon picker
-  (4.2) would make choosing them easier, but is not needed.
-- **To find out first:** whether 2.6's way of writing options can hold an icon as well as a
-  caption. If it cannot, tell the phase 2 session before 2.6 is built, not after.
+Planned in detail: [3.4](3.4-icon-menu/PROJECT.md).
 
 ## 3.5 Spinner
 
