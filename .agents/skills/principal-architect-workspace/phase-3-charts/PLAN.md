@@ -148,3 +148,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | 3.1 merged by the owner. [3.2](3.2-chart/PROJECT.md) planned in detail, with decisions 10 and 11 added, for the owner's review |
 | 2027-01-01 | The owner approved building 3.2, with decisions 6, 7, 10 and 11 as recommended |
 | 2027-01-01 | [3.3](3.3-battery-signal/PROJECT.md) planned in detail, with decisions 12 to 18 added, for the owner's review. Its flash estimate here was two to three times too low, and is corrected |
+| 2027-01-01 | The owner approved building 3.3, with decisions 8 and 12 to 18 as recommended |

@@ -1,6 +1,6 @@
 # 3.3: battery and signal
 
-**Status: drafted for the owner's review, 2027-01-01. Nothing is built.**
+**Status: approved to build, 2027-01-01.**
 **Roadmap:** project 3.3 of [phase 3](../PLAN.md). Needs 2.5's range and 3.1's "no reading"
 value, both in `phase-3`.
 **Branch:** `project/3.3-battery-signal`, one pull request into `phase-3`, merge commit, after
@@ -161,3 +161,4 @@ steadier or rougher. **Read in the source:** what `WiFi.RSSI()` gives when not c
 |---|---|
 | 2027-01-01 | Drafted for the owner's review |
 | 2027-01-01 | The owner likes the bars and wants them kept, but for mobile signal, and asked for a Wi-Fi symbol and whether U8g2's own fonts are used. Wi-Fi fan added, fonts compared, decisions 17 and 18 added |
+| 2027-01-01 | **Approved by the owner in the phase 3 session** ("Approve 3.3"), with decisions 8 and 12 to 18 as recommended |
