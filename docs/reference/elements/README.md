@@ -43,8 +43,10 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 
 | Element | What it is |
 |---|---|
+| [`<u8g2gl_battery>`](u8g2gl_battery.md) | A battery that fills with a percentage, and shows when it is low, charging or not known. |
 | [`<u8g2gl_chart>`](u8g2gl_chart.md) | A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's. |
 | [`<u8g2gl_progress_bar>`](u8g2gl_progress_bar.md) | A bar filled in proportion to a value, optionally animated and labelled with a percentage. |
+| [`<u8g2gl_signal>`](u8g2gl_signal.md) | The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network. |
 
 ## Layout
 

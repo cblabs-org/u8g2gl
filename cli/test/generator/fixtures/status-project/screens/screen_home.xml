@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="home">
+    <view>
+        <u8g2gl_signal name="mobile" x="76" y="1" width="12" height="8" type="bars" min_value="1" max_value="4" bind_value="mobile_bars" />
+        <u8g2gl_signal name="wifi" x="93" y="0" width="12" height="9" type="wifi" bind_value="wifi_strength" />
+        <u8g2gl_battery name="main" x="111" y="0" width="16" height="9" bind_value="battery_percent" bind_charging="plugged_in" />
+        <!-- Bound to nothing, so only what is written shows. -->
+        <u8g2gl_signal name="fixed" x="0" y="20" width="24" height="17" type="wifi" value="-60" />
+        <u8g2gl_battery name="spare" x="40" y="20" width="14" height="24" orientation="vertical" value="15" low_value="10" />
+        <u8g2gl_battery name="filling" x="64" y="20" width="24" height="14" value="60" charging="true" />
+        <u8g2gl_signal name="lost" x="100" y="20" width="16" height="10" type="bars" />
+    </view>
+</screen>

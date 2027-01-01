@@ -17202,7 +17202,7 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "7411c45940a19bfa270a2d305ef7cb95383c23e0ce3f6f6eb19d1470b44fdaa6",
+   "sha256": "01b4e535d427687599a64e8098b9a51a1fe6c8b4ec113a0e4cfecb5f480162af",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17248,15 +17248,15 @@
        ],
        [
         "icon",
-        "battery-medium",
+        "percent",
         "3:162",
         "3:156"
        ],
        [
         "unused",
         "padding,align,valign,bitmap_mode",
-        "3:186",
-        "3:178"
+        "3:179",
+        "3:171"
        ]
       ],
       "comments": [],

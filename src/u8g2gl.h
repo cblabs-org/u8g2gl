@@ -57,6 +57,7 @@
 #include "draw/u8g2gl_draw_color.h"
 
 // --- Widgets ---
+#include "widgets/battery/u8g2gl_battery.h"
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/button/u8g2gl_shadow_button.h"
 #include "widgets/chart/u8g2gl_chart.h"
@@ -72,6 +73,7 @@
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/signal/u8g2gl_signal.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"

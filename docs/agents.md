@@ -439,6 +439,10 @@ void loop() {
   `type="line"`, `"bar"` for an equalizer, or `"trace"` for one that overwrites
   itself. `type` is always written. With `scale="auto"` the chart fits its
   readings; otherwise write `min_value` and `max_value`.
+- **For a status bar use `<u8g2gl_battery>` and `<u8g2gl_signal>`,** not glyphs
+  or bitmaps. Bind the battery to a percentage, with -1 for not known. A signal is
+  `type="wifi"` or `"bars"`, always written; bind `WiFi.RSSI()` as it is. Make a
+  battery at least 16x9, a fan 12x9 and bars 12x8.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of

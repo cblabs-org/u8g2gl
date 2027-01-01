@@ -104,6 +104,9 @@ Unreleased	tests only, no component version	U8G2GL
     u8g2gl_chart draws one as a line, bars or a trace that overwrites itself, on
     a fixed or an automatic scale, with numbers and a grid if asked for.
     u8g2gl_peak_chart adds marks that stay at each bar's peak and fall back.
+    u8g2gl_battery fills pixel by pixel and shows when it is low, charging or not
+    known. u8g2gl_signal shows a strength as a Wi-Fi fan or as four bars, straight
+    from WiFi.RSSI(), and does not flicker between two steps.
     One more example in the Arduino library: 08_Charts.
     The schema is 1.2.
     U8G2 2.36.18.
@@ -424,7 +427,9 @@ Unreleased	tests only, no component version	U8G2GL
     filled with ui_add_<name>(), ui_set_<name>() and ui_clear_<name>().
     <u8g2gl_chart> (Chart in the Add panel) draws one. More bars than pixels is
     a warning, and so is an attribute the chosen kind does not use, which the
-    property panel leaves out. Both new in schema 1.2. A 1.0 or 1.1 project
+    property panel leaves out.
+    <u8g2gl_battery> and <u8g2gl_signal> (Battery and Signal in the Add panel).
+    All new in schema 1.2. A 1.0 or 1.1 project
     stays valid and generates the same code.
     The hosted designer has one more sample: charts.
 

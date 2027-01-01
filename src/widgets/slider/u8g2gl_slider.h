@@ -12,11 +12,7 @@
  *          chosen by eye, such as a volume. Allocates nothing ([D-1]) and never
  *          animates ([D-15]).
  *
- * Description: The orientation type, and the u8g2gl_slider class: its
- *              orientation and its drawing
- *
- * Exported Types:
- * - u8g2gl_orientation_t: Across or upright
+ * Description: The u8g2gl_slider class: its orientation and its drawing
  *
  * Exported Classes:
  * - u8g2gl_slider: A track with a thumb
@@ -27,21 +23,11 @@
 #define U8G2GL_SLIDER_H
 
 #include <cstdint>
+#include "core/u8g2gl_orientation.h"
 #include "widgets/range_control/u8g2gl_range_control.h"
 
 // Forward declaration of U8G2 display class
 class U8G2;
-
-/**
- * @brief Which way a slider runs.
- *
- * Enumerator spelling matches the manifest's
- * `emit="U8G2GL_ORIENTATION_{VALUE^^}"`.
- */
-enum u8g2gl_orientation_t : uint8_t {
-    U8G2GL_ORIENTATION_HORIZONTAL = 0,  ///< Lowest at the left. Default.
-    U8G2GL_ORIENTATION_VERTICAL,        ///< Lowest at the bottom
-};
 
 /**
  * @brief A track with a thumb, whose place shows a value in a range.

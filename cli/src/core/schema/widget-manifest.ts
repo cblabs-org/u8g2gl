@@ -180,6 +180,12 @@ export interface ApiBlock {
    */
   readonly since?: string;
   /**
+   * The size, in pixels, the designer gives the element when it is added
+   * (`start_size="16x9"`): one that shows its looks well. A framework
+   * manifest's only, and the element's own. Absent takes the designer's.
+   */
+  readonly startSize?: { readonly width: number; readonly height: number };
+  /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.
    *

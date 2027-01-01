@@ -9,14 +9,7 @@ Planned in detail: [3.2-chart/PROJECT.md](3.2-chart/PROJECT.md).
 
 ## 3.3 Battery and signal
 
-- **`u8g2gl_battery`:** bound to 0 to 100, lying or standing. A second binding, on or off,
-  shows charging. Below a set level it looks low.
-- **`u8g2gl_signal`:** four bars, using the range from 2.5, so a sketch can bind the
-  strength Wi-Fi gives it (such as -90 to -50) with no arithmetic.
-- **Unknown** is its own look, not empty: the same "no reading" value as 3.1, because
-  a signal strength is a negative number and cannot use -1 for it.
-- **Does not blink.** Blinking redraws the display twice a second for ever.
-- **First step:** drawings at 12, 16 and 24 pixels for the owner (decision 8).
+Planned in detail: [3.3](3.3-battery-signal/PROJECT.md).
 
 ## 3.4 Icon menu and page dots
 

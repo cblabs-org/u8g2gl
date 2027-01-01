@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_chart" extends="u8g2gl_obj">
-  <api label="Chart" category="Indicators" description="A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's." icon="chart-line" unused="align,valign,font_mode,bitmap_mode" since="1.2">
+  <api label="Chart" category="Indicators" description="A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's." icon="chart-line" unused="align,valign,font_mode,bitmap_mode" since="1.2" start_size="60x30">
     <prop name="type" type="enum" setter="set_type" required="true"
           values="line,bar,trace"
           emit="u8g2gl_chart_{VALUE}"

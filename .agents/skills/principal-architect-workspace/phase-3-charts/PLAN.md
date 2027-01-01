@@ -15,7 +15,7 @@ is `project/3.<n>-<name>`, one pull request into `phase-3`, merge commits only.
 | 1 | [3.1 Series](3.1-series/PROJECT.md) | 3.2 draws it. It shares the least code with phase 2 | Nothing |
 | 2 | [3.5 Spinner](OUTLINES.md#35-spinner) | Small, and needs no other project | Nothing |
 | 3 | [3.2 Chart](3.2-chart/PROJECT.md) | The main reason for the phase | 3.1, and **2.5** |
-| 4 | [3.3 Battery and signal](OUTLINES.md#33-battery-and-signal) | Signal uses the same range as the chart | **2.5** |
+| 4 | [3.3 Battery and signal](3.3-battery-signal/PROJECT.md) | Signal uses the same range as the chart | **2.5** |
 | 5 | [3.4 Icon menu and page dots](OUTLINES.md#34-icon-menu-and-page-dots) | Built on phase 2's list | 2.6 |
 | Any | [3.6 Pop-up study](OUTLINES.md#36-pop-up-study) | A report, so it conflicts with nothing. Best after 2.6, when menus exist to test it against | Nothing |
 
@@ -92,7 +92,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Each chart showing a series | 20 for the binding, and 8 after the first | about 50 | RAM measured in 1.0; flash estimated |
 | Chart, one kind | 48 to 60 | 1100 to 1500 | part compiled, part estimate: [3.2](3.2-chart/PROJECT.md#what-it-is-expected-to-cost) |
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
-| Battery / signal | 32 to 36 | 500 to 700 each | estimate: switch is 581 |
+| Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
 | Icon menu / page dots | 40 / 32 | 1000 / 300 | estimate: phase 2's list |
 | Spinner | 32 to 36 | 300 to 500 | estimate, with nothing close to compare |
 
@@ -147,3 +147,6 @@ on a board. The costs marked "estimate" are judgements.
 | 2026-12-31 | 3.1 finished: [pull request 281](https://github.com/cblabs-org/u8g2gl/pull/281) into `phase-3`, for the owner to merge |
 | 2027-01-01 | 3.1 merged by the owner. [3.2](3.2-chart/PROJECT.md) planned in detail, with decisions 10 and 11 added, for the owner's review |
 | 2027-01-01 | The owner approved building 3.2, with decisions 6, 7, 10 and 11 as recommended |
+| 2027-01-01 | [3.3](3.3-battery-signal/PROJECT.md) planned in detail, with decisions 12 to 18 added, for the owner's review. Its flash estimate here was two to three times too low, and is corrected |
+| 2027-01-01 | The owner approved building 3.3, with decisions 8 and 12 to 18 as recommended |
+| 2027-01-01 | 3.3 built, for the owner's review. Its board test waits for 3.4 and 3.5 |
