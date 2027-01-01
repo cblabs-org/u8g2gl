@@ -113,6 +113,9 @@
 .image-picker button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
 .image-picker button[aria-pressed='true'] { border-color: var(--accent); }
 .image-picker canvas { image-rendering: pixelated; background: #050505; }
+.image-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.image-actions .action { padding: 1px 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
+.image-actions .action:disabled { opacity: 0.4; cursor: default; }
 
 /* Static children: a row's arguments in as many columns as fit the panel, the
    heading's in the same ones, and its actions on a line below (ui_spec §9.5),

@@ -46,6 +46,7 @@ import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import { declareSubject } from '../forms/form-controller';
 import { GLOBALS_PATH } from '../forms/globals-file';
+import { ImageFieldActions } from '../image-import/image-actions';
 import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.js';
 import { checkDeclaration, declarableTypes, declaredNames, stringCostText, suggestSubjectName } from './declare-subject';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
@@ -568,19 +569,22 @@ function StyleEditor(props: EditorProps & { readonly options: Observable<PanelOp
   return <ChoiceEditor {...props} choices={styles.map((style) => ({ value: style, label: style }))} />;
 }
 
-/** @brief An image: a thumbnail per declared image, at 1:1; a click commits it. */
+/** @brief An image: a thumbnail per declared image, at 1:1; a click commits it. Below, import and adjust. */
 function ImageEditor({ spec, field, commit, disabled, options }: EditorProps & { readonly options: Observable<PanelOptions> }): React.JSX.Element {
   const { images } = useObservable(options);
   return (
-    <div className="image-picker" role="group" aria-label={spec.key}>
-      {images.map((image) => (
-        <button key={image.name} type="button" aria-pressed={field.value === image.name} disabled={disabled} title={`${image.name}, ${image.width}×${image.height}`} onClick={() => commit(image.name)}>
-          <Thumbnail image={image} />
-          <span>{image.name}</span>
-        </button>
-      ))}
-      {images.length === 0 && <span className="field-value default">The project declares no images.</span>}
-    </div>
+    <>
+      <div className="image-picker" role="group" aria-label={spec.key}>
+        {images.map((image) => (
+          <button key={image.name} type="button" aria-pressed={field.value === image.name} disabled={disabled} title={`${image.name}, ${image.width}×${image.height}`} onClick={() => commit(image.name)}>
+            <Thumbnail image={image} />
+            <span>{image.name}</span>
+          </button>
+        ))}
+        {images.length === 0 && <span className="field-value default">The project declares no images.</span>}
+      </div>
+      <ImageFieldActions value={field.mixed ? undefined : field.value} commit={commit} disabled={disabled} />
+    </>
   );
 }
 

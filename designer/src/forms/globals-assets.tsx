@@ -7,7 +7,7 @@
  * Purpose: What globals.xml's fonts and images sections show beyond each
  *          item's attributes (ui_spec §12): its size in bytes, who uses it
  *          (click to list them), an image at 1:1 with a `<convert>`'s choice
- *          beside it, and, on a `<bdf>`'s `range`, the presets with what each
+ *          beside it, *Adjust image…* on an imported `<xbm>`, and, on a `<bdf>`'s `range`, the presets with what each
  *          would cost. And the guard that refuses Remove while an item is
  *          still used, naming the users, through the form's own refusal
  *          banner. The form's generic controls know none of this, because it
@@ -33,6 +33,7 @@ import { compileBdf } from '@u8g2gl/core/fonts/index.js';
 import { DEFAULT_THRESHOLD } from '@u8g2gl/core/images/index.js';
 import { FieldTextControl } from './form-controls';
 import type { FormField, FormNode } from './form-model';
+import { AdjustImageButton } from '../image-import/image-actions';
 import { fontUsers, imageUsers, projectPreset, RANGE_PRESETS, usersLine, type AssetUsers, type RangePreset } from './asset-usage';
 import { useObservable } from '../ui/use-observable';
 import { workspaceReferences } from '../project/project-references';
@@ -225,6 +226,7 @@ export function AssetItemFacts({ workspace, node }: { readonly workspace: Worksp
         {size === undefined ? 'size unknown' : `${size} bytes`}
       </span>
       <Users users={users} />
+      {kind === 'image-xbm' && <AdjustImageButton name={name} src={valueOf(node, 'src') ?? ''} />}
       {image !== undefined && (
         <div className="asset-image">
           <ImagePreview name={name} width={image.width} height={image.height} bytes={image.bytes} />

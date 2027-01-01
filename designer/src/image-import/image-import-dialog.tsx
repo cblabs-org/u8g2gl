@@ -12,7 +12,9 @@
  * Description: Shown while the workspace's `ImageImport` has a request. Modal,
  *              on the body, as the other boxes are. Every control is a button or
  *              an input, so that the keyboard alone does everything. State is in
- *              import-model.ts; this only shows it.
+ *              import-model.ts; this only shows it. Adjusting has no tick box:
+ *              a kept original stays kept. The question box the ways in ask
+ *              through (image-question.tsx) is mounted here too.
  *
  * Exports:
  * - ImageImportDialog:  The component
@@ -28,6 +30,7 @@ import { encodeCopy } from './copy-png';
 import { CropStage } from './crop-stage';
 import { NumberField, SliderField } from './fields';
 import type { ImportRequest, ImportResult } from './image-import';
+import { ImageQuestionBox } from './image-question';
 import { ArrayModel, LAYOUTS, MAX_SIDE, PictureModel, type ImportModel } from './import-model';
 import { IMPORT_METHODS, type ImportMethod } from './import-settings';
 import { Preview, useFrameImage } from './preview';
@@ -85,7 +88,12 @@ export function ImageImportDialog(): React.JSX.Element | null {
   const { imageImport } = useWorkspace();
   const request = useObservable(imageImport.request);
   const close = useCallback(() => imageImport.close(), [imageImport]);
-  return request === undefined ? null : <ImportWindow request={request} close={close} />;
+  return (
+    <>
+      {request !== undefined && <ImportWindow request={request} close={close} />}
+      <ImageQuestionBox />
+    </>
+  );
 }
 
 // ImportWindow
@@ -123,6 +131,7 @@ function ImportWindow({ request, close }: { readonly request: ImportRequest; rea
     <div className="hand-off-backdrop">
       <div ref={box} className="hand-off image-import" role="dialog" aria-modal="true" aria-labelledby="image-import-title">
         <h4 id="image-import-title">{title}</h4>
+        {request.note !== undefined && <p className="ii-note">{request.note}</p>}
         {loaded.kind === 'picture' ? (
           <PictureBody model={loaded.model} moving={loaded.moving} request={request} close={close} />
         ) : loaded.kind === 'array' ? (
@@ -274,20 +283,24 @@ function PictureBody({ model, moving, request, close }: BodyProps<PictureModel> 
       </div>
       <div className="ii-columns ii-foot">
         <div className="ii-column">
-          <label className="ii-keep">
-            <input type="checkbox" checked={keepOriginal} onChange={(event) => model.setKeepOriginal(event.target.checked)} />
-            Keep the original, to adjust it later
-          </label>
-          <p className="ii-note">
-            {keepOriginal ? (
-              <>
-                A copy at most 1024 pixels on its long side, with no camera details, and these settings are kept in your project, in{' '}
-                <code>images/originals/</code>.
-              </>
-            ) : (
-              <>Only the finished image is kept, so it cannot be adjusted later.</>
-            )}
-          </p>
+          {request.source.kind !== 'adjust' && (
+            <>
+              <label className="ii-keep">
+                <input type="checkbox" checked={keepOriginal} onChange={(event) => model.setKeepOriginal(event.target.checked)} />
+                Keep the original, to adjust it later
+              </label>
+              <p className="ii-note">
+                {keepOriginal ? (
+                  <>
+                    A copy at most 1024 pixels on its long side, with no camera details, and these settings are kept in your project, in{' '}
+                    <code>images/originals/</code>.
+                  </>
+                ) : (
+                  <>Only the finished image is kept, so it cannot be adjusted later.</>
+                )}
+              </p>
+            </>
+          )}
         </div>
         <div className="ii-column">
           <NameField model={model} />

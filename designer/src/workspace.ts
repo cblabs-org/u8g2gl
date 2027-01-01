@@ -102,6 +102,7 @@ import { schemaRaise } from './editing/schema-raise';
 import { classifyProjectFile } from './project/project-model';
 import { LocalGenerate } from './project/generate';
 import { ImageImport } from './image-import/image-import';
+import { importOnCanvas } from './image-import/ways-in';
 import { ReplaceGuard } from './project/replace-guard';
 import { SelectionModel } from './selection/selection-model';
 import { Observable } from './state/observable';
@@ -355,6 +356,7 @@ export class Workspace {
       canvasEditing: () => this.loop.canvasEditing.get(),
       guardDelete: (path, names) => this.memberGuard.check(path, names, 'delete'),
       log: (line) => this.log(line),
+      importPasted: (source) => importOnCanvas(this, source, 'middle', 'Not pasted'),
     });
     this.align = new AlignCommands({
       selection: this.selection,

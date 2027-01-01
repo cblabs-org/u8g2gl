@@ -142,6 +142,7 @@
 .range-preset[aria-pressed='true'] { border-color: var(--accent); }
 .range-cost { font-size: 10px; color: var(--text-dim); }
 .asset-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-top: 4px; font-size: 12px; }
+.asset-facts .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .asset-size { color: var(--text-dim); }
 .asset-users summary { cursor: pointer; }
 .asset-users ul { margin: 2px 0 0; padding-left: 16px; }
