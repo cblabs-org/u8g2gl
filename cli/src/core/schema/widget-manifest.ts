@@ -382,7 +382,7 @@ export interface ChoiceDef {
 /**
  * A range of whole numbers an element moves in (`<range>`): which props hold
  * its ends and its step. They share one setter, which takes the constant
- * `u8g2gl_range_of<min, max, step>`, so equal ranges are one constant.
+ * `u8g2gl_range_of<min, max, step>::value`, so equal ranges are one constant.
  */
 export interface RangeDef {
   /** The setter, e.g. `set_range`, which each of the props names too. */

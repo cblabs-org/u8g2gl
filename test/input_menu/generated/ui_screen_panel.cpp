@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 9071acd345585daf-1cd8
+// fingerprint: 9e4fa05209302001-1ce6
 
 #include "ui.hpp"
 
@@ -94,12 +94,12 @@ void ui_screen_panel_init() {
     ui_obj_sw_wifi.set_coords(64, 17, 24, 12);
 
     ui_obj_sl_level.set_coords(0, 31, 60, 7);
-    ui_obj_sl_level.set_range(u8g2gl_range_of<0, 10>);
+    ui_obj_sl_level.set_range(u8g2gl_range_of<0, 10>::value);
 
     ui_obj_sp_level.set_coords(64, 40, 64, 14);
     ui_obj_sp_level.set_format("%d V");
     ui_obj_sp_level.set_decimals(1);
-    ui_obj_sp_level.set_range(u8g2gl_range_of<0, 10>);
+    ui_obj_sp_level.set_range(u8g2gl_range_of<0, 10>::value);
 
     ui_obj_btn_back.set_coords(0, 40, 60, 14);
     ui_obj_btn_back.set_text("Back");

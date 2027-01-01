@@ -115,7 +115,7 @@ using u8g2gl_chart_scale_t = void (*)(const u8g2gl_series_base& series, int32_t 
                                       int32_t& lowest, int32_t& highest);
 
 /** The chart's range, as it was set. */
-inline constexpr u8g2gl_chart_scale_t u8g2gl_chart_scale_fixed = nullptr;
+constexpr u8g2gl_chart_scale_t u8g2gl_chart_scale_fixed = nullptr;
 
 /**
  * @brief The nearest round values that hold every reading, for set_scale().
@@ -282,7 +282,7 @@ private:
 
     const u8g2gl_series_base* series_ = nullptr;             ///< What it draws; not owned
     const u8g2gl_chart_type* type_ = nullptr;                ///< How; in flash
-    const u8g2gl_range* range_ = &u8g2gl_range_of<0, 100, 10>;  ///< In flash; not owned
+    const u8g2gl_range* range_ = &u8g2gl_range_of<0, 100, 10>::value;  ///< In flash; not owned
     u8g2gl_chart_scale_t scale_ = u8g2gl_chart_scale_fixed;  ///< Finds the scale, or nullptr for range_
     u8g2gl_chart_numbers_t numbers_ = nullptr;               ///< Writes the numbers, or nullptr for none
     uint8_t decimals_ = 0;                                   ///< Digits after the numbers' point

@@ -70,7 +70,7 @@ describe('library.properties', () => {
     assert.equal(properties.maintainer, properties.author);
     assert.equal(properties.category, 'Display');
     assert.equal(properties.url, library.homepage);
-    assert.equal(properties.architectures, 'esp32,rp2040,mbed_rp2040');
+    assert.equal(properties.architectures, 'esp32,rp2040,mbed_rp2040,samd');
     assert.equal(properties.depends, 'U8g2');
     assert.equal(properties.includes, 'u8g2gl.h');
     assert.ok(properties.sentence.length > 0 && properties.paragraph.length > 0);

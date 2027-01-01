@@ -21,7 +21,6 @@
  */
 #include <Arduino.h>
 #include <U8g2lib.h>
-#include "u8g2gl_generated_config.h"
 #include <u8g2gl.h>
 #include "ui.hpp"
 

@@ -184,7 +184,7 @@ describe('docs/agents.md', () => {
     expect(units.length).toBeGreaterThan(10);
     const includes = [join(REPO, 'src'), stub, join(REPO, 'test/real_u8g2')].flatMap((dir) => ['-I', dir]);
     const u8g2 = ['cppsrc', 'csrc'].flatMap((dir) => ['-isystem', join(REPO, 'extern/u8g2', dir)]);
-    const flags = ['-std=c++17', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-DARDUINO=10819', '-DU8G2GL_HOST_TEST', '-DFILL_IN_PIN=5'];
+    const flags = ['-std=c++11', '-fsyntax-only', '-Wall', '-Wextra', '-Werror', '-DARDUINO=10819', '-DU8G2GL_HOST_TEST', '-DFILL_IN_PIN=5'];
     const failures = units.flatMap((unit) => {
       const run = spawnSync('c++', [...flags, ...includes, ...u8g2, '-x', 'c++', unit], { encoding: 'utf8' });
       return run.status === 0 ? [] : [`${unit}\n${run.stderr}`];

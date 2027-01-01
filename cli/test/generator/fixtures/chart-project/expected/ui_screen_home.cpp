@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: f819a73bd9378956-1a08
+// fingerprint: 01fec6e61c7c83cd-1a1d
 
 #include "ui.hpp"
 
@@ -70,18 +70,18 @@ void ui_screen_home_init() {
     ui_obj_day.set_show_range(true);
     ui_obj_day.set_decimals(1);
     ui_obj_day.set_grid_lines(1);
-    ui_obj_day.set_range(u8g2gl_range_of<0, 100, 20>);
+    ui_obj_day.set_range(u8g2gl_range_of<0, 100, 20>::value);
 
     ui_obj_pulse.set_coords(64, 0, 64, 32);
     ui_obj_pulse.set_type(u8g2gl_chart_trace);
-    ui_obj_pulse.set_range(u8g2gl_range_of<-100, 100, 10>);
+    ui_obj_pulse.set_range(u8g2gl_range_of<-100, 100, 10>::value);
 
     ui_obj_levels.set_coords(0, 32, 64, 32);
     ui_obj_levels.set_type(u8g2gl_chart_bar);
     ui_obj_levels.set_bar_gap(2);
     ui_obj_levels.set_peaks(true);
     ui_obj_levels.set_peak_fall_px_per_sec(40);
-    ui_obj_levels.set_range(u8g2gl_range_of<0, 255, 10>);
+    ui_obj_levels.set_range(u8g2gl_range_of<0, 255, 10>::value);
     ui_obj_levels.attach_buffer(0, ui_buffer_levels_peaks, sizeof(ui_buffer_levels_peaks));  // <buffer name="peaks">
 
     ui_obj_columns.set_coords(64, 32, 32, 32);

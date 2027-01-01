@@ -225,7 +225,7 @@ TEST(Chart, ALineRunsFromTheOldestToTheNewest) {
     fill(series, {0, 4, 2, 2, 4});
     u8g2gl_chart chart;
     chart.set_coords(0, 0, 9, 5);
-    chart.set_range(u8g2gl_range_of<0, 4>);
+    chart.set_range(u8g2gl_range_of<0, 4>::value);
     chart.set_type(u8g2gl_chart_line);
     ASSERT_TRUE(chart.bind_series(&series));
     EXPECT_EQ(text_of(display.picture(chart, 9, 5)), text_of({
@@ -242,7 +242,7 @@ TEST(Chart, APartFullLineGrowsFromTheRight) {
     u8g2gl_series_n<int8_t, 9, 1> series;
     u8g2gl_chart chart;
     chart.set_coords(0, 0, 9, 3);
-    chart.set_range(u8g2gl_range_of<0, 2>);
+    chart.set_range(u8g2gl_range_of<0, 2>::value);
     chart.set_type(u8g2gl_chart_line);
     ASSERT_TRUE(chart.bind_series(&series));
     EXPECT_EQ(text_of(display.picture(chart, 9, 3)), text_of({".........", ".........", "........."}));
@@ -267,7 +267,7 @@ TEST(Chart, AReadingOffTheScaleIsAtItsEdge) {
     fill(series, {-500, 1, 500});
     u8g2gl_chart chart;
     chart.set_coords(0, 0, 3, 3);
-    chart.set_range(u8g2gl_range_of<0, 2>);
+    chart.set_range(u8g2gl_range_of<0, 2>::value);
     chart.set_type(u8g2gl_chart_line);
     ASSERT_TRUE(chart.bind_series(&series));
     EXPECT_EQ(text_of(display.picture(chart, 3, 3)), text_of({"..#", ".#.", "#.."}));
@@ -327,7 +327,7 @@ TEST(Chart, ATraceOverwritesItselfFromTheLeft) {
     u8g2gl_series_n<int8_t, 9, 1> series;
     u8g2gl_chart chart;
     chart.set_coords(0, 0, 9, 2);
-    chart.set_range(u8g2gl_range_of<0, 1>);
+    chart.set_range(u8g2gl_range_of<0, 1>::value);
     chart.set_type(u8g2gl_chart_trace);
     ASSERT_TRUE(chart.bind_series(&series));
     fill(series, {0, 0, 0});
@@ -346,7 +346,7 @@ TEST(Chart, BarsStandOnZeroAndFillTheWidth) {
     fill(series, {2, -1, 0, U8G2GL_NO_READING});
     u8g2gl_chart chart;
     chart.set_coords(0, 0, 11, 4);
-    chart.set_range(u8g2gl_range_of<-2, 2>);
+    chart.set_range(u8g2gl_range_of<-2, 2>::value);
     chart.set_type(u8g2gl_chart_bar);
     ASSERT_TRUE(chart.bind_series(&series));
     EXPECT_EQ(text_of(display.picture(chart, 11, 4)), text_of({
@@ -359,7 +359,7 @@ TEST(Chart, BarsStandOnZeroAndFillTheWidth) {
     EXPECT_EQ(display.picture(chart, 11, 4)[2], "..###......");
     // Zero is off this scale, so they stand on its nearest edge.
     fill(series, {1, 2, 2, 2});
-    chart.set_range(u8g2gl_range_of<1, 2>);
+    chart.set_range(u8g2gl_range_of<1, 2>::value);
     EXPECT_EQ(display.picture(chart, 11, 4)[3], "..#########");
 }
 
@@ -488,7 +488,7 @@ TEST(PeakChart, AMarkFallsToItsBarAndThenNothingIsDrawn) {
     uint8_t memory[2];
     u8g2gl_peak_chart chart;
     chart.set_coords(0, 0, 5, 10);
-    chart.set_range(u8g2gl_range_of<0, 10>);
+    chart.set_range(u8g2gl_range_of<0, 10>::value);
     chart.set_type(u8g2gl_chart_bar);
     chart.set_peak_fall_px_per_sec(10);
     chart.attach_buffer(0, memory, sizeof(memory));
