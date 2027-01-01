@@ -369,6 +369,9 @@ for (const project of PROJECTS) {
   });
 }
 
+/** A list with no rows until the sketch adds them: it has the focus, and no row to highlight. */
+const EMPTY_LISTS: readonly string[] = ['found'];
+
 // Rings that wrap and do not; styles named and default; a switch; a stop of each kind.
 for (const [project, least] of [
   ['test/input_menu', 5],
@@ -392,7 +395,7 @@ for (const [project, least] of [
             const { status, report } = run(['render', project, '--scale', '1', '--screen', name, '--focus', element, '--at', String(at), '--out', join(folder, `${element}-${at}`)]);
             expect(status, JSON.stringify(report.diagnostics)).toBe(0);
             expectSame(frames[i] as CanvasFrame, report.screens[0] as Report['screens'][number], `${name}, ${element}, ${at} ms`);
-            if (at === 1) expect(readFileSync(resolve(REPOSITORY, report.screens[0]?.file ?? '')).equals(readFileSync(resolve(REPOSITORY, file))), `${element} is highlighted`).toBe(false);
+            if (at === 1) expect(readFileSync(resolve(REPOSITORY, report.screens[0]?.file ?? '')).equals(readFileSync(resolve(REPOSITORY, file))), `${element} is highlighted`).toBe(EMPTY_LISTS.includes(element));
           }
         }
       }
