@@ -79,7 +79,7 @@ test('a slider and a number stepper are dropped, given a range, bound and adjust
 
   // --- A range the wrong way round is a problem where it was written ---
   await setField(page, 'max_value', '-1');
-  await expect(panel(page).locator('[data-field="max_value"] .field-problem')).toContainText('nothing to choose between');
+  await expect(panel(page).locator('[data-field="max_value"] .field-problem')).toContainText('nothing between them');
   await setField(page, 'max_value', '2');
   await expect(panel(page).locator('.field-problem')).toHaveCount(0);
 

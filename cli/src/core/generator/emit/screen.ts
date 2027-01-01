@@ -146,7 +146,10 @@ import {
   staticChildCalls,
   styleOverridesOf,
   typed,
+  constantCallOf,
+  constantMemberOf,
   rangeCallOf,
+  rangeComesFirst,
   rangeMemberOf,
   usedProperties,
   type FlagComparison,
@@ -350,14 +353,24 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 // props and calls those are is screen-model.ts's answer.
 function propertyLines(object: RealisedElement, placement: Placement): string[] {
   const own = usedProperties(placement).filter(
-    ({ prop }) => stylePropertyOf(prop) === undefined && rangeMemberOf(placement.manifest, prop) === undefined,
+    ({ prop }) =>
+      stylePropertyOf(prop) === undefined &&
+      rangeMemberOf(placement.manifest, prop) === undefined &&
+      constantMemberOf(placement.manifest, prop) === undefined,
   );
   const setters = own.map(
     ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
   );
   // The range's props are one constant between them, so one call.
   const range = rangeCallOf(placement);
-  if (range !== undefined) setters.push(`    ${cpp(object)}.${range.setter}(${range.argument});`);
+  if (range !== undefined) {
+    const call = `    ${cpp(object)}.${range.setter}(${range.argument});`;
+    if (rangeComesFirst(placement.manifest)) setters.unshift(call);
+    else setters.push(call);
+  }
+  // So are the settings a `<constant>` keeps in flash.
+  const constant = constantCallOf(placement);
+  if (constant !== undefined) setters.push(`    ${cpp(object)}.${constant.setter}(${constant.argument});`);
   // Static children (§6.5) after the setters, one access call each in
   // document order, so a capacity a setter declares is already in force.
   const calls = staticChildCalls(placement).map(

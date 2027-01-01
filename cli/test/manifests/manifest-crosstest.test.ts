@@ -240,6 +240,21 @@ describe('Widget Manifests', () => {
           }
         });
 
+        // The generator leaves off trailing settings at the manifest's defaults,
+        // so the template's own have to be the same, in the same order.
+        it('a <constant> names a struct of its props in order, whose template has their defaults', () => {
+          const constant = manifest.declared.api.constant;
+          if (constant === undefined) return;
+          const header = headerFor(tag) ?? '';
+          const members = new RegExp(`struct ${constant.type} \\{([^}]*)\\}`).exec(header)?.[1] ?? '';
+          expect([...members.matchAll(/^\s*\w+ (\w+);/gm)].map((match) => match[1])).toEqual(['draw', ...constant.props]);
+          const template = new RegExp(`template <([^>]*)>\\s*struct ${constant.type}_of`).exec(header)?.[1] ?? '';
+          const defaults = constant.props.map((name) => manifest.api.props.find((prop) => prop.name === name)?.default);
+          expect([...template.matchAll(/= (\w+)/g)].map((match) => match[1])).toEqual(defaults);
+          const styles = manifest.api.props.find((prop) => prop.name === constant.draw);
+          for (const value of styles?.values?.split(',') ?? []) expect(header).toContain(`void ${styles!.emit!.replace('{VALUE}', value)}(U8G2& display`);
+        });
+
         // A drawing element has no class ([D-18]), so its bindings cannot name
         // a C++ method. The predicate is the registry's, so this cross-test and
         // the validator cannot drift apart (PR-04 WO8a).

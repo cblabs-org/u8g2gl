@@ -26,7 +26,7 @@ on the computer where it can be.
 | 2.4 Checkbox, adjusting | The 16 steps in [`board-test/`](2.4-checkbox-adjusting/board-test/README.md). Also: are "selected" and "adjusting" easy to tell apart, and does holding to stop feel right? | Passed, 2027-01-01 |
 | 2.5 Slider and stepper | The 13 steps in [`board-test/`](2.5-slider-stepper/board-test/README.md). Also: is a hollow thumb against a solid one easy to see? | Passed, 2027-01-01 |
 | 2.6 Choosing from a list | The 18 steps in [`board-test/`](2.6-choosing/board-test/README.md). Also: does a long list keep up with a quick turn, and is it clear that a selector changes nothing until it is pressed? | Passed, 2027-01-01 |
-| 2.8 Progress arc, gauge | To be written with the project | Not built |
+| 2.8 Gauge, and the bar's range | The three styles at 24, 32 and 64 pixels, turned through the whole range | Not run |
 | 2.2 Turned and double-size text | To be written with the project | Not built |
 | 2.7 Multi-line text | Drawing time, on the slowest board as well | Not built |
 | 2.3 Polygon | Fill time, on the slowest board as well. The corner limit depends on it | Not built |

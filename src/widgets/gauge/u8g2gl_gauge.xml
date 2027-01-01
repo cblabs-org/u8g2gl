@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_gauge" extends="u8g2gl_obj">
+  <api label="Gauge" category="Indicators" description="A value shown on a dial, by a needle over a scale of ticks or by an arc that fills." icon="gauge" unused="font,align,valign,font_mode,bitmap_mode" since="1.1">
+    <prop name="gauge_style" type="enum" setter="set_dial"
+          values="needle,line,arc" default="needle"
+          emit="u8g2gl_gauge_{VALUE}"
+          help="How the value is shown: needle is a tapered needle on a hub, line is a needle one pixel wide, which suits a small dial, and arc is a band that fills." />
+    <prop name="value" type="int" setter="set_value" default="0"
+          help="The value it shows. One outside the range shows at the nearest end." />
+    <prop name="min_value" type="int" setter="set_range" default="0"
+          help="The value at the start of the dial." />
+    <prop name="max_value" type="int" setter="set_range" default="100"
+          help="The value at the end of the dial." />
+    <prop name="start_angle" type="int" setter="set_dial" default="135"
+          help="Where the lowest value is, in degrees from 0 to 360: 0 is 3 o'clock and angles increase clockwise, so 90 is straight down." />
+    <prop name="end_angle" type="int" setter="set_dial" default="45"
+          help="Where the highest value is, in degrees from 0 to 360, reached clockwise from the start. 0 to 360 is the whole circle." />
+    <prop name="ticks" type="int" setter="set_dial" default="11" min="0" max="255"
+          help="For a needle or line: how many ticks the scale has, counting both ends; 0 draws none." />
+    <prop name="major_every" type="int" setter="set_dial" default="5" min="0" max="255"
+          help="For a needle or line: how often a longer tick comes, counted from the first; 0 for never." />
+    <prop name="tick_length" type="int" setter="set_dial" default="0" min="0" max="255"
+          help="For a needle or line: how long a tick is, in pixels; 0 to suit the dial's size." />
+    <prop name="major_length" type="int" setter="set_dial" default="0" min="0" max="255"
+          help="For a needle or line: how long a longer tick is, in pixels; 0 to suit the dial's size." />
+    <prop name="needle_length" type="int" setter="set_dial" default="0" min="0" max="255"
+          help="For a needle or line: how long the needle is from the centre, in pixels; 0 to end just short of the ticks." />
+    <prop name="needle_width" type="int" setter="set_dial" default="0" min="0" max="255"
+          help="For a needle: how wide it is at the hub, in pixels; 0 to suit the dial's size." />
+    <prop name="arc_width" type="int" setter="set_dial" default="0" min="0" max="255"
+          help="For an arc: how thick it is, in pixels; 0 to suit the dial's size." />
+    <prop name="track" type="bool" setter="set_dial" default="true"
+          help="For an arc: true draws a thin line along the part that is not filled." />
+    <range setter="set_range" min="min_value" max="max_value" value="value" />
+    <constant setter="set_dial" type="u8g2gl_dial" draw="gauge_style" props="start_angle,end_angle,ticks,major_every,tick_length,major_length,needle_length,needle_width,arc_width,track" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Shows an int subject's value." />
+  </api>
+</widget>

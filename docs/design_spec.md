@@ -795,7 +795,8 @@ C++.
 | `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
-| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
+| `<u8g2gl_progress_bar>` | Animated progress indicator, as a percentage or in a range (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `fill_style`, `border`, `show_percent_text`, `animate_duration_ms` |
+| `<u8g2gl_gauge>` | A value on a dial: a needle over ticks, or an arc that fills (schema 1.1) | `gauge_style`, `value`, `bind_value`, `min_value`, `max_value`, `start_angle`, `end_angle`, `ticks`, `major_every`, `arc_width`, `track` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -806,6 +807,10 @@ C++.
 | `<u8g2gl_list>` | Options in rows that scroll, written or filled by the application (schema 1.1) | `options`, `rows`, `max_len`, `value`, `bind_value`, `cycle`, `font` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
+
+**The gauge** (*2.8, runtime 1.2.1*). One element with three styles, so that changing between them in the designer loses nothing else: `needle`, tapered with a hub, is the default; `line` is a needle one pixel wide; `arc` is a band filled from the lowest value, over a thin `track`. Its box holds the largest circle that fits inside the padding. The angles are the arc's (§6.2), 135 to 45 unless written, and two that are equal are no sweep. A size of 0 follows the dial's radius, so a small gauge and a large one can share a look. A value outside the range shows at the nearest end, the needle turns by a sine table in flash, and nothing is animated. The settings of a style not in use are kept and ignored.
+
+**A progress bar's range** (*2.8*). `min_value` or `max_value` compiles the bar to `u8g2gl_range_bar` (a `<variant>`), 4 bytes larger. Its value is in that range, and it keeps only how far through it is, as a whole percentage rounded down: full means the highest value and nothing less. `get_value()` returns that percentage. A bar with neither is the same class, size and pixels as before.
 
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
 the label, not a second widget:
@@ -2640,6 +2645,17 @@ The editor target exists because the designer must render arbitrary XML without 
 ```
 
 The generator writes one call for whichever of them the author wrote, `ui_obj_volume.set_range(u8g2gl_range_of<0, 10>::value);`, with the declared default for the rest, and no call when none is written. The constant is named by its numbers, so equal ranges anywhere in the firmware are one constant of 12 bytes in flash, and an element holds only a pointer. `step` is left out by an element that is not adjusted. `value` is the prop checked against the range. An extending widget inherits it; a prop of its own with one of the names and another setter is no longer part of the range. Like `<variant>` it is not part of the schema, and neither is `number_format` on a `<prop>`, which marks the format above and names the prop with its decimals.
+
+**`<constant>`: props that are one constant** (*2.8, runtime 1.2.1*). An element that shows a value has settings its design fixes, and a byte each in every object is RAM spent on nothing that changes. A framework manifest names them, in the order the constant takes them, and the setter they share. The gauge's:
+
+```xml
+<constant setter="set_dial" type="u8g2gl_dial" draw="gauge_style"
+          props="start_angle,end_angle,ticks,major_every,tick_length,major_length,needle_length,needle_width,arc_width,track" />
+```
+
+The generator always writes the call, `ui_obj_speed.set_dial(u8g2gl_dial_of<u8g2gl_gauge_needle>::value);`, and leaves off the trailing settings that are at their defaults. Equal ones are one constant, and the object holds a pointer. `draw` names the enum prop whose value is a **function**, through its `emit`: the constant points at the code that draws that style, so the linker leaves out every style no gauge uses. The cost is that a program changes the value and not the look. The template's defaults are the manifest's, and a test holds them equal. The designer keeps a constant of its own for each object and rebuilds it as a setting changes. Inheritance and the schema are as for `<range>`.
+
+**Where a new element's settings go.** What only the design decides goes in flash, by one of these two; RAM is for what changes while the program runs.
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 

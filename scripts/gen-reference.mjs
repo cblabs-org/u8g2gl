@@ -183,6 +183,15 @@ export const ELEMENT_EXAMPLES = {
       '</focus_ring>',
     ],
   },
+  u8g2gl_gauge: {
+    globals: ['<subjects>', '    <int name="speed" value="30" />', '</subjects>'],
+    view: [
+      '<u8g2gl_gauge name="speedo" x="0" y="0" width="40" height="40"',
+      '              max_value="120" bind_value="speed" />',
+      '<u8g2gl_gauge name="speed_arc" x="44" y="0" width="40" height="40" gauge_style="arc"',
+      '              max_value="120" bind_value="speed" />',
+    ],
+  },
   u8g2gl_slider: {
     globals: ['<subjects>', '    <int name="volume" value="4" />', '</subjects>'],
     view: [

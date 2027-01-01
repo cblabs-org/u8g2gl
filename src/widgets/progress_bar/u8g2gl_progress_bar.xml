@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_progress_bar" extends="u8g2gl_obj">
   <api label="Progress bar" category="Indicators" description="A bar filled in proportion to a value, optionally animated and labelled with a percentage." icon="battery-medium" unused="padding,align,valign,bitmap_mode">
-    <prop name="value" type="int" setter="set_value" default="0" min="0" max="100"
-          help="How full the bar is, as a percentage from 0 to 100." />
+    <prop name="min_value" type="int" setter="set_range" default="0" since="1.1"
+          help="The value at which the bar is empty." />
+    <prop name="max_value" type="int" setter="set_range" default="100" since="1.1"
+          help="The value at which the bar is full. The default range is a percentage." />
+    <prop name="value" type="int" setter="set_value" default="0"
+          help="How full the bar is: a value from min_value to max_value, which is a percentage unless you set them." />
     <prop name="fill_style" type="enum" setter="set_fill_style"
           values="solid,stipple" default="stipple"
           emit="U8G2GL_FILL_{VALUE^^}"
@@ -12,10 +16,13 @@
     <prop name="animate_duration_ms" type="int" setter="set_animate_duration_ms" default="0" min="0" max="65535"
           help="Animation duration in milliseconds for value transitions (0 = instant)." />
     <prop name="show_percent_text" type="bool" setter="set_show_percent_text" default="false"
-          help="true draws the value as a percentage, centred in the bar." />
+          help="true draws how full the bar is as a percentage, centred in the bar." />
     <prop name="font" type="font" setter="set_font"
           help="The font the percentage is drawn in." />
-    <bind name="bind_value" type="int" setter="bind_value" help="Sets how full the bar is, as a percentage from 0 to 100." />
+    <variant class="u8g2gl_range_bar" when="min_value" props="min_value,max_value" />
+    <variant class="u8g2gl_range_bar" when="max_value" props="min_value,max_value" />
+    <range setter="set_range" min="min_value" max="max_value" value="value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Sets how full the bar is, from min_value to max_value." />
     <event name="animation_done" help="Its animated fill reached its value; not for an instant change (animate_duration_ms 0)." />
   </api>
 </widget>

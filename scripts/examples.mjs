@@ -74,7 +74,7 @@ const HAND_WRITTEN = ['README.md'];
 
 const TUTORIALS = 'docs/tutorials';
 const SAMPLES = 'test/samples';
-/** The encoder and button code every sample's sketch starts with. */
+/** The encoder and button code a sample's sketch starts with when it has controls. */
 const SAMPLE_INPUTS = `${SAMPLES}/inputs.cpp`;
 /** The newest stable release's (scripts/hosting/generate-firebase-json.mjs): an example ships with the runtime, so it knows no CLI release. */
 const TUTORIALS_URL = `https://u8g2gl.com/${TUTORIALS}`;
@@ -84,10 +84,15 @@ const OLED_128X64 = [
   'ESP32 boards GPIO 22 is SCL and GPIO 21 is SDA), with no reset pin.',
 ];
 
-const WIDE_WITH_CONTROLS = [
+/** How the wide display is wired. */
+const WIDE = [
   'Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the',
   'board\'s own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and',
   'reset go to the DISPLAY_ pins set below.',
+];
+
+const WIDE_WITH_CONTROLS = [
+  ...WIDE,
   'Controls: a rotary encoder, or previous, next and press buttons, or both, each',
   'between its pin below and GND.',
 ];
@@ -116,11 +121,7 @@ export const EXAMPLES = [
       'A clock, three departures and a scrolling message. Each departure is one',
       'widget, laid out once and placed three times.',
     ],
-    wiring: [
-      'Display: an SSD1322 256x64 OLED on 4-wire SPI. Its clock and data go to the',
-      'board\'s own SPI pins (on most ESP32 boards GPIO 18 and GPIO 23); CS, DC and',
-      'reset go to the DISPLAY_ pins set below.',
-    ],
+    wiring: WIDE,
   },
   {
     folder: '03_SettingsMenu',
@@ -171,6 +172,16 @@ export const EXAMPLES = [
       'the sketch fills while it runs.',
     ],
     wiring: WIDE_WITH_CONTROLS,
+  },
+  {
+    folder: '08_Gauges',
+    sample: 'gauges',
+    title: 'gauges and a bar',
+    shows: [
+      'A dashboard: a gauge in each of its three styles, and a progress bar that',
+      'counts in metres. The sketch makes the numbers up, so it needs no sensors.',
+    ],
+    wiring: WIDE,
   },
 ];
 
@@ -427,7 +438,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     let code;
     try {
       const blocks = boardBlocks(readFileSync(join(repoRoot, source), 'utf8'));
-      if (example.sample !== undefined) {
+      if (example.wiring === WIDE_WITH_CONTROLS) {
         blocks.set('above-setup', `${readFileSync(join(repoRoot, SAMPLE_INPUTS), 'utf8')}\n${blocks.get('above-setup')}`);
       }
       code = assembleSketch(layout('arduino', `${example.folder}.ino`), blocks);

@@ -48,6 +48,9 @@
  * - usedProperties():     Those of them the object's class has a setter for
  * - rangeMemberOf():      Which part of an element's range a prop sets, if any
  * - rangeCallOf():        The one call that gives an object its range
+ * - rangeComesFirst():    Whether that call is made before the other setters
+ * - constantMemberOf():   Which member of an element's constant a prop sets, if any
+ * - constantCallOf():     The one call that gives an object its constant
  * - styleOverridesOf():   An element's `style_*` overrides, resolved to props
  * - bindingFormatOf():    The format string a binding passes to its setter, if any
  * - flagComparison():     A directive's method, comparison, ref and flag
@@ -500,6 +503,9 @@ export function rectangleOf(object: RealisedElement, placement: Placement): Rect
  * always one its author wrote. This step runs after the attach and before
  * on_view_ready(), so the class sees the value when the hook runs.
  *
+ * One prop is always among them: the `draw` of a `<constant>`, at its default
+ * when it is not written, because the object draws nothing without one.
+ *
  * @param placement The object's manifest and device-space model.
  * @return Each written setter prop with the literal the resolver settled.
  */
@@ -517,7 +523,8 @@ export function writtenProperties(placement: Placement): readonly WrittenPropert
     ) {
       continue;
     }
-    const literal = resolvedLiteralFor(prop, placement.absolute);
+    const fallback = constantMemberOf(placement.manifest, prop) === 'draw' ? prop.default : undefined;
+    const literal = resolvedLiteralFor(prop, placement.absolute) ?? fallback;
     if (literal !== undefined) {
       written.push({ prop, literal });
     }
@@ -573,7 +580,7 @@ export function rangeCallOf(placement: Placement): { readonly setter: string; re
   const { manifest } = placement;
   const range = manifest.api.range;
   const written = new Map(
-    writtenProperties(placement)
+    usedProperties(placement)
       .filter(({ prop }) => rangeMemberOf(manifest, prop) !== undefined)
       .map(({ prop, literal }) => [prop.name, literal]),
   );
@@ -585,6 +592,65 @@ export function rangeCallOf(placement: Placement): { readonly setter: string; re
   const step = part(range.step, '1');
   const numbers = [part(range.min, '0'), part(range.max, '100'), ...(step === '1' ? [] : [step])];
   return { setter: range.setter, argument: `u8g2gl_range_of<${numbers.join(', ')}>::value` };
+}
+
+/**
+ * @brief Whether an object's range is set before its other properties: for an
+ *        element whose manifest declares the range's ends before its value,
+ *        because it keeps what the value makes of the range and not the value.
+ *
+ * @param manifest An effective manifest.
+ */
+export function rangeComesFirst(manifest: EffectiveManifest): boolean {
+  const at = (name: string | undefined): number => manifest.api.props.findIndex((prop) => prop.name === name);
+  const range = manifest.api.range;
+  return range !== undefined && at(range.min) >= 0 && at(range.min) < at(range.value);
+}
+
+/**
+ * @brief The member of an element's constant a prop sets, or undefined when it
+ *        is no part of one, as {@link rangeMemberOf} is for a range.
+ *
+ * @param manifest An effective manifest.
+ * @param prop     One of its props.
+ * @return The struct's member: `draw`, or the prop's own name.
+ */
+export function constantMemberOf(manifest: EffectiveManifest, prop: PropDef): string | undefined {
+  const constant = manifest.api.constant;
+  if (constant === undefined || prop.setter !== constant.setter) return undefined;
+  if (prop.name === constant.draw) return 'draw';
+  return constant.props.includes(prop.name) ? prop.name : undefined;
+}
+
+/**
+ * @brief The one call that gives an object its constant, or undefined for an
+ *        element without one.
+ *
+ * Names it by its values (`u8g2gl_dial_of<u8g2gl_gauge_arc, 180, 0>::value`), so
+ * the linker keeps one for every object that looks the same, in flash. Values
+ * after the last that is not its default are the template's own.
+ *
+ * @param placement The object's manifest and device-space model.
+ * @return The setter and its argument, as C++.
+ */
+export function constantCallOf(placement: Placement): { readonly setter: string; readonly argument: string } | undefined {
+  const { manifest } = placement;
+  const constant = manifest.api.constant;
+  if (constant === undefined) return undefined;
+  const written = new Map(usedProperties(placement).map(({ prop, literal }) => [prop.name, literal]));
+  const args: string[] = [];
+  let needed = 1;
+  for (const name of [constant.draw, ...constant.props]) {
+    const prop = manifest.api.props.find((candidate) => candidate.name === name && candidate.setter === constant.setter);
+    if (prop?.default === undefined) {
+      throw new Error(`<constant> of <${manifest.name}> names '${name}', which is no prop of its setter with a default.`);
+    }
+    const usual = cppValue(prop, prop.default);
+    const value = cppValue(prop, written.get(name) ?? prop.default);
+    args.push(value);
+    if (value !== usual) needed = args.length;
+  }
+  return { setter: constant.setter, argument: `${constant.type}_of<${args.slice(0, needed).join(', ')}>::value` };
 }
 
 /**

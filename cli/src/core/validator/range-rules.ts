@@ -82,7 +82,7 @@ export function rangeDiagnostics(
       DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
       'error',
       at,
-      `${name} has ${range.min} ${lowest} and ${range.max} ${highest}, so there is nothing to choose between. Make ` +
+      `${name} has ${range.min} ${lowest} and ${range.max} ${highest}, so there is nothing between them. Make ` +
         `${range.max} the higher of the two.`,
       String(numberOf(at)),
     );

@@ -71,6 +71,8 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/xbm/u8g2gl_xbm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/glyph/u8g2gl_glyph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_progress_bar.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_range_bar.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/gauge/u8g2gl_gauge.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/range_control/u8g2gl_range_control.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/slider/u8g2gl_slider.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinbox/u8g2gl_spinbox.cpp

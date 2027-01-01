@@ -16,11 +16,13 @@ A bar filled in proportion to a value, optionally animated and labelled with a p
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `value` | [int](common.md#types) | `0` | 0 to 100 | How full the bar is, as a percentage from 0 to 100. |
+| `min_value` | [int](common.md#types) | `0` |  | The value at which the bar is empty. Needs schema 1.1. |
+| `max_value` | [int](common.md#types) | `100` |  | The value at which the bar is full. The default range is a percentage. Needs schema 1.1. |
+| `value` | [int](common.md#types) | `0` |  | How full the bar is: a value from min_value to max_value, which is a percentage unless you set them. |
 | `fill_style` | [enum](common.md#types) | `stipple` | `solid`, `stipple` | Fill pattern for progress bar (solid or 2x2 checkered stipple). |
 | `border` | [int](common.md#types) | `1` | 0 to 255 | Width in pixels of the square frame on its box, with the fill inside it; 0 draws none, and the fill uses the whole box. |
 | `animate_duration_ms` | [int](common.md#types) | `0` | 0 to 65535 | Animation duration in milliseconds for value transitions (0 = instant). |
-| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws the value as a percentage, centred in the bar. |
+| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws how full the bar is as a percentage, centred in the bar. |
 | `font` | [font](common.md#types) | — | a font name | The font the percentage is drawn in. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
@@ -28,6 +30,30 @@ Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`
 It takes `padding`, `align`, `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+## C++ classes
+
+One element, two classes, so a design links only the code it uses. The generator picks each instance's from its `min_value`:
+
+| `min_value` | Class | Header |
+|---|---|---|
+| `0`, or not written | `u8g2gl_progress_bar` | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
+| Anything else, or passed through a widget's prop (`min_value="$name"`) | `u8g2gl_range_bar`, derived from it | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
+
+**From C++**, only `u8g2gl_range_bar` has `set_min_value()`. To change it while the firmware runs, write `min_value` in the XML with a value other than `0`, or declare a `u8g2gl_range_bar` in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_range_bar` if it may take `min_value`, and from `u8g2gl_progress_bar` if not.
+
+One element, two classes, so a design links only the code it uses. The generator picks each instance's from its `max_value`:
+
+| `max_value` | Class | Header |
+|---|---|---|
+| `100`, or not written | `u8g2gl_progress_bar` | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
+| Anything else, or passed through a widget's prop (`max_value="$name"`) | `u8g2gl_range_bar`, derived from it | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
+
+**From C++**, only `u8g2gl_range_bar` has `set_max_value()`. To change it while the firmware runs, write `max_value` in the XML with a value other than `100`, or declare a `u8g2gl_range_bar` in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from `u8g2gl_range_bar` if it may take `max_value`, and from `u8g2gl_progress_bar` if not.
 
 ## Bindings
 
@@ -39,7 +65,7 @@ Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firm
 | `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
 | `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
 | `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
-| `bind_value` | `int` | Sets how full the bar is, as a percentage from 0 to 100. | — | `u8g2gl_progress_bar` |
+| `bind_value` | `int` | Sets how full the bar is, from min_value to max_value. | — | `u8g2gl_progress_bar` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 

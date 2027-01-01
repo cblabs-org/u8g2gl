@@ -14,7 +14,6 @@
  * Description: The orientation, the thumb's place, and the track in two parts
  *
  * Implements:
- * - thumb_place(): Where along the track the thumb starts (file scope)
  * - u8g2gl_slider: set_orientation(), get_orientation()
  * - u8g2gl_slider: render() [u8g2gl_obj]
  */
@@ -30,31 +29,6 @@
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
 #endif
-
-namespace {
-
-// thumb_place
-// Where the thumb starts, from the low end, rounded to the nearest pixel.
-// Halves both distances until the span fits 16 bits, so the product fits 32
-// and no 64-bit division is linked. A halved span is still finer than the
-// pixels it is divided into.
-//   range  — the slider's range
-//   value  — a value inside it
-//   travel — how many pixels the thumb can move, at least 0
-int16_t thumb_place(const u8g2gl_range& range, int32_t value, int16_t travel) {
-    uint32_t span = static_cast<uint32_t>(range.max_value) - static_cast<uint32_t>(range.min_value);
-    uint32_t offset = static_cast<uint32_t>(value) - static_cast<uint32_t>(range.min_value);
-    if (range.max_value <= range.min_value) {
-        return 0;
-    }
-    while (span > 0xFFFFu) {
-        span >>= 1;
-        offset >>= 1;
-    }
-    return static_cast<int16_t>((offset * static_cast<uint32_t>(travel) + span / 2) / span);
-}
-
-}  // namespace
 
 // u8g2gl_slider
 // Out of line, so an element is set up by a call and not by a copy of its
@@ -95,7 +69,7 @@ void u8g2gl_slider::render(U8G2& display) {
     if (thumb > length) {
         thumb = length;
     }
-    const int16_t place = thumb_place(get_range(), get_value(), static_cast<int16_t>(length - thumb));
+    const int16_t place = static_cast<int16_t>(u8g2gl_range_share(get_range(), get_value(), length - thumb));
 
     // --- Step 3: How thick the two parts of the track are ---
     // Both are centred on the depth exactly, so both are odd when it is odd.

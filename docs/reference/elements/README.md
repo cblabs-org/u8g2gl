@@ -43,6 +43,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 
 | Element | What it is |
 |---|---|
+| [`<u8g2gl_gauge>`](u8g2gl_gauge.md) | A value shown on a dial, by a needle over a scale of ticks or by an arc that fills. |
 | [`<u8g2gl_progress_bar>`](u8g2gl_progress_bar.md) | A bar filled in proportion to a value, optionally animated and labelled with a percentage. |
 
 ## Layout
