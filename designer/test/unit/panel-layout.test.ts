@@ -72,7 +72,7 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
     // Declared order: text, font, align, valign, long_mode...; font and align
     // override u8g2gl_obj's, so they are the label's own. bind_text is
     // redeclared too. The Style field comes first: no manifest declares it.
-    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
+    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['rotation'], ['scale'], ['bind_text']],
     inherited: [
       ['hidden'],
       ['disabled'],

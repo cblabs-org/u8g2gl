@@ -81,6 +81,11 @@ describe('the class a label compiles to', () => {
     ['long_mode="dots"', 'u8g2gl_label'],
     ['long_mode="scroll"', 'u8g2gl_scroll_label'],
     ['long_mode="scroll_circular"', 'u8g2gl_scroll_label'],
+    ['rotation="0" scale="1"', 'u8g2gl_label'],
+    ['rotation="90"', 'u8g2gl_turned_label'],
+    ['long_mode="dots" scale="2"', 'u8g2gl_turned_label'],
+    ['long_mode="scroll" rotation="0"', 'u8g2gl_scroll_label'],
+    ['long_mode="scroll" rotation="270" scale="2"', 'u8g2gl_turned_scroll_label'],
   ])('%s: one class in the object, its handle, ui.hpp, the include and the budget', (attributes, cls) => {
     const result = build(label('one', attributes));
     const unit = file(result, 'ui_screen_s.cpp');
@@ -90,7 +95,7 @@ describe('the class a label compiles to', () => {
     expect(file(result, 'ui.hpp')).toContain(`extern ${cls}& ui_s_one;`);
     if (cls === 'u8g2gl_label') {
       // Naming the scrolling class anywhere is what would link it.
-      for (const { path, content } of result.files) expect(content, path).not.toContain('u8g2gl_scroll_label');
+      for (const { path, content } of result.files) expect(content, path).not.toMatch(/u8g2gl_(scroll|turned)/);
     }
   });
 
@@ -116,6 +121,26 @@ describe('the class a label compiles to', () => {
     expect(file(result, 'ui_screen_s.cpp')).toContain('static u8g2gl_scroll_label ui_obj_c_line;');
   });
 
+  it('asks only for what a widget prop may supply, not for every class', () => {
+    const card = (attributes: string): string =>
+      '<widget name="card"><api><prop name="turn" type="enum" values="0,90" default="0" /></api>' +
+      `<view>${label('line', attributes)}</view></widget>`;
+    const use = '<card name="c" x="0" y="0" width="60" height="10" />';
+    expect(file(build(use, [card('rotation="$turn"')]), 'ui_screen_s.cpp')).toContain('static u8g2gl_turned_label ui_obj_c_line;');
+    expect(file(build(use, [card('rotation="$turn" long_mode="scroll"')]), 'ui_screen_s.cpp')).toContain(
+      'static u8g2gl_turned_scroll_label ui_obj_c_line;',
+    );
+  });
+
+  it('emits rotation and scale only where the class has the setters, and no scroll setting on a turned one', () => {
+    const unit = (attributes: string): string => file(build(label('one', attributes)), 'ui_screen_s.cpp');
+    expect(unit('rotation="0" scale="1"')).not.toMatch(/set_rotation|set_scale/);
+    expect(unit('rotation="180"')).toContain('ui_obj_one.set_rotation(180);');
+    const turned = unit('scale="2" scroll_px_per_sec="40"');
+    expect(turned).toContain('ui_obj_one.set_scale(2);');
+    expect(turned).not.toContain('set_scroll_px_per_sec');
+  });
+
   it('emits a scroll-only property only where the class has the setter', () => {
     const speed = 'scroll_px_per_sec="40" initial_delay_ms="1" static_dwell_ms="2"';
     expect(file(build(label('one', `long_mode="dots" ${speed}`)), 'ui_screen_s.cpp')).not.toMatch(/set_scroll_px|_delay_ms\(|_dwell_ms\(/);
@@ -136,6 +161,9 @@ describe('a widget extending the label', () => {
     };
     expect(base(label('a', 'long_mode="dots"', 'wd_h'))).toBe('u8g2gl_label');
     expect(base(label('a', '', 'wd_h') + label('b', 'long_mode="scroll"', 'wd_h'))).toBe('u8g2gl_scroll_label');
+    // One scrolls and another is turned: the base does both.
+    expect(base(label('a', 'rotation="90"', 'wd_h') + label('b', 'long_mode="scroll"', 'wd_h'))).toBe('u8g2gl_turned_scroll_label');
+    expect(base(label('a', 'scale="2"', 'wd_h'))).toBe('u8g2gl_turned_label');
     // Another label scrolling is no reason for this widget to.
     expect(base(label('a', '', 'wd_h') + label('b', 'long_mode="scroll"'))).toBe('u8g2gl_label');
     // One extending it derives from it, so shares its base.
@@ -144,9 +172,9 @@ describe('a widget extending the label', () => {
     expect(base(label('a', 'long_mode="scroll"'))).toBe('u8g2gl_label');
   });
 
-  it('has the scrolling base in the editor build, whatever the firmware needs', () => {
+  it('has the base with every setter in the editor build, whatever the firmware needs', () => {
     expect(file(build(label('a', '', 'wd_h'), [hybrid]), 'wd_h_view.hpp')).toContain(
-      '#ifdef U8G2GL_EDITOR\n// The designer sets any value while it runs, so its base has every setter.\nclass wd_h_view : public u8g2gl_scroll_label {',
+      '#ifdef U8G2GL_EDITOR\n// The designer sets any value while it runs, so its base has every setter.\nclass wd_h_view : public u8g2gl_turned_scroll_label {',
     );
   });
 

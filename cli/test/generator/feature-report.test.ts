@@ -149,9 +149,8 @@ describe('the report and the linked programs hold the same features (test/featur
       if (api.props.some((prop) => prop.draw !== undefined)) continue; // compiled to a draw call, so no class
       classes.set(name, CLASS_FEATURES[name] ?? []);
       for (const { className } of api.variants ?? []) {
-        const feature = VARIANT_FEATURES[className];
-        expect(feature, className).toBeDefined();
-        classes.set(className, feature ? [feature] : []);
+        expect(VARIANT_FEATURES[className], className).toBeDefined();
+        classes.set(className, VARIANT_FEATURES[className] ?? []);
       }
     }
     expect(Object.fromEntries(listed('class').map(({ name, features }) => [name, features]))).toEqual(
@@ -173,7 +172,7 @@ describe('the report and the linked programs hold the same features (test/featur
 describe('each cause names what the author wrote', () => {
   it('has none for a design that uses no optional feature', async () => {
     const { features } = (await reportOf(`<u8g2gl_box name="edge" ${AT} radius="0" />`)).budget.optionalFeatures;
-    expect(features).toHaveLength(8);
+    expect(features).toHaveLength(9);
     for (const feature of features) expect(feature).toMatchObject({ linked: false, causes: [] });
   });
 
@@ -269,6 +268,22 @@ describe('each cause names what the author wrote', () => {
       // Its class is chosen before any instance's value is known.
       'scrolling_labels element s.card_line: long_mode="$mode"',
       'scrolling_labels element s.loud: long_mode="scroll_circular"',
+    ]);
+  });
+
+  it('text turned or enlarged, each attribute that asks for it, and scrolling beside it', async () => {
+    const report = await reportOf(
+      `<u8g2gl_label name="level" ${AT} ${FONT} text="t" rotation="0" scale="1" />
+       <u8g2gl_label name="side" ${AT} ${FONT} text="t" rotation="270" />
+       <u8g2gl_label name="both" ${AT} ${FONT} text="t" rotation="90" scale="2" long_mode="scroll" />
+       <u8g2gl_glyph name="big" ${AT} ${FONT} glyph="65" scale="2" />`,
+    );
+    expect(causesIn(report)).toEqual([
+      'scrolling_labels element s.both: long_mode="scroll"',
+      'turned_text element s.side: rotation="270"',
+      'turned_text element s.both: rotation="90"',
+      'turned_text element s.both: scale="2"',
+      'turned_text element s.big: scale="2"',
     ]);
   });
 

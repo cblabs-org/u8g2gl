@@ -3027,3 +3027,25 @@ add_subdirectory(scenarios)
 # --- The link guard: unused optional features stay out of firmware (M-2 WO4).
 # test/feature_link/CMakeLists.txt says how.
 add_subdirectory(feature_link)
+
+# --- Real U8G2: turned and double-size text, against level text turned here ---
+add_executable(test_turned_text
+    test_turned_text.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_turned_text PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_turned_text SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_turned_text PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_turned_text PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_turned_text)

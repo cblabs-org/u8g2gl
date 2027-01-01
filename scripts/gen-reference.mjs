@@ -550,6 +550,38 @@ function kindRows(element, cli) {
   return rows;
 }
 
+// combinedClasses
+// classSection()'s text where several attributes ask for a class, or several
+// classes answer: one table, the classes in the order the generator tries them.
+//   element  — the element
+//   variants — its second classes
+//   headerOf — a class's header, as a link
+function combinedClasses({ effective }, variants, headerOf) {
+  const defaultOf = (name) => effective.api.props.find((candidate) => candidate.name === name)?.default ?? '';
+  const ask = ({ when, values }) =>
+    values.length === 0 ? `${code(when)} other than ${code(defaultOf(when))}` : `${code(when)} of ${values.map(code).join(' or ')}`;
+  const conditions = variants.flatMap((variant) => variant.conditions);
+  const choosers = [...new Set(conditions.map((condition) => condition.when))];
+  const props = [...new Set(conditions.flatMap((condition) => condition.props))];
+  return [
+    `One element, ${['one', 'two', 'three', 'four'][variants.length]} classes, so a design links only the code it uses ([§6.3](${SPEC}#63-framework-elements-with-state)). The generator picks, for each instance, the first of these that has everything its attributes ask for:`,
+    '',
+    '| Class | Has | Header |',
+    '|---|---|---|',
+    `| ${code(effective.name)} | Nothing below | ${headerOf(effective.name)} |`,
+    ...variants.map((variant) => `| ${code(variant.className)}, derived from it | ${variant.conditions.map(ask).join('; ')} | ${headerOf(variant.className)} |`),
+    '',
+    `One of ${list(choosers)} passed through a widget's prop (${code(`${choosers[0]}="$name"`)}) asks too, as its value is not known when the class is chosen.`,
+    '',
+    `On an instance whose class does not have it, each of ${list(props)} is unused, and nothing is generated for it.`,
+    '',
+    `**From C++**, only the classes above have what the table lists: on a plain ${code(effective.name)} it does not compile. To change one while the firmware runs, write it in the XML with a value that asks for the class, or declare the class in hand-written code.`,
+    '',
+    `**A widget extending it**: with a ${code('<view>')}, the generated base is the class its instances need. Without one, derive from the class that has what it may take.`,
+    '',
+  ];
+}
+
 // classSection
 // The classes an element with a <variant> compiles to, which one when, and how
 // C++ reaches the other; nothing for an element with one class.
@@ -564,7 +596,11 @@ function classSection(element, cli) {
     const header = cli.manifest.frameworkHeader(effective.declared, cls);
     return `[${code(`src/${header}`)}](../../../src/${header})`;
   };
-  for (const variant of variants) {
+  if (variants.length > 1 || variants[0].conditions.length > 1) {
+    return [...lines, ...combinedClasses(element, variants, headerOf)];
+  }
+  for (const { className, conditions } of variants) {
+    const variant = { className, ...conditions[0] };
     if (variant.values.length === 0) {
       const own = effective.api.props.find((candidate) => candidate.name === variant.when)?.default ?? '';
       lines.push(

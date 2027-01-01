@@ -372,6 +372,12 @@ protected:
      */
     const char* current_text(char (&buffer)[U8G2GL_BOUND_TEXT_BUFFER_SIZE]) const;
 
+    /** @brief The width of what this label draws, in the font's own pixels: the
+     *         text's, or the shortened text's when dots cut it. */
+    int16_t drawn_width() const {
+        return overflow_ && long_mode_ == U8G2GL_LONG_DOTS ? dots_width_ : message_width_;
+    }
+
     /** @brief Where a text starts so that its lit span, `bearing` to `width`,
      *         is centred in the widget (u8g2gl_text_centred_offset()). */
     int16_t centred_x(int width, int bearing) const;

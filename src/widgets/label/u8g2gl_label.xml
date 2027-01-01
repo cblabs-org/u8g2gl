@@ -34,15 +34,33 @@
           help="Dwell duration in milliseconds for text that fits within
                 bounds before signalling completion. Unused, and not generated,
                 unless long_mode is scroll or scroll_circular." />
+    <prop name="rotation" type="enum" setter="set_rotation" since="1.1"
+          values="0,90,180,270" default="0" emit="{VALUE}"
+          help="Degrees clockwise the text is turned within its box: 90 reads
+                down, 270 reads up. The box does not turn: width and height
+                are as seen on the screen, and align, valign and long_mode
+                follow the text." />
+    <prop name="scale" type="enum" setter="set_scale" since="1.1"
+          values="1,2" default="1" emit="{VALUE}"
+          help="How large the text is drawn: 1 is the font's own size, and 2
+                draws each of its pixels as four, so a large label needs no
+                second font." />
     <bind name="bind_text" type="string" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the text shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
     <event name="scroll_cycle" help="A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms." />
     <event name="overflow_changed" help="Its text started or stopped being wider than its box, in any long_mode." />
-    <!-- The class a label compiles to when it scrolls, so a design with none
-         links no scrolling code. Its header is beside this file. -->
+    <!-- The class a label compiles to when it scrolls, is turned, or both, so
+         a design with none links no code for it: the first that has all the
+         label asks for. Their headers are beside this file. -->
     <variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
              props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
+    <variant class="u8g2gl_turned_label" when="rotation" props="rotation" />
+    <variant class="u8g2gl_turned_label" when="scale" props="scale" />
+    <variant class="u8g2gl_turned_scroll_label" when="long_mode" values="scroll,scroll_circular"
+             props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
+    <variant class="u8g2gl_turned_scroll_label" when="rotation" props="rotation" />
+    <variant class="u8g2gl_turned_scroll_label" when="scale" props="scale" />
   </api>
 </widget>

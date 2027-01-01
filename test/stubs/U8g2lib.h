@@ -149,6 +149,20 @@ struct u8x8_t {
 /** @brief U8G2's lowest drawing step (u8g2.h), which u8g2gl_invert_scope replaces. */
 typedef void (*u8g2_draw_ll_hvline_cb)(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t len, uint8_t dir);
 
+/** @brief U8G2's drawing step above it (u8g2.h), which u8g2gl_turn_scope replaces. */
+typedef void (*u8g2_draw_l90_cb)(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t len, uint8_t dir);
+
+/** @brief U8G2's display-rotation callbacks (u8g2.h), reduced to the drawing one. */
+struct u8g2_cb_t {
+    u8g2_draw_l90_cb draw_l90;
+};
+
+/** @brief The callbacks a stub display starts with; never called, as the stub draws nothing. */
+inline const u8g2_cb_t* u8g2_stub_callbacks() {
+    static const u8g2_cb_t callbacks = {nullptr};
+    return &callbacks;
+}
+
 /** @brief A font's own figures (u8g2.h), reduced to the one the runtime reads. */
 struct u8g2_font_info_t {
     int8_t ascent_A = 0;  ///< Height of the font's capital 'A'
@@ -169,6 +183,7 @@ struct u8g2_t {
     // The stub draws nothing, so its shapes never reach ll_hvline: a shape in an
     // u8g2gl_invert_scope is recorded once and covers no pixels.
     u8g2_draw_ll_hvline_cb ll_hvline = nullptr;  ///< Lowest drawing step; never called by the stub
+    const u8g2_cb_t* cb = u8g2_stub_callbacks(); ///< Display rotation; a turned text in a u8g2gl_turn_scope is recorded level
     uint8_t* tile_buf_ptr = nullptr;             ///< The picture's memory; the stub has none
     const uint8_t* font = nullptr;               ///< Current font, as set by setFont()
     u8g2_font_calc_vref_fnptr font_calc_vref;    ///< Font position, as set by setFontPos*()
@@ -178,6 +193,12 @@ struct u8g2_t {
     uint8_t font_height_mode = U8G2_FONT_HEIGHT_MODE_TEXT;  ///< As set by setFontRefHeight*()
     int8_t font_ref_ascent = 0;                  ///< Always 0: the stub has no font metrics
     u8g2_font_info_t font_info;                  ///< The current font's own figures; always 0 here
+    // The part of the display drawn to, which real U8G2 cuts to the clip window
+    // and the stub, which draws nothing, leaves alone.
+    u8g2_uint_t user_x0 = 0;                     ///< Left edge
+    u8g2_uint_t user_x1 = 0;                     ///< Right edge (excluded)
+    u8g2_uint_t user_y0 = 0;                     ///< Top edge
+    u8g2_uint_t user_y1 = 0;                     ///< Bottom edge (excluded)
     // The clip window, far corner excluded, as setClipWindow() stores it; the
     // largest coordinate on both far edges means no clip, as
     // u8g2_SetMaxClipWindow() (u8g2_setup.c) records it and the stub starts.
