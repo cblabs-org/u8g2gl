@@ -10,8 +10,9 @@ built so far are tested before the rest of the phase.
 **Board:** Waveshare ESP32-S3-Nano with the 256x64 SSD1322 display.
 **Ask first:** which controls are wired, an encoder or buttons.
 
-**With the Arduino tools:** `bash arduino-sketches.sh` makes a sketch of each test under
-`tmp/arduino/` and compiles it. It leaves the IDE's own U8G2GL library alone.
+**With the Arduino tools:** `bash arduino-sketches.sh` exports a sketch of each test, and the library, to
+`tmp/arduino/export/`, and compiles them as the IDE would. The owner loads and uploads
+them from the IDE: [arduino-read-me-first.txt](arduino-read-me-first.txt).
 
 Each project adds its row when it is built, with a sketch that compiles and has been run
 on the computer where it can be.

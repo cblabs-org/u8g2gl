@@ -1,0 +1,39 @@
+U8G2GL: board tests for the Arduino IDE
+=======================================
+
+Once, before the first sketch
+-----------------------------
+1. Install the library. In Finder, delete the folder
+       Documents/Arduino/libraries/U8G2GL
+   (version 1.0.0, too old for these). Then in the IDE: Sketch > Include Library >
+   Add .ZIP Library, and choose u8g2gl-runtime-1.2.0.zip from this folder.
+   U8g2 is already installed. Leave it as it is.
+
+2. Choose the board: Tools > Board > esp32 > Arduino Nano ESP32.
+   NOT the one under "Arduino ESP32 Boards": it cannot compile these.
+   Leave the other Tools settings as they are. Pin Numbering must be
+   "By Arduino pin (default)".
+
+3. Choose the port: Tools > Port > the one that says usbmodem.
+
+Each sketch
+-----------
+File > Open, go into its folder, choose the .ino, then Upload. The README.md beside it
+says what to do and what should happen. The first compile takes a minute or two.
+
+  1_shapes        Needs only the display. Compare it with expected.png
+  2_u8g2_fixes    Three pages, compared with expected.png
+  3_adjusting     16 steps
+  4_slider        13 steps
+  5_choosing      18 steps
+
+Wiring
+------
+  Display   CS D7, DC D6, clock D13, data D11, no reset (as before)
+  Encoder   A D2, B D3, push D4, common to GND
+  Buttons   previous D8, next D9, press D5, each to GND
+  Neither   type in Tools > Serial Monitor at 115200, then Enter:
+            n next, p previous, e press, l long press
+
+If an upload cannot find the board, press its reset button twice quickly. The LED
+fades in and out, and you can upload again (the port may change its name).
