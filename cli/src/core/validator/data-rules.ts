@@ -39,7 +39,7 @@ import {
 } from '../schema/widget-manifest.js';
 
 /** Every `PropType`, so a field type outside them is unknown rather than merely refused. */
-const PROP_TYPES: readonly PropType[] = ['int', 'time', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];
+const PROP_TYPES: readonly PropType[] = ['int', 'time', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color', 'points'];
 
 /** A C++ identifier, as an access method must be. */
 const CPP_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;

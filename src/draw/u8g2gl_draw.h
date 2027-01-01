@@ -81,6 +81,10 @@
  *
  * Exported Types:
  * - u8g2gl_draw_segment_t: Which arc/quadrant a circle or ellipse draws
+ * - u8g2gl_point:          One corner of a polygon
+ *
+ * Exported Classes:
+ * - u8g2gl_points:          A polygon's corners: where they are, and how many
  *
  * Exported Functions:
  * - u8g2gl_draw_arc():      Arc of a circle, clockwise from start to end angle,
@@ -94,12 +98,14 @@
  * - u8g2gl_draw_hline():    Horizontal line
  * - u8g2gl_draw_line():     Arbitrary line between two points
  * - u8g2gl_draw_pixel():    Single pixel
+ * - u8g2gl_draw_polygon():  Polygon of 3 to 64 corners, filled or outline
  * - u8g2gl_draw_triangle(): Filled triangle, or a three-line outline
  * - u8g2gl_draw_vline():    Vertical line
  */
 #ifndef U8G2GL_DRAW_H
 #define U8G2GL_DRAW_H
 
+#include <cstddef>
 #include <cstdint>
 
 // Forward declaration of the U8G2 display class. The real declaration comes
@@ -331,6 +337,72 @@ void u8g2gl_draw_line(U8G2& display, int16_t x1, int16_t y1, int16_t x2,
  * @param y       Pixel Y coordinate.
  */
 void u8g2gl_draw_pixel(U8G2& display, int16_t x, int16_t y);
+
+/** @brief One corner of a polygon, in pixels from the polygon's own x and y. */
+struct u8g2gl_point {
+    int16_t x;
+    int16_t y;
+};
+
+/**
+ * @brief A polygon's corners: where they are kept, and how many there are.
+ *
+ * Made from an array of 3 to 64 corners, which may be `const` and so stay in
+ * flash. The array is not copied, so it must outlive the drawing.
+ */
+class u8g2gl_points {
+public:
+    /** @brief The most corners a polygon can have. */
+    static constexpr uint8_t MAX = 64;
+
+    /** @brief Every corner of an array. */
+    template <size_t N>
+    constexpr u8g2gl_points(const u8g2gl_point (&corners)[N]) : corners_(corners), count_(static_cast<uint8_t>(N)) {
+        static_assert(N >= 3 && N <= MAX, "a polygon has 3 to 64 corners");
+    }
+
+    /**
+     * @brief The first @p count corners of a list whose length is known only
+     *        when it runs. Fewer than 3 draw nothing; more than 64 draw 64.
+     */
+    constexpr u8g2gl_points(const u8g2gl_point* corners, uint8_t count)
+        : corners_(corners), count_(count > MAX ? MAX : count) {}
+
+    constexpr uint8_t count() const { return count_; }
+    constexpr const u8g2gl_point& operator[](uint8_t index) const { return corners_[index]; }
+
+private:
+    const u8g2gl_point* corners_;
+    uint8_t count_;
+};
+
+/**
+ * @brief Draw a polygon, filled or as an outline.
+ *
+ * Matches `src/draw/u8g2gl_polygon.xml`. The last corner joins the first. Any
+ * shape can be filled, dented or crossing itself; where it crosses itself, a
+ * part enclosed twice is left empty. The fill includes the outline, so both
+ * cover the same pixels at the edge.
+ *
+ * @code
+ * static const u8g2gl_point ARROW[] = {{0, 0}, {12, 6}, {0, 12}, {4, 6}};
+ * u8g2gl_draw_polygon(display, 20, 10, ARROW);
+ * @endcode
+ *
+ * @note U8G2's own drawPolygon() fills only shapes without dents, of up to six
+ *       corners, and ignores the rest, so this does not use it.
+ *
+ * @param display U8G2 display context to draw into.
+ * @param x       X coordinate the corners are measured from.
+ * @param y       Y coordinate the corners are measured from.
+ * @param points  The corners, in order around the shape.
+ * @param filled  Whether the polygon is filled, or only its outline drawn.
+ *
+ * A filled polygon draws its edge twice, so in colour 2 (xor) draw it inside a
+ * u8g2gl_invert_scope. It uses 128 bytes of stack, and no other RAM.
+ */
+void u8g2gl_draw_polygon(U8G2& display, int16_t x, int16_t y,
+                         const u8g2gl_points& points, bool filled = true);
 
 /**
  * @brief Draw a triangle, filled or as a three-line outline.

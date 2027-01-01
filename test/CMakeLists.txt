@@ -1012,6 +1012,27 @@ target_compile_options(test_draw_color_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_draw_color_pixels)
 
+# --- Real U8G2: a polygon's fill, against an exact one ---
+add_executable(test_polygon_pixels
+    test_polygon_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_polygon_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_polygon_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_polygon_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_polygon_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_polygon_pixels)
+
 # --- Real U8G2: a button's shadow, corners and gap above all ---
 add_executable(test_button_shadow_pixels
     test_button_shadow_pixels.cpp

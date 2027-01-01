@@ -674,10 +674,15 @@ function checkExtras(
 
 // describeEdge
 // How an edge was reached, for a message: `has x2=140`,
-// `draws to x=-3 (x - radius, segments 'all')`, or for an arc whose sweep
+// `draws to x=-3 (x - radius, segments 'all')`,
+// `has a corner at x=140 (x + 20 in points)`, or for an arc whose sweep
 // stops short of the radius, `draws to y=64 (y + 17 of radius 20, start_angle 0)`.
 function describeEdge(edge: ExtentEdge, element: ResolvedElement, axis: GeometryAxis, before: boolean): string {
   const [first, second] = edge.from.map((coordinate) => coordinate.provenance.attribute);
+  if (edge.corner !== undefined) {
+    const { attribute, distance } = edge.corner;
+    return `has a corner at ${axis.start}=${edge.value} (${first} ${distance < 0 ? '-' : '+'} ${Math.abs(distance)} in ${attribute})`;
+  }
   if (second === undefined) {
     return `has ${first ?? axis.start}=${edge.value}`;
   }
