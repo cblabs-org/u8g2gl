@@ -45,6 +45,23 @@ ESP32:
   value too, which needs 8; the owner was told the smaller was being built.
 - The bar's 8 bytes for animation stay, as sketches written for 1.0 may use them.
 
+## Measured, 2027-01-01
+
+Finished code, Nano ESP32, Espressif's package, against the same sketch with one plain
+progress bar:
+
+| Added | RAM for each | Flash, first use |
+|---|---:|---:|
+| Gauge, `needle` | 36 | 3064 |
+| Gauge, `line` | 36 | 2196 |
+| Gauge, `arc` | 36 | 1872 |
+| Gauges in all three styles | 36 | 4460 |
+| A bar with a range (`u8g2gl_range_bar`) | 40, where a plain bar is 36 | 400 |
+
+Flash includes U8g2's line, circle and arc drawing, which another element may already
+use. The tapered needle is drawn as a fan of lines: U8g2's filled triangle would take a
+76-byte workspace in RAM, and 872 bytes more flash.
+
 ## Rulings
 
 1. **All three share the range from 2.5**, in flash.

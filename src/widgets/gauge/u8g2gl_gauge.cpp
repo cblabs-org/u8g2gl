@@ -132,17 +132,18 @@ const u8g2gl_dial UNSET = {nullptr, 135, 45, 11, 5, 0, 0, 0, 0, 0, true};
 }  // namespace
 
 // u8g2gl_gauge_needle
-// The needle is a triangle from the hub to its tip. The line down its middle
-// keeps the last few pixels, where the triangle is thinner than one.
+// The needle is a fan of lines to its tip, from every half pixel across its
+// root. That leaves no gaps, and U8g2's filled triangle would take 76 bytes of
+// RAM for its workspace.
 void u8g2gl_gauge_needle(U8G2& display, const u8g2gl_dial_place& place, const u8g2gl_dial& dial) {
     const int16_t length = draw_ticks(display, place, dial);
     const int16_t width = or_suited(dial.needle_width, place.radius / 7 + 1);
     const int32_t degrees = place.start + place.turned;
     const point tip = spoke(place, degrees, 2 * length);
-    const point left = spoke(place, degrees - 90, width);
-    const point right = spoke(place, degrees + 90, width);
-    u8g2gl_draw_triangle(display, left.x, left.y, right.x, right.y, tip.x, tip.y);
-    u8g2gl_draw_line(display, place.x, place.y, tip.x, tip.y);
+    for (int16_t half = static_cast<int16_t>(-width); half <= width; half++) {
+        const point root = spoke(place, degrees + 90, half);
+        u8g2gl_draw_line(display, root.x, root.y, tip.x, tip.y);
+    }
     u8g2gl_draw_circle(display, place.x, place.y, static_cast<int16_t>((width + 1) / 2), true, U8G2GL_DRAW_SEGMENT_ALL);
 }
 

@@ -59,12 +59,11 @@ test('a gauge is dropped, drawn in each of its three styles and given a value, w
   const box = { x: 0, y: 0, width: 41, height: 41 };
   // The middle of the dial: the hub and the needle's root, which an arc leaves empty.
   const middle = { x: 16, y: 16, width: 9, height: 9 };
-  await expect.poll(() => litIn(page, box)).toBeGreaterThan(0);
   const style = panel(page).locator('[data-field="gauge_style"]');
 
   // --- Each style lights its own pixels ---
+  await expect.poll(() => litIn(page, middle)).toBeGreaterThan(9);
   const needle = await litIn(page, middle);
-  expect(needle).toBeGreaterThan(9);
   await style.getByRole('button', { name: 'line', exact: true }).click();
   await expect.poll(() => litIn(page, middle)).toBeLessThan(needle);
   await style.getByRole('button', { name: 'arc', exact: true }).click();
@@ -88,7 +87,8 @@ test('a progress bar takes a range, and a value outside it is a problem on its r
   await expect(panel(page).locator('.panel-subtitle')).toHaveText('progress_bar_1');
   for (const [name, value] of [['x', '0'], ['y', '0'], ['width', '62'], ['height', '10']] as const) await setField(page, name, value);
   const box = { x: 0, y: 0, width: 62, height: 10 };
-  await expect.poll(() => litIn(page, box)).toBeGreaterThan(0);
+  // Its border at that size, and nothing inside it.
+  await expect.poll(() => litIn(page, box)).toBe(2 * 62 + 2 * 8);
   const empty = await litIn(page, box);
 
   await setField(page, 'max_value', '2000');

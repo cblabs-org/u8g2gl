@@ -36,6 +36,7 @@
  * Exported Classes:
  * - u8g2gl_editor_value:     One property or argument value, tagged with its §13.2 type
  * - u8g2gl_editor_property:  Set-by-name thunk for one manifest `<prop>`
+ * - u8g2gl_editor_constants: One object's own range and dial, which the firmware keeps in flash
  * - u8g2gl_editor_binding:   Bind-by-name thunk for one `<bind>`, per subject type
  * - u8g2gl_editor_class:     Construct-by-name entry for one classed element,
  *                             and a layout + C++ widget's attach-view thunk
