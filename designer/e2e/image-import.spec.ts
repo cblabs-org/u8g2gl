@@ -8,18 +8,27 @@
  *          a turned photo, a moving GIF, a large photo without freezing the
  *          page, the whole of an import by keyboard, pasted arrays, Cancel,
  *          and that what is previewed is what is handed back.
- * Description: The window is opened through the test build's workspace, as
- *              nothing in the designer opens it yet. Test pictures are made in
- *              code or by the page's own canvas; none is a file in the tree.
+ * Description: The window's own tests open it through the test build's
+ *              workspace; the ways in, below them, by a drop, a paste or a
+ *              button, then adjusting again and what lands on disk. A drop and
+ *              a paste are the browser's events, built in the page with a
+ *              `DataTransfer` holding the file. Test pictures are made in code
+ *              or by the page's own canvas; none is a file in the tree.
  *
  * Exports: none; Playwright runner tests.
  */
 
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { parseXbm, writeXbm } from '../../cli/src/core/images/index';
+import { fingerprint, writeSettings } from '../src/image-import/import-settings';
 import type { ImportResult, ImportSource } from '../src/image-import/image-import';
 import type { TestHandle } from '../src/test-hooks';
-import { startDesign, type DesignSession } from './support/design-session';
-import { openShell } from './support/shell';
+import { PROJECT_FIXTURE, REPO, startDesign, type DesignSession, type StartOptions } from './support/design-session';
+import { bufferText, devicePoint, openFile, openShell, selectedNames } from './support/shell';
 
 let session: DesignSession | undefined;
 const pageErrors: string[] = [];
@@ -561,4 +570,427 @@ test('@cross-browser the window fits 1024 by 700 without scrolling', async ({ pa
     await expect.poll(overflow).toEqual([0, 0, 0, 0]);
     await page.keyboard.press('Escape');
   }
+});
+
+// --- The ways in -------------------------------------------------------------
+
+const OTHER = 'screens/screen_other.xml';
+const THIRD = 'screens/screen_third.xml';
+const BADGE = 'widgets/badge/badge.xml';
+const screen = (name: string, elements = ''): string => `<screen name="${name}">\n  <view>\n${elements}  </view>\n</screen>\n`;
+/** The fixture's own globals.xml, which its screen needs to generate. */
+const FIXTURE_GLOBALS = readFileSync(join(PROJECT_FIXTURE, 'globals.xml'), 'utf8');
+const GLOBALS = '<?xml version="1.0" encoding="UTF-8"?>\n<globals>\n    <subjects>\n        <int name="box_fill" value="8" />\n    </subjects>\n</globals>\n';
+
+/** A project of its own, with an empty second screen, in place of the one the other tests use. */
+async function restart(page: Page, options: StartOptions = {}): Promise<DesignSession> {
+  // Left first, so that nothing it is still loading is cut off by the old server going.
+  await page.goto('about:blank');
+  await session?.stop();
+  session = await startDesign({ ...options, files: { [OTHER]: screen('other'), ...options.files } });
+  await openShell(page, session.url);
+  return session;
+}
+
+/** Shows a screen on the canvas and waits for it to be drawn. */
+async function showScreen(page: Page, file = OTHER): Promise<void> {
+  await openFile(page, file);
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.canvasFile.get())).toBe(file);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+}
+
+interface Dropped {
+  readonly name: string;
+  readonly bytes: number[];
+}
+
+/** Drops files on a device pixel of the display, or on the page's body. */
+async function drop(page: Page, files: Dropped[], at: { x: number; y: number } | 'body'): Promise<boolean> {
+  const point = at === 'body' ? { x: 5, y: 5 } : await devicePoint(page, at.x, at.y);
+  return page.evaluate(
+    ({ files, point, body }) => {
+      const data = new DataTransfer();
+      for (const file of files) data.items.add(new File([new Uint8Array(file.bytes)], file.name));
+      const target = body ? document.body : document.querySelector('.canvas-frame canvas.overlay')!;
+      const given = { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y, dataTransfer: data };
+      target.dispatchEvent(new DragEvent('dragover', given));
+      // False when something took it: the browser then opens nothing.
+      return !target.dispatchEvent(new DragEvent('drop', given));
+    },
+    { files, point, body: at === 'body' },
+  );
+}
+
+/** Pastes on the canvas, with a picture, a text or both on the clipboard. */
+async function paste(page: Page, { picture, text }: { picture?: number[]; text?: string }): Promise<void> {
+  await page.locator('.canvas-frame').focus();
+  await page.evaluate(
+    ({ picture, text }) => {
+      const data = new DataTransfer();
+      if (picture !== undefined) data.items.add(new File([new Uint8Array(picture)], 'image.png', { type: 'image/png' }));
+      if (text !== undefined) data.setData('text/plain', text);
+      const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+      // Given to the event by hand: Firefox does not take it from the constructor.
+      Object.defineProperty(event, 'clipboardData', { value: data });
+      document.activeElement!.dispatchEvent(event);
+    },
+    { picture, text },
+  );
+}
+
+const textOf = (page: Page, file: string): Promise<string> =>
+  page.evaluate((file) => (window as unknown as TestHandle).__u8g2gl.documents.textOf(file) ?? '', file);
+const undo = (page: Page, file: string): Promise<void> =>
+  page.evaluate((file) => void (window as unknown as TestHandle).__u8g2gl.documents.modelOf(file)?.undo(), file);
+const note = (page: Page): Locator => page.locator('.canvas-note');
+const question = (page: Page): Locator => page.getByRole('alertdialog');
+const globalsForm = (page: Page): Locator => page.locator('.project-form[data-form-file="globals.xml"]');
+const panel = (page: Page): Locator => page.locator('.property-panel');
+
+/** Presses Add in the window and waits for it to close. */
+async function press(page: Page, label = 'Add'): Promise<void> {
+  await dialog(page).getByRole('button', { name: label, exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+}
+
+/** Chooses a file through an "Import a picture…" button. */
+async function pick(page: Page, within: Locator, name: string, bytes: number[]): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await within.getByRole('button', { name: 'Import a picture…' }).click();
+  await (await chooser).setFiles({ name, mimeType: 'image/png', buffer: Buffer.from(bytes) });
+}
+
+/** An `.xbm` file's image. */
+function xbm(path: string): { width: number; height: number; bytes: number[] } {
+  const parsed = parseXbm(readFileSync(session!.file(path), 'utf8'));
+  if ('reason' in parsed) throw new Error(`${path}: ${parsed.reason}`);
+  return { width: parsed.width, height: parsed.height, bytes: [...parsed.bytes] };
+}
+
+/** The bytes the generated C++ holds for an image. */
+function generated(name: string): number[] {
+  execFileSync(process.execPath, [join(REPO, 'cli', 'dist', 'node', 'cli.js'), 'generate'], { cwd: session!.project });
+  const folder = session!.file('generated');
+  const source = readdirSync(folder)
+    .filter((file) => file.endsWith('.cpp'))
+    .map((file) => readFileSync(join(folder, file), 'utf8'))
+    .join('\n');
+  const list = new RegExp(`ui_image_${name}\\[\\][^=]*=\\s*\\{([^}]*)\\}`).exec(source)?.[1];
+  return (list ?? '').match(/0x[0-9a-fA-F]+/g)?.map(Number) ?? [];
+}
+
+test('a picture dropped on the display opens the window and lands as an image and an element, one undo step each @cross-browser', async ({ page }) => {
+  await restart(page);
+  await showScreen(page);
+  const before = await textOf(page, OTHER);
+  const globals = await textOf(page, 'globals.xml');
+  const picture = await canvasFile(page, 'image/png', 48, 24);
+  expect(await drop(page, [{ name: 'Logo.png', bytes: picture }], { x: 40, y: 10 })).toBe(true);
+  await expect(dialog(page)).toBeVisible();
+  await expect.poll(async () => (await previewArt(page))[0]).toMatch(/^[#.]{48}$/);
+  const previewed = await previewArt(page);
+  expect(existsSync(session!.file('images'))).toBe(false);
+  await press(page);
+
+  await expect.poll(() => textOf(page, OTHER)).toContain('<u8g2gl_xbm name="xbm_1" x="40" y="10" width="48" height="24" src="logo" />');
+  expect(await textOf(page, 'globals.xml')).toContain('<xbm name="logo" src="images/logo.xbm" />');
+  expect(await selectedNames(page)).toEqual({ file: OTHER, names: ['xbm_1'] });
+  expect(art(xbm('images/logo.xbm'))).toEqual(previewed);
+  expect(JSON.parse(session!.read('images/originals/logo.json'))).toMatchObject({ original: 'logo.png', width: 48, height: 24 });
+  expect(existsSync(session!.file('images/originals/logo.png'))).toBe(true);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  await page.screenshot({ path: test.info().outputPath('added.png') });
+
+  // The C++ holds the previewed bytes.
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.saveAll());
+  expect(generated('logo')).toEqual(xbm('images/logo.xbm').bytes);
+
+  await undo(page, OTHER);
+  expect(await textOf(page, OTHER)).toBe(before);
+  await undo(page, 'globals.xml');
+  expect(await textOf(page, 'globals.xml')).toBe(globals);
+  expect(existsSync(session!.file('images/logo.xbm'))).toBe(true);
+});
+
+test('pasting: a picture lands in the middle, XML beats a picture, a picture beats other text, and a C array opens the window @cross-browser', async ({ page }) => {
+  await restart(page);
+  await showScreen(page);
+  const picture = await canvasFile(page, 'image/png', 48, 24);
+
+  await paste(page, { picture, text: 'some words' });
+  await expect(dialog(page)).toBeVisible();
+  await press(page);
+  // A 256 by 64 display: the middle.
+  await expect.poll(() => textOf(page, OTHER)).toContain('x="104" y="20" width="48" height="24" src="image"');
+
+  await paste(page, { picture, text: '<u8g2gl_box name="far" x="1" y="1" width="4" height="4" />' });
+  await expect.poll(() => textOf(page, OTHER)).toContain('name="far"');
+  await expect(dialog(page)).toHaveCount(0);
+
+  await paste(page, { text: 'static const unsigned char arrow_bits[] = { 0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff };' });
+  await expect(dialog(page).getByRole('radio', { name: /XBM/ })).toBeChecked();
+  await press(page);
+  await expect.poll(() => textOf(page, 'globals.xml')).toContain('<xbm name="arrow" src="images/arrow.xbm" />');
+  expect(xbm('images/arrow.xbm').bytes).toEqual([1, 3, 7, 15, 31, 63, 127, 255]);
+  expect(await textOf(page, OTHER)).toContain('src="arrow"');
+  // A pasted array keeps no original.
+  expect(existsSync(session!.file('images/originals/arrow.json'))).toBe(false);
+});
+
+test('files dropped: several take the first picture, others say what can be dropped, and none leaves the page @cross-browser', async ({ page }) => {
+  await restart(page);
+  await showScreen(page);
+  const url = page.url();
+  const text = { name: 'notes.txt', bytes: ascii('hello') };
+  const picture = { name: 'first.png', bytes: await canvasFile(page, 'image/png', 16, 8) };
+
+  expect(await drop(page, [text], { x: 10, y: 10 })).toBe(true);
+  await expect(question(page)).toContainText('A PNG, JPEG, BMP or GIF picture can be dropped on the display.');
+  await page.keyboard.press('Escape');
+  expect(await drop(page, [picture], 'body')).toBe(true);
+  await expect(question(page)).toContainText('can be dropped on the display');
+  await question(page).getByRole('button', { name: 'Close' }).click();
+  await expect(dialog(page)).toHaveCount(0);
+
+  await drop(page, [text, picture, { ...picture, name: 'second.png' }], { x: 10, y: 10 });
+  await expect(dialog(page)).toContainText('3 files were dropped. Only the first picture, first.png, is used.');
+  // Over the window too.
+  expect(await drop(page, [picture], 'body')).toBe(true);
+  await page.keyboard.press('Escape');
+  expect(page.url()).toBe(url);
+  expect(existsSync(session!.file('images'))).toBe(false);
+});
+
+test('where the canvas would refuse an insert, a drop and a paste refuse before the window opens @cross-browser', async ({ page }) => {
+  await restart(page);
+  await showScreen(page);
+  const picture = await canvasFile(page, 'image/png', 16, 8);
+  await page.evaluate(
+    (file) => (window as unknown as TestHandle).__u8g2gl.documents.replaceText(file, '<screen name="other">\n  <view>\n'),
+    OTHER,
+  );
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.canvasEditing.get())).toBe(false);
+  await drop(page, [{ name: 'a.png', bytes: picture }], { x: 4, y: 4 });
+  await expect(note(page)).toContainText('Not added: Canvas editing is off');
+  await paste(page, { picture });
+  await expect(note(page)).toContainText('Not pasted: Canvas editing is off');
+  await expect(dialog(page)).toHaveCount(0);
+  expect(existsSync(session!.file('images'))).toBe(false);
+});
+
+test('a widget’s view takes a dropped picture as a screen does @cross-browser', async ({ page }) => {
+  await restart(page, { files: { [BADGE]: '<widget name="badge" extends="u8g2gl_obj">\n  <api />\n  <view>\n  </view>\n</widget>\n' } });
+  await openFile(page, BADGE);
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.canvasFile.get())).toBe(BADGE);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  await drop(page, [{ name: 'dot.png', bytes: await canvasFile(page, 'image/png', 8, 8) }], { x: 2, y: 2 });
+  await expect(dialog(page)).toBeVisible();
+  await press(page);
+  await expect.poll(() => textOf(page, BADGE)).toContain('src="dot"');
+});
+
+test('the globals.xml form declares only, makes the file when there is none, and never replaces a file @cross-browser', async ({ page }) => {
+  await restart(page, { remove: ['globals.xml'], files: { 'images/logo.xbm': '// mine\n' } });
+  // A missing globals.xml has its form, and no editor yet.
+  await page.click('.sidebar .file[data-path="globals.xml"]');
+  await pick(page, globalsForm(page), 'logo.png', await canvasFile(page, 'image/png', 16, 8));
+  await expect(dialog(page)).toBeVisible();
+  await press(page);
+  // The declared name is free though its file name is not.
+  await expect.poll(() => textOf(page, 'globals.xml')).toContain('<xbm name="logo" src="images/logo_2.xbm" />');
+  expect(session!.read('images/logo.xbm')).toBe('// mine\n');
+  expect(JSON.parse(session!.read('images/originals/logo_2.json'))).toMatchObject({ original: 'logo_2.png' });
+  expect(await textOf(page, OTHER)).toBe(screen('other'));
+  await expect(globalsForm(page).getByRole('button', { name: 'Adjust image…' })).toBeVisible({ timeout: 10_000 });
+});
+
+test('the panel’s image field imports a picture, sets the field and brings its size @cross-browser', async ({ page }) => {
+  await restart(page, {
+    files: {
+      'globals.xml': GLOBALS,
+      [OTHER]: screen('other', '    <u8g2gl_xbm name="pic" x="0" y="0" width="4" height="4" src="" />\n'),
+    },
+  });
+  await showScreen(page);
+  await page.evaluate((file) => (window as unknown as TestHandle).__u8g2gl.selection.select(file, ['pic'], 'tree'), OTHER);
+  await pick(page, panel(page).locator('[data-field="src"]'), 'wave.png', await canvasFile(page, 'image/png', 32, 16));
+  await press(page);
+  await expect.poll(() => textOf(page, OTHER)).toContain('width="32" height="16" src="wave"');
+  await expect(panel(page).getByRole('button', { name: 'Adjust image…' })).toBeVisible();
+});
+
+test('a write that fails leaves the XML as it was, and says which files were written @cross-browser', async ({ page }) => {
+  await restart(page, { files: { 'globals.xml': GLOBALS } });
+  await showScreen(page);
+  // A folder where the settings file goes: the picture is written, the settings are not.
+  mkdirSync(session!.file('images/originals/logo.json'), { recursive: true });
+  await drop(page, [{ name: 'logo.png', bytes: await canvasFile(page, 'image/png', 16, 8) }], { x: 0, y: 0 });
+  await press(page);
+  await expect(question(page)).toContainText('images/originals/logo.json could not be written');
+  await expect(question(page)).toContainText('still there: images/originals/logo.png.');
+  expect(await textOf(page, 'globals.xml')).toBe(GLOBALS);
+  expect(await textOf(page, OTHER)).toBe(screen('other'));
+  expect(existsSync(session!.file('images/logo.xbm'))).toBe(false);
+});
+
+// --- Adjusting again ---------------------------------------------------------
+
+// chunk, whitePng
+// A valid grayscale PNG of a size, all white.
+function chunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const crc = Buffer.alloc(4);
+  crc.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, crc]);
+}
+function whitePng(width: number, height: number): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 0, 0, 0, 0], 8);
+  const rows = Buffer.alloc((width + 1) * height, 0xff);
+  for (let y = 0; y < height; y++) rows[y * (width + 1)] = 0;
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
+const LOGO = { width: 16, height: 8, bytes: new Array<number>(16).fill(0xff) };
+const SETTINGS = writeSettings({
+  original: 'logo.png',
+  fingerprint: fingerprint(LOGO),
+  settings: { crop: { x: 0, y: 0, width: 16, height: 8 }, width: 16, height: 8, brightness: 0, contrast: 0, threshold: 128, method: 'threshold', invert: false },
+});
+const WITH_LOGO = FIXTURE_GLOBALS.replace('</globals>', '    <images>\n        <xbm name="logo" src="images/logo.xbm" />\n    </images>\n</globals>');
+const element = (name: string, extra = 'width="16" height="8"'): string => `    <u8g2gl_xbm name="${name}" x="0" y="0" ${extra} src="logo" />\n`;
+const badge = (inner: string): string => `<widget name="badge" extends="u8g2gl_obj">\n  <api />\n  <view>\n${inner}  </view>\n</widget>\n`;
+
+/** A project with one imported image, used in two screens and a widget's template. */
+async function withLogo(page: Page, files: Record<string, string> = {}): Promise<void> {
+  await restart(page, {
+    files: {
+      'globals.xml': WITH_LOGO,
+      [OTHER]: screen('other', element('one')),
+      [THIRD]: screen('third', element('two')),
+      [BADGE]: badge(element('three')),
+      'images/logo.xbm': writeXbm('logo', LOGO),
+      'images/originals/logo.json': SETTINGS,
+      ...files,
+    },
+  });
+  mkdirSync(session!.file('images/originals'), { recursive: true });
+  writeFileSync(session!.file('images/originals/logo.png'), whitePng(16, 8));
+}
+
+const adjustButton = (page: Page): Locator => globalsForm(page).getByRole('button', { name: 'Adjust image…' });
+
+async function openAdjust(page: Page): Promise<void> {
+  await openFile(page, 'globals.xml');
+  await adjustButton(page).click();
+  await expect(page.getByRole('dialog', { name: 'Adjust image' })).toBeVisible();
+  await expect(number(page, 'Width')).toBeVisible();
+  await expect(dialog(page).getByRole('checkbox', { name: /Keep the original/ })).toHaveCount(0);
+}
+
+async function setWidth(page: Page, width: number): Promise<void> {
+  await number(page, 'Width').fill(String(width));
+  await number(page, 'Width').press('Tab');
+}
+
+test('adjusting a changed size lists the elements, then changes two screens and a widget, one undo step each @cross-browser', async ({ page }) => {
+  await withLogo(page);
+  await openAdjust(page);
+  await setWidth(page, 32);
+  await press(page, 'Save');
+  await expect(question(page)).toContainText('The image is now 32×16. Save these files to match the image.');
+  await expect(question(page).locator('li')).toHaveText([`${OTHER}: one`, `${THIRD}: two`, `${BADGE}: three`]);
+  await page.screenshot({ path: test.info().outputPath('size-list.png') });
+  // Nothing is written until it is confirmed.
+  expect(xbm('images/logo.xbm').width).toBe(16);
+  await question(page).getByRole('button', { name: 'Change them' }).click();
+
+  for (const file of [OTHER, THIRD, BADGE]) await expect.poll(() => textOf(page, file)).toContain('width="32" height="16"');
+  expect(xbm('images/logo.xbm')).toMatchObject({ width: 32, height: 16 });
+  expect(JSON.parse(session!.read('images/originals/logo.json'))).toMatchObject({ width: 32, height: 16 });
+  // The XML is unsaved, like any edit.
+  expect(session!.read(OTHER)).toContain('width="16"');
+  for (const file of [OTHER, THIRD, BADGE]) {
+    await undo(page, file);
+    expect(await textOf(page, file)).toContain('width="16" height="8"');
+  }
+});
+
+test('an image adjusted at the same size asks nothing and changes no XML @cross-browser', async ({ page }) => {
+  await withLogo(page);
+  await openAdjust(page);
+  await dialog(page).getByRole('checkbox', { name: 'Invert' }).check();
+  await press(page, 'Save');
+  await expect.poll(() => xbm('images/logo.xbm').bytes).toEqual(new Array<number>(16).fill(0));
+  await expect(question(page)).toHaveCount(0);
+  expect(await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.documents.dirty.get().size)).toBe(0);
+  expect(generated('logo')).toEqual(xbm('images/logo.xbm').bytes);
+});
+
+test('a size that cannot be written, or an image from a prop, stops the change with nothing written @cross-browser', async ({ page }) => {
+  const consts = WITH_LOGO.replace('    <images>', '    <consts>\n        <int name="w" value="16" />\n    </consts>\n    <images>');
+  for (const [files, reason] of [
+    [{ [THIRD]: screen('third', element('two', 'width="#w" height="8"')), 'globals.xml': consts }, `'two' in ${THIRD} cannot change size: its width, “#w”, comes from a constant.`],
+    [{ [THIRD]: screen('third', element('two', 'width="16" height="8" bind_height="box_fill"')) }, 'its height is bound to a subject'],
+    [
+      {
+        [BADGE]: '<widget name="badge" extends="u8g2gl_obj">\n  <api>\n    <prop name="icon" type="image" default="logo" />\n  </api>\n  <view>\n    <u8g2gl_xbm name="inner" x="0" y="0" width="16" height="8" src="$icon" />\n  </view>\n</widget>\n',
+      },
+      `'inner' in ${BADGE} takes the image from the badge prop 'icon'`,
+    ],
+  ] as const) {
+    await withLogo(page, files);
+    await openAdjust(page);
+    await setWidth(page, 32);
+    await press(page, 'Save');
+    await expect(question(page)).toContainText(reason);
+    await expect(question(page)).toContainText('Nothing was written.');
+    expect(xbm('images/logo.xbm').width).toBe(16);
+    expect(session!.read('images/originals/logo.json')).toBe(SETTINGS);
+    expect(await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.documents.dirty.get().size)).toBe(0);
+  }
+});
+
+test('an image changed by hand is replaced only when asked, and one changed meanwhile not at all @cross-browser', async ({ page }) => {
+  const mine = writeXbm('logo', { ...LOGO, bytes: new Array<number>(16).fill(0x0f) });
+  await withLogo(page, { 'images/logo.xbm': mine });
+  await openAdjust(page);
+  await press(page, 'Save');
+  await expect(question(page)).toContainText('images/logo.xbm has been changed since it was imported');
+  await question(page).getByRole('button', { name: 'Cancel' }).click();
+  expect(session!.read('images/logo.xbm')).toBe(mine);
+
+  await adjustButton(page).click();
+  await expect(number(page, 'Width')).toBeVisible();
+  await press(page, 'Save');
+  await question(page).getByRole('button', { name: 'Replace it' }).click();
+  await expect.poll(() => xbm('images/logo.xbm').bytes).toEqual(LOGO.bytes);
+
+  await adjustButton(page).click();
+  await expect(number(page, 'Width')).toBeVisible();
+  session!.write('images/logo.xbm', mine);
+  await press(page, 'Save');
+  await expect(question(page)).toContainText('images/logo.xbm was changed while the window was open, so nothing was written.');
+  expect(session!.read('images/logo.xbm')).toBe(mine);
+});
+
+test('Adjust image… shows only with settings, and a damaged one or a missing original says why @cross-browser', async ({ page }) => {
+  await withLogo(page, { 'images/originals/logo.json': '{' });
+  await openFile(page, 'globals.xml');
+  await adjustButton(page).click();
+  await expect(question(page)).toContainText('the settings file is damaged: it is not JSON');
+
+  await restart(page, { files: { 'globals.xml': WITH_LOGO, 'images/logo.xbm': writeXbm('logo', LOGO), 'images/originals/logo.json': SETTINGS } });
+  await openFile(page, 'globals.xml');
+  await adjustButton(page).click();
+  await expect(question(page)).toContainText('The kept copy of the picture, images/originals/logo.png, could not be read');
+
+  await restart(page, { files: { 'globals.xml': WITH_LOGO, 'images/logo.xbm': writeXbm('logo', LOGO) } });
+  await openFile(page, 'globals.xml');
+  await expect(globalsForm(page).locator('[data-asset="logo"]')).toBeVisible();
+  await expect(adjustButton(page)).toHaveCount(0);
 });

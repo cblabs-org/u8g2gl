@@ -178,3 +178,37 @@ test('the canvas stays live with a widget the project lacks and a missing subjec
   await expect.poll(box).toEqual({ x: 120, y: 5, width: 70, height: 24 });
   await expect(canvas(page)).toHaveAttribute('data-stale', 'false');
 });
+
+test('a byte array copied as text opens the import window; words that hold none are refused as before @cross-browser', async ({ page }) => {
+  await open(page);
+  const before = await bufferText(page, OTHER);
+  const window = page.getByRole('dialog', { name: 'Import a picture' });
+  await onClipboard(page, 'static const unsigned char dot_bits[] = { 0x01, 0x03, 0x07, 0x0f, 0x1f, 0x3f, 0x7f, 0xff };');
+  await canvas(page).focus();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(window).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(window).toHaveCount(0);
+  expect(await bufferText(page, OTHER)).toBe(before);
+
+  await onClipboard(page, 'just some words');
+  await canvas(page).focus();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(note(page)).toContainText('Not pasted: ');
+  await expect(window).toHaveCount(0);
+  expect(await bufferText(page, OTHER)).toBe(before);
+});
+
+test('a picture on the system clipboard is pasted as a picture @cross-browser', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium lets a test put a picture on its clipboard without a prompt');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page);
+  await page.evaluate(async () => {
+    const drawing = new OffscreenCanvas(16, 8);
+    drawing.getContext('2d')!.fillRect(0, 0, 8, 8);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': await drawing.convertToBlob({ type: 'image/png' }) })]);
+  });
+  await canvas(page).focus();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(page.getByRole('dialog', { name: 'Import a picture' })).toBeVisible();
+});
