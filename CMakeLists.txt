@@ -79,12 +79,16 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/selector/u8g2gl_selector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_row_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/battery/u8g2gl_battery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_line.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_bar.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_scale.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_numbers.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_peak_chart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_bars.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_wifi.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
