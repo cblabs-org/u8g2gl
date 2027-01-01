@@ -105,9 +105,10 @@ const MANIFEST_RULES: readonly TagRule[] = [
 
 /**
  * The `<prop>` attributes only a framework manifest may write, so they are no
- * part of the schema: `overlaps`, `since` and `number_format`. See PropDef.
+ * part of the schema: `overlaps`, `since`,
+ * `values_since`, `multiline` and `number_format`. See PropDef.
  */
-export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'number_format']);
+export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'values_since', 'multiline', 'number_format']);
 
 /** The `<api>` attributes only a framework manifest may write: `since`. See ApiBlock. */
 export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since']);

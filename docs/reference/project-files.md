@@ -330,7 +330,7 @@ element; its manifest declares what the XML may set. `extends` must name an
 element with a manifest and a class: `u8g2gl_obj`, another class-backed
 built-in, or another widget. A drawing element has no class to extend.
 A widget extending `u8g2gl_label` derives from `u8g2gl_label`, or, if it may
-scroll or be turned or enlarged, from the class that can
+scroll, wrap, or be turned or enlarged, from the class that can
 ([the label's classes](elements/u8g2gl_label.md#c-classes)).
 
 <!-- check: widget -->

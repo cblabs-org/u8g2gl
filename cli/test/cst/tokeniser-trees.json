@@ -15286,11 +15286,11 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "512249f1b3abca69c50607408420f95c4246483834540bf3e43b70e5749f52ed",
+   "sha256": "a33d8f8282cc566e805ac07a219c44e80877ce4098d881ebbb9a82a22ac39a9f",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "66:1",
+    "endLoc": "78:1",
     "attributes": [
      [
       "name",
@@ -15310,7 +15310,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "65:3",
+      "endLoc": "77:3",
       "attributes": [
        [
         "label",
@@ -15326,31 +15326,31 @@
        ],
        [
         "description",
-        "One line of text, clipped, cut short with dots, or scrolled when it is too long.",
+        "Text on one line, clipped, cut short with dots or scrolled when it is too long, or on as many lines as it needs.",
         "3:51",
         "3:38"
        ],
        [
         "icon",
         "text-cursor",
-        "3:139",
-        "3:133"
+        "3:171",
+        "3:165"
        ],
        [
         "unused",
         "padding,bitmap_mode",
-        "3:160",
-        "3:152"
+        "3:192",
+        "3:184"
        ]
       ],
       "comments": [
-       " The class a label compiles to when it scrolls, is turned, or both, so\n         a design with none links no code for it: the first that has all the\n         label asks for. Their headers are beside this file. "
+       " The class a label compiles to when it scrolls, wraps, is turned, or is turned and scrolls, so\n         a design with none links no code for it: the first that has all the\n         label asks for. Their headers are beside this file. "
       ],
       "children": [
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:61",
+        "endLoc": "7:46",
         "attributes": [
          [
           "name",
@@ -15377,8 +15377,14 @@
           "4:55"
          ],
          [
+          "multiline",
+          "long_mode:wrap",
+          "4:77",
+          "4:66"
+         ],
+         [
           "help",
-          "The text shown, until bind_text drives it.",
+          "The text shown, until bind_text drives it. Under long_mode wrap a\n                line break in it starts a new line: Shift+Enter in the\n                designer, &#10; in XML.",
           "5:17",
           "5:11"
          ]
@@ -15388,191 +15394,197 @@
        },
        {
         "name": "prop",
-        "loc": "6:5",
-        "endLoc": "7:49",
-        "attributes": [
-         [
-          "name",
-          "font",
-          "6:17",
-          "6:11"
-         ],
-         [
-          "type",
-          "font",
-          "6:29",
-          "6:23"
-         ],
-         [
-          "setter",
-          "set_font",
-          "6:43",
-          "6:35"
-         ],
-         [
-          "required",
-          "true",
-          "6:63",
-          "6:53"
-         ],
-         [
-          "help",
-          "The font the text is drawn in.",
-          "7:17",
-          "7:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
         "loc": "8:5",
-        "endLoc": "11:59",
+        "endLoc": "9:49",
         "attributes": [
          [
           "name",
-          "align",
+          "font",
           "8:17",
           "8:11"
          ],
          [
           "type",
-          "enum",
-          "8:30",
-          "8:24"
+          "font",
+          "8:29",
+          "8:23"
          ],
          [
           "setter",
-          "set_align",
-          "8:44",
-          "8:36"
+          "set_font",
+          "8:43",
+          "8:35"
          ],
          [
-          "values",
-          "left,center,right",
-          "9:19",
+          "required",
+          "true",
+          "8:63",
+          "8:53"
+         ],
+         [
+          "help",
+          "The font the text is drawn in.",
+          "9:17",
           "9:11"
-         ],
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "10:5",
+        "endLoc": "13:59",
+        "attributes": [
          [
-          "default",
-          "left",
-          "9:47",
-          "9:38"
-         ],
-         [
-          "emit",
-          "U8G2GL_ALIGN_{VALUE^^}",
+          "name",
+          "align",
           "10:17",
           "10:11"
          ],
          [
-          "help",
-          "Horizontal text alignment within bounds.",
-          "11:17",
-          "11:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
-        "loc": "12:5",
-        "endLoc": "15:163",
-        "attributes": [
+          "type",
+          "enum",
+          "10:30",
+          "10:24"
+         ],
          [
-          "name",
-          "valign",
+          "setter",
+          "set_align",
+          "10:44",
+          "10:36"
+         ],
+         [
+          "values",
+          "left,center,right",
+          "11:19",
+          "11:11"
+         ],
+         [
+          "default",
+          "left",
+          "11:47",
+          "11:38"
+         ],
+         [
+          "emit",
+          "U8G2GL_ALIGN_{VALUE^^}",
           "12:17",
           "12:11"
          ],
          [
-          "type",
-          "enum",
-          "12:31",
-          "12:25"
-         ],
-         [
-          "setter",
-          "set_valign",
-          "12:45",
-          "12:37"
-         ],
-         [
-          "values",
-          "top,center,bottom",
-          "13:19",
+          "help",
+          "Horizontal text alignment within bounds.",
+          "13:17",
           "13:11"
-         ],
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "14:5",
+        "endLoc": "17:163",
+        "attributes": [
          [
-          "default",
-          "center",
-          "13:47",
-          "13:38"
-         ],
-         [
-          "emit",
-          "U8G2GL_VALIGN_{VALUE^^}",
+          "name",
+          "valign",
           "14:17",
           "14:11"
          ],
          [
-          "help",
-          "Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred. A style property, as align is.",
-          "15:17",
-          "15:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
-        "loc": "16:5",
-        "endLoc": "25:63",
-        "attributes": [
+          "type",
+          "enum",
+          "14:31",
+          "14:25"
+         ],
          [
-          "name",
-          "long_mode",
+          "setter",
+          "set_valign",
+          "14:45",
+          "14:37"
+         ],
+         [
+          "values",
+          "top,center,bottom",
+          "15:19",
+          "15:11"
+         ],
+         [
+          "default",
+          "center",
+          "15:47",
+          "15:38"
+         ],
+         [
+          "emit",
+          "U8G2GL_VALIGN_{VALUE^^}",
           "16:17",
           "16:11"
          ],
          [
-          "type",
-          "enum",
-          "16:34",
-          "16:28"
-         ],
-         [
-          "setter",
-          "set_long_mode",
-          "16:48",
-          "16:40"
-         ],
-         [
-          "values",
-          "clip,dots,scroll,scroll_circular",
-          "17:19",
+          "help",
+          "Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred. A style property, as align is.",
+          "17:17",
           "17:11"
-         ],
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "18:5",
+        "endLoc": "29:42",
+        "attributes": [
          [
-          "default",
-          "clip",
-          "17:62",
-          "17:53"
-         ],
-         [
-          "emit",
-          "U8G2GL_LONG_{VALUE^^}",
+          "name",
+          "long_mode",
           "18:17",
           "18:11"
          ],
          [
-          "help",
-          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots draws as many whole characters\n                as fit, then an ellipsis, aligned as fitting text is; scroll slides\n                the text to its end and back again; scroll_circular runs it\n                round one way, as a news ticker does. Under those two, text\n                that fits stays still, centred unless align says otherwise.\n                Labels are single-line, so there is no wrap.",
-          "19:17",
+          "type",
+          "enum",
+          "18:34",
+          "18:28"
+         ],
+         [
+          "setter",
+          "set_long_mode",
+          "18:48",
+          "18:40"
+         ],
+         [
+          "values",
+          "clip,dots,scroll,scroll_circular,wrap",
+          "19:19",
           "19:11"
+         ],
+         [
+          "default",
+          "clip",
+          "19:67",
+          "19:58"
+         ],
+         [
+          "values_since",
+          "wrap:1.1",
+          "19:87",
+          "19:73"
+         ],
+         [
+          "emit",
+          "U8G2GL_LONG_{VALUE^^}",
+          "20:17",
+          "20:11"
+         ],
+         [
+          "help",
+          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots draws as many whole characters\n                as fit, then an ellipsis, aligned as fitting text is; scroll slides\n                the text to its end and back again; scroll_circular runs it\n                round one way, as a news ticker does. Under those two, text\n                that fits stays still, centred unless align says otherwise.\n                wrap carries on below, on as many lines as the height holds;\n                text still left over ends in an ellipsis. It cannot be used\n                with rotation or scale.",
+          "21:17",
+          "21:11"
          ]
         ],
         "comments": [],
@@ -15580,101 +15592,50 @@
        },
        {
         "name": "prop",
-        "loc": "26:5",
-        "endLoc": "28:76",
+        "loc": "30:5",
+        "endLoc": "32:76",
         "attributes": [
          [
           "name",
           "scroll_px_per_sec",
-          "26:17",
-          "26:11"
+          "30:17",
+          "30:11"
          ],
          [
           "type",
           "int",
-          "26:42",
-          "26:36"
+          "30:42",
+          "30:36"
          ],
          [
           "setter",
           "set_scroll_px_per_sec",
-          "26:55",
-          "26:47"
+          "30:55",
+          "30:47"
          ],
          [
           "default",
           "25",
-          "26:87",
-          "26:78"
+          "30:87",
+          "30:78"
          ],
          [
           "min",
           "0",
-          "26:96",
-          "26:91"
+          "30:96",
+          "30:91"
          ],
          [
           "max",
           "255",
-          "26:104",
-          "26:99"
+          "30:104",
+          "30:99"
          ],
          [
           "help",
           "Marquee scroll speed in pixels per second. Unused, and not\n                generated, unless long_mode is scroll or scroll_circular.",
-          "27:17",
-          "27:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
-        "loc": "29:5",
-        "endLoc": "32:35",
-        "attributes": [
-         [
-          "name",
-          "initial_delay_ms",
-          "29:17",
-          "29:11"
-         ],
-         [
-          "type",
-          "int",
-          "29:41",
-          "29:35"
-         ],
-         [
-          "setter",
-          "set_initial_delay_ms",
-          "29:54",
-          "29:46"
-         ],
-         [
-          "default",
-          "3000",
-          "29:85",
-          "29:76"
-         ],
-         [
-          "min",
-          "0",
-          "29:96",
-          "29:91"
-         ],
-         [
-          "max",
-          "65535",
-          "29:104",
-          "29:99"
-         ],
-         [
-          "help",
-          "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
-          "30:17",
-          "30:11"
+          "31:17",
+          "31:11"
          ]
         ],
         "comments": [],
@@ -15683,47 +15644,47 @@
        {
         "name": "prop",
         "loc": "33:5",
-        "endLoc": "36:65",
+        "endLoc": "36:35",
         "attributes": [
          [
           "name",
-          "static_dwell_ms",
+          "initial_delay_ms",
           "33:17",
           "33:11"
          ],
          [
           "type",
           "int",
-          "33:40",
-          "33:34"
+          "33:41",
+          "33:35"
          ],
          [
           "setter",
-          "set_static_dwell_ms",
-          "33:53",
-          "33:45"
+          "set_initial_delay_ms",
+          "33:54",
+          "33:46"
          ],
          [
           "default",
-          "5000",
-          "33:83",
-          "33:74"
+          "3000",
+          "33:85",
+          "33:76"
          ],
          [
           "min",
           "0",
-          "33:94",
-          "33:89"
+          "33:96",
+          "33:91"
          ],
          [
           "max",
           "65535",
-          "33:102",
-          "33:97"
+          "33:104",
+          "33:99"
          ],
          [
           "help",
-          "Dwell duration in milliseconds for text that fits within\n                bounds before signalling completion. Unused, and not generated,\n                unless long_mode is scroll or scroll_circular.",
+          "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
           "34:17",
           "34:11"
          ]
@@ -15734,55 +15695,49 @@
        {
         "name": "prop",
         "loc": "37:5",
-        "endLoc": "42:35",
+        "endLoc": "40:65",
         "attributes": [
          [
           "name",
-          "rotation",
+          "static_dwell_ms",
           "37:17",
           "37:11"
          ],
          [
           "type",
-          "enum",
-          "37:33",
-          "37:27"
+          "int",
+          "37:40",
+          "37:34"
          ],
          [
           "setter",
-          "set_rotation",
-          "37:47",
-          "37:39"
-         ],
-         [
-          "since",
-          "1.1",
-          "37:68",
-          "37:61"
-         ],
-         [
-          "values",
-          "0,90,180,270",
-          "38:19",
-          "38:11"
+          "set_static_dwell_ms",
+          "37:53",
+          "37:45"
          ],
          [
           "default",
-          "0",
-          "38:42",
-          "38:33"
+          "5000",
+          "37:83",
+          "37:74"
          ],
          [
-          "emit",
-          "{VALUE}",
-          "38:51",
-          "38:45"
+          "min",
+          "0",
+          "37:94",
+          "37:89"
+         ],
+         [
+          "max",
+          "65535",
+          "37:102",
+          "37:97"
          ],
          [
           "help",
-          "Degrees clockwise the text is turned within its box: 90 reads\n                down, 270 reads up. The box does not turn: width and height\n                are as seen on the screen, and align, valign and long_mode\n                follow the text.",
-          "39:17",
-          "39:11"
+          "Dwell duration in milliseconds for text that fits within\n                bounds before signalling completion. Unused, and not generated,\n                unless long_mode is scroll or scroll_circular.",
+          "38:17",
+          "38:11"
          ]
         ],
         "comments": [],
@@ -15790,95 +15745,227 @@
        },
        {
         "name": "prop",
-        "loc": "43:5",
-        "endLoc": "47:31",
+        "loc": "41:5",
+        "endLoc": "44:45",
         "attributes": [
          [
           "name",
-          "scale",
-          "43:17",
-          "43:11"
+          "line_spacing",
+          "41:17",
+          "41:11"
          ],
          [
           "type",
-          "enum",
-          "43:30",
-          "43:24"
+          "int",
+          "41:37",
+          "41:31"
          ],
          [
           "setter",
-          "set_scale",
-          "43:44",
-          "43:36"
+          "set_line_spacing",
+          "41:50",
+          "41:42"
          ],
          [
           "since",
           "1.1",
-          "43:62",
-          "43:55"
-         ],
-         [
-          "values",
-          "1,2",
-          "44:19",
-          "44:11"
+          "41:75",
+          "41:68"
          ],
          [
           "default",
-          "1",
-          "44:33",
-          "44:24"
+          "0",
+          "41:89",
+          "41:80"
          ],
          [
-          "emit",
-          "{VALUE}",
-          "44:42",
-          "44:36"
+          "min",
+          "-128",
+          "41:97",
+          "41:92"
+         ],
+         [
+          "max",
+          "127",
+          "41:108",
+          "41:103"
          ],
          [
           "help",
-          "How large the text is drawn: 1 is the font's own size, and 2\n                draws each of its pixels as four, so a large label needs no\n                second font.",
-          "45:17",
-          "45:11"
+          "Extra pixels between lines under long_mode wrap. Below 0 closes\n                them up; with font_mode solid each line is then painted over\n                the foot of the one above.",
+          "42:17",
+          "42:11"
          ]
         ],
         "comments": [],
         "children": []
        },
        {
-        "name": "bind",
-        "loc": "48:5",
-        "endLoc": "49:97",
+        "name": "prop",
+        "loc": "45:5",
+        "endLoc": "47:32",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "max_lines",
+          "45:17",
+          "45:11"
+         ],
+         [
+          "type",
+          "int",
+          "45:34",
+          "45:28"
+         ],
+         [
+          "setter",
+          "set_max_lines",
+          "45:47",
+          "45:39"
+         ],
+         [
+          "since",
+          "1.1",
+          "45:69",
+          "45:62"
+         ],
+         [
+          "default",
+          "0",
+          "45:83",
+          "45:74"
+         ],
+         [
+          "min",
+          "0",
+          "45:91",
+          "45:86"
+         ],
+         [
+          "max",
+          "255",
+          "45:99",
+          "45:94"
+         ],
+         [
+          "help",
+          "The most lines drawn under long_mode wrap; 0 for as many as the\n                height holds.",
+          "46:17",
+          "46:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "48:5",
+        "endLoc": "53:35",
+        "attributes": [
+         [
+          "name",
+          "rotation",
           "48:17",
           "48:11"
          ],
          [
           "type",
-          "string",
-          "48:34",
-          "48:28"
+          "enum",
+          "48:33",
+          "48:27"
          ],
          [
           "setter",
-          "bind_text",
-          "48:50",
-          "48:42"
+          "set_rotation",
+          "48:47",
+          "48:39"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "49:16",
+          "since",
+          "1.1",
+          "48:68",
+          "48:61"
+         ],
+         [
+          "values",
+          "0,90,180,270",
+          "49:19",
           "49:11"
          ],
          [
+          "default",
+          "0",
+          "49:42",
+          "49:33"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "49:51",
+          "49:45"
+         ],
+         [
           "help",
-          "Sets the text shown to a string subject's value, as it is.",
-          "49:37",
-          "49:31"
+          "Degrees clockwise the text is turned within its box: 90 reads\n                down, 270 reads up. The box does not turn: width and height\n                are as seen on the screen, and align, valign and long_mode\n                follow the text.",
+          "50:17",
+          "50:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "54:5",
+        "endLoc": "58:31",
+        "attributes": [
+         [
+          "name",
+          "scale",
+          "54:17",
+          "54:11"
+         ],
+         [
+          "type",
+          "enum",
+          "54:30",
+          "54:24"
+         ],
+         [
+          "setter",
+          "set_scale",
+          "54:44",
+          "54:36"
+         ],
+         [
+          "since",
+          "1.1",
+          "54:62",
+          "54:55"
+         ],
+         [
+          "values",
+          "1,2",
+          "55:19",
+          "55:11"
+         ],
+         [
+          "default",
+          "1",
+          "55:33",
+          "55:24"
+         ],
+         [
+          "emit",
+          "{VALUE}",
+          "55:42",
+          "55:36"
+         ],
+         [
+          "help",
+          "How large the text is drawn: 1 is the font's own size, and 2\n                draws each of its pixels as four, so a large label needs no\n                second font.",
+          "56:17",
+          "56:11"
          ]
         ],
         "comments": [],
@@ -15886,38 +15973,77 @@
        },
        {
         "name": "bind",
-        "loc": "50:5",
-        "endLoc": "51:132",
+        "loc": "59:5",
+        "endLoc": "60:97",
         "attributes": [
          [
           "name",
           "bind_text",
-          "50:17",
-          "50:11"
+          "59:17",
+          "59:11"
          ],
          [
           "type",
-          "int",
-          "50:34",
-          "50:28"
+          "string",
+          "59:34",
+          "59:28"
          ],
          [
           "setter",
           "bind_text",
-          "50:47",
-          "50:39"
+          "59:50",
+          "59:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "51:16",
-          "51:11"
+          "60:16",
+          "60:11"
+         ],
+         [
+          "help",
+          "Sets the text shown to a string subject's value, as it is.",
+          "60:37",
+          "60:31"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "61:5",
+        "endLoc": "62:132",
+        "attributes": [
+         [
+          "name",
+          "bind_text",
+          "61:17",
+          "61:11"
+         ],
+         [
+          "type",
+          "int",
+          "61:34",
+          "61:28"
+         ],
+         [
+          "setter",
+          "bind_text",
+          "61:47",
+          "61:39"
+         ],
+         [
+          "fmt",
+          "bind_text_fmt",
+          "62:16",
+          "62:11"
          ],
          [
           "help",
           "Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
-          "51:37",
-          "51:31"
+          "62:37",
+          "62:31"
          ]
         ],
         "comments": [],
@@ -15925,20 +16051,20 @@
        },
        {
         "name": "event",
-        "loc": "52:5",
-        "endLoc": "52:180",
+        "loc": "63:5",
+        "endLoc": "63:180",
         "attributes": [
          [
           "name",
           "scroll_cycle",
-          "52:18",
-          "52:12"
+          "63:18",
+          "63:12"
          ],
          [
           "help",
           "A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms.",
-          "52:38",
-          "52:32"
+          "63:38",
+          "63:32"
          ]
         ],
         "comments": [],
@@ -15946,20 +16072,20 @@
        },
        {
         "name": "event",
-        "loc": "53:5",
-        "endLoc": "53:115",
+        "loc": "64:5",
+        "endLoc": "64:161",
         "attributes": [
          [
           "name",
           "overflow_changed",
-          "53:18",
-          "53:12"
+          "64:18",
+          "64:12"
          ],
          [
           "help",
-          "Its text started or stopped being wider than its box, in any long_mode.",
-          "53:42",
-          "53:36"
+          "Its text started or stopped being wider than its box, in any long_mode; under wrap, having more lines than are drawn.",
+          "64:42",
+          "64:36"
          ]
         ],
         "comments": [],
@@ -15967,32 +16093,32 @@
        },
        {
         "name": "variant",
-        "loc": "57:5",
-        "endLoc": "58:73",
+        "loc": "68:5",
+        "endLoc": "69:73",
         "attributes": [
          [
           "class",
           "u8g2gl_scroll_label",
-          "57:21",
-          "57:14"
+          "68:21",
+          "68:14"
          ],
          [
           "when",
           "long_mode",
-          "57:48",
-          "57:42"
+          "68:48",
+          "68:42"
          ],
          [
           "values",
           "scroll,scroll_circular",
-          "57:67",
-          "57:59"
+          "68:67",
+          "68:59"
          ],
          [
           "props",
           "scroll_px_per_sec,initial_delay_ms,static_dwell_ms",
-          "58:21",
-          "58:14"
+          "69:21",
+          "69:14"
          ]
         ],
         "comments": [],
@@ -16000,86 +16126,119 @@
        },
        {
         "name": "variant",
-        "loc": "59:5",
-        "endLoc": "59:75",
+        "loc": "70:5",
+        "endLoc": "70:102",
         "attributes": [
          [
           "class",
-          "u8g2gl_turned_label",
-          "59:21",
-          "59:14"
-         ],
-         [
-          "when",
-          "rotation",
-          "59:48",
-          "59:42"
-         ],
-         [
-          "props",
-          "rotation",
-          "59:65",
-          "59:58"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "variant",
-        "loc": "60:5",
-        "endLoc": "60:69",
-        "attributes": [
-         [
-          "class",
-          "u8g2gl_turned_label",
-          "60:21",
-          "60:14"
-         ],
-         [
-          "when",
-          "scale",
-          "60:48",
-          "60:42"
-         ],
-         [
-          "props",
-          "scale",
-          "60:62",
-          "60:55"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "variant",
-        "loc": "61:5",
-        "endLoc": "62:73",
-        "attributes": [
-         [
-          "class",
-          "u8g2gl_turned_scroll_label",
-          "61:21",
-          "61:14"
+          "u8g2gl_wrap_label",
+          "70:21",
+          "70:14"
          ],
          [
           "when",
           "long_mode",
-          "61:55",
-          "61:49"
+          "70:46",
+          "70:40"
+         ],
+         [
+          "values",
+          "wrap",
+          "70:65",
+          "70:57"
+         ],
+         [
+          "props",
+          "line_spacing,max_lines",
+          "70:78",
+          "70:71"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "71:5",
+        "endLoc": "71:75",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_label",
+          "71:21",
+          "71:14"
+         ],
+         [
+          "when",
+          "rotation",
+          "71:48",
+          "71:42"
+         ],
+         [
+          "props",
+          "rotation",
+          "71:65",
+          "71:58"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "72:5",
+        "endLoc": "72:69",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_label",
+          "72:21",
+          "72:14"
+         ],
+         [
+          "when",
+          "scale",
+          "72:48",
+          "72:42"
+         ],
+         [
+          "props",
+          "scale",
+          "72:62",
+          "72:55"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "variant",
+        "loc": "73:5",
+        "endLoc": "74:73",
+        "attributes": [
+         [
+          "class",
+          "u8g2gl_turned_scroll_label",
+          "73:21",
+          "73:14"
+         ],
+         [
+          "when",
+          "long_mode",
+          "73:55",
+          "73:49"
          ],
          [
           "values",
           "scroll,scroll_circular",
-          "61:74",
-          "61:66"
+          "73:74",
+          "73:66"
          ],
          [
           "props",
           "scroll_px_per_sec,initial_delay_ms,static_dwell_ms",
-          "62:21",
-          "62:14"
+          "74:21",
+          "74:14"
          ]
         ],
         "comments": [],
@@ -16087,26 +16246,26 @@
        },
        {
         "name": "variant",
-        "loc": "63:5",
-        "endLoc": "63:82",
+        "loc": "75:5",
+        "endLoc": "75:82",
         "attributes": [
          [
           "class",
           "u8g2gl_turned_scroll_label",
-          "63:21",
-          "63:14"
+          "75:21",
+          "75:14"
          ],
          [
           "when",
           "rotation",
-          "63:55",
-          "63:49"
+          "75:55",
+          "75:49"
          ],
          [
           "props",
           "rotation",
-          "63:72",
-          "63:65"
+          "75:72",
+          "75:65"
          ]
         ],
         "comments": [],
@@ -16114,26 +16273,26 @@
        },
        {
         "name": "variant",
-        "loc": "64:5",
-        "endLoc": "64:76",
+        "loc": "76:5",
+        "endLoc": "76:76",
         "attributes": [
          [
           "class",
           "u8g2gl_turned_scroll_label",
-          "64:21",
-          "64:14"
+          "76:21",
+          "76:14"
          ],
          [
           "when",
           "scale",
-          "64:55",
-          "64:49"
+          "76:55",
+          "76:49"
          ],
          [
           "props",
           "scale",
-          "64:69",
-          "64:62"
+          "76:69",
+          "76:62"
          ]
         ],
         "comments": [],

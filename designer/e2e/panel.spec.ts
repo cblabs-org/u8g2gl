@@ -127,8 +127,9 @@ test('a property’s help is in a tooltip, on its ⓘ and its name, with its fac
   const helpText =
     'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, ' +
     'aligned as fitting text is; scroll slides the text to its end and back again; scroll_circular runs it round one way, as a news ticker does. ' +
-    'Under those two, text that fits stays still, centred unless align says otherwise. Labels are single-line, so there is no wrap.';
-  const facts = 'enum · clip | dots | scroll | scroll_circular · default clip';
+    'Under those two, text that fits stays still, centred unless align says otherwise. wrap carries on below, on as many lines as the height holds; ' +
+    'text still left over ends in an ellipsis. It cannot be used with rotation or scale.';
+  const facts = 'enum · clip | dots | scroll | scroll_circular | wrap · default clip';
 
   // --- No help inline under any field; each field's ⓘ is after its name ---
   await expect(panel(page).locator('.field-help')).toHaveCount(0);

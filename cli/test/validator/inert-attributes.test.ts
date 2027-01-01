@@ -37,6 +37,7 @@ describe('an attribute with no effect on its element', () => {
     ['invert on a log', `<u8g2gl_log ${TEXT.replace('6x10_tr', '5x7_mf')} invert="true" />`, 'invert'],
     ['a style override', `<u8g2gl_label ${TEXT} style_padding="2" />`, 'style_padding'],
     ['a scroll speed on a label that clips', `<u8g2gl_label ${TEXT} scroll_px_per_sec="40" />`, 'scroll_px_per_sec'],
+    ['line spacing on a label that scrolls', `<u8g2gl_label ${TEXT} long_mode="scroll" line_spacing="2" />`, 'line_spacing'],
     ['a scroll speed on a turned label that clips', `<u8g2gl_label ${TEXT} rotation="90" scroll_px_per_sec="40" />`, 'scroll_px_per_sec'],
     ['a scroll delay under dots', `<u8g2gl_label ${TEXT} long_mode="dots" initial_delay_ms="9" />`, 'initial_delay_ms'],
   ])('%s is a warning', (_, view, attribute) => {

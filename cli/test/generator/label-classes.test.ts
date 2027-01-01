@@ -42,7 +42,7 @@ function extending(name: string, base: string, view: string): string {
 }
 
 /** The fixture's project with one screen of these elements, and these widgets, generated. */
-function build(elements: string, widgets: readonly string[] = []): ReturnType<typeof generate> {
+function build(elements: string, widgets: readonly string[] = [], errors: readonly string[] = []): ReturnType<typeof generate> {
   const project = widgets.map((xml, index) => {
     const parsed = parseWidgetManifestFile(xml, `widgets/w${index}/w${index}.xml`);
     expect(parsed.diagnostics).toEqual([]);
@@ -58,7 +58,7 @@ function build(elements: string, widgets: readonly string[] = []): ReturnType<ty
     compiledAssets,
   });
   // An attribute only the scrolling class has is a warning on the plain one.
-  expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  expect(result.diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code}: ${d.message}`)).toEqual(errors);
   return result;
 }
 
@@ -81,6 +81,8 @@ describe('the class a label compiles to', () => {
     ['long_mode="dots"', 'u8g2gl_label'],
     ['long_mode="scroll"', 'u8g2gl_scroll_label'],
     ['long_mode="scroll_circular"', 'u8g2gl_scroll_label'],
+    ['long_mode="wrap"', 'u8g2gl_wrap_label'],
+    ['long_mode="wrap" rotation="0" scale="1"', 'u8g2gl_wrap_label'],
     ['rotation="0" scale="1"', 'u8g2gl_label'],
     ['rotation="90"', 'u8g2gl_turned_label'],
     ['long_mode="dots" scale="2"', 'u8g2gl_turned_label'],
@@ -95,7 +97,7 @@ describe('the class a label compiles to', () => {
     expect(file(result, 'ui.hpp')).toContain(`extern ${cls}& ui_s_one;`);
     if (cls === 'u8g2gl_label') {
       // Naming the scrolling class anywhere is what would link it.
-      for (const { path, content } of result.files) expect(content, path).not.toMatch(/u8g2gl_(scroll|turned)/);
+      for (const { path, content } of result.files) expect(content, path).not.toMatch(/u8g2gl_(scroll|turned|wrap)/);
     }
   });
 
@@ -119,6 +121,36 @@ describe('the class a label compiles to', () => {
       `<view>${label('line', 'long_mode="$mode"')}</view></widget>`;
     const result = build('<card name="c" x="0" y="0" width="60" height="10" mode="dots" />', [card]);
     expect(file(result, 'ui_screen_s.cpp')).toContain('static u8g2gl_scroll_label ui_obj_c_line;');
+  });
+
+  it('wraps with its own settings and no scrolling or turning ones', () => {
+    const unit = file(build(label('one', 'long_mode="wrap" line_spacing="-1" max_lines="3" scroll_px_per_sec="9"')), 'ui_screen_s.cpp');
+    expect(unit).toContain('ui_obj_one.set_long_mode(U8G2GL_LONG_WRAP);');
+    expect(unit).toContain('ui_obj_one.set_line_spacing(-1);');
+    expect(unit).toContain('ui_obj_one.set_max_lines(3);');
+    expect(unit).not.toContain('set_scroll_px_per_sec');
+    expect(file(build(label('one', 'long_mode="scroll" max_lines="3"')), 'ui_screen_s.cpp')).not.toContain('set_max_lines');
+  });
+
+  it('is refused where no class does all that is asked', () => {
+    const news = extending('news', 'u8g2gl_label', '<view><u8g2gl_hline name="rule" x="0" y="9" width="60" /></view>');
+    const card =
+      '<widget name="card"><api><prop name="mode" type="enum" values="clip,wrap" default="clip" /></api>' +
+      `<view>${label('line', 'long_mode="$mode"')}</view></widget>`;
+    const use = (mode: string): string => `<card name="c" x="0" y="0" width="60" height="10" mode="${mode}" />`;
+    const code = DIAGNOSTIC_CODES.OVERCONSTRAINED;
+    build(label('one', 'long_mode="wrap" scale="2"'), [], [
+      `${code}: <u8g2gl_label> 'one' has long_mode="wrap", which cannot be used with scale. Remove one.`,
+    ]);
+    build(label('a', 'long_mode="wrap"', 'news') + label('b', 'long_mode="scroll"', 'news'), [news], [
+      `${code}: <news> 'a' has long_mode="wrap", which cannot be used with long_mode="scroll" or "scroll_circular" on any <news>, as they share one class. Remove one.`,
+    ]);
+    build(use('wrap'), [card], [
+      `${code}: <u8g2gl_label> 'line' is given long_mode="wrap" by a widget's property, and its class is chosen from what the element itself says. Write long_mode="wrap" on the element.`,
+    ]);
+    expect(file(build(use('clip'), [card]), 'ui_screen_s.cpp')).toContain('static u8g2gl_scroll_label ui_obj_c_line;');
+    const all = build(label('a', 'long_mode="wrap"', 'news') + label('b', 'long_mode="dots"', 'news'), [news]);
+    expect(file(all, 'wd_news_view.hpp'.replace('wd_', ''))).toContain('u8g2gl_wrap_label');
   });
 
   it('asks only for what a widget prop may supply, not for every class', () => {

@@ -68,6 +68,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_scroll_label.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_wrap_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_turned_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_turned_scroll_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/glyph/u8g2gl_turned_glyph.cpp

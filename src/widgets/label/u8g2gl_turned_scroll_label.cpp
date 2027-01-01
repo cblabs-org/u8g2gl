@@ -29,8 +29,10 @@
 
 // What design_spec §18 states, held on the targets it is about: every supported
 // one has 4-byte pointers.
+#ifndef U8G2GL_EDITOR
 static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_turned_scroll_label) == 56,
               "a u8g2gl_turned_scroll_label is no longer 56 bytes on a 32-bit target (design_spec §18)");
+#endif
 
 // u8g2gl_turned_scroll_label
 // Out of line, so an element is set up by a call and not by a copy of its

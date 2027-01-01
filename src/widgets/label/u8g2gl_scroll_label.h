@@ -24,6 +24,7 @@
  *              and drawing overrides that move the text.
  *
  * Exported Classes:
+ * - u8g2gl_scroll_label_base: The class it derives from: u8g2gl_label in firmware.
  * - u8g2gl_scroll_label: A label whose text can scroll, inheriting from u8g2gl_label.
  *
  *     Overflow:
@@ -55,6 +56,15 @@
 #include "core/u8g2gl_types.h"
 #include "widgets/label/u8g2gl_label.h"
 
+// The editor builds every label as one class, so there a scrolling label can
+// wrap too. Firmware's holds nothing for it.
+#ifdef U8G2GL_EDITOR
+#include "widgets/label/u8g2gl_wrap_label.h"
+using u8g2gl_scroll_label_base = u8g2gl_wrap_label;
+#else
+using u8g2gl_scroll_label_base = u8g2gl_label;
+#endif
+
 // Forward declaration of U8G2 display class
 class U8G2;
 
@@ -65,12 +75,14 @@ class U8G2;
  * given a scrolling mode. Costs 16 bytes of RAM more than a u8g2gl_label on a
  * 32-bit target.
  */
-class u8g2gl_scroll_label : public u8g2gl_label {
+class u8g2gl_scroll_label : public u8g2gl_scroll_label_base {
 public:
     /** @brief Default constructor; the marquee's defaults are on its setters. */
     u8g2gl_scroll_label();
 
     // --- Overflow ([D-19]) ---
+
+    using u8g2gl_scroll_label_base::set_long_mode;
 
     /**
      * @brief Draw a still text: `clip` or `dots`, as u8g2gl_label does

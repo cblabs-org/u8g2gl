@@ -35,6 +35,8 @@
  * - VariantHome:       An element's variants and the manifest that declares them
  * - baseVariantOf():   The variant a hybrid's generated base derives from
  * - variantNeedsOf(), VariantNeed: What an instance asks for, and the plainest class with it
+ * - unmetNeedOf():     What an instance asks for that its class does not have
+ * - UnmetNeed:         That prop, its value and what it conflicts with
  * - unusedPropsOf():   The variant props an instance's class does not have
  */
 
@@ -45,9 +47,17 @@ import type { EffectiveManifest, ManifestRegistry } from './manifest-registry.js
 /** An element's attributes as written, before `$prop` substitution. */
 export type WrittenAttributes = Readonly<Record<string, unknown>>;
 
+// needOf
+// What a condition answers, as a key: a prop may be a condition twice, each time
+// for other values of it, and only a class with the same values answers that one.
+//   condition — one of a variant's
+function needOf(condition: VariantCondition): string {
+  return [condition.when, ...condition.values].join(' ');
+}
+
 // askedFor
-// What one element's written attributes ask of the variants of `source`, by the
-// prop that asks.
+// What one element's written attributes ask of the variants of `source`, by
+// needOf(). A value that is not yet known asks for the prop's first condition.
 //   source   — the framework manifest declaring the variants
 //   manifest — the element's own, whose default an unwritten prop takes
 //   written  — its attributes as written
@@ -57,18 +67,22 @@ function askedFor(
   written: WrittenAttributes,
 ): ReadonlyMap<string, VariantCondition> {
   const asked = new Map<string, VariantCondition>();
+  const met = new Set<string>();
   for (const condition of (source.declared.api.variants ?? []).flatMap((variant) => variant.conditions)) {
-    if (asked.has(condition.when)) continue;
+    const need = needOf(condition);
+    if (asked.has(need)) continue;
+    const isFirst = !met.has(condition.when);
+    met.add(condition.when);
     const prop = manifest.api.props.find((candidate) => candidate.name === condition.when);
     const value = String(written[condition.when] ?? prop?.default ?? '').trim();
     if (condition.values.length === 0) {
       // Against the element's own default, which a widget extending it may change.
       const own = source.api.props.find((candidate) => candidate.name === condition.when)?.default ?? '';
-      if (value !== '' && value !== own) asked.set(condition.when, condition);
+      if (value !== '' && value !== own) asked.set(need, condition);
       continue;
     }
     const known = (prop?.values ?? '').split(',').map((name) => name.trim());
-    if (condition.values.includes(value) || !known.includes(value)) asked.set(condition.when, condition);
+    if (condition.values.includes(value) || (isFirst && !known.includes(value))) asked.set(need, condition);
   }
   return asked;
 }
@@ -76,11 +90,11 @@ function askedFor(
 // variantWith
 // The first variant that has everything asked for; undefined when nothing is.
 //   source — the framework manifest declaring the variants
-//   asked  — the props that ask
+//   asked  — what is asked for, by needOf()
 function variantWith(source: EffectiveManifest, asked: ReadonlySet<string>): ClassVariant | undefined {
   if (asked.size === 0) return undefined;
-  const has = (variant: ClassVariant, when: string): boolean => variant.conditions.some((condition) => condition.when === when);
-  return (source.declared.api.variants ?? []).find((variant) => [...asked].every((when) => has(variant, when))) ?? widestVariantOf(source);
+  const has = (variant: ClassVariant, need: string): boolean => variant.conditions.some((condition) => needOf(condition) === need);
+  return (source.declared.api.variants ?? []).find((variant) => [...asked].every((need) => has(variant, need))) ?? widestVariantOf(source);
 }
 
 // variantFor
@@ -185,13 +199,81 @@ export function baseVariantOf(
 ): ClassVariant | undefined {
   const source = variantSourceOf(manifest, manifests);
   if (source === undefined) return undefined;
-  const asked = new Set<string>();
+  return variantWith(source, new Set(askedOfBase(source, manifest, manifests, instances).keys()));
+}
+
+// askedOfBase
+// All that a layout + C++ widget's instances, and those of widgets extending
+// it, ask of their one generated base.
+//   source — the framework manifest declaring the variants
+//   manifest, manifests, instances — as baseVariantOf()'s
+function askedOfBase(
+  source: EffectiveManifest,
+  manifest: EffectiveManifest,
+  manifests: ManifestRegistry,
+  instances: Iterable<VariantInstance>,
+): ReadonlyMap<string, VariantCondition> {
+  const asked = new Map<string, VariantCondition>();
   for (const { tag, written } of instances) {
     const used = manifests.get(tag);
     if (used === undefined || !used.chain.includes(manifest.name) || variantSourceOf(used, manifests) !== source) continue;
-    for (const when of askedFor(source, used, written).keys()) asked.add(when);
+    for (const [need, condition] of askedFor(source, used, written)) asked.set(need, condition);
   }
-  return variantWith(source, asked);
+  return asked;
+}
+
+/** What an instance asks for that the class it compiles to does not have. */
+export interface UnmetNeed {
+  /** The prop that asks. */
+  readonly when: string;
+  /** Its value, after `$prop` substitution. */
+  readonly value: string;
+  /** What no class has together with it, as the author would write it; empty when only a `$prop` hid the value. */
+  readonly others: readonly string[];
+  /** The widget whose instances share one class; undefined when this one has its own. */
+  readonly shared?: string;
+}
+
+/**
+ * @brief What an instance asks for that its class cannot do: no class has all
+ *        that it, or the instances it shares one with, ask for; or a `$prop`
+ *        gives it a value its class was not chosen for.
+ *
+ * @param manifest  The element's effective manifest.
+ * @param manifests The registry.
+ * @param written   Its attributes as written.
+ * @param resolved  The same after `$prop` substitution.
+ * @param instances Every element the screens use.
+ * @return The first such need, or undefined when the class has them all.
+ */
+export function unmetNeedOf(
+  manifest: EffectiveManifest,
+  manifests: ManifestRegistry,
+  written: WrittenAttributes,
+  resolved: WrittenAttributes,
+  instances: Iterable<VariantInstance>,
+): UnmetNeed | undefined {
+  const source = variantSourceOf(manifest, manifests);
+  if (source === undefined) return undefined;
+  // The class is the instance's own, or that of the widget nearest the element,
+  // from whose generated base every later widget's derives.
+  const nearest = manifest.chain.slice(0, manifest.chain.indexOf(source.name)).at(-1);
+  const base = nearest === undefined ? undefined : manifests.get(nearest);
+  const all = base === undefined ? askedFor(source, manifest, written) : askedOfBase(source, base, manifests, instances);
+  const variant = variantWith(source, new Set(all.keys()));
+  const has = new Set((variant?.conditions ?? []).map(needOf));
+  for (const [need, condition] of askedFor(source, manifest, resolved)) {
+    if (has.has(need)) continue;
+    const isHidden = base === undefined && !all.has(need);
+    const others = isHidden ? [] : [...all].filter(([other]) => other !== need).map(([, other]) => other);
+    return {
+      when: condition.when,
+      value: String(resolved[condition.when] ?? ''),
+      others: others.map(({ when, values }) => (values.length === 0 ? when : `${when}="${values.join('" or "')}"`)),
+      ...(base === undefined ? {} : { shared: base.name }),
+    };
+  }
+  return undefined;
 }
 
 /**
@@ -211,8 +293,8 @@ export function variantNeedsOf(
 ): readonly VariantNeed[] {
   const source = variantSourceOf(manifest, manifests);
   if (source === undefined) return [];
-  return [...askedFor(source, manifest, written).keys()].flatMap((when) => {
-    const plainest = variantWith(source, new Set([when]));
+  return [...askedFor(source, manifest, written)].flatMap(([need, { when }]) => {
+    const plainest = variantWith(source, new Set([need]));
     return plainest === undefined ? [] : [{ when, className: plainest.className }];
   });
 }

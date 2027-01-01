@@ -30,6 +30,7 @@
  * - u8g2gl_overflow_t: Clip to the object's own box, or to its parent's clip
  * - u8g2gl_long_mode_t: Label overflow behaviour, for a text that stays still ([D-19])
  * - u8g2gl_scroll_mode_t: The label modes that scroll, which only u8g2gl_scroll_label takes
+ * - u8g2gl_wrap_mode_t: The long_mode value that draws more than one line
  * - u8g2gl_event_t: The input events an application dispatches (§12.1)
  * - u8g2gl_trigger_t: What an element's event fires on (§12.3)
  * - u8g2gl_adjust_t: What an element being adjusted is told (§12.5)
@@ -128,15 +129,11 @@ enum u8g2gl_overflow_t : uint8_t {
 };
 
 // How a label shows text wider than its box ([D-19], design_spec.md §6.3), the
-// `long_mode` attribute. One property with two enum types, because the modes
-// need two classes: u8g2gl_label draws a still text and takes this type only,
-// and u8g2gl_scroll_label takes this one and u8g2gl_scroll_mode_t. So asking a
-// plain label to scroll is refused by the compiler, never ignored on the device.
-//
-// `wrap` is deliberately NOT offered, unlike LVGL's long_mode. U8G2GL labels
-// are single-line by design (no runtime layout pass, [D-7]); a user arriving
-// from LVGL Pro will look for it, so the omission is documented here rather
-// than left to be discovered as a missing enumerator.
+// `long_mode` attribute. One property with three enum types, because the modes
+// need classes of their own: u8g2gl_label draws one still line and takes this
+// type only, u8g2gl_scroll_label also takes u8g2gl_scroll_mode_t, and
+// u8g2gl_wrap_label also takes u8g2gl_wrap_mode_t. So asking a plain label to
+// scroll or wrap is refused by the compiler, never ignored on the device.
 //
 // Enumerator spelling matches the manifest's `emit="U8G2GL_LONG_{VALUE^^}"`
 // (design_spec.md §13.7) — U8G2GL_LONG_*, not U8G2GL_LONG_MODE_*.
@@ -150,6 +147,12 @@ enum u8g2gl_long_mode_t : uint8_t {
 enum u8g2gl_scroll_mode_t : uint8_t {
     U8G2GL_LONG_SCROLL = 2,           ///< Marquee that reverses at each end.
     U8G2GL_LONG_SCROLL_CIRCULAR = 3,  ///< Marquee that wraps round, endlessly.
+};
+
+// The long_mode value that draws more than one line, which only a
+// u8g2gl_wrap_label takes.
+enum u8g2gl_wrap_mode_t : uint8_t {
+    U8G2GL_LONG_WRAP = 4,  ///< Fills the width and carries on below.
 };
 
 // Inline helper
