@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="status">
+    <view>
+        <!-- Made-up values: each element at the smallest size advised, and two larger. -->
+        <u8g2gl_battery name="bat_s" x="0" y="2" width="16" height="9" bind_value="sweep" bind_charging="plugged_in" />
+        <u8g2gl_battery name="bat_m" x="22" y="0" width="20" height="12" bind_value="sweep" bind_charging="plugged_in" />
+        <u8g2gl_battery name="bat_l" x="48" y="0" width="30" height="16" bind_value="sweep" bind_charging="plugged_in" />
+        <u8g2gl_battery name="bat_up" x="86" y="0" width="14" height="24" orientation="vertical" bind_value="sweep" bind_charging="plugged_in" />
+        <u8g2gl_label name="percent" x="0" y="20" width="78" height="10" font="u8g2_font_6x10_tr" bind_text="sweep" bind_text_fmt="%d %%" />
+        <u8g2gl_signal name="wifi_s" x="112" y="0" width="12" height="9" type="wifi" bind_value="made_up" />
+        <u8g2gl_signal name="wifi_m" x="130" y="0" width="16" height="12" type="wifi" bind_value="made_up" />
+        <u8g2gl_signal name="wifi_l" x="152" y="0" width="22" height="16" type="wifi" bind_value="made_up" />
+        <u8g2gl_signal name="bars_s" x="112" y="18" width="12" height="9" type="bars" bind_value="made_up" />
+        <u8g2gl_signal name="bars_m" x="130" y="18" width="16" height="12" type="bars" bind_value="made_up" />
+        <u8g2gl_signal name="bars_l" x="152" y="18" width="22" height="16" type="bars" bind_value="made_up" />
+        <u8g2gl_label name="dbm" x="182" y="4" width="74" height="10" font="u8g2_font_6x10_tr" bind_text="made_up" bind_text_fmt="%d dBm" />
+        <!-- The strongest network the board can hear. -->
+        <u8g2gl_signal name="real" x="0" y="44" width="24" height="18" type="wifi" bind_value="real_wifi" />
+        <u8g2gl_signal name="real_bars" x="32" y="46" width="20" height="14" type="bars" bind_value="real_wifi" />
+        <u8g2gl_label name="real_dbm" x="60" y="49" width="196" height="10" font="u8g2_font_6x10_tr" bind_text="real_wifi" bind_text_fmt="Strongest network: %d dBm" />
+    </view>
+</screen>

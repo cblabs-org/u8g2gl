@@ -92,7 +92,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Each chart showing a series | 20 for the binding, and 8 after the first | about 50 | RAM measured in 1.0; flash estimated |
 | Chart, one kind | 48 to 60 | 1100 to 1500 | part compiled, part estimate: [3.2](3.2-chart/PROJECT.md#what-it-is-expected-to-cost) |
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
-| Battery / signal | 48 to 56 / 56 to 64 | 1376 to 2324 / 1004 to 1890 | **firmware**, three boards, trial code: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
+| Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
 | Icon menu / page dots | 40 / 32 | 1000 / 300 | estimate: phase 2's list |
 | Spinner | 32 to 36 | 300 to 500 | estimate, with nothing close to compare |
 
@@ -149,3 +149,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | The owner approved building 3.2, with decisions 6, 7, 10 and 11 as recommended |
 | 2027-01-01 | [3.3](3.3-battery-signal/PROJECT.md) planned in detail, with decisions 12 to 18 added, for the owner's review. Its flash estimate here was two to three times too low, and is corrected |
 | 2027-01-01 | The owner approved building 3.3, with decisions 8 and 12 to 18 as recommended |
+| 2027-01-01 | 3.3 built, for the owner's review. Its board test waits for 3.4 and 3.5 |

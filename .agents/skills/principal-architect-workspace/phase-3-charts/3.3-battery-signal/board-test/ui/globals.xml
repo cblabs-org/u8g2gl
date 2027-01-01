@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="sweep" value="-1" />
+        <bool name="plugged_in" value="false" />
+        <int name="made_up" value="0" />
+        <int name="real_wifi" value="0" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+</globals>

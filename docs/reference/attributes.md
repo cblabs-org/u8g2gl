@@ -27,6 +27,9 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <enum name="weather" values="clear,cloud,rain" value="clear" />
         <series name="outside" type="int16" length="96" />
         <series name="bands" type="uint8" length="16" />
+        <int name="wifi_strength" value="0" />
+        <int name="battery_percent" value="-1" />
+        <bool name="plugged_in" value="false" />
     </subjects>
     <styles>
         <style name="body" font="u8g2_font_6x10_tr" />
@@ -782,6 +785,70 @@ chart (56 with peak marks) and the rest is its binding. The [series](optional-fe
 adds its own. Measured on 2027-01-01 as
 [the optional features were](optional-features.md#what-each-one-costs), with runtime
 and CLI 1.3.0.
+
+## Battery and signal
+
+The icons of a status bar. Bind each to a number and do no arithmetic for it:
+
+<!-- check: view -->
+```xml
+<u8g2gl_signal name="wifi" x="93" y="0" width="12" height="9" type="wifi" bind_value="wifi_strength" />
+<u8g2gl_battery name="battery" x="111" y="0" width="16" height="9"
+                bind_value="battery_percent" bind_charging="plugged_in" />
+```
+
+```cpp
+ui_set_wifi_strength(WiFi.RSSI());
+ui_set_battery_percent(percent);              // -1 when you cannot tell
+ui_set_plugged_in(digitalRead(USB_PIN));
+```
+
+**A [`<u8g2gl_signal>`](elements/u8g2gl_signal.md)** has four steps. `type="wifi"` is a
+dot with up to three arcs, and `type="bars"` is four bars, for a mobile network.
+`min_value` lights the first step and `max_value` all four. The defaults, -90 and
+-50, suit Wi-Fi. For a modem that reports 0 to 4 bars write `min_value="1"
+max_value="4"`; for one that reports 0 to 31, `min_value="2" max_value="20"` is a
+start.
+
+**A cross means not known.** `WiFi.RSSI()` gives 0 while there is no connection, so
+when the whole range is below zero, 0 and above show the cross. For any range,
+`U8G2GL_NO_READING` does.
+
+**A bound signal does not flicker.** It changes step only when the strength is a
+quarter of a step past the line. `set_value()` from C++ shows exactly what it is
+given, so bind it if your readings wander.
+
+**A [`<u8g2gl_battery>`](elements/u8g2gl_battery.md)** fills pixel by pixel from 0 to
+100. At `low_value` and below, 20 unless you say otherwise, it shows an exclamation
+mark; while charging, a bolt; below 0, a question mark. Start its subject at `-1`, or
+it looks empty until the first reading. `orientation="vertical"` stands it up.
+
+**The percentage is yours to work out,** because it depends on the battery. For one
+lithium cell this is rough, but a start:
+
+```cpp
+int percent = constrain(map(millivolts, 3300, 4200, 0, 100), 0, 100);
+```
+
+**Sizes:** from 16x9 for a battery, 12x9 for `wifi` and 12x8 for `bars`. Smaller ones
+work, but some levels look the same.
+
+### What they cost
+
+Bytes added to a program that already has the subjects:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First battery | 48 | 2276 | 2618 | 1596 |
+| `bind_charging` | 16 to 24 | 212 | 218 | 88 |
+| Each further battery | 48 | 52 | 104 | 60 |
+| First signal, `wifi` | 56 to 64 | 2008 | 2498 | 1472 |
+| First signal, `bars` | 56 to 64 | 1692 | 2200 | 1176 |
+| `wifi` beside `bars` | 0 | 516 | 558 | 416 |
+| Each further signal | 48 to 56 | 64 to 72 | 128 to 130 | 68 |
+
+Each kind of signal is in your firmware only if some element uses it. Measured on
+2027-01-01 with runtime and CLI 1.3.0.
 
 ## Events
 

@@ -1,6 +1,6 @@
 # 3.3: battery and signal
 
-**Status: approved to build, 2027-01-01.**
+**Status: built, 2027-01-01. The board test is not yet run.**
 **Roadmap:** project 3.3 of [phase 3](../PLAN.md). Needs 2.5's range and 3.1's "no reading"
 value, both in `phase-3`.
 **Branch:** `project/3.3-battery-signal`, one pull request into `phase-3`, merge commit, after
@@ -74,27 +74,25 @@ a plus sign: WO1 draws a better one for large sizes.
 
 ## What it costs
 
-Measured in compiled firmware on an ESP32, ESP32-C3 and RP2040, with the trial's code. The
-final code will differ a little. Nothing for firmware that uses neither.
+Measured in compiled firmware on an ESP32, ESP32-C3 and RP2040, with the finished code.
+Nothing for firmware that uses neither.
 
-| | RAM | Flash | Phase plan's estimate |
+| | RAM | Flash | In the plan, from the trial |
 |---|---:|---:|---|
-| First battery | 48 to 56 | 1376 to 2324 | 32 to 36 RAM, 500 to 700 flash |
-| `bind_charging` | 16 to 32 | 72 to 188 | none |
-| Each further battery | 48 to 64 | 44 to 92 | none |
-| First signal, bars | 56 to 64 | 1004 to 1726 | 32 to 36 RAM, 500 to 700 flash |
-| First signal, Wi-Fi fan | 56 to 64 | 1124 to 1890 | none |
-| Using both kinds | 0 | 376 to 460 more than bars alone | none |
-| Each further signal | 48 to 56 | 44 to 100 | none |
-| A battery and bars, with charging | 128 | 2284 to 3844 | none |
+| First battery | 48 | 1596 to 2618 | 48 to 56 RAM, 1376 to 2324 flash |
+| `bind_charging` | 16 to 24 | 88 to 218 | 16 to 32 RAM, 72 to 188 flash |
+| Each further battery | 48 | 52 to 104 | 44 to 92 flash |
+| First signal, bars | 56 to 64 | 1176 to 2200 | 1004 to 1726 flash |
+| First signal, Wi-Fi fan | 56 to 64 | 1472 to 2498 | 1124 to 1890 flash |
+| Using both kinds | 0 | 484 to 686 more than bars alone | 376 to 460 more |
+| Each further signal | 48 to 56 | 64 to 130 | 44 to 100 flash |
+| A battery and a fan, with charging | 124 to 128 | 2884 to 4798 | |
 
-**The flash estimate was wrong by a factor of two to three.** It compared these with the
-switch's own code and left out the parts an element brings with it. The RAM estimate was for
-the element alone, which is right: 32 bytes for a battery and 36 for a signal. The rest is its
-binding and its place on the screen.
-
-Of the battery's flash, standing upright is 168 to 232. Of the signal's, the margin in
-decision 14 is 80 to 96.
+**The finished code takes 13 to 16% more flash than the trial for a battery, 17 to 27% for bars
+and 31 to 32% for the fan.** It adds what the trial left out: `padding`, a charge or range of any size,
+and drawing each pixel once, so that `draw_color="xor"` comes out whole. RAM is as planned or
+less. Alone, a battery takes 28 bytes and a signal 36; the rest is the binding and the place on
+the screen.
 
 ## Work orders
 
@@ -162,3 +160,4 @@ steadier or rougher. **Read in the source:** what `WiFi.RSSI()` gives when not c
 | 2027-01-01 | Drafted for the owner's review |
 | 2027-01-01 | The owner likes the bars and wants them kept, but for mobile signal, and asked for a Wi-Fi symbol and whether U8g2's own fonts are used. Wi-Fi fan added, fonts compared, decisions 17 and 18 added |
 | 2027-01-01 | **Approved by the owner in the phase 3 session** ("Approve 3.3"), with decisions 8 and 12 to 18 as recommended |
+| 2027-01-01 | Built. Two things the plan did not say: a framework manifest may name the size an element starts at (`start_size`), which the chart now uses too, and the progress bar's icon is a percent sign. The fan takes the most more flash than planned, 31 to 32% |
