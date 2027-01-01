@@ -43,6 +43,7 @@
  *     - testRun:        Run and its parity verdict
  *     - generate:       Generate behind `u8g2gl design`, where the host has it
  *     - replaceGuard:   Asks before Generate replaces an edited file
+ *     - imageImport:    The import window, while it is open
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - canvasEditor:   The canvas's one edit path, whose undo stops its commands close
  *     - commands:       Undo, redo, copy, paste and the canvas's other commands, for its keys, the tree's and the toolbar
@@ -100,6 +101,7 @@ import { MemberGuard } from './editing/member-guard';
 import { schemaRaise } from './editing/schema-raise';
 import { classifyProjectFile } from './project/project-model';
 import { LocalGenerate } from './project/generate';
+import { ImageImport } from './image-import/image-import';
 import { ReplaceGuard } from './project/replace-guard';
 import { SelectionModel } from './selection/selection-model';
 import { Observable } from './state/observable';
@@ -271,6 +273,8 @@ export class Workspace {
   readonly canvasElement = new Observable<HTMLElement | undefined>(undefined);
   /** The guard on Generate replacing a generated file the author has edited, in a folder or on the host. */
   readonly replaceGuard = new ReplaceGuard();
+  /** The import window: opened with a picture or pasted C, and hands back an image. */
+  readonly imageImport = new ImageImport();
 
   /**
    * @param fs   The project's files, connected.

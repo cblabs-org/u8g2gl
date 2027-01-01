@@ -64,6 +64,7 @@ import { PreReleaseBanner } from './pre-release-banner';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { ReplaceDialog } from './replace-dialog';
+import { ImageImportDialog } from '../image-import/image-import-dialog';
 import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';
 import { ProjectOfferContext, type ProjectOffer } from './project-menu';
@@ -264,6 +265,7 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
         </div>
         <MemberGuardDialog />
         <ReplaceDialog />
+        <ImageImportDialog />
         <ToolchainInstallDialog />
         <HandOffScreen />
         {__U8G2GL_STATIC__ && account !== undefined ? <AccountBoxHost account={account} /> : null}

@@ -1,0 +1,63 @@
+/*
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2027 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/src/image-import/image-import.css
+ * Purpose: The import window (image-import-dialog.tsx): two columns that fit a
+ *          1024 by 700 window, in the shell's own colours. It scrolls inside
+ *          itself in a smaller one, never the page.
+ */
+
+.hand-off.image-import { width: 980px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; font-size: 12px; }
+.image-import fieldset { margin: 0 0 8px; padding: 0; border: 0; min-width: 0; }
+.image-import legend { padding: 0; margin-bottom: 4px; color: var(--text); }
+.image-import input[type='number'] { width: 62px; }
+.image-import input[type='number'], .image-import input[type='text'] { padding: 1px 4px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 3px; font: inherit; }
+.image-import input:read-only[type='text'] { color: var(--text-dim); }
+.image-import input:focus-visible, .image-import .action:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.image-import .action:disabled { color: var(--text-dim); border-color: var(--border); cursor: default; }
+.image-import .action[aria-pressed='true'] { border-color: var(--accent); }
+.image-import label { display: inline-flex; align-items: center; gap: 4px; }
+.image-import code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+
+.ii-columns { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 0 20px; }
+.ii-column { min-width: 0; }
+.ii-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 8px; }
+.image-import fieldset.ii-row legend { float: left; margin: 0 12px 0 0; }
+.ii-list label { display: flex; margin-bottom: 4px; }
+fieldset.ii-list { max-height: 140px; overflow: auto; }
+.ii-number { display: inline-flex; align-items: center; gap: 4px; }
+.ii-slider { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ii-crop-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.ii-crop-numbers .ii-number { justify-content: space-between; }
+
+/* The picture, on a checkerboard so that transparency shows. */
+.ii-stage { position: relative; margin: 0 auto; overflow: hidden; touch-action: none; user-select: none; background: repeating-conic-gradient(#555 0% 25%, #777 0% 50%) 0 0 / 12px 12px; }
+.ii-stage canvas { display: block; width: 100%; height: 100%; }
+.ii-pixels { image-rendering: pixelated; }
+.ii-box { position: absolute; box-sizing: border-box; border: 1px solid #fff; outline: 1px solid #000; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.55); cursor: move; }
+.ii-handle { position: absolute; width: 10px; height: 10px; background: #fff; border: 1px solid #000; }
+.ii-handle-n, .ii-handle-nw, .ii-handle-ne { top: -1px; }
+.ii-handle-s, .ii-handle-sw, .ii-handle-se { bottom: -1px; }
+.ii-handle-w, .ii-handle-nw, .ii-handle-sw { left: -1px; }
+.ii-handle-e, .ii-handle-ne, .ii-handle-se { right: -1px; }
+.ii-handle-n, .ii-handle-s { left: calc(50% - 5px); cursor: ns-resize; }
+.ii-handle-e, .ii-handle-w { top: calc(50% - 5px); cursor: ew-resize; }
+.ii-handle-nw, .ii-handle-se { cursor: nwse-resize; }
+.ii-handle-ne, .ii-handle-sw { cursor: nesw-resize; }
+
+/* The finished image, lit on dark as the canvas draws it. */
+.ii-views { display: flex; gap: 12px; align-items: flex-start; }
+.ii-view { padding: 6px; background: #141414; border: 1px solid var(--border); overflow: auto; }
+.ii-view canvas { display: block; }
+.ii-view-enlarged { flex: none; width: 398px; height: 238px; display: flex; }
+.ii-view-enlarged canvas { margin: auto; flex: none; }
+.ii-view-actual { max-width: 150px; max-height: 238px; }
+.image-import .ii-cost { margin: 4px 0 8px; color: var(--text); }
+.image-import .ii-note { color: var(--text-dim); }
+.image-import .ii-problem { color: var(--warning); }
+.ii-foot { border-top: 1px solid var(--border); padding-top: 8px; }
+.ii-name { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; align-items: center; }
+.image-import .ii-name p { grid-column: 2; margin: 0; min-height: 1.45em; }
+.image-import p.ii-note { margin: 4px 0 8px; }
