@@ -1,0 +1,18 @@
+{
+  "u8g2gl_samples": 1,
+  "screens": ["screens/screen_networks.xml"],
+  "values": {},
+  "rows": {
+    "screens/screen_networks.xml": {
+      "found": [
+        { "text": "Home" },
+        { "text": "Guest" },
+        { "text": "Workshop" },
+        { "text": "Next door" },
+        { "text": "Cafe upstairs" },
+        { "text": "Printer" },
+        { "text": "Garage" }
+      ]
+    }
+  }
+}

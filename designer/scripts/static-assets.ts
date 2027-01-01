@@ -47,9 +47,11 @@ interface StaticSample {
 
 /**
  * The bundled samples, the finished projects of tutorials 1 to 3 in their order,
- * which the demo lists them in. Each must use built-in elements only. The
- * pictures are the landing page's, drawn from the runtime's own frames
- * (`landing/scripts/build-images.mjs`).
+ * then the samples of the controls (test/samples/), in the order the demo lists
+ * them. Each must use built-in elements only. The tutorials' pictures are the
+ * landing page's, drawn from the runtime's own frames
+ * (`landing/scripts/build-images.mjs`); the others are what `u8g2gl render`
+ * draws (test/samples/README.md).
  */
 export const STATIC_SAMPLES: readonly StaticSample[] = [
   {
@@ -72,6 +74,27 @@ export const STATIC_SAMPLES: readonly StaticSample[] = [
     folder: 'test/scenarios/settings/project',
     picture: 'landing/img/settings-menu.png',
     description: 'A three-screen settings menu with a focus ring and two sample sets',
+  },
+  {
+    id: 'alarm',
+    name: 'Alarm clock',
+    folder: 'test/samples/alarm/project',
+    picture: 'test/samples/alarm/picture.png',
+    description: 'One focus ring through two numbers, two checkboxes and a button',
+  },
+  {
+    id: 'sliders',
+    name: 'Sliders',
+    folder: 'test/samples/sliders/project',
+    picture: 'test/samples/sliders/picture.png',
+    description: 'Sliders and number steppers, to turn up and down',
+  },
+  {
+    id: 'menu',
+    name: 'Menu and lists',
+    folder: 'test/samples/menu/project',
+    picture: 'test/samples/menu/picture.png',
+    description: 'A menu that opens screens of radio buttons, a selector and a list',
   },
 ];
 
