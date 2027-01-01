@@ -135,6 +135,7 @@ import { pipelineOf } from './shared-model.js';
 import { configuredRadius } from './configured-radius.js';
 import { choiceDiagnostics } from './choice-rules.js';
 import { rangeDiagnostics } from './range-rules.js';
+import { seriesDiagnostics } from './series-rules.js';
 import { styleScope, type StyleScope } from './validate-widget-props.js';
 
 function createGeomDiagnostic(
@@ -1100,7 +1101,12 @@ function checkElements(
     checkImageSize(element, context, rules.images, emit);
     for (const diagnostic of [
       ...rangeDiagnostics(element, manifest, rules.styles(element), describeNode(element.node)),
-      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, describeNode(element.node))),
+      ...(rules.subjects === undefined
+        ? []
+        : [
+            ...choiceDiagnostics(element, manifest, rules.subjects, describeNode(element.node)),
+            ...seriesDiagnostics(element, manifest, rules.subjects, describeNode(element.node)),
+          ]),
     ]) {
       emit(element.node, diagnostic);
     }

@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import { exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { conditionHolds, exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -81,6 +81,10 @@ export interface FieldSpec {
   readonly unused?: true;
   /** The props that cannot be written beside this one (`excludes`, either way round). */
   readonly excludes?: readonly string[];
+  /** What another prop must be for this one to do anything (`used_when`): offered only then, or while written. */
+  readonly usedWhen?: string;
+  /** Whether what `usedWhen` names is that by default. */
+  readonly usedByDefault?: true;
   /** A font whose element lays text out in columns (`fixed_width`). */
   readonly fixedWidth?: true;
   /** The element's `<choice>`, on the prop that holds its options and the one that holds its value. */
@@ -202,6 +206,9 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
+    ...(prop.usedWhen === undefined
+      ? {}
+      : { usedWhen: prop.usedWhen, ...(conditionHolds(prop.usedWhen, () => undefined, manifest.api.props) ? { usedByDefault: true as const } : {}) }),
     ...(prop.fixedWidth === true ? { fixedWidth: true as const } : {}),
     source: manifest.propSources[i] ?? manifest.name,
   }));

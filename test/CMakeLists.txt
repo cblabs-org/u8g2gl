@@ -2469,6 +2469,44 @@ target_compile_options(test_series_fixture PRIVATE
 )
 u8g2gl_discover_tests(test_series_fixture)
 
+# --- The chart, from its XML (design_spec §6.3) ---
+# The CLI's chart-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/chart-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_CHART_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/chart-project)
+u8g2gl_stage_project(chart
+    GENERATED ${U8G2GL_CHART_DIR}/expected
+    EDITOR ${U8G2GL_CHART_DIR}/expected_editor
+)
+
+add_executable(test_chart_fixture
+    test_chart_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${chart_STAGED}/generated/ui.cpp
+    ${chart_STAGED}/generated/ui_fonts.cpp
+    ${chart_STAGED}/generated/ui_images.cpp
+    ${chart_STAGED}/generated/ui_screen_home.cpp
+    ${chart_STAGED}/generated/ui_styles.cpp
+    ${chart_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_chart_fixture.cpp ${chart_STAGED})
+target_include_directories(test_chart_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_chart_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_chart_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_chart_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_chart_fixture)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are

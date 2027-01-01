@@ -7,7 +7,7 @@
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
- *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `series-project`, `hybrid-data-project` and
+ *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `series-project`, `chart-project`, `hybrid-data-project` and
  *          `hybrid-static-project`, `container-move-project`, `bound-container-project`
  *          and `arc-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
@@ -115,6 +115,13 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/series-project'),
     expected: resolve(here, 'fixtures/series-project/expected'),
     editor: resolve(here, 'fixtures/series-project/expected_editor'),
+  },
+  // The chart: every kind, with and without what each can have, compiled and
+  // filled by the C++ suite (test_chart_fixture.cpp), and the editor target.
+  {
+    project: resolve(here, 'fixtures/chart-project'),
+    expected: resolve(here, 'fixtures/chart-project/expected'),
+    editor: resolve(here, 'fixtures/chart-project/expected_editor'),
   },
   // Run-time data on a layout + C++ widget (§6.5): its storage, facade,
   // attach_rows() and fill entry, compiled and filled by the C++ suite

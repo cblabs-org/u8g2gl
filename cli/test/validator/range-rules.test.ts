@@ -33,7 +33,7 @@ describe('a range has a lowest value below its highest', () => {
 
   it('refuses any other, at the end that was written, counting the default of one that was not', () => {
     expect(check(slider('min_value="10" max_value="10"'))).toEqual([
-      "OUT_OF_BOUNDS: <u8g2gl_slider> 's' has min_value 10 and max_value 10, so there is nothing to choose between. Make max_value the higher of the two.",
+      "OUT_OF_BOUNDS: <u8g2gl_slider> 's' has min_value 10 and max_value 10, so there is nothing between them. Make max_value the higher of the two.",
     ]);
     expect(check(slider('min_value="100"'))).toEqual([expect.stringContaining('has min_value 100 and max_value 100')]);
     expect(check(slider('max_value="-1"'))).toEqual([expect.stringContaining('has min_value 0 and max_value -1')]);

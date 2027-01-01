@@ -91,6 +91,7 @@ export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId>> = {
   u8g2gl_scroll_label: 'scrolling_labels',
   u8g2gl_shadow_button: 'button_shadows',
   u8g2gl_row_list: 'filled_lists',
+  u8g2gl_peak_chart: 'peak_marks',
 };
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
@@ -123,6 +124,7 @@ const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   },
   { id: 'printf_formats', name: 'printf number formats' },
   { id: 'series', name: 'series' },
+  { id: 'peak_marks', name: 'peak marks' },
 ];
 
 /** What {@link optionalFeatures} reads: the part of the report's input that emission also read. */

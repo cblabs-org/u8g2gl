@@ -283,7 +283,7 @@ function FieldRow({
   const hasHelp = spec.help !== undefined;
   // One the element does nothing with is not offered; one already written is
   // shown with its warning, so it can be removed.
-  if (spec.unused === true && !field.written) return null;
+  if ((spec.unused === true || field.unused === true) && !field.written) return null;
   return (
     <div className="field" data-field={spec.key} data-written={field.written} data-mixed={field.mixed} data-disabled={disabled}>
       <div className="field-label">

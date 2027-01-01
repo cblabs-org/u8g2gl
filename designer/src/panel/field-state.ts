@@ -50,7 +50,7 @@
 import { INT32_MAX, INT32_MIN } from '@u8g2gl/core/resolver/expression.js';
 import { boundEnum, joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import type { SubjectDecl } from '@u8g2gl/core/schema/globals.js';
-import type { ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
+import { conditionHolds, propConditionOf, type ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
 import type { Rect } from '../pipeline/live-pipeline';
@@ -110,6 +110,11 @@ export interface FieldState {
    * the selected elements differ.
    */
   readonly choices?: FieldChoices | undefined;
+  /**
+   * No selected element does anything with the prop, because another prop is
+   * not what it needs (`FieldSpec.usedWhen`): not offered, unless written.
+   */
+  readonly unused?: true;
 }
 
 /** What an element chooses from, as its fields offer it. */
@@ -257,6 +262,15 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   // --- Step 7: What an element that chooses has to choose from ---
   const choices = spec.choice === undefined ? undefined : choicesFor(spec, spec.choice, elements, context.subjects ?? []);
 
+  // --- Step 8: Whether any of them does something with it ---
+  const { usedWhen } = spec;
+  const usedBy = (element: ElementFacts): boolean => {
+    if (usedWhen === undefined) return true;
+    const wanted = propConditionOf(usedWhen)?.prop ?? '';
+    return element.attributes.has(wanted) ? conditionHolds(usedWhen, (name) => element.attributes.get(name), []) : spec.usedByDefault === true;
+  };
+  const unused = !elements.some(usedBy);
+
   return {
     value: mixed ? undefined : first,
     mixed,
@@ -270,6 +284,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...(fromStyle === undefined ? {} : { fromStyle }),
     ...(inherited === undefined ? {} : { inherited }),
     ...(choices === undefined ? {} : { choices }),
+    ...(unused ? { unused: true as const } : {}),
   };
 }
 
@@ -286,6 +301,7 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.detach === b.detach &&
     a.reveal === b.reveal &&
     a.shown === b.shown &&
+    a.unused === b.unused &&
     a.prop === b.prop &&
     a.propValue === b.propValue &&
     a.fromStyle?.style === b.fromStyle?.style &&

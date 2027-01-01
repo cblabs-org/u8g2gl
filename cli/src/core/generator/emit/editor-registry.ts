@@ -93,6 +93,7 @@ import { COLOR_VALUES } from '../../schema/globals.js';
 import {
   type ClassVariant,
   bufferFactorsOf,
+  type ApiBlock,
   dataCountOf,
   type BindDef,
   type ElementDef,
@@ -677,7 +678,7 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
 
   // --- Step 6: Each <buffer>'s factors, which the host sizes it by (§9.7) ---
   const buffers = manifest.api.buffers ?? [];
-  lines.push(...bufferTables(tag, buffers, manifest.declared.api.props));
+  lines.push(...bufferTables(tag, buffers, manifest.declared.api));
 
   // --- Step 7: The class entry: construct, rectangle, tables, storage needs ---
   const propertyCount = properties.filter((line) => line.startsWith('// ')).length;
@@ -732,13 +733,13 @@ function classTail(
 // `<data>`'s capacity is, and allocates that many bytes for attach_buffer().
 //   tag     — the element's tag
 //   buffers — its own <buffer>s, in declaration order
-//   props   — its own props, for factors that name one
-function bufferTables(tag: string, buffers: readonly WidgetBuffer[], props: readonly PropDef[]): string[] {
+//   api     — its own props and bindings, for factors that name one
+function bufferTables(tag: string, buffers: readonly WidgetBuffer[], { props, bindings }: Pick<ApiBlock, 'props' | 'bindings'>): string[] {
   if (buffers.length === 0) return [];
   const lines: string[] = [];
   const entries: string[] = [];
   for (const buffer of buffers) {
-    const parsed = bufferFactorsOf(buffer.bytes, props);
+    const parsed = bufferFactorsOf(buffer.bytes, props, bindings);
     if (!('factors' in parsed)) {
       throw new Error(`<${tag}> <buffer name="${buffer.name}"> has a bad factor '${parsed.bad}'; Pass 1 refuses it.`);
     }
@@ -746,7 +747,11 @@ function bufferTables(tag: string, buffers: readonly WidgetBuffer[], props: read
     lines.push(
       `// <buffer name="${buffer.name}" bytes="${buffer.bytes}">: its factors, multiplied.`,
       `static const u8g2gl_editor_count ${factorTable}[] = {${parsed.factors
-        .map((factor) => countInitialiser(factor.text, props, '{nullptr, -1}'))
+        .map((factor) =>
+          factor.kind === 'switch' || factor.kind === 'series'
+            ? `{${cppStringLiteral(factor.text)}, ${factor.value}}`
+            : countInitialiser(factor.text, props, '{nullptr, -1}'),
+        )
         .join(', ')}};`,
     );
     entries.push(`    {${cppStringLiteral(buffer.name)}, ${factorTable}, ${parsed.factors.length}},`);

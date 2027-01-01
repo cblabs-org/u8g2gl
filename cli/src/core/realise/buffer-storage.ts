@@ -37,6 +37,7 @@
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
+import { seriesStorage, type SubjectDecl } from '../schema/globals.js';
 import { bufferFactorsOf, type WidgetBuffer } from '../schema/widget-manifest.js';
 import type { ManifestRegistry } from '../manifest/manifest-registry.js';
 import type { ResolvedScreen } from '../resolver/index.js';
@@ -45,9 +46,9 @@ import type { RealisedElement, RealisedScreen } from './model.js';
 
 /** One factor of a buffer, as written and as this instance resolves it. */
 export interface BufferFactorValue {
-  /** As the manifest writes it: a literal, or the prop's name. */
+  /** As the manifest writes it: a literal, or the prop's or binding's name. */
   readonly text: string;
-  /** True when it names a prop rather than being a literal. */
+  /** True when it names one of those rather than being a literal. */
   readonly isProp: boolean;
   /** This instance's value. */
   readonly value: number;
@@ -76,6 +77,8 @@ export interface BufferStorageInput {
   /** The same screens resolved, in the same order: each instance's int props. */
   readonly resolved: readonly ResolvedScreen[];
   readonly manifests: ManifestRegistry;
+  /** The project's subjects, for a buffer sized by the series an instance binds. */
+  readonly subjects: readonly SubjectDecl[];
 }
 
 /** Every buffer sized, and what could not be. */
@@ -107,13 +110,23 @@ export function bufferStorage(input: BufferStorageInput): BufferStorageResult {
       const props = manifest.declared.api.props;
       for (const [bufferIndex, buffer] of declared.entries()) {
         // --- Step 1: The factors as written; Pass 1 refuses a bad one ---
-        const parsed = bufferFactorsOf(buffer.bytes, props);
+        const parsed = bufferFactorsOf(buffer.bytes, props, manifest.declared.api.bindings);
         if (!('factors' in parsed)) continue;
+        // One that is for something switched off is not there at all.
+        const written = element.element.node.attributes;
+        const isOn = (name: string, value: number): boolean => (written[name] === undefined ? value === 1 : written[name] === 'true');
+        if (parsed.factors.some((factor) => factor.kind === 'switch' && !isOn(factor.prop.name, factor.value))) continue;
 
         // --- Step 2: Each factor's value for this instance ---
         const factors: BufferFactorValue[] = [];
         let problem: string | undefined;
         for (const factor of parsed.factors) {
+          if (factor.kind === 'switch') continue; // on, so 1
+          if (factor.kind === 'series') {
+            const series = input.subjects.find((subject) => subject.name === written[factor.binding.name]);
+            factors.push({ text: factor.text, isProp: true, value: (series && seriesStorage(series)?.length) ?? factor.value });
+            continue;
+          }
           const outcome = countFor(factor.text, props, resolved);
           if ('problem' in outcome) {
             problem = outcome.problem;

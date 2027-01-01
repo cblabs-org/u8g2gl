@@ -216,6 +216,8 @@ export function parseWidgetManifest(
                 ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
                 ...withValue('since', getAttributeValue(child, 'since')),
                 ...withValue('numberFormat', getAttributeValue(child, 'number_format')),
+                ...withValue('usedWhen', getAttributeValue(child, 'used_when')),
+                ...withValue('needs', getAttributeValue(child, 'needs')),
               }
             : {}),
           loc: child.loc,
@@ -244,6 +246,7 @@ export function parseWidgetManifest(
           ...(prop !== undefined ? { prop } : {}),
           fmt,
           ...(bindHelp !== undefined ? { help: bindHelp } : {}),
+          ...(mayDeclareVariants ? withValue('columnEach', getAttributeValue(child, 'column_each')) : {}),
           loc: child.loc,
           attributeLocs: {
             ...(nameLoc ? { name: nameLoc } : {}),

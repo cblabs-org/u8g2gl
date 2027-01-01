@@ -240,6 +240,11 @@ export function computeCapacities(input: CapacitiesInput): Capacities {
     subjects,
     collections: collectionStorage({ realised: input.screens, resolved: input.resolved, manifests: input.manifests })
       .collections,
-    buffers: bufferStorage({ realised: input.screens, resolved: input.resolved, manifests: input.manifests }).buffers,
+    buffers: bufferStorage({
+      realised: input.screens,
+      resolved: input.resolved,
+      manifests: input.manifests,
+      subjects: input.globals.subjects ?? [],
+    }).buffers,
   };
 }

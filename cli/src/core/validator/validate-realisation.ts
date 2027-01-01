@@ -147,6 +147,7 @@ export function validateRealisation(input: ValidateInput): readonly Diagnostic[]
     realised: realisation.screens,
     resolved: pipeline.resolution.screens,
     manifests: input.manifests,
+    subjects: input.globals.subjects ?? [],
   });
   for (const diagnostic of buffers.diagnostics) {
     diagnostics.push({ ...diagnostic, severity });

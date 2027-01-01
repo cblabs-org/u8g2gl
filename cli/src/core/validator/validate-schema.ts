@@ -54,6 +54,7 @@ import type { ValidateInput } from './validate.js';
 import {
   PALETTE_METADATA_KEYS,
   propBoundsText,
+  propConditionOf,
   type BindDef,
   type PaletteMetadataKey,
   type PropDef,
@@ -1473,7 +1474,7 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
   perManifest(checkDataDeclarations);
   perManifest(checkElementDeclarations);
   perManifest(checkEventDeclarations);
-  perManifest(checkBufferDeclarations);
+  perManifest((manifest) => checkBufferDeclarations(manifest, manifests.get(manifest.name)?.origin === 'framework'));
 
   return diagnostics;
 }
@@ -1497,8 +1498,9 @@ function checkIcon(manifest: WidgetManifest): Diagnostic[] {
 }
 
 // checkPropReferences
-// The props a manifest names by `unused` on `<api>` and `excludes` on a
-// `<prop>`: each must be one the element takes, or the mark does nothing.
+// The props a manifest names by `unused` on `<api>`, by `excludes`, `used_when`
+// and `needs` on a `<prop>`, and by `column_each` on a `<bind>`: each must be one
+// the element takes, or the mark does nothing.
 //   manifest  — a declared manifest
 //   manifests — the registry, for what it inherits
 function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput['manifests']): Diagnostic[] {
@@ -1519,6 +1521,17 @@ function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput[
     ...(manifest.api.unused ?? []).flatMap((name) => problem(name, '<api unused>', manifest.api.unusedLoc?.value)),
     ...manifest.api.props.flatMap((prop) =>
       prop.excludes === undefined ? [] : problem(prop.excludes, `excludes= on prop '${prop.name}'`, prop.loc),
+    ),
+    ...manifest.api.props.flatMap((prop) => [
+      ...(prop.usedWhen === undefined
+        ? []
+        : problem(propConditionOf(prop.usedWhen)?.prop ?? prop.usedWhen, `used_when= on prop '${prop.name}'`, prop.loc)),
+      ...(prop.needs === undefined ? [] : problem(prop.needs, `needs= on prop '${prop.name}'`, prop.loc)),
+    ]),
+    ...manifest.api.bindings.flatMap((binding) =>
+      binding.columnEach === undefined
+        ? []
+        : problem(propConditionOf(binding.columnEach)?.prop ?? binding.columnEach, `column_each= on '${binding.name}'`, binding.loc),
     ),
   ];
 }

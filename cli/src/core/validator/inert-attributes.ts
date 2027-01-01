@@ -26,6 +26,7 @@ import type { EffectiveManifest, ManifestRegistry } from '../manifest/manifest-r
 import { unusedPropsOf, variantSourceOf } from '../manifest/class-variant.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { isStyleAttribute } from '../schema/globals.js';
+import { conditionHolds, propConditionOf } from '../schema/widget-manifest.js';
 import { flagAlwaysSet, type WidgetNode } from '../schema/widget-node.js';
 
 // located
@@ -98,8 +99,7 @@ export function inertAttributes(
   // A value that is a prop or a constant could choose any class.
   const variants = variantSourceOf(manifest, manifests)?.declared.api.variants ?? [];
   const chosenLater = variants.some((variant) => /^[$#]/.test(String(node.attributes[variant.when] ?? '')));
-  if (chosenLater) return found;
-  const unused = unusedPropsOf(manifest, manifests, node.attributes);
+  const unused = chosenLater ? new Set<string>() : unusedPropsOf(manifest, manifests, node.attributes);
   for (const variant of variants) {
     for (const name of variant.props) {
       // Its own chooser, written as the default, is what the author means by none.
@@ -108,6 +108,16 @@ export function inertAttributes(
         found.push(...inert(name, `it is used only when ${variant.when} is ${when}`));
       }
     }
+  }
+
+  // --- Step 3: What needs another attribute to have another value ---
+  const reported = new Set(found.map((diagnostic) => diagnostic.offendingText));
+  for (const prop of manifest.api.props) {
+    if (prop.usedWhen === undefined || reported.has(prop.name)) continue;
+    const isDefault = node.attributes[prop.name] === prop.default && prop.type === 'bool';
+    if (isDefault || conditionHolds(prop.usedWhen, (name) => node.attributes[name], manifest.api.props)) continue;
+    const { prop: other, value } = propConditionOf(prop.usedWhen)!;
+    found.push(...inert(prop.name, `it is used only when ${other} is ${value}`));
   }
   return found;
 }

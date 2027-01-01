@@ -66,10 +66,11 @@ function valueLoc(buffer: WidgetBuffer, attr: string): SourceLocation | undefine
 // What is wrong with one factor of `bytes`, or undefined when all resolve.
 // Named against the widget's own props, so the message can list the int
 // props the author may have meant.
-//   bytes    — the attribute as written
-//   manifest — the widget
-function factorProblem(bytes: string, manifest: WidgetManifest): string | undefined {
-  const outcome = bufferFactorsOf(bytes, manifest.api.props);
+//   bytes     — the attribute as written
+//   manifest  — the widget
+//   framework — whether it is the framework's own, which may name more
+function factorProblem(bytes: string, manifest: WidgetManifest, framework: boolean): string | undefined {
+  const outcome = bufferFactorsOf(bytes, manifest.api.props, framework ? manifest.api.bindings : undefined);
   if ('factors' in outcome) return undefined;
   if (outcome.bad === '') {
     return "has an empty factor: write factors separated by single '*', e.g. bytes=\"columns*rows\"";
@@ -89,10 +90,11 @@ function factorProblem(bytes: string, manifest: WidgetManifest): string | undefi
 /**
  * @brief Checks every `<buffer>` one manifest declares (Pass 1).
  *
- * @param manifest A declared manifest, plain or composite.
+ * @param manifest  A declared manifest, plain or composite.
+ * @param framework Whether it is one of the framework's own.
  * @return The diagnostics, in declaration order.
  */
-export function checkBufferDeclarations(manifest: WidgetManifest): Diagnostic[] {
+export function checkBufferDeclarations(manifest: WidgetManifest, framework = false): Diagnostic[] {
   const out: Diagnostic[] = [];
   const buffers = manifest.api.buffers ?? [];
   const seen = new Set<string>();
@@ -156,7 +158,7 @@ export function checkBufferDeclarations(manifest: WidgetManifest): Diagnostic[] 
       );
       continue;
     }
-    const problem = factorProblem(buffer.bytes, manifest);
+    const problem = factorProblem(buffer.bytes, manifest, framework);
     if (problem !== undefined) {
       out.push(
         error(

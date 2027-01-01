@@ -76,7 +76,7 @@ uint32_t u8g2gl_peak_chart::tick(uint32_t now_ms) {
         }
         mark_dirty();
     }
-    return 1000 / speed_ + 1;
+    return falling_ != 0 ? 1000 / speed_ + 1 : U8G2GL_IDLE;
 }
 
 // u8g2gl_peak_chart::render
