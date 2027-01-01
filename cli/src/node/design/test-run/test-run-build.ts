@@ -11,7 +11,7 @@
  *          frames are compared with the live canvas's, which come from the
  *          project editor Wasm (../build/editor-wasm-build.ts), so the two
  *          builds share everything a parity check should not be testing: the
- *          flags, the U8G2 and runtime objects, the memory display, and how a
+ *          other flags, the U8G2 objects, the memory display, and how a
  *          compile error is reported (../build/compile-units.ts).
  * Description: Generation is prepareBuild()'s, into the build cache and never
  *              the project. The harness adds two units: the screen table
@@ -19,9 +19,12 @@
  *              firmware code, and the sample sets (sample-set-unit.ts), a
  *              function per set the run checks, empty when it checks none.
  *              Objects:
- *              - U8G2 and the runtime (with the memory display): the editor
- *                build's caches, at the same flags and configuration hash, so
- *                a project that has built its editor Wasm compiles neither;
+ *              - U8G2: the editor build's cache, so a project that has built its
+ *                editor Wasm does not compile it again;
+ *              - the runtime (with the memory display): a cache of its own,
+ *                compiled without `U8G2GL_EDITOR` as the device's build does. The
+ *                label classes differ with it, so the editor's objects would not
+ *                fit the firmware units;
  *              - the harness: its own framework cache, with the runtime's key;
  *              - the firmware units, the widgets, the screen table and the
  *                sample sets: the project's `obj-firmware/`, compiled without
@@ -190,14 +193,14 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
     ...[...framework.runtime, ...framework.display].map((source) => ({
       source,
       driver: toolchain.emxx,
-      flags: setup.runtimeFlags,
-      dir: setup.runtimeDir,
+      flags: setup.firmwareRuntimeFlags,
+      dir: setup.firmwareRuntimeDir,
       extra: '',
     })),
     ...framework.harness.map((source) => ({
       source,
       driver: toolchain.emxx,
-      flags: setup.runtimeFlags,
+      flags: setup.firmwareRuntimeFlags,
       dir: setup.harnessDir,
       extra: '',
     })),

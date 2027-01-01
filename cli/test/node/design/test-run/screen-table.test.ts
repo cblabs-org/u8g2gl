@@ -79,7 +79,7 @@ describe('the caches and flags the harness shares with the editor Wasm', () => {
     );
   });
 
-  it('compiles firmware units without U8G2GL_EDITOR, and every framework and editor unit with it', async () => {
+  it('compiles the test run without U8G2GL_EDITOR, its runtime too, and every unit of the editor Wasm with it', async () => {
     const cache = makeTempDir('test-run-flags');
     const prepared = await prepareBuild(DEPARTURES_PROJECT, cache);
     if (!prepared.ok) throw new Error('departures did not prepare');
@@ -89,7 +89,12 @@ describe('the caches and flags the harness shares with the editor Wasm', () => {
     const firmware = setup.projectFlags(false);
     expect(firmware).not.toContain('-DU8G2GL_EDITOR');
     // Otherwise identical to an editor unit's: same optimisation, warnings and includes.
-    expect(firmware).toEqual(setup.projectFlags(true).filter((flag) => flag !== '-DU8G2GL_EDITOR'));
+    const asFirmware = (flags: readonly string[]): string[] => flags.map((flag) => (flag === '-DU8G2GL_EDITOR' ? '-DU8G2GL_HOST_TEST' : flag));
+    expect(firmware).toEqual(asFirmware(setup.projectFlags(true)));
+    // A label's class has another layout in the editor build (§6.3), so the
+    // firmware units never link with its runtime objects.
+    expect(setup.firmwareRuntimeFlags).toEqual(asFirmware(setup.runtimeFlags));
+    expect(setup.firmwareRuntimeDir).not.toBe(setup.runtimeDir);
     // No include directory of the project's, generated or widget (A-1 WO3): the
     // two include each other by relative paths, as a sketch must.
     const includes = firmware.flatMap((flag, index) => (flag === '-I' ? [firmware[index + 1] ?? ''] : []));
