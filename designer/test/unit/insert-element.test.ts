@@ -22,7 +22,7 @@
 import { expect, test } from '@playwright/test';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { CanvasEditor } from '../../src/editing/canvas-editor';
-import { INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
+import { INSERT_OPTIONS, INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
 import { runTextPipeline, type CompiledAssets, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
@@ -67,13 +67,20 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
-for (const kind of ['checkbox', 'slider', 'spinbox']) {
+for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list']) {
   test(`an element that a later schema added is not refused for the number that lands with it: ${kind}`, () => {
     const texts = project(BOX);
     const { plan } = drop(texts, `u8g2gl_${kind}`, 30, 20);
     expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))[0]).toContain(`<u8g2gl_${kind} name="${kind}_1" x="30" y="20"`);
   });
 }
+
+test('a selector and a list start with options to change, and room for them', () => {
+  const texts = project(BOX);
+  const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
+  expect(line('u8g2gl_selector')).toBe(`    <u8g2gl_selector name="selector_1" x="4" y="12" width="60" height="10" font="u8g2_font_6x10_mr" options="${INSERT_OPTIONS}" />`);
+  expect(line('u8g2gl_list')).toBe(`    <u8g2gl_list name="list_1" x="4" y="12" width="60" height="36" font="u8g2_font_6x10_mr" options="${INSERT_OPTIONS}" />`);
+});
 
 test('a label dropped on the screen is one new line: name, drop point, the default width, the first global font and its height', () => {
   const texts = project(BOX);

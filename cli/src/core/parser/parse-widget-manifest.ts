@@ -62,6 +62,7 @@ import {
   type PaletteMetadataLocations,
   type PropDef,
   type PropType,
+  type ChoiceDef,
   type RangeDef,
   type WidgetBuffer,
   type WidgetData,
@@ -159,6 +160,7 @@ export function parseWidgetManifest(
   const buffers: WidgetBuffer[] = [];
   const variants: ClassVariant[] = [];
   let range: RangeDef | undefined;
+  let choice: ChoiceDef | undefined;
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
   // expansion substitutes them into the `<view>`, and the container is a plain
@@ -305,6 +307,8 @@ export function parseWidgetManifest(
         variants.push(parseVariant(child, filename, diagnostics));
       } else if (child.name === 'range' && mayDeclareVariants) {
         range = parseRange(child, filename, diagnostics);
+      } else if (child.name === 'choice' && mayDeclareVariants) {
+        choice = parseChoice(child, filename, diagnostics);
       }
     }
   }
@@ -318,6 +322,7 @@ export function parseWidgetManifest(
     buffers,
     ...(variants.length > 0 ? { variants } : {}),
     ...(range !== undefined ? { range } : {}),
+    ...(choice !== undefined ? { choice } : {}),
     ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
@@ -418,6 +423,21 @@ function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnost
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
     values: commaNames(getAttributeValue(el, 'values')),
     props: commaNames(getAttributeValue(el, 'props')),
+  };
+}
+
+// parseChoice
+// The `<choice>` of a framework manifest: which props hold the value, the
+// options and the rows a sketch fills, and which binding writes the value back.
+//   el          — the `<choice>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseChoice(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ChoiceDef {
+  return {
+    value: requireAttribute(el, 'value', filename, diagnostics)?.value ?? '',
+    bind: requireAttribute(el, 'bind', filename, diagnostics)?.value ?? '',
+    ...withValue('options', getAttributeValue(el, 'options')),
+    ...withValue('rows', getAttributeValue(el, 'rows')),
   };
 }
 

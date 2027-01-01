@@ -57,7 +57,8 @@
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
-import type { Globals } from '../schema/globals.js';
+import { boundEnum, isValueName, joinOptions } from '../schema/choice-options.js';
+import { enumValueIndex, type Globals, type SubjectDecl } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { PropDef } from '../schema/widget-manifest.js';
@@ -202,6 +203,8 @@ interface ExpansionState {
   readonly subjectNames: readonly string[];
   /** The same names, for lookup only. */
   readonly subjects: ReadonlySet<string>;
+  /** The declarations, for an enum subject's names. */
+  readonly declared: readonly SubjectDecl[];
   readonly diagnostics: Diagnostic[];
   /** Keys of diagnostics already reported (lookup only). */
   readonly reported: Set<string>;
@@ -625,6 +628,60 @@ function bindArguments(
   return args;
 }
 
+// choiceValues
+// What an element that makes a choice (its manifest's `<choice>`) gets from the
+// enum subject it is bound to: the number of the name its value is written as,
+// and the enum's names as its options when it has none of its own. Done here so
+// that every later pass, the firmware and the canvas see numbers and options.
+//   written    — the element as written, for its tag and locations
+//   attributes — its attributes, `$prop`s substituted
+//   chain      — the instances it was expanded through
+//   state      — expansion state
+// Returns the attributes to use, the same object when there is nothing to do.
+function choiceValues(
+  written: WidgetNode,
+  attributes: WidgetNode['attributes'],
+  chain: readonly InstantiationSite[],
+  state: ExpansionState,
+): WidgetNode['attributes'] {
+  const choice = state.manifests.get(written.tag)?.api.choice;
+  if (choice === undefined) return attributes;
+  const subject = boundEnum(choice, attributes, state.declared);
+  const changed: Record<string, string> = {};
+
+  // --- Step 1: A value written as a name ---
+  const value = attributes[choice.value];
+  if (typeof value === 'string' && isValueName(value)) {
+    const index = subject === undefined ? undefined : enumValueIndex(subject, value.trim());
+    if (index === undefined) {
+      const where = `'${choice.value}' on ${elementLabel(written)} is '${value}', which is `;
+      const closest = subject === undefined ? [] : findClosest(value, subject.values);
+      const diagnostic = createExpansionDiagnostic(
+        subject === undefined ? DIAGNOSTIC_CODES.TYPE_MISMATCH : DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+        subject === undefined
+          ? `${where}not a whole number. A name can stand here only when ${choice.bind} names an enum subject.`
+          : `${where}not a value of enum subject '${subject.name}': ${subject.values.join(', ')}.`,
+        written.attributeLocs?.[choice.value] ?? written.loc,
+        value,
+        closest.length > 0 ? closest : (subject?.values ?? []),
+      );
+      report(state, chain.length > 0 ? withInstantiation(diagnostic, chain) : diagnostic);
+    }
+    changed[choice.value] = String(index ?? 0);
+  }
+
+  // --- Step 2: The enum's names, for an element with no options and no rows ---
+  if (
+    subject !== undefined &&
+    choice.options !== undefined &&
+    (attributes[choice.options] ?? '') === '' &&
+    (choice.rows === undefined || attributes[choice.rows] === undefined)
+  ) {
+    changed[choice.options] = joinOptions(subject.values);
+  }
+  return Object.keys(changed).length === 0 ? attributes : { ...attributes, ...changed };
+}
+
 // expandNode
 // Expands one element and everything under it.
 //   written — the element as written
@@ -646,7 +703,8 @@ function expandNode(written: WidgetNode, scope: TemplateScope | undefined, state
   const chain = scope?.chain ?? [];
   const enclosing = chain[chain.length - 1];
   const identifier = name === '' ? '' : enclosing ? childIdentifier(enclosing.identifier, name) : name;
-  const substituted: WidgetNode = { ...written, attributes: own.attributes, styleOverrides: own.styleOverrides };
+  const attributes = choiceValues(written, own.attributes, chain, state);
+  const substituted: WidgetNode = { ...written, attributes, styleOverrides: own.styleOverrides };
 
   // --- Step 3: A composite instance binds its arguments and copies its template ---
   const manifest = state.manifests.get(written.tag);
@@ -691,6 +749,7 @@ export function expandScreens(input: ExpansionInput): ExpansionResult {
     manifests: input.manifests,
     subjectNames,
     subjects: new Set(subjectNames),
+    declared: input.globals?.subjects ?? [],
     diagnostics: [],
     reported: new Set(),
   };

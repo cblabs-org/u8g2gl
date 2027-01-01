@@ -36,6 +36,7 @@
  */
 
 import type { ProjectModel } from '../generator/check-project.js';
+import { unusedPropsOf } from '../manifest/class-variant.js';
 import type { Globals, SubjectType } from '../schema/globals.js';
 import { dataCountOf, type PropType, type WidgetData, type WidgetDataField } from '../schema/widget-manifest.js';
 import type { WidgetNode, WidgetNodeChild } from '../schema/widget-node.js';
@@ -151,15 +152,15 @@ export function sampleShapeOf(model: ProjectModel): SampleShape {
           if (!fonts.includes(font)) fonts.push(font);
           drawnIn.set(bound, fonts);
         }
-        const data = manifest?.api.data ?? [];
-        if (data.length > 0 && child.attributes.name !== '') {
+        const blocks = blocksOf(child, model);
+        if (blocks.length > 0 && child.attributes.name !== '') {
           collections.push({
             file,
             screen: screen.name,
             element: child.attributes.name,
             tag: child.tag,
             label: manifest?.api.label ?? child.tag,
-            blocks: data.map((block) => blockFor(block, child, manifest?.api.props ?? [], model.globals)),
+            blocks,
             font,
           });
         }
@@ -181,11 +182,17 @@ export function sampleShapeOf(model: ProjectModel): SampleShape {
  *
  * @param instance The element, with any `$prop` already substituted.
  * @param model    The project's manifests and globals.
- * @return Every block its manifest declares, in declaration order; none for an element that takes no rows.
+ * @return Every block its manifest declares, in declaration order; none for an
+ *         element that takes no rows. A block counted by a prop this instance
+ *         leaves unused is left out: a list with written options takes none.
  */
 export function blocksOf(instance: WidgetNode, model: Pick<ProjectModel, 'manifests' | 'globals'>): SampleBlock[] {
   const manifest = model.manifests.get(instance.tag);
-  return (manifest?.api.data ?? []).map((block) => blockFor(block, instance, manifest?.api.props ?? [], model.globals));
+  if (manifest === undefined) return [];
+  const unused = unusedPropsOf(manifest, model.manifests, instance.attributes);
+  return (manifest.api.data ?? [])
+    .filter((block) => block.capacity === undefined || !unused.has(block.capacity))
+    .map((block) => blockFor(block, instance, manifest.api.props, model.globals));
 }
 
 /**

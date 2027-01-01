@@ -73,14 +73,14 @@ export const ACTION_ENUMERATORS: Readonly<Record<EventChild['type'], string>> = 
  * `value_changed`: those overriding `u8g2gl_obj::on_press_input()`. See the
  * file header for why this is a list.
  */
-export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2gl_switch'];
+export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2gl_radio', 'u8g2gl_switch'];
 
 /**
  * The runtime classes that are adjusted (§12.5): a press starts it, and next
  * and previous then change the value, so `value_changed` fires for them too.
  * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
  */
-export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_slider', 'u8g2gl_spinbox'];
+export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_list', 'u8g2gl_selector', 'u8g2gl_slider', 'u8g2gl_spinbox'];
 
 /**
  * Every event an element can fire, by the name a manifest's `<event name>`

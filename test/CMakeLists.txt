@@ -1577,6 +1577,29 @@ target_compile_options(test_range_controls PRIVATE
 )
 u8g2gl_discover_tests(test_range_controls)
 
+# --- Real U8G2: the slider and the number stepper ---
+# Their options, highlight and binding, and what they draw, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_choice_controls
+    test_choice_controls.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_choice_controls PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_choice_controls SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_choice_controls PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_choice_controls PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_choice_controls)
+
 # --- Real U8G2: the clock's seconds share its HH:MM baseline ---
 # The panel is an SSD1322 256x64, so the test draws through that driver, which
 # no other target links; it is compiled here with ARDUINO defined like
@@ -2598,6 +2621,7 @@ add_executable(test_input_parity
     ${U8G2GL_INPUT_DIR}/generated/ui.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_fonts.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_images.cpp
+    ${U8G2GL_INPUT_DIR}/generated/ui_screen_choices.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_panel.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_screen_settings.cpp
     ${U8G2GL_INPUT_DIR}/generated/ui_styles.cpp

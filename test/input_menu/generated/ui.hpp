@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: ac8da5b29e392229-1668
+// fingerprint: 73e2f685b9b284fe-19bf
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -68,8 +68,17 @@ extern u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled;
 void ui_set_wifi_enabled(bool value);
 
 // level (int)
-extern u8g2gl_subject_int_n<2> ui_subject_level;
+extern u8g2gl_subject_int_n<3> ui_subject_level;
 void ui_set_level(int32_t value);
+
+// fan (enum, held as an int: the index of its value)
+enum ui_fan_t : int32_t {
+    UI_FAN_AUTO = 0,
+    UI_FAN_LOW = 1,
+    UI_FAN_HIGH = 2,
+};
+extern u8g2gl_subject_int_n<3> ui_subject_fan;
+void ui_set_fan(ui_fan_t value);
 
 // --- Styles ---
 extern const u8g2gl_style ui_style_item;
@@ -93,11 +102,27 @@ inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 class u8g2gl_button;
 class u8g2gl_checkbox;
 class u8g2gl_label;
+class u8g2gl_list;
+class u8g2gl_radio;
+class u8g2gl_selector;
 class u8g2gl_slider;
 class u8g2gl_spinbox;
 class u8g2gl_switch;
 
 // --- Screens ---
+
+// screen 'choices'
+void ui_screen_choices_init();
+void ui_screen_choices_activate();
+void ui_screen_choices_deactivate();
+uint32_t ui_screen_choices_tick(uint32_t now_ms);
+void ui_screen_choices_render(U8G2& display);
+extern u8g2gl_screen ui_screen_choices;
+// Its named objects, each bound to its static in ui_screen_choices.cpp:
+extern u8g2gl_selector& ui_choices_sel_fan;
+extern u8g2gl_radio& ui_choices_rb_auto;
+extern u8g2gl_radio& ui_choices_rb_high;
+extern u8g2gl_list& ui_choices_ls_level;
 
 // screen 'panel'
 void ui_screen_panel_init();
@@ -145,6 +170,7 @@ bool ui_dispatch(u8g2gl_event_t event);
 // The <event_cb> callbacks. The application defines each one; a
 // missing definition is a link error naming it. One may serve many
 // elements: the target and trigger say which fired it.
+void on_fan_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_wifi_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger);

@@ -53,6 +53,9 @@
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/button/u8g2gl_shadow_button.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_row_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "core/u8g2gl_config.h"
@@ -97,6 +100,10 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_checkbox);
     U8G2GL_REPORT_SIZE(u8g2gl_slider);
     U8G2GL_REPORT_SIZE(u8g2gl_spinbox);
+    U8G2GL_REPORT_SIZE(u8g2gl_radio);
+    U8G2GL_REPORT_SIZE(u8g2gl_selector);
+    U8G2GL_REPORT_SIZE(u8g2gl_list);
+    U8G2GL_REPORT_SIZE(u8g2gl_row_list);
     U8G2GL_REPORT_SIZE(u8g2gl_log);
     U8G2GL_REPORT_SIZE(u8g2gl_screen);
     U8G2GL_REPORT_SIZE(u8g2gl_timer);
@@ -128,6 +135,10 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_checkbox), 64u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
     EXPECT_LE(sizeof(u8g2gl_spinbox), 72u);
+    EXPECT_LE(sizeof(u8g2gl_radio), 56u);
+    EXPECT_LE(sizeof(u8g2gl_selector), 64u);
+    EXPECT_LE(sizeof(u8g2gl_list), 64u);
+    EXPECT_LE(sizeof(u8g2gl_row_list), 96u);
     // The base, U8G2's u8log_t (40 bytes here, 24 on wasm32) and five
     // bytes. Its columns × rows cells are the generated buffer's (§9.7),
     // reported by §18, not part of the widget.
@@ -161,6 +172,10 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_checkbox), 56u);
         EXPECT_EQ(sizeof(u8g2gl_slider), 56u);
         EXPECT_EQ(sizeof(u8g2gl_spinbox), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_radio), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_selector), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_list), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_row_list), 96u);
         EXPECT_EQ(sizeof(u8g2gl_log), 88u);
     }
 }
@@ -200,6 +215,10 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_LE(sizeof(u8g2gl_checkbox), 64u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
     EXPECT_LE(sizeof(u8g2gl_spinbox), 72u);
+    EXPECT_LE(sizeof(u8g2gl_radio), 56u);
+    EXPECT_LE(sizeof(u8g2gl_selector), 64u);
+    EXPECT_LE(sizeof(u8g2gl_list), 64u);
+    EXPECT_LE(sizeof(u8g2gl_row_list), 96u);
     EXPECT_LE(sizeof(u8g2gl_log), 96u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
@@ -221,6 +240,10 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_checkbox), 32u);
     EXPECT_EQ(sizeof(u8g2gl_slider), 36u);
     EXPECT_EQ(sizeof(u8g2gl_spinbox), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_radio), 36u);
+    EXPECT_EQ(sizeof(u8g2gl_selector), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_list), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_row_list), 56u);
     // The log's 24-byte u8log_t is U8G2's own at this width.
     EXPECT_EQ(sizeof(u8g2gl_log), 56u);
     // One binding pool slot (§16): 20 bytes, which u8g2gl_obj.cpp also asserts

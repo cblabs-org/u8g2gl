@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 32d9b236959e3d0c-56e
+// fingerprint: a8eb6a3d198ff5c3-5be
 
 #include "ui.hpp"
 
@@ -28,8 +28,9 @@ constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
 // An element's named styles, its style_ overrides and its own attributes, worked
 // out when the project was generated. Elements that look the same share one.
 constexpr u8g2gl_style ui_looks[] = {
-    // [0] panel.title, panel.lbl_wifi, panel.sp_level, panel.btn_back, settings.btn_display,
-    //     settings.lbl_wifi, settings.btn_reset, settings.chk_wifi
+    // [0] choices.sel_fan, choices.rb_auto, choices.rb_high, choices.ls_level, panel.title,
+    //     panel.lbl_wifi, panel.sp_level, panel.btn_back, settings.btn_display, settings.lbl_wifi,
+    //     settings.btn_reset, settings.chk_wifi
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_mr),
     // [1] settings.lbl_about

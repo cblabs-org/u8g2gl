@@ -128,6 +128,7 @@ export type OptionalFeatureId =
   | 'scrolling_labels'
   | 'rounded_shapes'
   | 'button_shadows'
+  | 'filled_lists'
   | 'inverted_curves'
   | 'input'
   | 'timers'

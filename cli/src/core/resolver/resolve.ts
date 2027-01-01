@@ -66,6 +66,7 @@
  */
 
 import { isNumberProp } from '../schema/widget-manifest.js';
+import { isValueName } from '../schema/choice-options.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { retiredValue } from '../schema/file-vocabulary.js';
 import type { DisplayRecord } from '../schema/display-record.js';
@@ -830,6 +831,12 @@ function resolveProperties(
           provenance: { kind: 'attribute', attribute: prop.name, expression: text, ...(loc ? { loc } : {}) },
         },
       });
+      continue;
+    }
+
+    // The name of an enum's value is expansion's to turn into a number, and to
+    // refuse. It is still here only in a template, which is judged unexpanded.
+    if (prop.name === context.manifests.get(node.tag)?.api.choice?.value && isValueName(text)) {
       continue;
     }
 

@@ -36,6 +36,8 @@
  *                documents, the `<builtin>` first, each undone in its own
  *                document (ui_spec §14), as *Browse fonts…* does; globals.xml
  *                is created if the project has none.
+ *              - **Options:** an element that chooses from options starts with
+ *                {@link INSERT_OPTIONS}, and room to show them.
  *              - **Endpoints and radii:** a required `int` the resolver reads
  *                as a point or a length (its extras, not a list of names) is
  *                seeded so the element spans {@link INSERT_SIZE} from the drop
@@ -50,6 +52,7 @@
  *
  * Exports:
  * - INSERT_SIZE:      The size an inserted element gets with no manifest default
+ * - INSERT_OPTIONS:   The options an inserted selector or list starts with
  * - InsertRequest:    What a drop reads
  * - InsertPlan:       The edit and the new name, or the refusal
  * - planInsert():     Plan one drop
@@ -78,6 +81,16 @@ import { ProjectModelCache } from '../project/project-model';
  * font's height instead.
  */
 export const INSERT_SIZE = { width: 16, height: 8 } as const;
+
+/** The options an inserted selector or list starts with, for the author to change. */
+export const INSERT_OPTIONS = 'One|Two|Three';
+
+/** Room for {@link INSERT_OPTIONS} beside a selector's arrows, in most fonts. */
+const CHOICE_WIDTH = 60;
+
+/** The rows of {@link INSERT_OPTIONS} an inserted list shows, and what each adds to the font's height. */
+const CHOICE_ROWS = 3;
+const CHOICE_ROW_GAP = 2;
 
 // widgetSize
 // The size a project widget dropped on the canvas takes (ui_spec §7.2): its
@@ -244,6 +257,14 @@ function attributesFor(
     // An image element is its image's size.
     const image = prop === exactImageProp(manifest.api.props) ? images?.get(value) : undefined;
     if (image !== undefined) ({ width, height } = image);
+  }
+  // One that chooses from options starts with some, and room to show them: a
+  // list, which may hold rows instead, all of them.
+  const { choice } = manifest.api;
+  if (choice?.options !== undefined && manifest.origin !== 'project') {
+    required.push([choice.options, INSERT_OPTIONS]);
+    width = CHOICE_WIDTH;
+    if (choice.rows !== undefined) height = CHOICE_ROWS * (height + CHOICE_ROW_GAP);
   }
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [

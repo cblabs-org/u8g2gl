@@ -35,6 +35,9 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
@@ -247,6 +250,15 @@ TEST(BindingInvariant, CheckboxBindValue) {
         [](u8g2gl_checkbox& o, bool_subject& s) { return o.bind_value(&s); });
 }
 
+TEST(BindingInvariant, RadioSelectorAndListBindValue) {
+    expect_one_slot_one_observer<u8g2gl_radio, int_subject>(
+        [](u8g2gl_radio& o, int_subject& s) { return o.bind_value(&s); });
+    expect_one_slot_one_observer<u8g2gl_selector, int_subject>(
+        [](u8g2gl_selector& o, int_subject& s) { return o.bind_value(&s); });
+    expect_one_slot_one_observer<u8g2gl_list, int_subject>(
+        [](u8g2gl_list& o, int_subject& s) { return o.bind_value(&s); });
+}
+
 TEST(BindingInvariant, SliderAndSpinboxBindValue) {
     expect_one_slot_one_observer<u8g2gl_slider, int_subject>(
         [](u8g2gl_slider& o, int_subject& s) { return o.bind_value(&s); });
@@ -265,6 +277,10 @@ TEST(BindingInvariant, NullSubjectConsumesNothing) {
     EXPECT_FALSE(box.bind_value(nullptr));
     u8g2gl_slider slider;
     EXPECT_FALSE(slider.bind_value(nullptr));
+    u8g2gl_radio radio;
+    EXPECT_FALSE(radio.bind_value(nullptr));
+    u8g2gl_selector selector;
+    EXPECT_FALSE(selector.bind_value(nullptr));
     EXPECT_FALSE(clock.bind_text(static_cast<u8g2gl_subject_int_base*>(nullptr)));
     expect_remaining_slots(clock, U8G2GL_MAX_BINDINGS_PER_OBJ);
 }

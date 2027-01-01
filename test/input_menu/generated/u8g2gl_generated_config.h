@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 096c9b2b4128490a-9d7
+// fingerprint: 94de80019555fd6a-9d7
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
@@ -44,11 +44,11 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 2, 0);
 // u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
 // which is why this header must be included first.
 
-// The busiest object is 'sw_wifi'.
+// The busiest object is 'sel_fan'.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 1
 
 // The true sum across every object, never objects x bindings.
-#define U8G2GL_MAX_TOTAL_BINDINGS 5
+#define U8G2GL_MAX_TOTAL_BINDINGS 9
 
 // --- Input ---
 // 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no
