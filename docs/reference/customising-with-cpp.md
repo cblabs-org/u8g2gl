@@ -490,7 +490,9 @@ main one.
 
 A design can hold a list of readings, a [series](project-files.md#subjects-int-string-bool-time-enum-and-series),
 and a widget class can draw it. The boiler's `history` is one: the last 120
-temperatures. This graph takes four new files.
+temperatures. **For a line, bars or a trace, use the built-in
+[chart](attributes.md#charts) instead:** it needs no C++. This is how to draw
+something it does not. This graph takes four new files.
 
 `src/u8g2gl/widgets/wd_graph/wd_graph.xml` says that it takes a series:
 

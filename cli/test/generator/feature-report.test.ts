@@ -148,7 +148,7 @@ describe('the report and the linked programs hold the same features (test/featur
     for (const { name, api } of framework) {
       if (api.props.some((prop) => prop.draw !== undefined)) continue; // compiled to a draw call, so no class
       classes.set(name, CLASS_FEATURES[name] ?? []);
-      for (const { className } of api.variants ?? []) classes.set(className, [VARIANT_FEATURES[className]!]);
+      for (const { className } of api.variants ?? []) classes.set(className, [VARIANT_FEATURES[className]!, ...(CLASS_FEATURES[name] ?? [])]);
     }
     expect(Object.fromEntries(listed('class').map(({ name, features }) => [name, features]))).toEqual(
       Object.fromEntries(classes),
@@ -169,7 +169,7 @@ describe('the report and the linked programs hold the same features (test/featur
 describe('each cause names what the author wrote', () => {
   it('has none for a design that uses no optional feature', async () => {
     const { features } = (await reportOf(`<u8g2gl_box name="edge" ${AT} radius="0" />`)).budget.optionalFeatures;
-    expect(features).toHaveLength(9);
+    expect(features).toHaveLength(10);
     for (const feature of features) expect(feature).toMatchObject({ linked: false, causes: [] });
   });
 

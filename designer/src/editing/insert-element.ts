@@ -92,6 +92,9 @@ const CHOICE_WIDTH = 60;
 const CHOICE_ROWS = 3;
 const CHOICE_ROW_GAP = 2;
 
+/** The size of an inserted element that draws a series. */
+const SERIES_SIZE = { width: 60, height: 30 } as const;
+
 // widgetSize
 // The size a project widget dropped on the canvas takes (ui_spec §7.2): its
 // first usage's, so a second instance matches the first; else the reach its
@@ -266,6 +269,8 @@ function attributesFor(
     width = CHOICE_WIDTH;
     if (choice.rows !== undefined) height = CHOICE_ROWS * (height + CHOICE_ROW_GAP);
   }
+  // One that draws a series needs room to tell its readings apart.
+  if (manifest.origin !== 'project' && manifest.api.bindings.some((binding) => binding.type === 'series')) ({ width, height } = SERIES_SIZE);
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],

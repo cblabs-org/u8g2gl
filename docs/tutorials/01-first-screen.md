@@ -303,7 +303,7 @@ polled, and nothing is sent to the display until a value changes. `generate` tur
 `ui_set_greeting()`. A label's `bind_text` takes a string subject as it is,
 or an int subject through a `printf` format (`bind_text_fmt`). See
 [Bindings](../reference/attributes.md#bindings) and
-[subjects in `globals.xml`](../reference/project-files.md#subjects-int-string-bool-time-and-enum).
+[subjects in `globals.xml`](../reference/project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 **Gotchas:**
 

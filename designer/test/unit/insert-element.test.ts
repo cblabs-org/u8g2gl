@@ -67,7 +67,7 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
-for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list']) {
+for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list', 'chart']) {
   test(`an element that a later schema added is not refused for the number that lands with it: ${kind}`, () => {
     const texts = project(BOX);
     const { plan } = drop(texts, `u8g2gl_${kind}`, 30, 20);
@@ -80,6 +80,13 @@ test('a selector and a list start with options to change, and room for them', ()
   const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
   expect(line('u8g2gl_selector')).toBe(`    <u8g2gl_selector name="selector_1" x="4" y="12" width="60" height="10" font="u8g2_font_6x10_mr" options="${INSERT_OPTIONS}" />`);
   expect(line('u8g2gl_list')).toBe(`    <u8g2gl_list name="list_1" x="4" y="12" width="60" height="36" font="u8g2_font_6x10_mr" options="${INSERT_OPTIONS}" />`);
+});
+
+test('a chart starts as a line, tall enough to read', () => {
+  const texts = project(BOX);
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_chart', 4, 12).plan))).toEqual([
+    '    <u8g2gl_chart name="chart_1" x="4" y="12" width="60" height="30" type="line" />',
+  ]);
 });
 
 test('a label dropped on the screen is one new line: name, drop point, the default width, the first global font and its height', () => {

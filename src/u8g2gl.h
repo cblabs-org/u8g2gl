@@ -59,6 +59,8 @@
 // --- Widgets ---
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/button/u8g2gl_shadow_button.h"
+#include "widgets/chart/u8g2gl_chart.h"
+#include "widgets/chart/u8g2gl_peak_chart.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"

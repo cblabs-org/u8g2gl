@@ -71,8 +71,8 @@ import type { FeatureCause, OptionalFeature, OptionalFeatureId, OptionalFeatureR
  * attributes. A class not listed links none.
  *
  * **An element-class list, deliberately**, as `VALUE_INPUT_CLASSES` is
- * (input-model.ts): that the switch always draws round is C++ behaviour, which
- * no manifest states. It is matched against an element's whole `extends` chain,
+ * (input-model.ts): that the switch always draws round, and that a chart reads
+ * a series even before it is given one, is C++ behaviour, which no manifest states. It is matched against an element's whole `extends` chain,
  * since a class deriving from the switch draws as it does. ctest links one
  * program per framework class and holds each to this table, so a class that
  * starts or stops linking a feature fails there until this changes with it.
@@ -80,6 +80,13 @@ import type { FeatureCause, OptionalFeature, OptionalFeatureId, OptionalFeatureR
  */
 export const CLASS_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[]>> = {
   u8g2gl_switch: ['rounded_shapes'],
+  u8g2gl_chart: ['series'],
+};
+
+/** What a class does that links each feature of {@link CLASS_FEATURES}. */
+const CLASS_REASONS: Readonly<Partial<Record<OptionalFeatureId, string>>> = {
+  rounded_shapes: 'is drawn with rounded corners',
+  series: 'draws a series',
 };
 
 /**
@@ -91,6 +98,7 @@ export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId>> = {
   u8g2gl_scroll_label: 'scrolling_labels',
   u8g2gl_shadow_button: 'button_shadows',
   u8g2gl_row_list: 'filled_lists',
+  u8g2gl_peak_chart: 'peak_marks',
 };
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
@@ -114,6 +122,7 @@ const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   { id: 'rounded_shapes', name: 'rounded shapes' },
   { id: 'button_shadows', name: 'button shadows' },
   { id: 'filled_lists', name: 'filled lists' },
+  { id: 'peak_marks', name: 'peak marks' },
   { id: 'inverted_curves', name: 'inverted curves' },
   { id: 'input', name: 'focus and input' },
   {
@@ -226,7 +235,9 @@ function classCauses(
   }
   for (const tag of manifest.chain) {
     for (const feature of CLASS_FEATURES[tag] ?? []) {
-      add(feature, `a ${tag} is drawn with rounded corners`);
+      // The binding says it better, and is a cause of its own (bindingCauses()).
+      if (feature === 'series' && element.bindings.some((binding) => binding.declaration?.type === 'series')) continue;
+      add(feature, `a ${tag} ${CLASS_REASONS[feature] ?? 'always links it'}`);
     }
   }
 }

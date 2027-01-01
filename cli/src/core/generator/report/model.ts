@@ -133,7 +133,8 @@ export type OptionalFeatureId =
   | 'input'
   | 'timers'
   | 'printf_formats'
-  | 'series';
+  | 'series'
+  | 'peak_marks';
 
 /** One thing in the design that links an optional feature. */
 export interface FeatureCause {

@@ -1009,19 +1009,43 @@ bool attach_buffers(size_t index, const char* only_prop) {
     return true;
 }
 
+// restart_series_buffers
+// Hands every object its buffers that are as long as a series once more, empty.
+// What such a buffer holds was worked out from readings that have just been
+// replaced, such as a chart's peak marks, and firmware would start with none.
+void restart_series_buffers() {
+    for (size_t index = 0; index < s_objects.size(); ++index) {
+        const u8g2gl_editor_class* cls = s_classes[index];
+        for (uint8_t b = 0; cls != nullptr && b < cls->buffer_count && b < s_buffers[index].blocks.size(); ++b) {
+            uint8_t* const block = s_buffers[index].blocks[b].get();
+            const u8g2gl_editor_buffer& buffer = cls->buffers[b];
+            const bool by_series = std::any_of(buffer.factors, buffer.factors + buffer.factor_count, [&](const u8g2gl_editor_count& factor) {
+                return std::any_of(cls->bindings, cls->bindings + cls->binding_count, [&](const u8g2gl_editor_binding& binding) {
+                    return factor.prop != nullptr && binding.subject_type == U8G2GL_EDITOR_SUBJECT_SERIES &&
+                           std::strcmp(binding.name, factor.prop) == 0;
+                });
+            });
+            if (by_series && block != nullptr) {
+                std::memset(block, 0, s_buffers[index].sizes[b]);
+                s_objects[index]->attach_buffer(b, block, s_buffers[index].sizes[b]);
+            }
+        }
+    }
+}
+
 // note_property
-// Records an int property the object was just set to, for its buffers'
+// Records an int property the object was just set to, a bool one as 1 or 0, for its buffers'
 // factors, and re-sizes the buffers that name it once the first attach has
 // happened (§9.7). Before that, the first attach reads the recorded value.
 //   index — the object's index in s_objects
 //   prop  — the property's name
 //   value — the value it was set to
 bool note_property(size_t index, const std::string& prop, const u8g2gl_editor_value& value) {
-    if (value.type != U8G2GL_EDITOR_INT) {
+    if (value.type != U8G2GL_EDITOR_INT && value.type != U8G2GL_EDITOR_BOOL) {
         return true;
     }
     object_buffers& state = s_buffers[index];
-    state.ints[prop] = value.integer;
+    state.ints[prop] = value.type == U8G2GL_EDITOR_BOOL ? (value.boolean ? 1 : 0) : value.integer;
     return !state.attached || attach_buffers(index, prop.c_str());
 }
 
@@ -1238,6 +1262,12 @@ bool bind_object(size_t index, const scene_json& element) {
         if (!u8g2gl_editor_bind(*s_classes[index], s_objects[index], binding.get("name").as_string().c_str(), slot->base,
                                 type, fmt, origin)) {
             return fail(name + ": binding '" + binding.get("name").as_string() + "' refused");
+        }
+        // A buffer may be as long as the series bound (§9.7).
+        if (type == U8G2GL_EDITOR_SUBJECT_SERIES &&
+            !note_property(index, binding.get("name").as_string(),
+                           u8g2gl_editor_int(static_cast<u8g2gl_series_base*>(slot->base)->get_length()))) {
+            return false;
         }
     }
     for (const scene_json& flag : element.get("flags").items()) {
@@ -2105,6 +2135,7 @@ int applySampleData(const char* sample_data_json) {
         if (slot->series) {
             if (val.is_array()) {
                 slot->series->set_sample(val.items());
+                restart_series_buffers();
             }
             continue;
         }

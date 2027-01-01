@@ -32,6 +32,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
   FRAMEWORK_API_ATTRIBUTES,
+  FRAMEWORK_BIND_ATTRIBUTES,
   FRAMEWORK_API_CHILDREN,
   FRAMEWORK_PROP_ATTRIBUTES,
   movedAttributes,
@@ -131,6 +132,13 @@ function checkViewElement(element: RawXmlElement, walk: Walk): void {
   }
 }
 
+/** What only a framework manifest may write, by rule. */
+const FRAMEWORK_ATTRIBUTES: Readonly<Record<string, ReadonlySet<string>>> = {
+  api: FRAMEWORK_API_ATTRIBUTES,
+  prop: FRAMEWORK_PROP_ATTRIBUTES,
+  bind: FRAMEWORK_BIND_ATTRIBUTES,
+};
+
 // checkAttributes
 // UNKNOWN_ATTRIBUTE for each attribute the rule lacks, at its name. `xmlns` is
 // one too: U8G2GL declares no namespace.
@@ -143,8 +151,7 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
     if (rule.attributes.includes(attribute.name) || (wiring && REMOVED_PIN_ATTRIBUTES.has(attribute.name))) {
       continue;
     }
-    const framework = rule.id === 'prop' ? FRAMEWORK_PROP_ATTRIBUTES : rule.id === 'api' ? FRAMEWORK_API_ATTRIBUTES : undefined;
-    if (walk.options.mayDeclareVariants === true && framework?.has(attribute.name) === true) {
+    if (walk.options.mayDeclareVariants === true && FRAMEWORK_ATTRIBUTES[rule.id]?.has(attribute.name) === true) {
       continue;
     }
     const retired = retiredAttribute(rule.id, attribute.name);

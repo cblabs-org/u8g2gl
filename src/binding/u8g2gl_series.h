@@ -35,6 +35,7 @@
  *     - clear():      Hold no readings
  *     - get():        One reading, the oldest first
  *     - get_count():  How many readings there are
+ *     - get_start():  Where the oldest is in the series's memory
  *     - get_length(): How many there is room for
  *     - changes():    What to observe, for add_value_binding()
  * - u8g2gl_series_n<T, Length, N>: The storage, and set()
@@ -119,6 +120,15 @@ public:
 
     /** @brief How many readings there are, from 0 to get_length(). */
     uint16_t get_count() const;
+
+    /**
+     * @brief Where the oldest reading is in the series's memory, from 0.
+     *
+     * Each new reading goes in the place after the newest, and after the last
+     * place comes the first. A reading keeps its place until it is
+     * overwritten, which is what a chart needs to draw it in the same column.
+     */
+    uint16_t get_start() const;
 
     /** @brief How many readings there is room for. */
     uint16_t get_length() const { return length_and_type_ & U8G2GL_SERIES_MAX_LENGTH; }

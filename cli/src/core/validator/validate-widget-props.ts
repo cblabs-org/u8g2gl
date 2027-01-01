@@ -430,8 +430,13 @@ function suppliedByStyle(node: WidgetNode, name: string, styles: StyleScope): bo
 //   styles   — the named styles in scope
 function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: StyleScope): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
+  // What a prop that is on asks for, by the name of what it asks.
+  const neededBy = new Map(
+    manifest.api.props.flatMap((prop) => (prop.needs !== undefined && node.attributes[prop.name] === 'true' ? [[prop.needs, prop.name]] : [])),
+  );
   for (const prop of manifest.api.props) {
-    if (!prop.required || prop.default !== undefined) {
+    const asker = neededBy.get(prop.name);
+    if (asker === undefined && (!prop.required || prop.default !== undefined)) {
       continue;
     }
     const written = node.attributes[prop.name];
@@ -445,7 +450,9 @@ function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: 
       diagnostics.push(
         createPropDiagnostic(
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
-          `Missing required attribute '${prop.name}' on <${node.tag}>.`,
+          asker === undefined
+            ? `Missing required attribute '${prop.name}' on <${node.tag}>.`
+            : `${asker}="true" on <${node.tag}> needs a ${prop.name}: write ${prop.name}, or use a style that has one.`,
           node.loc,
           prop.name,
         ),
@@ -782,7 +789,9 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
   const diagnostics: Diagnostic[] = [];
   const { screens, manifests, project } = input;
   if (project !== undefined) {
-    const own = [...manifests.declaredWidgets, ...manifests.declaredComposites];
+    const own = [...manifests.declaredWidgets, ...manifests.declaredComposites].filter(
+      (manifest) => manifests.get(manifest.name)?.origin !== 'framework',
+    );
     diagnostics.push(...newerDeclarations(input.globals, own, project.schema));
   }
 

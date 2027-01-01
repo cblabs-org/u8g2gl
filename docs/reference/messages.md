@@ -506,7 +506,7 @@ message names a widget's prop, correct the value where the widget is placed.
               font="u8g2_font_6x10_tr" bind_text="station" />
 ```
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum) and
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series) and
 [bindings](attributes.md#bindings).
 
 ### UNKNOWN_STYLE
@@ -749,7 +749,7 @@ manifest.
 <string name="station" value="Kingsbury Junction" max_len="24" />
 ```
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 ### FORMAT_MISMATCH
 
@@ -1343,6 +1343,25 @@ measured.
 ```
 
 More: [adjusting a value](attributes.md#adjusting-a-value).
+
+### SERIES_TOO_LONG
+
+`U8G2GL_SERIES_TOO_LONG`, a warning.
+
+A bar chart has more bars than it is pixels wide, so some of them cover others.
+Each place in the series is one bar.
+
+**Common cause:** `type="bar"` on a series that is long enough for a line.
+
+**Fix:** make the chart wider, give it a shorter series, or use `type="line"`,
+where many readings can share a column and none is lost.
+
+<!-- check: view -->
+```xml
+<u8g2gl_chart name="music" x="0" y="0" width="128" height="30" type="bar" />
+```
+
+More: [`<u8g2gl_chart>`](elements/u8g2gl_chart.md).
 
 ### CHOICE_OPTIONS
 
@@ -2035,7 +2054,7 @@ More: [sample sets](project-files.md#sample-sets).
 
 **Fix:** correct the name, or delete the value.
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 ### SAMPLE_UNKNOWN_SCREEN
 

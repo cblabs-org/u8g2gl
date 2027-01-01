@@ -310,7 +310,7 @@ struct u8g2gl_editor_element {
  * written value when the element sets it, else `value`.
  */
 struct u8g2gl_editor_count {
-    const char* prop;  ///< The prop it names, e.g. "max_rows"; nullptr for a literal
+    const char* prop;  ///< The prop it names, e.g. "max_rows" or, in a buffer's factor, a bool prop (1 or 0) or a series binding (its length); nullptr for a literal
     int32_t value;     ///< The literal, or the prop's default; -1 when there is none
 };
 

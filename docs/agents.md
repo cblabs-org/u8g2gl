@@ -435,9 +435,10 @@ void loop() {
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a
   string subject. `bind_text_fmt` formats a whole number: write exactly one `%d`
   (or `%i %u %x %X`) in it, never `%f`, and `%%` for a percent sign.
-- **A `<series>` holds a list of readings,** and no built-in element draws one. A
-  widget class can: see
-  [draw a graph of readings](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/customising-with-cpp.md#draw-a-graph-of-readings).
+- **A `<series>` holds a list of readings,** and a `<u8g2gl_chart>` draws it:
+  `type="line"`, `"bar"` for an equalizer, or `"trace"` for one that overwrites
+  itself. `type` is always written. With `scale="auto"` the chart fits its
+  readings; otherwise write `min_value` and `max_value`.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of

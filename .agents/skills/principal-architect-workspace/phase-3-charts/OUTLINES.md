@@ -5,24 +5,7 @@ moved. Order, needs, costs and decisions are in the [phase plan](PLAN.md).
 
 ## 3.2 Chart
 
-One element, `u8g2gl_chart`, bound to a series, drawn one of three ways:
-
-| Kind | Draws | For |
-|---|---|---|
-| Line | History, oldest left, newest right | Temperature over a day |
-| Bars | One bar for each reading, optional falling peak marks | An equalizer |
-| Trace | New readings overwrite the old from left to right, with a small gap at the front | A pulse or a waveform |
-
-- **Each kind is linked only if used**, chosen when the code is generated, as the
-  scrolling label is.
-- **Scale:** the range from 2.5, or automatic (decision 6).
-- **Readings and pixels rarely match.** More readings than columns: each column draws from
-  its lowest to its highest, so a spike is never lost. Fewer: the line joins them.
-- **Missing readings** leave a gap in a line, and no bar.
-- **Peak marks** need memory for each bar, and a timer in the element, only when on.
-- **To find out first:** how fast a trace runs on a real board over I2C, and whether the
-  trace needs the series to say where it last wrote.
-- **Example:** a day of temperatures, and an equalizer.
+Planned in detail: [3.2-chart/PROJECT.md](3.2-chart/PROJECT.md).
 
 ## 3.3 Battery and signal
 

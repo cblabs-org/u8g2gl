@@ -361,8 +361,9 @@ bool editor_host::attach_buffers(size_t index, const scene_json& element) {
             int64_t value = factor.value;
             if (factor.prop != nullptr) {
                 for (const scene_json& property : element.get("properties").items()) {
-                    if (property.get("name").as_string() == factor.prop && property.get("value").is_number()) {
-                        value = property.get("value").as_int();
+                    if (property.get("name").as_string() == factor.prop) {
+                        const scene_json& written = property.get("value");
+                        value = written.is_number() ? written.as_int() : written.is_bool() ? (written.as_bool() ? 1 : 0) : value;
                     }
                 }
             }
