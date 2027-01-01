@@ -1,11 +1,11 @@
 # Optional features
 
-Eight parts of the U8G2GL runtime are in your firmware only if something uses
+Nine parts of the U8G2GL runtime are in your firmware only if something uses
 them. You switch nothing on or off: a design that uses a feature links it, and
 one that does not pays nothing for it. This page says what links each one, from
 a design and from C++, and what it costs.
 
-`u8g2gl generate` lists all eight in its report, under `OPTIONAL FEATURES`, with
+`u8g2gl generate` lists all nine in its report, under `OPTIONAL FEATURES`, with
 the elements, styles or bindings that link each one
 ([CLI](cli.md#u8g2gl-generate)). It can see only the design. What your C++ uses,
 including the class of a custom widget, is for you to know, and each section
@@ -20,6 +20,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
+| [Filled lists](#filled-lists) | `filled_lists` | 944 | 946 | 696 | 16 for each filled list, and its rows |
 | [Inverted curves](#inverted-curves) | `inverted_curves` | 700 | 752 | 520 | 0 |
 | [Focus and input](#focus-and-input) | `input` | 2100 | 2202 | 1560 | 32 to 40 |
 | [Timers](#timers) | `timers` | 540 | 484 | 352 | 40 to 48, with one timer |
@@ -44,6 +45,8 @@ timer and its callback.
 Button shadows and inverted curves were measured the same way on 2026-12-31, with
 runtime 1.2.0 and CLI 1.2.0: a button with `shadow="2"` less the same button
 without it, and a circle with `draw_color="xor"` less the same circle without it.
+Filled lists too: a list with `rows="4"` and one row added, less the same list with
+four written options.
 
 Focus and input includes [adjusting a value](attributes.md#adjusting-a-value),
 added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 bytes
@@ -98,6 +101,18 @@ A drop shadow on a button.
 As with scrolling labels, the class is chosen when the code is generated, so C++
 cannot give a plain button a shadow. Write `shadow="1"` in the XML, and C++ can
 then change it with `set_shadow()`, to 0 included.
+
+## Filled lists
+
+A list whose rows your sketch adds while it runs.
+
+- **In a design:** a `<u8g2gl_list>` with `rows` above 0, or one that is not a plain
+  number. A list with written `options` links none of it. The rows themselves take
+  `rows` × (`max_len` + 1) bytes of RAM, each row rounded up to four, and the budget
+  report lists them.
+- **From C++:** declaring a `u8g2gl_row_list`, or deriving a class from it.
+
+As with scrolling labels, the class is chosen when the code is generated.
 
 ## Inverted curves
 

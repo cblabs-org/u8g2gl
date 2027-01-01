@@ -222,7 +222,7 @@ describe('Widget Manifests', () => {
         // The class choice is only as good as this declaration: a scrolling
         // value it omitted would put a mode on a class that cannot compile it.
         it('every <variant> names a class derived from the element, a prop with its values, and exactly the props it alone sets', () => {
-          const own = new Set(manifest.chain.flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
+          const own = new Set([...manifest.chain, runtimeBase(tag) ?? tag].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
           for (const variant of manifest.declared.api.variants ?? []) {
             const header = headerFor(variant.className) ?? '';
             expect(header).toMatch(new RegExp(`class ${variant.className}[^{;]*: public ${tag}\\b`));

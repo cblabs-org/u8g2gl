@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The input fixture (design_spec §12): a settings menu on two screens.
+<!-- The input fixture (design_spec §12): a settings menu on three screens.
 
      The settings screen has a wrapping focus ring of five stops: a button whose
      press loads the display screen, a switch bound to a bool subject (a press
@@ -8,7 +8,9 @@
      highlight-only stop, shown by its focus_style over two named styles, and a
      checkbox bound to the switch's subject. The
      display screen has a back button, a second switch bound to the same subject,
-     and a slider and a number stepper bound to one int subject. Its generated/ and generated_editor/ directories are committed:
+     and a slider and a number stepper bound to one int subject. A long press on
+     the first button loads the choices screen: a selector and two radio buttons
+     bound to one enum subject, and a list that scrolls. The project's generated/ and generated_editor/ directories are committed:
      wasm/test/input-parity.test.mjs drives both targets through one scripted
      event sequence and compares their frames after every step.
      cli/test/generator/input-fixture.test.ts fails if regenerating this project

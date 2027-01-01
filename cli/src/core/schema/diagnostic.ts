@@ -548,6 +548,18 @@ export const DIAGNOSTIC_CODES = {
    */
   NUMBER_TOO_WIDE: 'U8G2GL_NUMBER_TOO_WIDE',
   /**
+   * The options of an element that chooses between several do not work: it has
+   * both written options and rows for the sketch to fill, rows it cannot hold, more options than its
+   * enum subject has values, or one too long to be drawn whole (errors); or it
+   * has none, or fewer than the enum has values (warnings).
+   */
+  CHOICE_OPTIONS: 'U8G2GL_CHOICE_OPTIONS',
+  /**
+   * A warning: an element that is one of several choices is bound to no
+   * subject, so it cannot be on and nothing hears that it was pressed.
+   */
+  CHOICE_UNBOUND: 'U8G2GL_CHOICE_UNBOUND',
+  /**
    * An element that draws an image over its whole box (a prop marked
    * `exact_size="true"`) is not the image's size, or binds its `width` or
    * `height`. The bitmap's bytes are read by the element's size, so any other

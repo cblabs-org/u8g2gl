@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_radio" extends="u8g2gl_obj">
+  <api label="Radio button" category="Controls" description="One of several choices that are all in view: a circle with a dot in the chosen one, and a caption." icon="circle-dot" unused="align,valign,bitmap_mode" since="1.1">
+    <prop name="text" type="string" setter="set_text" default=""
+          help="The caption, to the right of the circle. One too long for the element is cut off at its edge." />
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the caption is drawn in. The circle is as tall as its capital letters." />
+    <prop name="value" type="int" setter="set_value" default="0"
+          help="The value it stands for, different for each radio button that shares a subject: any whole number, or one of an enum subject's names." />
+    <choice value="value" bind="bind_value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Bind each of the choices to the same int or enum subject. The one whose value the subject holds has the dot; a press writes that value." />
+    <bind name="bind_text" type="string" setter="bind_text"
+          fmt="bind_text_fmt" help="Sets the caption shown to a string subject's value, as it is." />
+    <bind name="bind_text" type="int" setter="bind_text"
+          fmt="bind_text_fmt" help="Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
+    <event name="value_changed" help="A press chose it, after the subject was written. A press on the one already chosen changes nothing." />
+  </api>
+</widget>

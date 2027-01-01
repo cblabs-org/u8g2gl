@@ -26,6 +26,8 @@
  *                it ([FD-5]); with no compatible subject, that entry alone,
  *                never an empty dropdown;
  *              - `style`: a dropdown of the styles in scope.
+ *              A prop of the manifest's `<choice>` has its own: the options
+ *              are a list to edit, and the value is chosen from them.
  *              A draft being typed lives in the control's own state — it is
  *              not document state, and nothing reads it but the control.
  *
@@ -37,6 +39,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
+import { joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import type { Observable } from '../state/observable';
 import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
@@ -47,6 +50,7 @@ import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.j
 import { checkDeclaration, declarableTypes, declaredNames, SERIES_SEED, seriesCostText, stringCostText, suggestSubjectName } from './declare-subject';
 import { SERIES_READING_TYPES } from '@u8g2gl/core/schema/globals.js';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
+import { editOptions, optionProblem, valueChoices, type OptionAction } from './option-edits';
 import type { FieldSpec } from './panel-layout';
 import type { ImageOption, PanelOptions } from './panel-controller';
 
@@ -67,7 +71,13 @@ interface EditorProps {
 
 /** @brief The control for a field's type. */
 export function FieldEditor(props: EditorProps & { readonly options: Observable<PanelOptions> }): React.JSX.Element {
-  const { spec } = props;
+  const { spec, field } = props;
+  const { choice } = spec;
+  if (choice?.options === spec.key && !(field.value ?? '').startsWith('$') && !field.mixed) return <OptionsEditor {...props} />;
+  if (choice?.value === spec.key && field.choices !== undefined) {
+    const choices = valueChoices(field.choices, field.value);
+    if (choices !== undefined) return <ChoiceEditor {...props} field={{ ...field, value: choices.chosen }} choices={choices.entries} />;
+  }
   switch (spec.type) {
     case 'int':
     case 'time':
@@ -157,6 +167,101 @@ function IntEditor(props: EditorProps): React.JSX.Element {
     </>
   );
   return <TextEditor {...props} check={(draft) => intDraftError(draft, spec.bounds)} steppers={steppers} />;
+}
+
+// --- Options ----------------------------------------------------------------
+
+/**
+ * @brief The options of an element that chooses one: a list to add to, reorder
+ *        and type in. With none written on one bound to an enum subject, the
+ *        subject's names, which it shows, and a way to write others.
+ */
+function OptionsEditor({ spec, field, commit, disabled }: EditorProps): React.JSX.Element {
+  const text = field.value ?? '';
+  const options = splitOptions(text);
+  const names = field.choices;
+  const act = (action: OptionAction): void => void commit(editOptions(text, action));
+  return (
+    <div className="options-editor">
+      {options.length > 0 && (
+        <ol className="option-list" aria-label={spec.key}>
+          {options.map((option, index) => (
+            <OptionRow key={index} index={index} count={options.length} text={option} disabled={disabled} act={act} />
+          ))}
+        </ol>
+      )}
+      {options.length === 0 && names !== undefined && (
+        <p className="field-reason">
+          Shows the names of <code>{names.subject}</code>: {names.labels.join(', ')}.
+        </p>
+      )}
+      <div className="field-actions">
+        <button type="button" className="action" disabled={disabled} onClick={() => act({ kind: 'add' })}>
+          Add option
+        </button>
+        {options.length === 0 && names !== undefined && (
+          <button type="button" className="action" disabled={disabled} onClick={() => commit(joinOptions(names.labels))}>
+            Write them differently
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** @brief One option: its text, committed on Enter or blur, and its move and remove buttons. */
+function OptionRow({
+  index,
+  count,
+  text,
+  disabled,
+  act,
+}: {
+  readonly index: number;
+  readonly count: number;
+  readonly text: string;
+  readonly disabled: boolean;
+  readonly act: (action: OptionAction) => void;
+}): React.JSX.Element {
+  // Undefined while not being typed in; a refused draft stays, so its reason does.
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const error = draft === undefined ? undefined : optionProblem(draft);
+  const what = `option ${index + 1}`;
+  const finish = (): void => {
+    if (draft === undefined || error !== undefined) return;
+    if (draft !== text) act({ kind: 'set', index, text: draft });
+    setDraft(undefined);
+  };
+  return (
+    <li className="field-controls">
+      <input
+        type="text"
+        aria-label={`Option ${index + 1}`}
+        aria-invalid={error !== undefined}
+        value={draft ?? text}
+        disabled={disabled}
+        spellCheck={false}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') finish();
+          if (event.key === 'Escape') setDraft(undefined);
+        }}
+        onBlur={finish}
+      />
+      <span className="row-actions">
+        <button type="button" aria-label={`Move ${what} up`} title="Move up" disabled={disabled || index === 0} onClick={() => act({ kind: 'move', index, by: -1 })}>
+          ↑
+        </button>
+        <button type="button" aria-label={`Move ${what} down`} title="Move down" disabled={disabled || index === count - 1} onClick={() => act({ kind: 'move', index, by: 1 })}>
+          ↓
+        </button>
+        <button type="button" aria-label={`Remove ${what}`} title="Remove" disabled={disabled} onClick={() => act({ kind: 'remove', index })}>
+          ×
+        </button>
+      </span>
+      {error !== undefined && <p className="field-problem error draft">{error}</p>}
+    </li>
+  );
 }
 
 // --- Choices ----------------------------------------------------------------

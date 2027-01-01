@@ -50,6 +50,9 @@
 
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
@@ -197,6 +200,9 @@ enum element_kind : uint8_t {
     KIND_CHECKBOX,
     KIND_SLIDER,
     KIND_SPINBOX,
+    KIND_RADIO,
+    KIND_SELECTOR,
+    KIND_LIST,
 };
 
 const element_kind kAllKinds[] = {
@@ -204,6 +210,9 @@ const element_kind kAllKinds[] = {
     KIND_CHECKBOX,
     KIND_SLIDER,
     KIND_SPINBOX,
+    KIND_RADIO,
+    KIND_SELECTOR,
+    KIND_LIST,
 };
 
 const char* kind_name(element_kind k) {
@@ -219,6 +228,9 @@ const char* kind_name(element_kind k) {
         case KIND_CHECKBOX: return "u8g2gl_checkbox";
         case KIND_SLIDER: return "u8g2gl_slider";
         case KIND_SPINBOX: return "u8g2gl_spinbox";
+        case KIND_RADIO: return "u8g2gl_radio";
+        case KIND_SELECTOR: return "u8g2gl_selector";
+        case KIND_LIST: return "u8g2gl_list";
     }
     return "?";
 }
@@ -236,6 +248,9 @@ struct element_set {
     styled<u8g2gl_checkbox> checkbox;
     u8g2gl_slider slider;
     styled<u8g2gl_spinbox> spinbox;
+    styled<u8g2gl_radio> radio;
+    styled<u8g2gl_selector> selector;
+    styled<u8g2gl_list> list;
 };
 
 // make_element
@@ -293,6 +308,21 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
             set.spinbox.set_coords(kX, kY, kW, kH);
             set.spinbox.set_font(u8g2_font_6x10_tf);
             return set.spinbox;
+        case KIND_RADIO:
+            set.radio.set_coords(kX, kY, kW, kH);
+            set.radio.set_font(u8g2_font_6x10_tf);
+            set.radio.set_text("Hi");
+            return set.radio;
+        case KIND_SELECTOR:
+            set.selector.set_coords(kX, kY, kW, kH);
+            set.selector.set_font(u8g2_font_6x10_tf);
+            set.selector.set_options("Hi|Lo");
+            return set.selector;
+        case KIND_LIST:
+            set.list.set_coords(kX, kY, kW, kH);
+            set.list.set_font(u8g2_font_6x10_tf);
+            set.list.set_options("Hi|Lo");
+            return set.list;
     }
     return set.obj;
 }

@@ -104,6 +104,59 @@
         "</focus_ring>"
       ]
     },
+    "u8g2gl_radio": {
+      "globals": [
+        "<subjects>",
+        "    <enum name=\"fan\" values=\"Auto,Low,High\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_radio name=\"fan_auto\" x=\"0\" y=\"0\" width=\"60\" height=\"12\"",
+        "              font=\"u8g2_font_6x10_tr\" text=\"Auto\" value=\"Auto\" bind_value=\"fan\" />",
+        "<u8g2gl_radio name=\"fan_high\" x=\"0\" y=\"12\" width=\"60\" height=\"12\"",
+        "              font=\"u8g2_font_6x10_tr\" text=\"High\" value=\"High\" bind_value=\"fan\" />",
+        "<focus_ring>",
+        "    <focus name=\"fan_auto\" />",
+        "    <focus name=\"fan_high\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_selector": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"units\" value=\"0\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_selector name=\"unit\" x=\"0\" y=\"0\" width=\"80\" height=\"12\"",
+        "                 font=\"u8g2_font_6x10_tr\" options=\"Metric|Imperial\" cycle=\"true\" bind_value=\"units\" />",
+        "<focus_ring>",
+        "    <focus name=\"unit\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_list": {
+      "globals": [
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_list name=\"menu\" x=\"0\" y=\"0\" width=\"128\" height=\"40\"",
+        "             font=\"u8g2_font_6x10_tr\" options=\"Clock|Sound|Network|About\">",
+        "    <event_cb trigger=\"press\" callback=\"on_menu\" />",
+        "</u8g2gl_list>",
+        "<focus_ring>",
+        "    <focus name=\"menu\" />",
+        "</focus_ring>"
+      ]
+    },
     "u8g2gl_checkbox": {
       "globals": [
         "<subjects>",
@@ -276,7 +329,7 @@
     {
       "name": "events",
       "file": "screen",
-      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_switch`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
       "tags": [
         {
           "name": "screen_load_event",

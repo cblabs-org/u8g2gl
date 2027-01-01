@@ -5,15 +5,19 @@
 #include "harness.h"
 
 const u8g2gl_harness_screen u8g2gl_harness_screens[] = {
+    {"choices", &ui_screen_choices},
     {"panel", &ui_screen_panel},
     {"settings", &ui_screen_settings},
 };
-const uint8_t u8g2gl_harness_screen_count = 2;
+const uint8_t u8g2gl_harness_screen_count = 3;
 const int32_t u8g2gl_harness_display_width = 128;
 const int32_t u8g2gl_harness_display_height = 64;
 
 // The project's <event_cb> callbacks, which ui.hpp declares and an
 // application would define: each records itself with the harness.
+void on_fan_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
+    u8g2gl_harness_record_callback("on_fan_changed", target, trigger);
+}
 void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     u8g2gl_harness_record_callback("on_level_changed", target, trigger);
 }

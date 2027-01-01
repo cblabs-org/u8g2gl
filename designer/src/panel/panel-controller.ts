@@ -900,7 +900,7 @@ export class PanelController {
     this.api.set(undefined);
     const props = run.result.widget?.file === file ? widgetProps(run) : undefined;
     const supplies = cst === undefined ? undefined : suppliesOf(run, cst, facts);
-    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props, supplies };
+    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props, supplies, subjects: run.result.model.globals.subjects };
     this.updateFields(view.layout, view.fields, facts, context);
 
     // --- Step 4: The static child tables, for one element (§6.5) ---

@@ -26,7 +26,7 @@ import { emitEditorFiles } from '../../src/core/generator/emit/index.js';
 import { generate } from '../../src/core/generator/index.js';
 import { buildGenerateReport } from '../../src/core/generator/report/index.js';
 import { buildManifestRegistry } from '../../src/core/manifest/index.js';
-import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifest } from '../../src/core/parser/index.js';
+import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { checkSampleSet } from '../../src/core/samples/sample-set.js';
 import { sampleShapeOf } from '../../src/core/samples/sample-shape.js';
 import { formatBudgetReport } from '../../src/node/format-budget.js';
@@ -54,7 +54,7 @@ function modelWith(edit: Edit = {}): typeof loaded.model {
   if (edit[TRACE]) {
     const others = [...model.manifests.declaredWidgets, ...model.manifests.declaredComposites].filter((widget) => widget.name !== 'wd_trace');
     const framework = model.manifests.tags.flatMap((tag) => (tag.startsWith('u8g2gl_') ? [model.manifests.get(tag)!.declared] : []));
-    model = { ...model, manifests: buildManifestRegistry({ framework, project: [...others, parseWidgetManifest(text(TRACE), TRACE).value!] }) };
+    model = { ...model, manifests: buildManifestRegistry({ framework, project: [...others, parseWidgetManifestFile(text(TRACE), TRACE).value!] }) };
   }
   return model;
 }
@@ -97,7 +97,7 @@ describe('series: the generated C++', () => {
       compiledFonts: compiledAssets.fonts,
       bdfLicenceFiles: loaded.bdfLicenceFiles,
       generatorVersion: GOLDEN_GENERATOR_VERSION,
-      target: generated.target!,
+      target: loaded.model.project.targets[0]!,
     }).files;
     for (const [folder, files] of [['expected', generated.files], ['expected_editor', editor]] as const) {
       const directory = join(fixtureDir, folder);

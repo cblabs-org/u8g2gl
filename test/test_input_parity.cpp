@@ -47,6 +47,9 @@
 #include "scene_json.h"
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/label/u8g2gl_label.h"
@@ -152,6 +155,9 @@ std::string name_of(const u8g2gl_obj& target) {
     if (&target == &ui_settings_chk_wifi) return "chk_wifi";
     if (&target == &ui_panel_sl_level) return "sl_level";
     if (&target == &ui_panel_sp_level) return "sp_level";
+    if (&target == &ui_choices_sel_fan) return "sel_fan";
+    if (&target == &ui_choices_rb_high) return "rb_high";
+    if (&target == &ui_choices_ls_level) return "ls_level";
     if (&target == &ui_settings_btn_reset) return "btn_reset";
     if (&target == &ui_settings_btn_display) return "btn_display";
     return "?";
@@ -171,6 +177,7 @@ void record(const char* callback, u8g2gl_obj& target, u8g2gl_trigger_t trigger) 
 
 void on_wifi_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_wifi_changed", target, trigger); }
 void on_level_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_level_changed", target, trigger); }
+void on_fan_changed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_fan_changed", target, trigger); }
 void on_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_reset", target, trigger); }
 void on_factory_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger) { record("on_factory_reset", target, trigger); }
 
@@ -184,6 +191,9 @@ std::string focused_name() {
     if (focused == &ui_settings_sw_wifi) return "sw_wifi";
     if (focused == &ui_panel_sl_level) return "sl_level";
     if (focused == &ui_panel_sp_level) return "sp_level";
+    if (focused == &ui_choices_sel_fan) return "sel_fan";
+    if (focused == &ui_choices_rb_high) return "rb_high";
+    if (focused == &ui_choices_ls_level) return "ls_level";
     if (focused == &ui_settings_chk_wifi) return "chk_wifi";
     if (focused == &ui_settings_btn_reset) return "btn_reset";
     if (focused == &ui_settings_lbl_about) return "lbl_about";
@@ -193,7 +203,8 @@ std::string focused_name() {
 
 std::string screen_name() {
     const u8g2gl_screen* active = u8g2gl_get_active_screen();
-    return active == &ui_screen_settings ? "settings" : active == &ui_screen_panel ? "panel" : "";
+    return active == &ui_screen_settings ? "settings" : active == &ui_screen_panel ? "panel"
+           : active == &ui_screen_choices ? "choices" : "";
 }
 
 // run_firmware

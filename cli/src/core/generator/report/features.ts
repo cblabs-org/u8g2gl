@@ -90,6 +90,7 @@ export const CLASS_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[
 export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId>> = {
   u8g2gl_scroll_label: 'scrolling_labels',
   u8g2gl_shadow_button: 'button_shadows',
+  u8g2gl_row_list: 'filled_lists',
 };
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
@@ -112,6 +113,7 @@ const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   { id: 'scrolling_labels', name: 'scrolling labels' },
   { id: 'rounded_shapes', name: 'rounded shapes' },
   { id: 'button_shadows', name: 'button shadows' },
+  { id: 'filled_lists', name: 'filled lists' },
   { id: 'inverted_curves', name: 'inverted curves' },
   { id: 'input', name: 'focus and input' },
   {

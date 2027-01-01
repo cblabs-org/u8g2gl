@@ -1,6 +1,6 @@
 # 2.6: choosing from a list
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
+**Status: built, waiting to be merged into `phase-2`.** Decisions accepted 2026-12-30; owner said to start 2026-12-31.
 **Roadmap:** project 2.6 of [phase 2](../PLAN.md). Needs 2.4.
 **Branch:** `project/2.6-choosing`, one pull request into `phase-2`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -76,6 +76,35 @@ In: three widgets, the options attribute, their CLI entries. Out: drop-downs ove
 elements (nothing can draw one screen over another), icons in rows, ticking several
 rows, a different action for each written row beyond what `press` and the value allow.
 
+## What it cost, measured 2026-12-31
+
+Added to a screen with a bound label and a button in a focus ring:
+
+| | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
+|---|---:|---:|---:|---:|
+| One radio button | 1532 | 1578 | 1284 | 64 |
+| One selector | 2244 | 2298 | 1936 | 68 to 80 |
+| One list, options written | 2492 | 2510 | 2032 | 68 to 80 |
+| One list, 4 rows of 7 characters filled by the sketch | 3436 | 3456 | 2728 | 116 to 128 |
+
+RAM is the object (36, 40, 40 or 56 bytes), its binding (28) and, for the last, the rows
+(32). The stepper's arrows moved to a file of their own so that the selector shares them,
+and its pixels did not change.
+
+## Found while building
+
+- **Nothing new was needed to fill a list from a sketch.** The `<data>` machinery that
+  widgets use serves a built-in too, so WO4 stayed in the same pull request.
+- **A list alone on its screen is not inverted.** It is always being adjusted, and the
+  usual inverted look would light the whole panel. Only its row is solid. The looks are in
+  [looks.png](looks.png).
+- **Opening screens takes the sketch four lines**, a table of screens and one call. It
+  reads well enough that "go to screen" for each option can wait for phase 5, if at all.
+- **A widget made from the list takes written options only.** Rows are declared by the
+  list itself and are not inherited; `validate` says so.
+- **Nothing warns that an option is too wide** for a selector, as it does for a stepper's
+  number. It is clipped, or touches the arrows.
+
 ## Risks
 
 - **This is the largest project of the phase.** If it grows, WO4 becomes a second pull
@@ -94,3 +123,4 @@ rows, a different action for each written row beyond what `press` and the value 
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2026-12-31 | Owner said to start. Built, with the example and board test in `board-test/` |
