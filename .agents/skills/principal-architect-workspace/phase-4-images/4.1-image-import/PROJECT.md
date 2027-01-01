@@ -68,7 +68,10 @@ Drawn by a throwaway program. The picture was made for the trial.
     window shows the picture, guesses from any size named in the text, and lets you change the
     layout and size until it looks right. Every array in the text is offered.
 11. **A picture is refused with a reason** if it cannot be read, or is over 50 million pixels.
-12. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
+12. **The import works from the reduced copy from the start,** whether or not it is kept. So the
+    crop means the same when the picture is adjusted again, the result is the same, and every
+    change shows at once. The original file is read once and let go.
+13. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
     the designer and open the file.
 
 ## What it costs a device
@@ -95,7 +98,7 @@ guess in ruling 4, and the settings file. Plain functions, with no browser featu
   text, and an array too short for its size;
 - a settings file that is damaged or from a newer version, which is refused and not half used.
 
-### WO2: the window
+### [WO2](wo2-window/WORKORDER.md): the window
 
 **In:** `designer/src/image-import/`. Reading the file with the browser, the check for altered
 pixels, crop handles, the controls, the preview at 1:1 and enlarged, the cost, and the name.
@@ -161,3 +164,4 @@ the one most worth a look.
 |---|---|
 | 2027-01-01 | Planned, for the owner's review |
 | 2027-01-01 | **The owner approved this plan and its four work orders,** in their own words: "Approved, create phase-4 and build 4.1 as recommended." |
+| 2027-01-01 | WO1 built and checked by the architect: its tests run again, and the code read against the rulings. Ruling 12 added, as a crop measured on the original would not fit the smaller copy |
