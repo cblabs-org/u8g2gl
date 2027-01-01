@@ -57,8 +57,10 @@
 
 // What design_spec §18 states, held on the targets it is about: every supported
 // one has 4-byte pointers.
+#ifndef U8G2GL_EDITOR
 static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_scroll_label) == 52,
               "a u8g2gl_scroll_label is no longer 52 bytes on a 32-bit target (design_spec §18)");
+#endif
 
 // u8g2gl_scroll_label
 // Out of line, so an element is set up by a call and not by a copy of its
@@ -146,14 +148,14 @@ void u8g2gl_scroll_label::reset_scroll() {
 // when the text is measured.
 void u8g2gl_scroll_label::invalidate_text() {
     scroll_finished_ = false;
-    u8g2gl_label::invalidate_text();
+    u8g2gl_scroll_label_base::invalidate_text();
 }
 
 // u8g2gl_scroll_label::on_size_changed
 // A new size may start or stop the scrolling. The rewind also clears
 // timing_started_, so the next tick re-seeds the due time.
 void u8g2gl_scroll_label::on_size_changed() {
-    u8g2gl_label::on_size_changed();
+    u8g2gl_scroll_label_base::on_size_changed();
     reset_scroll();
 }
 
@@ -164,7 +166,7 @@ void u8g2gl_scroll_label::on_size_changed() {
 //   display — U8G2 display driver instance, the label's font set
 //   text    — the text; nullptr or "" measures as 0 px wide
 bool u8g2gl_scroll_label::measure(U8G2& display, const char* text) {
-    const bool overflow_changed = u8g2gl_label::measure(display, text);
+    const bool overflow_changed = u8g2gl_scroll_label_base::measure(display, text);
     needs_scroll_ = overflow_ && is_scrolling_mode();
     if (long_mode_ != U8G2GL_LONG_CLIP) {
         reset_scroll();
@@ -182,7 +184,7 @@ void u8g2gl_scroll_label::draw_text(U8G2& display, const char* text, int16_t dra
     if (is_scrolling_mode()) {
         render_scroll(display, text, draw_y, style);
     } else {
-        u8g2gl_label::draw_text(display, text, draw_y, style);
+        u8g2gl_scroll_label_base::draw_text(display, text, draw_y, style);
     }
 }
 

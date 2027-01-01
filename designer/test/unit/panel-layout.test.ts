@@ -72,7 +72,7 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
     // Declared order: text, font, align, valign, long_mode...; font and align
     // override u8g2gl_obj's, so they are the label's own. bind_text is
     // redeclared too. The Style field comes first: no manifest declares it.
-    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['rotation'], ['scale'], ['bind_text']],
+    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['line_spacing'], ['max_lines'], ['rotation'], ['scale'], ['bind_text']],
     inherited: [
       ['hidden'],
       ['disabled'],
@@ -124,7 +124,7 @@ test('a drawing element: no inherited group, its own props in declaration order'
 
 test('field specs carry what the editors need: enum members, draw colours, a binding’s subject types', () => {
   const fields = new Map(layoutOf('u8g2gl_label').sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
-  expect(fields.get('long_mode')).toMatchObject({ type: 'enum', options: ['clip', 'dots', 'scroll', 'scroll_circular'], default: 'clip' });
+  expect(fields.get('long_mode')).toMatchObject({ type: 'enum', options: ['clip', 'dots', 'scroll', 'scroll_circular', 'wrap'], default: 'clip' });
   expect(fields.get('valign')).toMatchObject({ type: 'enum', options: ['top', 'center', 'bottom'], default: 'center', source: 'u8g2gl_label' });
   const bar = new Map(layoutOf('u8g2gl_progress_bar').sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
   expect(bar.get('border')).toMatchObject({ type: 'int', default: '1', source: 'u8g2gl_progress_bar' });

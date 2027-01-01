@@ -14,7 +14,7 @@
  *   EffectiveManifest, ManifestOrigin (manifest-registry.ts)
  * - parseFrameworkManifests, ManifestText, FRAMEWORK_MANIFEST_PATH, frameworkHeader (framework-manifests.ts)
  * - variantOf, widestVariantOf, variantSourceOf, handWrittenVariantsOf,
- *   baseVariantOf, unusedPropsOf, variantNeedsOf, VariantHome, VariantInstance, WrittenAttributes (class-variant.ts)
+ *   baseVariantOf, unmetNeedOf, UnmetNeed, unusedPropsOf, variantNeedsOf, VariantHome, VariantInstance, WrittenAttributes (class-variant.ts)
  * - isHybrid, hasOwnClass, viewMembers, ViewMember, viewBaseClassName (hybrid.ts)
  */
 
@@ -41,6 +41,8 @@ export {
   variantSourceOf,
   handWrittenVariantsOf,
   baseVariantOf,
+  unmetNeedOf,
+  type UnmetNeed,
   unusedPropsOf,
   variantNeedsOf,
   type VariantHome,

@@ -58,7 +58,16 @@
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
-import { bufferStorage, checkGeneratedNames, collectionStorage, MAX_OBJECTS_PER_SCREEN } from '../realise/index.js';
+import { unmetNeedOf, type ManifestRegistry } from '../manifest/index.js';
+import {
+  bufferStorage,
+  checkGeneratedNames,
+  collectionStorage,
+  MAX_OBJECTS_PER_SCREEN,
+  walkRealised,
+  type RealisedElement,
+  type RealisedScreen,
+} from '../realise/index.js';
 import type { ValidateInput } from './validate.js';
 import { pipelineOf, realisationOf } from './shared-model.js';
 import { DEFAULT_REFUSAL_POLICY } from './validate-not-yet-supported.js';
@@ -75,7 +84,9 @@ import { DEFAULT_REFUSAL_POLICY } from './validate-not-yet-supported.js';
  *         order, followed by realisation's own diagnostics at the run's policy,
  *         then one `U8G2GL_GENERATED_NAME_COLLISION` per composed name that
  *         is already taken, then one `U8G2GL_UNSIZED_DATA` per collection,
- *         and then per `<buffer>`, that cannot be sized, at the run's policy.
+ *         and then per `<buffer>`, that cannot be sized, at the run's policy,
+ *         then one `U8G2GL_OVERCONSTRAINED` per object that asks for things no
+ *         one class has.
  */
 export function validateRealisation(input: ValidateInput): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
@@ -153,5 +164,46 @@ export function validateRealisation(input: ValidateInput): readonly Diagnostic[]
     diagnostics.push({ ...diagnostic, severity });
   }
 
+  // --- Step 6: Every object's class does all that is asked of it ([D-17]) ---
+  diagnostics.push(...unmetNeeds(realisation.screens, input.manifests));
+
   return diagnostics;
+}
+
+// unmetNeeds
+// An error for each object that asks for something its class does not have,
+// which would otherwise be a C++ compile error.
+//   screens   — the realised screens
+//   manifests — the registry
+function unmetNeeds(screens: readonly RealisedScreen[], manifests: ManifestRegistry): Diagnostic[] {
+  const elements: RealisedElement['element'][] = [];
+  for (const screen of screens) {
+    walkRealised(screen.elements, ({ element }) => elements.push(element));
+  }
+  const instances = elements.map(({ node, source }) => ({ tag: node.tag, written: source.attributes }));
+  return elements.flatMap(({ node, source }) => {
+    const manifest = manifests.get(node.tag);
+    const unmet = manifest && unmetNeedOf(manifest, manifests, source.attributes, node.attributes, instances);
+    if (unmet === undefined) return [];
+    const name = typeof node.attributes.name === 'string' && node.attributes.name !== '' ? ` '${node.attributes.name}'` : '';
+    const written = `${unmet.when}="${unmet.value}"`;
+    const loc = source.attributeNameLocs?.[unmet.when] ?? source.loc ?? node.loc;
+    const message =
+      unmet.others.length === 0
+        ? `<${node.tag}>${name} is given ${written} by a widget's property, and its class is chosen from what the ` +
+          `element itself says. Write ${written} on the element.`
+        : `<${node.tag}>${name} has ${written}, which cannot be used with ${unmet.others.join(' or ')}` +
+          `${unmet.shared === undefined ? '' : ` on any <${unmet.shared}>, as they share one class`}. Remove one.`;
+    return [
+      {
+        code: DIAGNOSTIC_CODES.OVERCONSTRAINED,
+        severity: 'error' as const,
+        file: loc?.file ?? '',
+        line: loc?.line ?? 1,
+        column: loc?.column ?? 1,
+        message,
+        offendingText: unmet.when,
+      },
+    ];
+  });
 }

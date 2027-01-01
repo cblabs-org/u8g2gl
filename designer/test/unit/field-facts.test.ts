@@ -54,11 +54,12 @@ test('the framework label’s long_mode reads as the manifest declares it: user 
   const longMode = panelLayout(manifest)
     .sections.flatMap((section) => section.rows.flat())
     .find((spec) => spec.key === 'long_mode');
-  expect(longMode === undefined ? undefined : fieldFacts(longMode)).toBe('enum · clip | dots | scroll | scroll_circular · default clip');
+  expect(longMode === undefined ? undefined : fieldFacts(longMode)).toBe('enum · clip | dots | scroll | scroll_circular | wrap · default clip');
   // Help spans lines in the XML; the tooltip shows it with its whitespace collapsed.
   expect(longMode?.help?.replace(/\s+/g, ' ')).toBe(
     'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, ' +
       'aligned as fitting text is; scroll slides the text to its end and back again; scroll_circular runs it round one way, as a news ticker does. ' +
-      'Under those two, text that fits stays still, centred unless align says otherwise. Labels are single-line, so there is no wrap.',
+      'Under those two, text that fits stays still, centred unless align says otherwise. wrap carries on below, on as many lines as the height holds; ' +
+      'text still left over ends in an ellipsis. It cannot be used with rotation or scale.',
   );
 });

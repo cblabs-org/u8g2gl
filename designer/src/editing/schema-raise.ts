@@ -10,9 +10,10 @@
  *          `shadow` to a schema 1.0 project makes it a 1.1 one, and undoing the
  *          edit takes that back too. An attribute typed by hand is not
  *          followed: the validator says which line to change.
- * Description: Which words are newer is their manifests' `since`, so there
- *              is no list here; a kind of subject and a binding that takes one
- *              are the project vocabulary's `since`. Pure but for `UndoGroup`'s count: the panel's
+ * Description: Which words are newer is their manifests' `since` and
+ *              `values_since`, so there is no list here; a kind of subject and a
+ *              binding that takes one are the project vocabulary's `since`. Pure
+ *              but for `UndoGroup`'s count: the panel's
  *              and the canvas's edit paths land what `schemaRaise()` returns.
  *
  * Exports:
@@ -25,7 +26,7 @@ import { applyEdits, parseCst, replaceAttributeValue, type CstElement, type Text
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
 import { PROJECT_VOCABULARY } from '@u8g2gl/core/schema/project-vocabulary.js';
-import { elementSince, subjectSince } from '@u8g2gl/core/validator/newer-attributes.js';
+import { attributeSince, elementSince, subjectSince } from '@u8g2gl/core/validator/newer-attributes.js';
 import { GLOBALS_PATH } from '../forms/globals-file';
 import { compareSchemaVersions, parseSchemaVersion, type SchemaVersion } from '@u8g2gl/core/version/semver.js';
 
@@ -50,7 +51,7 @@ export class UndoGroup {
 
 // wordsOf
 // Each word written on one element that a later schema may have added: in
-// globals.xml its tag, and anywhere else its manifest's, its attributes', or
+// globals.xml its tag, and anywhere else its manifest's, its attributes' and their values', or
 // for a widget's `<bind>`, the kind of subject it takes.
 //   element   — the element
 //   file      — the document, since a screen may use a widget named as a tag of globals.xml is
@@ -61,8 +62,10 @@ function wordsOf(element: CstElement, file: string, manifests: ManifestRegistry)
   if (type !== undefined) return [subjectSince(type)];
   const manifest = manifests.get(element.name);
   if (manifest === undefined) return [];
-  const written = manifest.api.props.filter((prop) => element.attributes.some((attribute) => attribute.name === prop.name));
-  return [elementSince(manifest, manifests), ...written.map((prop) => prop.since)];
+  const written = manifest.api.props.flatMap((prop) =>
+    element.attributes.filter((attribute) => attribute.name === prop.name).map(({ value }) => attributeSince(prop, value)),
+  );
+  return [elementSince(manifest, manifests), ...written];
 }
 
 // newestIn
@@ -116,7 +119,8 @@ export function schemaRaise(
       const manifest = manifests.get(tag);
       if (manifest === undefined) return [];
       const props = manifest.api.props.filter((prop) => prop.since !== undefined).map((prop) => prop.name);
-      return elementSince(manifest, manifests) === undefined ? props : [tag, ...props];
+      const values = manifest.api.props.flatMap((prop) => Object.keys(prop.valuesSince ?? {}));
+      return [...(elementSince(manifest, manifests) === undefined ? [] : [tag]), ...props, ...values];
     }),
   ]);
   if (!edits.some((edit) => [...newer].some((name) => edit.text.includes(name)))) return [];

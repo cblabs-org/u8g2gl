@@ -96,6 +96,7 @@ const CLASS_REASONS: Readonly<Partial<Record<OptionalFeatureId, string>>> = {
  */
 export const VARIANT_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[]>> = {
   u8g2gl_scroll_label: ['scrolling_labels'],
+  u8g2gl_wrap_label: ['wrapped_text'],
   u8g2gl_turned_label: ['turned_text'],
   u8g2gl_turned_scroll_label: ['scrolling_labels', 'turned_text'],
   u8g2gl_turned_glyph: ['turned_text'],
@@ -123,6 +124,7 @@ const REFERENCE = 'docs/reference/optional-features.md';
 /** Every optional feature, in reporting order. */
 const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   { id: 'scrolling_labels', name: 'scrolling labels' },
+  { id: 'wrapped_text', name: 'text on several lines' },
   { id: 'turned_text', name: 'turned and double-size text' },
   { id: 'rounded_shapes', name: 'rounded shapes' },
   { id: 'button_shadows', name: 'button shadows' },

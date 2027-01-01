@@ -154,3 +154,11 @@ what answers it now:
 A label that does not scroll is 52 bytes on a 32-bit target, from 68; one that
 does is still 68. The text above is left as written: it records what was true
 when the decision was taken.
+
+## Amendment — 2027-01-01, project 2.7: `wrap` is offered
+
+The owner accepted multi-line labels for schema 1.1. What this record gave as the reason
+against them, that labels are single-line, was a choice and not a limit: a label needs no
+runtime layout to find where its lines end, only its width. `long_mode="wrap"` compiles
+to `u8g2gl_wrap_label`, derived from `u8g2gl_label` as the scrolling class is, so a label
+that does not wrap is the same size as before. The text above is left as written.

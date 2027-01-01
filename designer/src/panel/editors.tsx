@@ -113,7 +113,8 @@ export function FieldEditor(props: EditorProps & { readonly options: Observable<
 
 /**
  * @brief A text field that commits on Enter or blur, cancels on Escape, and
- *        flags a draft its type would refuse instead of writing it.
+ *        flags a draft its type would refuse instead of writing it. One that
+ *        takes line breaks adds a line on Shift+Enter.
  */
 function TextEditor({ spec, field, commit, disabled, check, steppers }: EditorProps & { readonly check: (draft: string) => string | undefined; readonly steppers?: React.ReactNode }): React.JSX.Element {
   // Undefined while not being typed in; a refused draft stays, so its reason does.
@@ -129,24 +130,32 @@ function TextEditor({ spec, field, commit, disabled, check, steppers }: EditorPr
     commit(draft);
     setDraft(undefined);
   };
+  const value = draft ?? (field.shown ?? field.value ?? '');
+  const shared = {
+    'aria-label': spec.key,
+    'aria-invalid': error !== undefined,
+    className: field.written ? '' : 'default',
+    value,
+    placeholder: field.mixed ? 'mixed' : (spec.default ?? ''),
+    disabled,
+    spellCheck: false,
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(event.target.value),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key === 'Enter' && !(field.multiline === true && event.shiftKey)) {
+        event.preventDefault();
+        finish();
+      }
+      if (event.key === 'Escape') setDraft(undefined);
+    },
+    onBlur: finish,
+  };
   return (
     <div className="field-controls">
-      <input
-        type="text"
-        aria-label={spec.key}
-        aria-invalid={error !== undefined}
-        className={field.written ? '' : 'default'}
-        value={draft ?? (field.shown ?? field.value ?? '')}
-        placeholder={field.mixed ? 'mixed' : (spec.default ?? '')}
-        disabled={disabled}
-        spellCheck={false}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') finish();
-          if (event.key === 'Escape') setDraft(undefined);
-        }}
-        onBlur={finish}
-      />
+      {field.multiline === true ? (
+        <textarea {...shared} rows={Math.min(8, Math.max(2, value.split('\n').length))} title="Shift+Enter starts a new line" />
+      ) : (
+        <input type="text" {...shared} />
+      )}
       {steppers}
       {error !== undefined && <p className="field-problem error draft">{error}</p>}
     </div>

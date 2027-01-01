@@ -165,6 +165,9 @@ const CORPUS: readonly CorpusProject[] = [
       unlit: [[34, 12], [74, 27]],
     },
   },
+  // Every class a label compiles to (§6.3): still, scrolling, wrapped, turned,
+  // and turned and scrolling. The editor target has one class for them all.
+  { name: 'label_classes', dir: join(FRAMEWORK_ROOT, 'test', 'label_classes') },
 ];
 
 /** The editor API of wasm/u8g2gl_editor.mjs, as the corpus drives it. */

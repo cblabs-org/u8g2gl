@@ -34,10 +34,17 @@
 #include "scenario_u8g2_fonts.h"
 #include "editor/u8g2gl_editor.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
+#include "widgets/label/u8g2gl_turned_scroll_label.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 #include "wd_plate.hpp"
 #include "wd_tape.hpp"
 
 static_assert(std::is_same_v<decltype(ui_labels_dotted), u8g2gl_label&>);
+
+// The one class the editor builds is each of the classes a label may be.
+static_assert(std::is_base_of_v<u8g2gl_scroll_label, u8g2gl_turned_scroll_label>);
+static_assert(std::is_base_of_v<u8g2gl_wrap_label, u8g2gl_turned_scroll_label>);
+static_assert(std::is_base_of_v<u8g2gl_turned_label, u8g2gl_turned_scroll_label>);
 
 namespace {
 
@@ -129,6 +136,21 @@ TEST(LabelFixtureEditor, AHandWrittenWidgetTakesAScrollingModeOnlyOverTheScrolli
     EXPECT_TRUE(set_mode(host->object(kTape), "wd_tape", "scroll_circular"));
     EXPECT_FALSE(set_mode(host->object(kPlate), "wd_plate", "scroll"));
     EXPECT_TRUE(set_mode(host->object(kPlate), "wd_plate", "clip"));
+}
+
+// A plain label wraps live, back and forth with the other modes; a class written
+// over the plain one cannot, and says so.
+TEST(LabelFixtureEditor, ALabelTheFirmwareBuildsPlainWrapsLive) {
+    std::unique_ptr<editor_host> host = loaded_host();
+    ASSERT_TRUE(host->build("labels")) << host->error();
+    u8g2gl_obj* dotted = host->object(kDotted);
+    for (const char* mode : {"wrap", "scroll", "wrap", "dots"}) {
+        ASSERT_TRUE(set_mode(dotted, "u8g2gl_label", mode));
+        U8G2 display = sized();
+        ASSERT_TRUE(host->render(display));
+        EXPECT_EQ(dotted->tick(1) == U8G2GL_IDLE, std::string(mode) != "scroll") << mode;
+    }
+    EXPECT_FALSE(set_mode(host->object(kPlate), "wd_plate", "wrap"));
 }
 
 // Neither of the two can be turned, and both say so and keep what they have.

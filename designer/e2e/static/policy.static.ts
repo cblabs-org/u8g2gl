@@ -78,7 +78,8 @@ async function servedUnderPolicy(page: Page, baseURL: string, browserName: strin
   await page.route(
     (url) => url.origin === own,
     async (route) => {
-      const response = await route.fetch();
+      // The test server may close an idle connection just as this reuses it; only that is retried.
+      const response = await route.fetch({ maxRetries: 2 });
       await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
     },
   );

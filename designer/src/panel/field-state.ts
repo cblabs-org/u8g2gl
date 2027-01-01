@@ -119,6 +119,8 @@ export interface FieldState {
    * not what it needs (`FieldSpec.usedWhen`): not offered, unless written.
    */
   readonly unused?: true;
+  /** The text may have line breaks: every selected element draws more than one line, or one is written already. */
+  readonly multiline?: true | undefined;
 }
 
 /** What an element chooses from, as its fields offer it. */
@@ -265,7 +267,6 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
 
   // --- Step 7: What an element that chooses has to choose from ---
   const choices = spec.choice === undefined ? undefined : choicesFor(spec, spec.choice, elements, context.subjects ?? []);
-
   const alike = (name: string): string | undefined => {
     const text = elements[0]?.attributes.get(name);
     return elements.every((element) => element.attributes.get(name) === text) ? text : undefined;
@@ -285,6 +286,11 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   };
   const unused = !elements.some(usedBy);
 
+  // --- Step 9: Whether the text takes line breaks ---
+  // A one-line field would drop the breaks of a text that has some.
+  const lines = spec.multiline;
+  const multiline = first?.includes('\n') === true || (lines !== undefined && elements.every((element) => element.attributes.get(lines.when) === lines.value));
+
   return {
     value: mixed ? undefined : first,
     mixed,
@@ -301,6 +307,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...(icons === undefined ? {} : { icons }),
     ...(drawnIn === undefined ? {} : { drawnIn }),
     ...(unused ? { unused: true as const } : {}),
+    ...(multiline ? { multiline: true as const } : {}),
   };
 }
 
@@ -323,6 +330,7 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.fromStyle?.style === b.fromStyle?.style &&
     a.fromStyle?.value === b.fromStyle?.value &&
     sameInherited(a.inherited, b.inherited) &&
+    a.multiline === b.multiline &&
     a.choices?.subject === b.choices?.subject &&
     a.icons?.key === b.icons?.key &&
     a.icons?.text === b.icons?.text &&

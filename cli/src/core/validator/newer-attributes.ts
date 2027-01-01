@@ -28,7 +28,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { Globals } from '../schema/globals.js';
 import { vocabularyElement } from '../schema/project-vocabulary.js';
-import type { WidgetManifest } from '../schema/widget-manifest.js';
+import type { PropDef, WidgetManifest } from '../schema/widget-manifest.js';
 import type { WidgetNode } from '../schema/widget-node.js';
 import { compareSchemaVersions, parseSchemaVersion } from '../version/semver.js';
 
@@ -114,6 +114,18 @@ export function newerDeclarations(globals: Globals | undefined, widgets: readonl
 }
 
 /**
+ * @brief The schema version that added an attribute, or the value written for
+ *        one that is older.
+ *
+ * @param prop  The attribute's prop.
+ * @param value What is written.
+ * @return The version as written, or undefined when schema 1.0 has both.
+ */
+export function attributeSince(prop: PropDef, value: string): string | undefined {
+  return prop.since ?? prop.valuesSince?.[value];
+}
+
+/**
  * @brief An error for an element, or for each attribute written on it, that a
  *        later schema version added than the one the project declares.
  *
@@ -136,9 +148,12 @@ export function newerAttributes(
   if (isNewer(added)) {
     return [newerError(`<${node.tag}>`, added, declared, node.tag, node.loc)];
   }
-  return manifest.api.props.flatMap((prop) =>
-    isNewer(prop.since) && node.attributes[prop.name] !== undefined
-      ? [newerError(`'${prop.name}' on <${node.tag}>`, prop.since, declared, prop.name, node.attributeNameLocs?.[prop.name] ?? node.loc)]
-      : [],
-  );
+  return manifest.api.props.flatMap((prop) => {
+    const value = node.attributes[prop.name];
+    if (value === undefined) return [];
+    const loc = node.attributeNameLocs?.[prop.name] ?? node.loc;
+    const since = attributeSince(prop, String(value));
+    const what = prop.since === undefined ? `${prop.name}="${String(value)}"` : `'${prop.name}'`;
+    return isNewer(since) ? [newerError(`${what} on <${node.tag}>`, since, declared, prop.name, loc)] : [];
+  });
 }

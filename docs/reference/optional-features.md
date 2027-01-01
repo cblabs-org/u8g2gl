@@ -1,11 +1,11 @@
 # Optional features
 
-Eleven parts of the U8G2GL runtime are in your firmware only if something uses
+Twelve parts of the U8G2GL runtime are in your firmware only if something uses
 them. You switch nothing on or off: a design that uses a feature links it, and
 one that does not pays nothing for it. This page says what links each one, from
 a design and from C++, and what it costs.
 
-`u8g2gl generate` lists all eleven in its report, under `OPTIONAL FEATURES`, with
+`u8g2gl generate` lists all twelve in its report, under `OPTIONAL FEATURES`, with
 the elements, styles or bindings that link each one
 ([CLI](cli.md#u8g2gl-generate)). It can see only the design. What your C++ uses,
 including the class of a custom widget, is for you to know, and each section
@@ -18,6 +18,7 @@ Bytes added to a program with one label on a 128x64 SSD1306:
 | Feature | `--json` id | ESP32 flash | ESP32-C3 flash | RP2040 flash | RAM |
 |---|---|---:|---:|---:|---:|
 | [Scrolling labels](#scrolling-labels) | `scrolling_labels` | 2196 | 2072 | 1824 | 16 for each scrolling label |
+| [Text on several lines](#text-on-several-lines) | `wrapped_text` | 1396 | 1310 | 1156 | 4 for each such label |
 | [Turned and double-size text](#turned-and-double-size-text) | `turned_text` | 1924 | 1772 | 1528 | 4 for each such label, 0 for a glyph |
 | [Rounded shapes](#rounded-shapes) | `rounded_shapes` | 1672 | 1888 | 1376 | 0 |
 | [Button shadows](#button-shadows) | `button_shadows` | 680 | 774 | 680 | 4 for each button with a shadow |
@@ -50,7 +51,7 @@ without it, and a circle with `draw_color="xor"` less the same circle without it
 Filled lists too: a list with `rows="4"` and one row added, less the same list with
 four written options. Turned text was measured on 2027-01-01, with runtime and CLI
 1.2.1: a label with `rotation="90"` less the same label without it, and a glyph the
-same way.
+same way; text on several lines by `long_mode="wrap"`.
 
 Focus and input includes [adjusting a value](attributes.md#adjusting-a-value),
 added in runtime 1.2.0. That was measured on 2026-12-31 as 380, 344 and 272 bytes
@@ -79,6 +80,18 @@ label with no scrolling mode is compiled to `u8g2gl_label`, which cannot scroll,
 and `set_long_mode(U8G2GL_LONG_SCROLL)` on it does not compile. Give it a
 scrolling `long_mode` in the XML. C++ can then switch it to any mode, `clip` and
 `dots` included.
+
+## Text on several lines
+
+A label whose text fills its width and carries on below. The lines are found as
+they are drawn and never stored, so a long text takes no more RAM than a short one.
+
+- **In a design:** a label, or a widget based on one, with `long_mode="wrap"`.
+- **From C++:** declaring a `u8g2gl_wrap_label`, or deriving a class from it.
+
+As with scrolling labels, the class is chosen when the code is generated. Write
+`long_mode="wrap"` in the XML, and C++ can then switch the label to `clip` or `dots`
+and back. One label cannot both wrap and scroll.
 
 ## Turned and double-size text
 

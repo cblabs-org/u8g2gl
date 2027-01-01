@@ -357,6 +357,18 @@ export interface PropDef {
    */
   readonly since?: string;
   /**
+   * On an enum prop: the values a later schema version added, each with that
+   * version (`values_since="wrap:1.1"`), held to the project as `since` is. A
+   * framework manifest's only.
+   */
+  readonly valuesSince?: Readonly<Record<string, string>>;
+  /**
+   * On a string prop: the other prop, and its value, under which the text may
+   * have more than one line (`multiline="long_mode:wrap"`), so the designer's
+   * field takes line breaks. A framework manifest's only.
+   */
+  readonly multiline?: { readonly when: string; readonly value: string };
+  /**
    * On a string prop: the value is a format with one `%d`, for the element's
    * own number, and this names the prop that says how many digits follow its
    * point (`number_format="decimals"`). A framework manifest's only.

@@ -146,7 +146,7 @@ describe.skipIf(toolchain === undefined)('the test-run harness build (needs Emsc
     console.log(`screen edit rebuilt the harness in ${totalMs} ms (compile ${compileMs}, link ${linkMs})`);
   }, 120_000);
 
-  it('shares the editor build\'s U8G2 and runtime objects: building the editor Wasm next compiles neither', async () => {
+  it('shares U8G2\'s objects with the editor build, and not the runtime\'s, which the editor compiles its own way', async () => {
     const editor = await buildEditorWasm({
       projectRoot: project,
       cacheRoot: cache,
@@ -158,9 +158,7 @@ describe.skipIf(toolchain === undefined)('the test-run harness build (needs Emsc
     expect(editor.status).toBe('built');
     if (editor.status === 'failed') return;
     expect(editor.compiled).not.toContain('u8g2_font.c');
-    expect(editor.compiled).not.toContain('u8g2gl_core.cpp');
-    expect(editor.compiled).not.toContain('memory_display.cpp');
-    expect(editor.compiled).toEqual(expect.arrayContaining(['bridge.cpp', 'scene_json.cpp', 'ui_editor_registry.cpp']));
+    expect(editor.compiled).toEqual(expect.arrayContaining(['u8g2gl_core.cpp', 'memory_display.cpp', 'bridge.cpp', 'scene_json.cpp', 'ui_editor_registry.cpp']));
   }, 300_000);
 
   it('boots once per instance: a second run on the same instance is refused, as firmware has no reboot', async () => {

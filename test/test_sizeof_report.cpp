@@ -46,6 +46,7 @@
 #include "widgets/label/u8g2gl_turned_label.h"
 #include "widgets/label/u8g2gl_turned_scroll_label.h"
 #include "widgets/icon_menu/u8g2gl_icon_menu.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
@@ -101,6 +102,7 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_obj);
     U8G2GL_REPORT_SIZE(u8g2gl_label);
     U8G2GL_REPORT_SIZE(u8g2gl_scroll_label);
+    U8G2GL_REPORT_SIZE(u8g2gl_wrap_label);
     U8G2GL_REPORT_SIZE(u8g2gl_turned_label);
     U8G2GL_REPORT_SIZE(u8g2gl_turned_scroll_label);
     U8G2GL_REPORT_SIZE(u8g2gl_turned_glyph);
@@ -148,6 +150,8 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_obj), 48u);
     EXPECT_LE(sizeof(u8g2gl_label), 56u);
     EXPECT_LE(sizeof(u8g2gl_scroll_label), 72u);
+    // Wrapping costs a label three bytes, rounded up to a word.
+    EXPECT_LE(sizeof(u8g2gl_wrap_label), sizeof(u8g2gl_label) + sizeof(void*));
     // Turning costs a label one pointer-sized step more, and a glyph nothing.
     EXPECT_LE(sizeof(u8g2gl_turned_label), sizeof(u8g2gl_label) + sizeof(void*));
     EXPECT_LE(sizeof(u8g2gl_turned_scroll_label), sizeof(u8g2gl_scroll_label) + sizeof(void*));

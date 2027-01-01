@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 712346d279799586-1093
+// fingerprint: 48d65fd55360e8e6-10d9
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -86,6 +86,7 @@ class u8g2gl_obj;
 class u8g2gl_scroll_label;
 class u8g2gl_turned_label;
 class u8g2gl_turned_scroll_label;
+class u8g2gl_wrap_label;
 class wd_news;
 class wd_plate;
 class wd_still;
@@ -112,6 +113,7 @@ extern wd_plate& ui_labels_plate;
 extern wd_tape& ui_labels_tape;
 extern u8g2gl_turned_label& ui_labels_side;
 extern u8g2gl_turned_scroll_label& ui_labels_wide;
+extern u8g2gl_wrap_label& ui_labels_wrapped;
 
 // --- Project ---
 // init is ordered: construct, set looks, set properties, then register

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="message" x="2" y="0" width="104" height="64" font="u8g2_font_helvR08_tr" bind_text="message"
+                      long_mode="wrap" valign="top" />
+        <u8g2gl_vline name="rule" x="108" y="0" height="64" />
+        <u8g2gl_label name="middle" x="112" y="0" width="70" height="64" font="u8g2_font_6x10_tr"
+                      text="Centred&#10;on a few short lines" long_mode="wrap" align="center" line_spacing="2" />
+        <u8g2gl_label name="lit" x="186" y="0" width="70" height="30" font="u8g2_font_6x10_tr"
+                      text="Three lines fit and the rest is left over" long_mode="wrap" invert="true" />
+        <u8g2gl_label name="limit" x="186" y="34" width="70" height="30" font="u8g2_font_6x10_tr"
+                      text="Two at most, on the right" long_mode="wrap" align="right" max_lines="2" />
+    </view>
+</screen>

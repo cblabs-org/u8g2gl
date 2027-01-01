@@ -228,14 +228,16 @@ describe('Widget Manifests', () => {
         // value it omitted would put a mode on a class that cannot compile it.
         it('every <variant> names a class derived from the element, props with their values, and exactly the props it adds, and the last has them all', () => {
           const own = new Set([...manifest.chain, runtimeBase(tag) ?? tag].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
-          const values = new Map<string, readonly string[]>();
+          const conditions = new Map<string, string>();
           for (const variant of manifest.declared.api.variants ?? []) {
             // --- Step 1: Derived from the element, perhaps through another of its classes ---
             const methods = new Set(own);
             for (let cls: string = variant.className; cls !== tag; ) {
               const header = headerFor(cls) ?? '';
               for (const method of publicMethodsOf(header, cls) ?? []) methods.add(method.name);
-              const base = new RegExp(`class ${cls}[^{;]*: public (\\w+)`).exec(header)?.[1];
+              const named = new RegExp(`class ${cls}[^{;]*: public (\\w+)`).exec(header)?.[1];
+              // A base the editor widens is an alias, whose last meaning is the firmware's.
+              const base = [...header.matchAll(new RegExp(`using ${named} = (\\w+);`, 'g'))].at(-1)?.[1] ?? named;
               expect(base, variant.className).toBeDefined();
               cls = base ?? tag;
             }
@@ -246,8 +248,13 @@ describe('Widget Manifests', () => {
               const known = (chooser?.values ?? '').split(',');
               expect(condition.values.filter((value) => !known.includes(value))).toEqual([]);
               expect(condition.values).not.toContain(chooser?.default);
-              expect(condition.values).toEqual(values.get(condition.when) ?? condition.values);
-              values.set(condition.when, condition.values);
+              // A value belongs to one condition, so an instance asks for one thing.
+              for (const value of condition.values) {
+                const all = condition.values.join();
+                expect(conditions.get(`${condition.when}=${value}`) ?? all).toBe(all);
+                conditions.set(`${condition.when}=${value}`, all);
+              }
+              if (condition.values.length === 0) conditions.set(condition.when, '');
             }
             // --- Step 3: Exactly the props whose setters it adds ---
             const added = manifest.api.props
@@ -255,9 +262,12 @@ describe('Widget Manifests', () => {
               .map((p) => p.name);
             expect([...new Set(variant.conditions.flatMap((condition) => condition.props))].sort()).toEqual(added.sort());
           }
-          // --- Step 4: The last answers every condition, as the editor needs ---
+          // --- Step 4: The last answers every prop that asks ---
+          // That the editor's is each of the other classes is for the compiler:
+          // test_label_fixture_editor.cpp.
+          const whens = new Set((manifest.declared.api.variants ?? []).flatMap((variant) => variant.conditions.map(({ when }) => when)));
           const widest = manifest.declared.api.variants?.at(-1);
-          expect((widest?.conditions ?? []).map(({ when }) => when).sort()).toEqual([...values.keys()].sort());
+          expect((widest?.conditions ?? []).map(({ when }) => when).sort()).toEqual([...whens].sort());
         });
 
         // The generator leaves off trailing settings at the manifest's defaults,

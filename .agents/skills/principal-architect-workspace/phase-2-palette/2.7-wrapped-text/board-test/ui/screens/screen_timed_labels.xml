@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same text in a label for each line. Never shown: only timed. -->
+<screen name="timed_labels">
+    <view>
+        <u8g2gl_label name="line_0" x="0" y="0" width="130" height="8" font="u8g2_font_5x8_tr" text="The quick brown fox jumps" />
+        <u8g2gl_label name="line_1" x="0" y="8" width="130" height="8" font="u8g2_font_5x8_tr" text="over the lazy dog, then it" />
+        <u8g2gl_label name="line_2" x="0" y="16" width="130" height="8" font="u8g2_font_5x8_tr" text="rests by the gate for some" />
+        <u8g2gl_label name="line_3" x="0" y="24" width="130" height="8" font="u8g2_font_5x8_tr" text="time before it goes around" />
+        <u8g2gl_label name="line_4" x="0" y="32" width="130" height="8" font="u8g2_font_5x8_tr" text="the field again. The dog a" />
+        <u8g2gl_label name="line_5" x="0" y="40" width="130" height="8" font="u8g2_font_5x8_tr" text="little later wakes up, and" />
+        <u8g2gl_label name="line_6" x="0" y="48" width="130" height="8" font="u8g2_font_5x8_tr" text="looks for the fox all over" />
+        <u8g2gl_label name="line_7" x="0" y="56" width="130" height="8" font="u8g2_font_5x8_tr" text="the farm, but it has gone." />
+    </view>
+</screen>

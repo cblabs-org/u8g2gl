@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: b8bbd964f5beec17-35eb7
+// fingerprint: 4a09869e329529cf-3613d
 
 // The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.
@@ -1779,6 +1779,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { self->set_long_mode(U8G2GL_LONG_SCROLL); return true; }
             if (u8g2gl_editor_is(value, "scroll_circular")) { self->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); return true; }
+            if (u8g2gl_editor_is(value, "wrap")) { self->set_long_mode(U8G2GL_LONG_WRAP); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -1800,6 +1801,20 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             static_cast<u8g2gl_turned_scroll_label*>(obj)->set_static_dwell_ms(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_turned_scroll_label*>(obj)->set_line_spacing(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_turned_scroll_label*>(obj)->set_max_lines(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
@@ -4286,7 +4301,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_label_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_turned_scroll_label), alignof(u8g2gl_turned_scroll_label), 20, 6, 0, 0},
+        sizeof(u8g2gl_turned_scroll_label), alignof(u8g2gl_turned_scroll_label), 22, 6, 0, 0},
     // u8g2gl_list
     {"u8g2gl_list",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_row_list(); },

@@ -1,6 +1,6 @@
 # 2.2: turned and double-size text
 
-**Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-01. Board test to do.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.2 of [phase 2](../PLAN.md).
 **Branch:** `project/2.2-turned-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.1.

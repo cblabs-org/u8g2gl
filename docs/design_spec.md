@@ -306,7 +306,7 @@ was drawn with its box's top-left as the font's reference point, whatever
 `align` and `valign` said, so a glyph in a box taller than its font now
 draws centred vertically unless `valign="top"` is written.
 
-`wrap` is deliberately **not** offered — U8G2GL labels are single-line.
+*Amended 2027-01-01 (2.7): `wrap` is offered.* It was first left out because labels were single-line. `long_mode="wrap"` is a third class, `u8g2gl_wrap_label`, chosen in the same way, so the other labels do not change (§6.3).
 
 ### [D-20] Geometry is bindable; runtime layout belongs to the application
 
@@ -828,6 +828,20 @@ the label, not a second widget:
 | `dots` | Shorten to whole glyphs and an ellipsis, aligned |
 | `scroll` | Marquee, reversing at each end |
 | `scroll_circular` | Marquee, wrapping continuously |
+| `wrap` | On as many lines as it needs (schema 1.1) |
+
+**`wrap`** (*2.7, runtime 1.2.1*). A line ends at a line break in the text, or before
+the word that does not fit. Spaces there are not drawn. A word wider than the label is
+cut between two characters, never inside a UTF-8 one, and without a hyphen; a line holds
+at least one. `line_spacing` is added between lines, and may be negative. As many whole
+lines are drawn as the height holds, or `max_lines` if fewer, and never fewer than one;
+when text is left over the last line is its longest start that fits with `...`, as
+`dots` cuts a single line. `align` places each line and `valign` the block, by one
+line's arithmetic: a wrapped label is the pixels of one label for each of its lines
+(`test/test_wrapped_text.cpp`). `OVERFLOW_CHANGED` says that text started or stopped
+being left over. **No text is copied and no break is stored**: they are found again as
+each frame draws, so a long text takes the RAM of a short one. It is not offered with
+`rotation` or `scale`.
 
 **`rotation` and `scale`** (*2.2*), on a label and on a glyph. `rotation` is 0,
 90, 180 or 270 degrees clockwise and `scale` 1 or 2; both are fixed in the
@@ -843,10 +857,7 @@ Instead `u8g2gl_turn_scope` stands in for U8g2's display-rotation callback while
 ordinary level text is drawn, and maps each horizontal line it receives. So the
 font reader, the font modes, the colours and the clipping are U8g2's own.
 
-`wrap` is deliberately **not** offered — U8G2GL labels are single-line. A user
-arriving from LVGL will try it, so the omission is documented rather than
-silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
-what it does.
+`truncate` is deleted; `long_mode="clip"` is its replacement and says what it does.
 
 **One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.7*).
 `<u8g2gl_label>` compiles to `u8g2gl_label`, which clips and shortens, or to
@@ -864,8 +875,14 @@ scrolling code. The generator chooses, per label:
 `rotation` and `scale` choose by the same rule (*2.2*): `u8g2gl_turned_label`, or
 `u8g2gl_turned_scroll_label` for a label that also scrolls, each 4 bytes larger
 than the class it derives from. A turned glyph is a `u8g2gl_turned_glyph`, no
-larger than a glyph.
+larger than a glyph. `long_mode="wrap"` chooses `u8g2gl_wrap_label` (*2.7*), 4 bytes
+larger than a label.
 
+- **No class can do everything.** Wrapping goes with neither scrolling nor turning. A
+  label that asks for both is `U8G2GL_OVERCONSTRAINED`, and so are the instances of a
+  widget with a generated base that ask for them between them. So is `wrap` that
+  arrives through a widget's prop, `long_mode="$mode"`: that label was given the class
+  that scrolls, before the value was known.
 - **Every place the class is named agrees**: the object, its handle in `ui.hpp`,
   the include, a layout + C++ widget's member, the budget.
 - **A widget extending the label follows the same rule for its base.** With a
@@ -881,8 +898,8 @@ larger than a glyph.
   turn scrolling on and off from C++, give the label a scrolling `long_mode` in
   the design, or declare a `u8g2gl_scroll_label` by hand, and call
   `set_long_mode()` with any of the four.
-- **The editor build always uses `u8g2gl_turned_scroll_label`**, so all three change
-  live. A scroll label that is not scrolling draws and ticks exactly as a plain
+- **The editor build always uses `u8g2gl_turned_scroll_label`**, which there derives from
+  the wrapping label too, so every mode, turn and size changes live. A scroll label that is not scrolling draws and ticks exactly as a plain
   one (`test_label_classes.cpp`, `test_label_fixture_editor.cpp`).
 
 The choice is data ([D-17]): the label's manifest declares the second class
@@ -2701,7 +2718,7 @@ The editor target exists because the designer must render arbitrary XML without 
          props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
 ```
 
-`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **Several conditions** (*2.2*): a class with more than one `<variant>` answers each of them, and an instance takes the first class, in the manifest's order, that answers all it asks for. So the label lists its scrolling class, its turned one, and last the one that is both, which the editor uses. A value not known asks for its own prop's condition only. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **Several conditions** (*2.2*): a class with more than one `<variant>` answers each of them, and an instance takes the first class, in the manifest's order, that answers all it asks for. So the label lists its scrolling class, its turned one, and last the one that is both, which the editor uses. A value not known asks for its own prop's first condition only. One prop may be a condition twice, for other values of it (*2.7*): `scroll` and `wrap` are both `long_mode`. An instance that asks for what no one class has is an error. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
 
 **`<range>`: three props that are one constant** (*2.5*). A framework manifest names the props that make up a range and the setter they share. The slider's:
 
@@ -3566,7 +3583,7 @@ So a minor version only ever adds, and a break needs a new major and its own lis
 
 **What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below; 1.1 `draw_color` on the nine drawing elements and `shadow` on the button (2.1).
 
-**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write. Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
+**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write; a new value of an older enum is `values_since="wrap:1.1"` (*2.7*). Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
 
 **0.7 → 1.0.** A project that uses none of these needs only the new number, and the message says so:
 
@@ -3832,7 +3849,7 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
 A figure is what the generator can work out: bytes of arrays it emits, statically declared capacities and, for the framebuffer, the exact tile dimensions in U8G2's buffer allocator ([D-14]). Anything else is `unmeasured`, with the reason, because only a linker knows it. What the runtime costs is measured from reference builds instead, in `test/footprint/RESULTS.md`. For a target with a `--ram-budget`, the report states it, gives no percentage because the total is not known, and warns only when the bytes it can derive already exceed it.
 
-**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Nine parts of the runtime are in a firmware only if something uses them: scrolling labels, turned and double-size text, rounded shapes, button shadows, filled lists, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
+**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Ten parts of the runtime are in a firmware only if something uses them: scrolling labels, text on several lines, turned and double-size text, rounded shapes, button shadows, filled lists, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
 
 **Collection storage is reported exactly, per instance** ([Q-19], PR-08). Each
 `<data>` of each instance is one `collection storage` line naming
