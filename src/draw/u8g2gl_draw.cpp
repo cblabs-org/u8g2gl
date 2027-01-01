@@ -34,6 +34,8 @@
  * - line_clip_outcode():               Which display edges a point lies beyond
  * - line_clip_div_round():             Integer division rounded half away from zero
  * - u8g2gl_clip_line_to_display():     Clip a segment to the display's pixel grid
+ * - polygon_crossing():                Where an edge crosses a row, exactly
+ * - polygon_offset():                  A corner's coordinate on the display
  *
  * Primitives (each a guarded U8G2 dispatch):
  * - u8g2gl_draw_arc():                 Angles converted for drawArc; empty sweeps

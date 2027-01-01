@@ -29,6 +29,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | [`<u8g2gl_hline>`](u8g2gl_hline.md) | A horizontal line of a given width. |
 | [`<u8g2gl_line>`](u8g2gl_line.md) | A straight line between two points. |
 | [`<u8g2gl_pixel>`](u8g2gl_pixel.md) | A single pixel. |
+| [`<u8g2gl_polygon>`](u8g2gl_polygon.md) | A shape with 3 to 64 corners, filled or outlined. |
 | [`<u8g2gl_triangle>`](u8g2gl_triangle.md) | A triangle between three points, filled or outlined. |
 | [`<u8g2gl_vline>`](u8g2gl_vline.md) | A vertical line of a given height. |
 

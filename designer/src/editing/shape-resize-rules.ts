@@ -5,7 +5,7 @@
  *
  * File: designer/src/editing/shape-resize-rules.ts
  * Purpose: What dragging a handle writes on an element that is not placed by
- *          a box (ui_spec §8): a line or triangle, placed
+ *          a box (ui_spec §8): a line, triangle or polygon, placed
  *          by its points, and a circle, ellipse or arc, placed by a centre
  *          and a radius. `resize-rules.ts` rewrites `x`/`width`-style axes, which
  *          these elements do not have, so on its own it refused them all; this
@@ -15,7 +15,8 @@
  * Description: Which kind of element this is comes from its placement, never a
  *              list of tags ([D-17]): a non-rectangular element with endpoint
  *              coordinates (`x1`, `y0`, …, the resolver's `point` extras) is
- *              placed by points; one with a `length` extra (`radius`, `rx`,
+ *              placed by points, as is one that lists its corners in one
+ *              attribute (`corners.ts`); one with a `length` extra (`radius`, `rx`,
  *              `ry`) by a centre and radii; anything else is a box, and
  *              `planResize()` plans it as before.
  *
@@ -71,13 +72,14 @@
  * - resizeEdits():       A resize at a delta, as edits to the current text
  * - resizeRefusals():    Why a resize does not follow the pointer on an axis it moves along
  * - resizeRefusalReasons(): Every axis a handle could not resize on, for the property panel
- * - vertexPoints():      A line's or triangle's vertices, where they are drawn
+ * - vertexPoints():      A line's, triangle's or polygon's vertices, where they are drawn
  * - planVertex():        Plan one vertex's drag
  */
 
 import type { CstDocument, CstElement, TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { drawnExtent, geometryBindingFor, isRectangular, type ResolvedExtra } from '@u8g2gl/core/resolver/index.js';
+import { cornerAttribute, cornerPoints, cornerTerm } from './corners';
 import { AXIS_ATTRIBUTES, findElement, INTEGER_LITERAL, termEdits, type Axis, type AxisPlan, type AxisTerm, type MovePlan } from './placement-rules';
 import { planResize, type Edge, type Handle } from './resize-rules';
 
@@ -151,6 +153,7 @@ function lengthOf(placement: Placement, axis: Axis): ResolvedExtra | undefined {
 // and radii, or as a box (which `planResize` handles).
 function shapeKind(placement: Placement | undefined): 'points' | 'lengths' | 'box' {
   if (placement === undefined || isRectangular(placement.manifest)) return 'box';
+  if (cornerAttribute(placement) !== undefined) return 'points';
   if (placement.absolute.extras.some((extra) => extra.kind === 'point')) return 'points';
   if (placement.absolute.extras.some((extra) => extra.kind === 'length')) return 'lengths';
   return 'box';
@@ -183,6 +186,12 @@ function planPointAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', p
     if (typeof term === 'string') return { kind: 'refused', reason: term };
     if (extra.coordinate === undefined) return { kind: 'refused', reason: `${extra.attribute} has no position the canvas knows` };
     points.push({ term, at: extra.coordinate.value });
+  }
+  const list = cornerAttribute(placement);
+  for (const [index, point] of (list === undefined ? [] : cornerPoints(placement)).entries()) {
+    const term = cornerTerm(element, list ?? '', index, axis);
+    if (typeof term === 'string') return { kind: 'refused', reason: term };
+    if (term !== undefined) points.push({ term, at: point[AXIS_ATTRIBUTES[axis].start] });
   }
   if (points.length === 0) return { kind: 'refused', reason: `<${element.name}> has no ${AXIS_ATTRIBUTES[axis].size}` };
 
@@ -434,7 +443,7 @@ export function resizeRefusalReasons(cst: CstDocument, name: string, placement: 
 }
 
 /**
- * @brief A line's or triangle's vertices, where they are drawn: each
+ * @brief A line's, triangle's or polygon's vertices, where they are drawn: each
  *        horizontal endpoint paired with the vertical one in the same place of
  *        the resolver's fixed order (`x0` with `y0`, `x1` with `y1`).
  *
@@ -444,6 +453,7 @@ export function resizeRefusalReasons(cst: CstDocument, name: string, placement: 
  */
 export function vertexPoints(placement: Placement | undefined): Point[] {
   if (shapeKind(placement) !== 'points' || placement === undefined) return [];
+  if (cornerAttribute(placement) !== undefined) return cornerPoints(placement);
   const xs = pointsOf(placement, 'horizontal');
   const ys = pointsOf(placement, 'vertical');
   if (xs.length !== ys.length) return [];
@@ -470,7 +480,13 @@ export function vertexPoints(placement: Placement | undefined): Point[] {
 export function planVertex(cst: CstDocument, name: string, index: number, placement: Placement | undefined): MovePlan | undefined {
   const element = findElement(cst, name);
   if (element === undefined || placement === undefined) return undefined;
+  const list = cornerAttribute(placement);
   const axis = (which: Axis): AxisPlan | undefined => {
+    if (list !== undefined) {
+      const corner = cornerTerm(element, list, index, which);
+      if (corner === undefined) return undefined;
+      return typeof corner === 'string' ? { kind: 'refused', reason: corner } : { kind: 'move', terms: [corner] };
+    }
     const extra = pointsOf(placement, which)[index];
     if (extra === undefined) return undefined;
     const term = literalTerm(element, extra.attribute);

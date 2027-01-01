@@ -29,7 +29,7 @@ on the computer where it can be.
 | 2.8 Gauge, and the bar's range | The example [`08_Gauges`](../../../../examples/08_Gauges/08_Gauges.ino), which turns all three styles and the bar through their ranges by itself. Is the needle smooth, and are the smaller dials readable? | Not run |
 | 2.2 Turned and double-size text | The 8 things to look at in [`board-test/`](2.2-turned-text/board-test/README.md). Also: note the frame time, and is moving double-size text smooth? | Not run |
 | 2.7 Multi-line text | The 8 things to look at in [`board-test/`](2.7-wrapped-text/board-test/README.md), and the two times it prints, on the slowest board as well | Not run |
-| 2.3 Polygon | Fill time, on the slowest board as well. The corner limit depends on it | Not built |
+| 2.3 Polygon | The 6 things to look at in [`board-test/`](2.3-polygon/board-test/README.md), and the four times it prints, on the slowest board as well. The limit of 64 corners depends on them | Not run |
 | Our two U8g2 fixes | `xor` curves, and vertical mirroring with a page buffer. The 3 pages in [`upstream-board-test/`](upstream-board-test/README.md). See [UPSTREAM.md](UPSTREAM.md) | Passed, 2027-01-01 |
 
 **The risk in waiting:** 2.5, 2.6 and 2.8 build on how adjusting feels in 2.4. If that

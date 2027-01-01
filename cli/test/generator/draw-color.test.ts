@@ -78,6 +78,8 @@ describe('draw_color on a drawing element', () => {
     ['rounded box', `<u8g2gl_box ${BOX} radius="3" draw_color="xor" />`, true],
     ['filled triangle', '<u8g2gl_triangle name="s" x0="1" y0="1" x1="9" y1="1" x2="5" y2="9" draw_color="xor" />', false],
     ['triangle outline', '<u8g2gl_triangle name="s" x0="1" y0="1" x1="9" y1="1" x2="5" y2="9" filled="false" draw_color="xor" />', true],
+    ['filled polygon', '<u8g2gl_polygon name="s" x="0" y="0" points="1,1 9,1 5,9" draw_color="xor" />', true],
+    ['polygon outline', '<u8g2gl_polygon name="s" x="0" y="0" points="1,1 9,1 5,9" filled="false" draw_color="xor" />', true],
     ['line', '<u8g2gl_line name="s" x1="1" y1="1" x2="9" y2="5" draw_color="xor" />', false],
     ['hline', '<u8g2gl_hline name="s" x="1" y="1" width="9" draw_color="xor" />', false],
     ['vline', '<u8g2gl_vline name="s" x="1" y="1" height="9" draw_color="xor" />', false],

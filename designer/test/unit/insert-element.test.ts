@@ -151,6 +151,10 @@ test('endpoints and radii are seeded from the drop point, spanning the insert si
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_triangle', 50, 30).plan))).toEqual([
     '    <u8g2gl_triangle name="triangle_1" x0="50" y0="30" x1="65" y1="37" x2="50" y2="37" />',
   ]);
+  // A shape that lists its corners starts as a five-sided one, its box at the drop.
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_polygon', 50, 30).plan))).toEqual([
+    '    <u8g2gl_polygon name="polygon_1" x="50" y="30" points="8,0 16,6 13,15 3,15 0,6" />',
+  ]);
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_circle', 50, 30).plan))).toEqual([
     '    <u8g2gl_circle name="circle_1" x="50" y="30" radius="4" />',
   ]);

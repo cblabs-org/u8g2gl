@@ -25,7 +25,8 @@
  *                declares one in globals.xml inline and binds the field to
  *                it ([FD-5]); with no compatible subject, that entry alone,
  *                never an empty dropdown;
- *              - `style`: a dropdown of the styles in scope.
+ *              - `style`: a dropdown of the styles in scope;
+ *              - `points`: a list of corners, each with its x and its y.
  *              A prop of the manifest's `<choice>` has its own: the options
  *              are a list to edit, and the value is chosen from them.
  *              A draft being typed lives in the control's own state — it is
@@ -40,6 +41,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import { joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
+import { cornersOf, MAX_CORNERS, MIN_CORNERS, pointsProblem, type Corner } from '@u8g2gl/core/schema/points.js';
 import type { Observable } from '../state/observable';
 import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
@@ -49,12 +51,16 @@ import { GLOBALS_PATH } from '../forms/globals-file';
 import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.js';
 import { checkDeclaration, declarableTypes, declaredNames, stringCostText, suggestSubjectName } from './declare-subject';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
+import { editCorners, type CornerAction } from '../editing/corners';
 import { editOptions, optionProblem, valueChoices, type OptionAction } from './option-edits';
 import type { FieldSpec } from './panel-layout';
 import type { ImageOption, PanelOptions } from './panel-controller';
 
 /** The most options a segmented control shows before a dropdown is used instead (ui_spec §9.1). */
 export const SEGMENTED_MAX = 3;
+
+/** The furthest a corner can be from the shape's x and y: what its 16-bit number holds. */
+const CORNER_LIMIT = 32767;
 
 /** Writes the field's value, or removes the attribute for undefined; true if the text changed. */
 export type CommitField = (value: string | undefined) => boolean;
@@ -94,6 +100,8 @@ export function FieldEditor(props: EditorProps & { readonly options: Observable<
       return <StyleEditor {...props} />;
     case 'image':
       return <ImageEditor {...props} />;
+    case 'points':
+      return <PointsEditor {...props} />;
     case 'string':
       return <TextEditor {...props} check={() => undefined} />;
   }
@@ -269,6 +277,112 @@ function OptionRow({
       </span>
       {error !== undefined && <p className="field-problem error draft">{error}</p>}
     </li>
+  );
+}
+
+// --- Corners ----------------------------------------------------------------
+
+/**
+ * @brief A shape's corners: a list to add to, reorder and type in. A list with
+ *        a mistake in it, or none, is a text field, so it can be put right.
+ */
+function PointsEditor(props: EditorProps): React.JSX.Element {
+  const { spec, field, commit, disabled } = props;
+  const text = field.value ?? '';
+  // The list as last committed: the panel shows a commit only after the next
+  // run, and an action before then must build on it, not undo it.
+  const latest = useRef({ shown: text, text });
+  if (latest.current.shown !== text) latest.current = { shown: text, text };
+  const corners = field.mixed ? undefined : cornersOf(text);
+  if (corners === undefined) return <TextEditor {...props} check={(draft) => (draft === '' ? undefined : pointsProblem(draft))} />;
+  const act = (action: CornerAction): void => {
+    const after = editCorners(latest.current.text, action);
+    if (after !== latest.current.text && commit(after)) latest.current.text = after;
+  };
+  return (
+    <ol className="option-list corner-list" aria-label={spec.key}>
+      {corners.map((corner, index) => (
+        <CornerRow key={index} index={index} count={corners.length} corner={corner} disabled={disabled} act={act} />
+      ))}
+    </ol>
+  );
+}
+
+/** @brief One corner: its x and y, and its add, move and remove buttons. */
+function CornerRow({
+  index,
+  count,
+  corner,
+  disabled,
+  act,
+}: {
+  readonly index: number;
+  readonly count: number;
+  readonly corner: Corner;
+  readonly disabled: boolean;
+  readonly act: (action: CornerAction) => void;
+}): React.JSX.Element {
+  const what = `corner ${index + 1}`;
+  const fewest = count <= MIN_CORNERS;
+  const most = count >= MAX_CORNERS;
+  const set = (part: 'x' | 'y', value: number): void => act({ kind: 'set', index, corner: { ...corner, [part]: value } });
+  return (
+    <li className="field-controls">
+      <CornerNumber label={`Corner ${index + 1} x`} value={corner.x} disabled={disabled} commit={(value) => set('x', value)} />
+      <CornerNumber label={`Corner ${index + 1} y`} value={corner.y} disabled={disabled} commit={(value) => set('y', value)} />
+      <span className="row-actions">
+        <button type="button" aria-label={`Add a corner after ${what}`} title={most ? `At most ${MAX_CORNERS} corners` : 'Add a corner after this one'} disabled={disabled || most} onClick={() => act({ kind: 'add', after: index })}>
+          +
+        </button>
+        <button type="button" aria-label={`Move ${what} up`} title="Move up" disabled={disabled || index === 0} onClick={() => act({ kind: 'move', index, by: -1 })}>
+          ↑
+        </button>
+        <button type="button" aria-label={`Move ${what} down`} title="Move down" disabled={disabled || index === count - 1} onClick={() => act({ kind: 'move', index, by: 1 })}>
+          ↓
+        </button>
+        <button type="button" aria-label={`Remove ${what}`} title={fewest ? `At least ${MIN_CORNERS} corners` : 'Remove'} disabled={disabled || fewest} onClick={() => act({ kind: 'remove', index })}>
+          ×
+        </button>
+      </span>
+    </li>
+  );
+}
+
+/** @brief One coordinate: a whole number, committed on Enter or blur, and stepped by the up and down arrows. */
+function CornerNumber({ label, value, disabled, commit }: { readonly label: string; readonly value: number; readonly disabled: boolean; readonly commit: (value: number) => void }): React.JSX.Element {
+  // Undefined while not being typed in; a refused draft stays, marked, until it is put right.
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const refused = (text: string): boolean => !isIntegerLiteral(text) || Math.abs(Number(text)) > CORNER_LIMIT;
+  const invalid = draft !== undefined && refused(draft);
+  const finish = (): void => {
+    if (draft === undefined || invalid) return;
+    if (Number(draft) !== value) commit(Number(draft));
+    setDraft(undefined);
+  };
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      aria-label={label}
+      aria-invalid={invalid}
+      title={invalid ? 'A whole number of pixels' : `${label}, in pixels from the shape's own x and y`}
+      value={draft ?? String(value)}
+      disabled={disabled}
+      spellCheck={false}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') finish();
+        if (event.key === 'Escape') setDraft(undefined);
+        const step = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
+        if (step === 0 || invalid) return;
+        event.preventDefault();
+        const next = Number(draft ?? value) + step;
+        if (refused(String(next))) return;
+        commit(next);
+        setDraft(undefined);
+      }}
+      onBlur={finish}
+    />
   );
 }
 

@@ -109,8 +109,10 @@ export function writePoints(corners: readonly Corner[]): string {
 }
 
 /**
- * @brief Spells corners as the attribute's text, with the spacing and line
- *        breaks of the text they came from when there are as many as before.
+ * @brief Spells corners as the attribute's text, with the spacing of the text
+ *        they came from when there are as many as before. A list written over
+ *        several lines comes back on one: an edit would spell each break as
+ *        `&#10;` (`encodeAttributeValue()`), which nobody reads as a list.
  *
  * @param text    The list as it is written now.
  * @param corners The corners it is to hold.
@@ -120,5 +122,5 @@ export function rewritePoints(text: string, corners: readonly Corner[]): string 
   const reading = readPoints(text);
   if ('offending' in reading || reading.numbers.length !== numbers.length) return writePoints(corners);
   let next = 0;
-  return text.replace(/[+-]?\d+/g, () => String(numbers[next++] ?? 0));
+  return text.replace(/\s*[\r\n]\s*/g, ' ').replace(/[+-]?\d+/g, () => String(numbers[next++] ?? 0));
 }

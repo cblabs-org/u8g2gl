@@ -65,6 +65,7 @@ import {
 } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { geometryBindingFor, isCentringOn, isRectangular } from '@u8g2gl/core/resolver/index.js';
+import { cornersOf, rewritePoints } from '@u8g2gl/core/schema/points.js';
 import { elementScope } from '../documents/element-scope';
 
 /** One of the two axes a move goes along. */
@@ -98,6 +99,12 @@ export interface AxisTerm {
    * text as it was.
    */
   readonly inserted: boolean;
+  /**
+   * Set when the value is one number of a list of corners (`corners.ts`): the
+   * attribute that holds the list, and which number. `attribute` is then only
+   * this term's own name.
+   */
+  readonly corner?: { readonly attribute: string; readonly index: number; readonly part: 'x' | 'y' };
 }
 
 /** An axis's plan: the attributes to rewrite, or the reason it refuses. */
@@ -240,7 +247,8 @@ export function refusals(plans: readonly MovePlan[], dx: number, dy: number): st
  * attribute is missing and removed again at its start value, so a gesture that
  * returns to where it began leaves the text as it found it. Two attributes
  * added at once land in one insertion, in term order, since both would
- * otherwise insert at the same offset.
+ * otherwise insert at the same offset. The corners of one list are rewritten
+ * together, as one value.
  *
  * @param cst     The current text's CST.
  * @param element An element of `cst`.
@@ -250,8 +258,18 @@ export function refusals(plans: readonly MovePlan[], dx: number, dy: number): st
 export function termEdits(cst: CstDocument, element: CstElement, terms: readonly { readonly term: AxisTerm; readonly delta: number }[]): TextEdit[] {
   const edits: TextEdit[] = [];
   let insertion: TextEdit | undefined;
+  const lists = new Map<string, { x: number; y: number }[]>();
   for (const { term, delta } of terms) {
     const value = term.from + term.sign * delta;
+    if (term.corner !== undefined) {
+      const { attribute, index, part } = term.corner;
+      const written = element.attributes.find((a) => a.name === attribute)?.value;
+      const corners = lists.get(attribute) ?? cornersOf(written ?? '')?.map((corner) => ({ ...corner })) ?? [];
+      const corner = corners[index];
+      if (corner !== undefined) corner[part] = value;
+      lists.set(attribute, corners);
+      continue;
+    }
     const attr = element.attributes.find((a) => a.name === term.attribute);
     if (attr !== undefined) {
       edits.push(...(term.inserted && value === term.from ? removeAttribute(cst, attr) : replaceAttributeValue(attr, String(value))));
@@ -259,6 +277,10 @@ export function termEdits(cst: CstDocument, element: CstElement, terms: readonly
       const [added] = insertAttribute(cst, element, term.attribute, String(value));
       if (added !== undefined) insertion = insertion === undefined ? added : { ...insertion, text: insertion.text + added.text };
     }
+  }
+  for (const [attribute, corners] of lists) {
+    const attr = element.attributes.find((a) => a.name === attribute);
+    if (attr?.value !== undefined && corners.length > 0) edits.push(...replaceAttributeValue(attr, rewritePoints(attr.value, corners)));
   }
   if (insertion !== undefined) edits.push(insertion);
   return edits;

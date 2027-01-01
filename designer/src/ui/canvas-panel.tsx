@@ -146,7 +146,7 @@ export function CanvasPanel(): React.JSX.Element {
       runCommand: (key) => workspace.commands.run(key),
       showMarquee: (rect) => shown.setMarquee(rect),
       showGuides: (lines) => shown.setGuides(lines),
-      showVertices: (points) => shown.setVertices(points),
+      showVertices: (points, shape) => shown.setVertices(points, shape),
       planInsert: (tag, file, x, y) => {
         const run = loop.lastRun.get();
         if (run === undefined) return undefined;

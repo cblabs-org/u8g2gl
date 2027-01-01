@@ -719,11 +719,12 @@ and, in the ordinary case, no object.
 | `<u8g2gl_ellipse>` | `x`, `y`, `rx`, `ry`, `filled`, `segments` | `u8g2gl_draw_ellipse` |
 | `<u8g2gl_arc>` | `x`, `y`, `radius`, `start_angle`, `end_angle`, `arc_width` | `u8g2gl_draw_arc` |
 | `<u8g2gl_triangle>` | `x0`,`y0`,`x1`,`y1`,`x2`,`y2`, `filled` | `u8g2gl_draw_triangle` |
+| `<u8g2gl_polygon>` | `x`, `y`, `points`, `filled` (schema 1.1) | `u8g2gl_draw_polygon` |
 | `<u8g2gl_pixel>` | `x`, `y` | `u8g2gl_draw_pixel` |
 
 **`filled` starts as U8g2's own command of that name does.** `drawBox()` and
 `drawTriangle()` fill; `drawCircle()` and `drawEllipse()` draw an outline, and
-have filled partners of other names. So a box and a triangle start filled, and a
+have filled partners of other names. So a box, a triangle and a polygon start filled, and a
 circle and an ellipse do not. The two defaults differ on purpose, for a reader
 who knows U8g2, and they are fixed: changing one would redraw every shape that
 leaves `filled` out.
@@ -776,6 +777,26 @@ differently at most radii. The angles are bindable (`bind_start_angle`,
             start_angle="135" end_angle="45" />
 <u8g2gl_arc name="level" x="64" y="40" radius="16" start_angle="135"
             bind_end_angle="level_angle" />
+```
+
+**The polygon's corners** (*2.3, schema 1.1*). `points` lists 3 to 64 corners in
+order, each as `x,y`, separated by spaces or commas as in SVG, in whole pixels
+from the element's `x` and `y`. It is a prop type of its own, `points`: no
+expression, constant or binding goes in it, so the corners are known at build
+time, and `x` and `y`, which take all three, move the shape. A mistake in the
+list is `U8G2GL_TYPE_MISMATCH`, and a corner off the display is reported by its
+number in the list. The generator writes the corners beside the call, as a
+`static constexpr u8g2gl_point points[]`: 4 bytes each in flash, no RAM and no
+object.
+
+Any shape is filled, dents and crossings included, by the even-odd rule: a part
+enclosed twice is left empty. U8g2's own `drawPolygon` fills only shapes without
+dents and keeps its corners in RAM, so the runtime has its own routine. The fill
+includes the outline, so `filled` never changes a shape's extent, and `xor`
+inverts each pixel once.
+
+```xml
+<u8g2gl_polygon name="arrow" x="8" y="4" points="0,0 20,10 0,20 6,10" />
 ```
 
 **`<u8g2gl_text>` does not exist.** It duplicated `<u8g2gl_label>` with a
@@ -1672,7 +1693,7 @@ edge is still `U8G2GL_OUT_OF_BOUNDS`, an error.
 
 **Elements that aren't rectangles are bounds-checked by what they actually
 draw**: a pixel by its 1×1 box, a line by the box around its endpoints, a
-triangle by the box around its vertices, a circle or ellipse by the box
+triangle or polygon by the box around its vertices, a circle or ellipse by the box
 around the segments it draws, and an arc by the box around the pixels its sweep
 draws. Checking a partial arc against its whole circle would reject valid
 designs, such as a quarter-circle corner at the edge of the display, where every
@@ -3002,7 +3023,7 @@ u8g2gl_draw_box(d, 4, 20, ui_subject_level.get(), 6, true, 0);  // bound width
 
 **The illustration is simplified.** A bound integer argument is emitted through the same clamp the object path uses — `u8g2gl_coord_bound(<container origin>, <subject read>)` — so both realisations agree, as the rule at the end of this section requires. The bare reads above show *where* the value is read, not the exact call.
 
-**A draw call inside a container is placed from the container's current corner** (*DB-2, CLI 0.40.0*), so it follows a move (§7.1) as an object child does. Its position arguments — `x`/`y`, line endpoints, triangle vertices, a circle's centre — are emitted as `u8g2gl_coord_bound(<container>.get_x(), <relative value>)`, the relative value being the written position less the container's designed corner, or the subject read for a bound one; sizes and radii are not positions and stay literal. A draw call directly under `<view>` keeps its literal position. The editor scene (format 7) records each draw call's `container` and each position argument's `axis`, and the canvas places them the same way.
+**A draw call inside a container is placed from the container's current corner** (*DB-2, CLI 0.40.0*), so it follows a move (§7.1) as an object child does. Its position arguments — `x`/`y`, line endpoints, triangle vertices, a polygon's `x`/`y`, a circle's centre — are emitted as `u8g2gl_coord_bound(<container>.get_x(), <relative value>)`, the relative value being the written position less the container's designed corner, or the subject read for a bound one; sizes and radii are not positions and stay literal. A draw call directly under `<view>` keeps its literal position. The editor scene (format 7) records each draw call's `container` and each position argument's `axis`, and the canvas places them the same way.
 
 Two consequences:
 
@@ -4010,7 +4031,7 @@ Summarised in the shipped `LICENSE`:
 
 Every visual element compiles to calls from this API. The full audit is in [docs/research/u8g2_primitives_audit.md](research/u8g2_primitives_audit.md).
 
-**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawArc`, `drawTriangle`, `drawPixel`
+**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawArc`, `drawTriangle`, `drawPolygon` (drawn by our own fill: U8g2's stops at six corners and cannot draw dents, §6.2), `drawPixel`
 
 **Text** — `drawStr`, `drawUTF8`, `drawGlyph`, `drawButtonUTF8`
 

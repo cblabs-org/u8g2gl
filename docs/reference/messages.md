@@ -894,7 +894,8 @@ More: [anchors and centring](attributes.md#anchors-and-centring).
 `U8G2GL_INAPPLICABLE_ANCHOR`, an error.
 
 `right`, `bottom`, `hcenter` or `vcenter` is on an element that has no box to
-place: a line, a pixel, a circle, an ellipse or a triangle.
+place: a line, a pixel, a circle, an ellipse, a triangle or a
+polygon.
 
 **Common cause:** centring a circle, or a rule placed from the right.
 

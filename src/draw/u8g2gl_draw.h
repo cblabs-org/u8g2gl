@@ -85,6 +85,7 @@
  *
  * Exported Classes:
  * - u8g2gl_points:          A polygon's corners: where they are, and how many
+ *     - count():            How many corners there are
  *
  * Exported Functions:
  * - u8g2gl_draw_arc():      Arc of a circle, clockwise from start to end angle,

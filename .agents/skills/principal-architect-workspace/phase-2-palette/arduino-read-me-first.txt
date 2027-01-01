@@ -27,6 +27,7 @@ says what to do and what should happen. The first compile takes a minute or two.
   5_choosing      18 steps
   6_turned_text   Needs only the display. 8 things to look at
   7_wrapped_text  Needs only the display. 8 things to look at, and two times to note
+  8_polygon       Needs only the display. 6 things to look at, and four times to note
 
 Wiring
 ------

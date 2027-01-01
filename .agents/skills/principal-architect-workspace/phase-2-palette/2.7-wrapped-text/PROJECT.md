@@ -1,6 +1,6 @@
 # 2.7: multi-line text
 
-**Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-01.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.7 of [phase 2](../PLAN.md). After 2.2, which changes the same code.
 **Branch:** `project/2.7-wrapped-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.1.
@@ -108,3 +108,4 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-01 | Built under the owner's go-ahead for the rest of the phase |
+| 2027-01-01 | Owner merged it into `next` |
