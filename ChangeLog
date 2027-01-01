@@ -449,6 +449,8 @@ Unreleased	tests only, no component version	U8G2GL
     nor listed as left out (scripts/check-u8g2-coverage.mjs).
   * 1.2.0: The hosted designer has three more samples: an alarm clock,
     sliders, and a menu with lists.
+  * 1.2.1: A warning, OPTION_TOO_WIDE, when a selector has too little room
+    between its arrows for its longest option. It gives the width to use.
   * 1.2.1: A gauge, in three styles, with a handle at each end
     of its sweep. min_value and max_value on a progress bar. Both need
     schema="1.1". The Arduino library and the hosted designer have a
