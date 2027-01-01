@@ -134,9 +134,10 @@ Use the number in `ROADMAP.md`, not a code of your own. It is fixed once the
 project starts, even if the roadmap is reordered. A project cannot be named
 `phase-2/...`, because Git cannot hold that beside a branch called `phase-2`.
 
-GitHub deletes a branch when its pull request merges. A repository ruleset keeps
-`next` and the current phase branch from being deleted. Add each new phase branch
-to it, and take one out before its handover merge.
+GitHub deletes a branch when a pull request from it merges. Only `next` is
+protected from that, by a repository ruleset. A phase branch goes when its
+handover pull request merges, so never open any other pull request from it. Move
+fixes on to another phase branch with a direct merge.
 
 ## Never squash
 
