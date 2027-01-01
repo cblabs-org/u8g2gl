@@ -13,8 +13,8 @@
  *          a constant in flash and a control holds only a pointer to it.
  *          Controls with the same range share one constant.
  *
- * Description: The range type, the constant for any three numbers, and the two
- *              questions a control asks of its range
+ * Description: The range type, the constant for any three numbers, and what an
+ *              element asks of its range
  *
  * Exported Types:
  * - u8g2gl_range: Lowest value, highest value and step
@@ -25,6 +25,7 @@
  * Exported Functions:
  * - u8g2gl_range_clamp(): The nearest value inside a range
  * - u8g2gl_range_step():  The next value up or down
+ * - u8g2gl_range_share(): How far through the range a value is
  */
 #ifndef U8G2GL_RANGE_H
 #define U8G2GL_RANGE_H
@@ -81,5 +82,19 @@ int32_t u8g2gl_range_clamp(const u8g2gl_range& range, int32_t value);
  *         no further to go.
  */
 int32_t u8g2gl_range_step(const u8g2gl_range& range, int32_t value, bool up);
+
+/**
+ * @brief How far through the range a value is, as a share of a whole: the
+ *        pixels a thumb moves, or the degrees a needle turns.
+ *
+ * Rounded to the nearest. Integer arithmetic, with no 64-bit division: a range
+ * wider than 65535 is worked out to the nearest 65535th of itself.
+ *
+ * @param range The range.
+ * @param value Any value; one outside the range counts as the nearest end.
+ * @param whole What the highest value gives, 0 to 32767. The lowest gives 0.
+ * @return The share, 0 to @p whole; 0 for a range with nothing in it.
+ */
+int32_t u8g2gl_range_share(const u8g2gl_range& range, int32_t value, int32_t whole);
 
 #endif // U8G2GL_RANGE_H

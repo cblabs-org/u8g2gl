@@ -92,15 +92,15 @@ TEST(EditorRegistry, LabelByNameDrawsWhatTheFirmwareSetterPathDraws) {
     host_storage storage;
     const u8g2gl_editor_class& cls = label_class();
     u8g2gl_style look;  // the host's own style for the element, which outlives it
-    u8g2gl_range range{};
+    u8g2gl_editor_constants constants{};
     u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(editor, nullptr);
     EXPECT_EQ(static_cast<void*>(editor), static_cast<void*>(storage.bytes));  // placement, no heap
     ASSERT_TRUE(u8g2gl_editor_set_rect(cls, editor, 0, 16, 128, 12));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "font",
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, constants, "font",
                                            u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr)));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, constants, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, constants, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
     U8G2 actual;
     render_alone(actual, editor);
 
@@ -139,13 +139,13 @@ TEST(EditorRegistry, EveryAlignValueMatchesItsFirmwareEnumerator) {
         host_storage storage;
         const u8g2gl_editor_class& cls = label_class();
         u8g2gl_style look;  // the host's own style for the element, which outlives it
-        u8g2gl_range range{};
+        u8g2gl_editor_constants constants{};
         u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
         ASSERT_NE(editor, nullptr);
         u8g2gl_editor_set_rect(cls, editor, 0, 0, 100, 10);
-        u8g2gl_editor_set_property(cls, editor, look, range, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
-        u8g2gl_editor_set_property(cls, editor, look, range, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
-        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
+        u8g2gl_editor_set_property(cls, editor, look, constants, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
+        u8g2gl_editor_set_property(cls, editor, look, constants, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
+        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, constants, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
         U8G2 actual;
         actual.utf8_width_val = 12;
         render_alone(actual, editor);
@@ -336,7 +336,8 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     const u8g2gl_editor_registry& registry = ui_editor_registry();
     for (const char* tag : {"u8g2gl_obj", "u8g2gl_label", "u8g2gl_xbm", "u8g2gl_glyph", "u8g2gl_progress_bar",
                             "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_checkbox", "u8g2gl_slider",
-                            "u8g2gl_spinbox", "u8g2gl_radio", "u8g2gl_selector", "u8g2gl_list", "u8g2gl_log"}) {
+                            "u8g2gl_spinbox", "u8g2gl_radio", "u8g2gl_selector", "u8g2gl_list", "u8g2gl_log",
+                            "u8g2gl_gauge"}) {
         EXPECT_NE(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
     }
@@ -348,7 +349,7 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     // The fixture's composites are expanded before the editor sees them.
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "status_bar"), nullptr);
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "panel"), nullptr);
-    EXPECT_EQ(registry.class_count, 15);
+    EXPECT_EQ(registry.class_count, 16);
     EXPECT_EQ(registry.drawing_count, 9);
     // The log's cells are its one <buffer>, columns × rows, sized by the host.
     const u8g2gl_editor_class* log = u8g2gl_editor_find_class(registry, "u8g2gl_log");
@@ -382,12 +383,12 @@ TEST(EditorRegistry, SetByNameRefusesAWrongTypeAnUnknownNameAndAnUnknownValue) {
     const u8g2gl_editor_class& cls = label_class();
     host_storage storage;
     u8g2gl_style look;  // the host's own style for the element, which outlives it
-    u8g2gl_range range{};
+    u8g2gl_editor_constants constants{};
     u8g2gl_obj* obj = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(obj, nullptr);
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "text", u8g2gl_editor_int(3)));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, constants, "text", u8g2gl_editor_int(3)));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, constants, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, constants, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
     EXPECT_EQ(obj->get_resolved_style().align, U8G2GL_ALIGN_LEFT);
     // The rectangle is one thunk, never four properties.
     EXPECT_EQ(u8g2gl_editor_find_property(cls, "x"), nullptr);

@@ -56,6 +56,8 @@
 #include "widgets/list/u8g2gl_row_list.h"
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/gauge/u8g2gl_gauge.h"
+#include "widgets/progress_bar/u8g2gl_range_bar.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "core/u8g2gl_config.h"
@@ -93,6 +95,8 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_xbm);
     U8G2GL_REPORT_SIZE(u8g2gl_glyph);
     U8G2GL_REPORT_SIZE(u8g2gl_progress_bar);
+    U8G2GL_REPORT_SIZE(u8g2gl_range_bar);
+    U8G2GL_REPORT_SIZE(u8g2gl_gauge);
     U8G2GL_REPORT_SIZE(u8g2gl_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_switch);
     U8G2GL_REPORT_SIZE(u8g2gl_button);
@@ -166,6 +170,8 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_xbm), 48u);
         EXPECT_EQ(sizeof(u8g2gl_glyph), 56u);
         EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_range_bar), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_gauge), 64u);
         EXPECT_EQ(sizeof(u8g2gl_clock), 64u);
         EXPECT_EQ(sizeof(u8g2gl_switch), 48u);
         EXPECT_EQ(sizeof(u8g2gl_button), 48u);
@@ -233,6 +239,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_xbm), 28u);
     EXPECT_EQ(sizeof(u8g2gl_glyph), 36u);
     EXPECT_EQ(sizeof(u8g2gl_progress_bar), 36u);
+    EXPECT_EQ(sizeof(u8g2gl_range_bar), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_gauge), 36u);
     EXPECT_EQ(sizeof(u8g2gl_clock), 40u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 28u);
     EXPECT_EQ(sizeof(u8g2gl_button), 28u);

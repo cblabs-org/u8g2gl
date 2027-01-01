@@ -11,12 +11,14 @@
  *          is a round handle on the arc; dragging it moves that end around the
  *          circle and writes the angle in whole degrees, as one undo stop.
  * Description: Offered to any element whose manifest declares `start_angle`
- *              and `end_angle` and which is placed by a centre and a radius,
- *              never by tag ([D-17]). Angles follow the arc's own convention
+ *              and `end_angle`, never by tag ([D-17]): one placed by a centre
+ *              and a radius, or one with a box, whose circle is the largest
+ *              that fits it, as a gauge's dial is. Angles follow the arc's own convention
  *              (§6.2): degrees, 0 at 3 o'clock, increasing clockwise.
  *
  *              Where a handle sits: on the circle through the middle of the
- *              arc's thickness, at the end's angle, rounded to a pixel. An
+ *              arc's thickness, at the end's angle, rounded to a pixel; on a
+ *              box's circle itself, where its dial's ticks start. An
  *              angle not written sits at its manifest default.
  *
  *              What a drag writes: the angle of the pointer about the centre
@@ -90,17 +92,27 @@ function propValue(placement: Placement, name: string): number | undefined {
 // The centre, mid-thickness radius and angles an arc is drawn with, if the
 // element is an arc and all of them are known.
 function arcGeometry(placement: Placement | undefined): ArcGeometry | undefined {
-  // --- Step 1: An arc is what declares both angles and is placed by a centre and a radius ---
+  // --- Step 1: An arc is what declares both angles, and they are known ---
   if (placement === undefined || !declares(placement, END_ATTRIBUTE.start) || !declares(placement, END_ATTRIBUTE.end)) return undefined;
-  const radius = placement.absolute.extras.find((extra) => extra.kind === 'length' && (extra.spans?.length ?? 0) === 2)?.coordinate?.value;
-  const cx = placement.absolute.geometry.x?.value;
-  const cy = placement.absolute.geometry.y?.value;
-  if (radius === undefined || radius <= 0 || cx === undefined || cy === undefined) return undefined;
-
-  // --- Step 2: Its angles and thickness, as drawn ---
+  const { x, y, width: w, height: h } = placement.absolute.geometry;
   const start = propValue(placement, END_ATTRIBUTE.start);
   const end = propValue(placement, END_ATTRIBUTE.end);
-  if (start === undefined || end === undefined) return undefined;
+  if (x?.value === undefined || y?.value === undefined || start === undefined || end === undefined) return undefined;
+
+  // --- Step 2: In a box, the largest circle inside its padding, as u8g2gl_gauge::render() fits it ---
+  // A padding set by a style is not seen here; it moves a handle by a pixel or two.
+  if (declares(placement, 'width') && declares(placement, 'height')) {
+    if (w?.value === undefined || h?.value === undefined) return undefined;
+    const fitted = Math.trunc((Math.min(w.value, h.value) - 2 * (propValue(placement, 'padding') ?? 0) - 1) / 2);
+    if (fitted < 1) return undefined;
+    return { cx: x.value + Math.trunc((w.value - 1) / 2), cy: y.value + Math.trunc((h.value - 1) / 2), mid: fitted, angles: { start, end } };
+  }
+
+  // --- Step 3: Placed by a centre and a radius: the middle of its thickness ---
+  const cx = x.value;
+  const cy = y.value;
+  const radius = placement.absolute.extras.find((extra) => extra.kind === 'length' && (extra.spans?.length ?? 0) === 2)?.coordinate?.value;
+  if (radius === undefined || radius <= 0) return undefined;
   const width = Math.min(radius, Math.max(1, propValue(placement, ARC_SWEEP_ATTRIBUTES.width) ?? 1));
   return { cx, cy, mid: radius - (width - 1) / 2, angles: { start, end } };
 }

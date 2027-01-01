@@ -135,7 +135,12 @@ describe('the input fixture (§12)', () => {
     const display = file(firmware.files, 'ui_screen_panel.cpp');
     expect(display).toContain('    {nullptr, nullptr, 5, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
     // Two controls with one range name one constant, which the linker keeps once.
-    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>::value\);/g)).toHaveLength(2);
+    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>::value\);/g)).toHaveLength(4);
+    // So is how a gauge looks. One left as it comes still names its style.
+    expect(display).toContain('    ui_obj_g_needle.set_dial(u8g2gl_dial_of<u8g2gl_gauge_needle>::value);');
+    expect(display).toContain('    ui_obj_g_line.set_dial(u8g2gl_dial_of<u8g2gl_gauge_line, 180, 0, 5, 0, 1, 0, 6>::value);');
+    // A bar with a range has a class of its own, and its range before its value.
+    expect(display).toContain('static u8g2gl_range_bar ui_obj_bar_level;');
     expect(display).toMatch(/ui_screen_panel_input\(ui_screen_panel_ring, \d+, false, /);
   });
 

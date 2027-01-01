@@ -22,7 +22,9 @@
 #          which other symbols a program must have, or must not: a style nothing
 #          uses, and its font, are left out, and combine_styles(), which lays
 #          one style over another, is linked by applying a style or by a focus
-#          style and by nothing else.
+#          style and by nothing else. A gauge links only
+#          the style its dial names, and none of U8g2's polygon code, whose
+#          workspace is 76 bytes of RAM.
 #          A new optional feature needs a `feature` line, a program that uses
 #          only it, and a row in docs/reference/optional-features.md.
 
@@ -59,12 +61,14 @@ class/u8g2gl_button:
 class/u8g2gl_checkbox:
 class/u8g2gl_shadow_button: button_shadows
 class/u8g2gl_clock:
+class/u8g2gl_gauge:
 class/u8g2gl_glyph:
 class/u8g2gl_list:
 class/u8g2gl_row_list: filled_lists
 class/u8g2gl_log:
 class/u8g2gl_progress_bar:
 class/u8g2gl_radio:
+class/u8g2gl_range_bar:
 class/u8g2gl_selector:
 class/u8g2gl_slider:
 class/u8g2gl_spinbox:
@@ -83,6 +87,9 @@ cpp/square_style:
 cpp/unused_style:
 cpp/dispatch: input
 cpp/screen_stack: input
+cpp/gauge_arc:
+cpp/gauge_line:
+cpp/gauge_needle:
 cpp/timer: timers
 cpp/wall_clock: timers
 cpp/format_binding: printf_formats
@@ -96,6 +103,14 @@ lacks design/unused_style 14combine_styles
 lacks cpp/unused_style never_applied
 lacks cpp/unused_style u8g2_font_10x20_tr
 lacks class/u8g2gl_label 14combine_styles
+lacks class/u8g2gl_gauge u8g2gl_gauge_(needle|line|arc)
+lacks class/u8g2gl_progress_bar 16u8g2gl_range_bar
+holds cpp/gauge_arc u8g2gl_gauge_arc
+lacks cpp/gauge_arc u8g2gl_gauge_(needle|line)|u8g2gl_draw_(triangle|line|circle)
+holds cpp/gauge_needle u8g2gl_gauge_needle
+lacks cpp/gauge_needle u8g2gl_gauge_(line|arc)|u8g2_DrawTriangle|u8g2_pg
+holds cpp/gauge_line u8g2gl_gauge_line
+lacks cpp/gauge_line u8g2gl_gauge_(needle|arc)|u8g2gl_draw_(triangle|arc|circle)
 holds cpp/style_radius 14combine_styles
 holds cpp/set_radius 14combine_styles
 lacks scenario/departures 14combine_styles

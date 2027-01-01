@@ -137,6 +137,10 @@
  *              scanner, not kept in the tree, that first reproduced every
  *              unedited well-formed file's committed record exactly.
  *
+ *              `u8g2gl_progress_bar.xml`'s range adds two props, two
+ *              `<variant>`s and a `<range>`, so its entry was rewritten the same
+ *              way, by a scanner that first reproduced its committed record.
+ *
  *              Schema 1.1's `draw_color` is one more: one single-line `<prop>`
  *              is inserted after the last `<prop>` of eight of the shape
  *              manifests, by the same rule as `overflow`'s, and every location

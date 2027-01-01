@@ -928,7 +928,8 @@ u8g2gl_discover_tests(test_square_frame)
 # struct into two layouts and crashes on the first call. The list is
 # u8g2gl_u8g2_csrc's plus what the runtime's other draw functions call, since
 # the whole runtime is linked.
-set(U8G2GL_U8G2_RUNTIME_SOURCES u8g2_bitmap.c u8g2_line.c u8g2_polygon.c)
+# u8x8_d_sh1107.c is the 128 by 128 display test_gauge draws its largest dials on.
+set(U8G2GL_U8G2_RUNTIME_SOURCES u8g2_bitmap.c u8g2_line.c u8g2_polygon.c u8x8_d_sh1107.c)
 list(TRANSFORM U8G2GL_U8G2_RUNTIME_SOURCES PREPEND ${U8G2GL_U8G2_DIR}/csrc/)
 add_library(u8g2gl_u8g2_csrc_arduino STATIC
     ${U8G2GL_U8G2_BOUND_SOURCES}
@@ -1576,6 +1577,29 @@ target_compile_options(test_range_controls PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_range_controls)
+
+# --- Real U8G2: the gauge, and the progress bar with a range ---
+# Their range and binding, and what they draw at every size, through the runtime compiled against real U8G2.
+add_executable(test_gauge
+    test_gauge.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_gauge PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_gauge SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_gauge PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_gauge PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_gauge)
 
 # --- Real U8G2: the slider and the number stepper ---
 # Their options, highlight and binding, and what they draw, pixel for pixel, through the runtime compiled against real U8G2.

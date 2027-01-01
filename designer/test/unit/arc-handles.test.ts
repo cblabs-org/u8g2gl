@@ -229,6 +229,43 @@ test('an arc’s end handles sit on the middle of its thickness at each end’s 
   expect(arcEndPoints(circle.placements.get('c'))).toEqual([]);
 });
 
+test('a gauge has the same two handles, on the circle that fits its box, and each drag writes its angle', () => {
+  const shape = setup('    <u8g2gl_gauge name="a" x="10" y="8" width="41" height="60" />');
+  // Radius 20 about (30, 37), and the default sweep, 135 to 45.
+  expect(arcEndPoints(shape.placements.get('a'))).toEqual([
+    { x: 16, y: 51 },
+    { x: 44, y: 51 },
+  ]);
+  // To 9 o'clock, 14 up; and to 3 o'clock, which the end writes as 360.
+  expect(angleDrag(shape, 'start', -6, -14)).toEqual([]);
+  expect(shape.model.text).toContain('start_angle="180"');
+  expect(angleDrag(shape, 'end', 6, -14)).toEqual([]);
+  expect(shape.model.text).toContain('end_angle="360"');
+  expect(shape.model.stopCount).toBe(2);
+
+  const padded = setup('    <u8g2gl_gauge name="a" x="0" y="0" width="41" height="41" padding="5" start_angle="180" end_angle="360" />');
+  expect(arcEndPoints(padded.placements.get('a'))).toEqual([
+    { x: 5, y: 20 },
+    { x: 35, y: 20 },
+  ]);
+  const tiny = setup('    <u8g2gl_gauge name="a" x="0" y="0" width="2" height="2" />');
+  expect(arcEndPoints(tiny.placements.get('a'))).toEqual([]);
+});
+
+test('the Palette offers a gauge, and its panel the three styles', () => {
+  const registry = buildManifestRegistry({ framework: parseFrameworkManifests(FRAMEWORK_MANIFESTS).manifests, project: [] });
+  const section = paletteGroups(registry).flatMap((group) => group.sections).find((candidate) => candidate.entries.some((entry) => entry.tag === 'u8g2gl_gauge'));
+  expect(section?.category).toBe('Indicators');
+  const entry = section?.entries.find((candidate) => candidate.tag === 'u8g2gl_gauge');
+  expect(entry).toMatchObject({ label: 'Gauge', icon: 'gauge' });
+  expect(paletteIcon(entry?.icon, section?.category)).toBe('gauge');
+  const fields = new Map(panelLayout(registry.get('u8g2gl_gauge')!).sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
+  expect(fields.get('gauge_style')).toMatchObject({ type: 'enum', default: 'needle', options: ['needle', 'line', 'arc'] });
+  expect(fields.get('start_angle')).toMatchObject({ type: 'int', default: '135' });
+  expect(fields.get('track')).toMatchObject({ type: 'bool', default: 'true' });
+  expect(fields.get('bind_value')).toMatchObject({ kind: 'binding', subjectTypes: ['int'] });
+});
+
 test('the angle a pointer gives follows the arc’s convention: 0 at 3 o’clock, clockwise, whole degrees', () => {
   const centre = { x: 10, y: 10 };
   // The centre pixel's middle is (10.5, 10.5).
