@@ -9,8 +9,9 @@
 The branches `xor-curves` and `mirror-vertical-page-buffer` in the owner's fork feed these
 pull requests: keep them until both are merged or closed.
 
-**Hardware test: not done.** Owner, 2026-12-30: test both on a real display if U8g2's author
-asks; otherwise do it the next time we build Arduino hardware.
+**Hardware test: passed, 2027-01-01.** The owner ran the sketch in
+[upstream-board-test/](upstream-board-test/README.md) on an ESP32 with a 256x64 SSD1322, and all
+three pages were right.
 
 **Double-size text:** the owner decided on 2026-12-30 not to comment on
 olikraus/u8g2#2812.
