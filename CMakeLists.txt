@@ -85,6 +85,8 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/selector/u8g2gl_selector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_row_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/icon_menu/u8g2gl_icon_menu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/page_dots/u8g2gl_page_dots.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/battery/u8g2gl_battery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_line.cpp

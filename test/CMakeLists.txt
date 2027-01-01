@@ -1598,6 +1598,33 @@ target_compile_definitions(test_status_icons PRIVATE
 )
 u8g2gl_discover_tests(test_status_icons)
 
+# --- Real U8G2: the icon menu and the page dots ---
+# Every look, the slide and the limits, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_icon_menu
+    test_icon_menu.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_icon_menu PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_icon_menu SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_icon_menu PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_icon_menu PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+target_compile_definitions(test_icon_menu PRIVATE
+    U8G2GL_ICON_MENU_PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/icon_menu/pictures.txt"
+)
+u8g2gl_discover_tests(test_icon_menu)
+
 # --- Real U8G2: the chart ---
 # Its three kinds, scale, numbers and peak marks, pixel for pixel, through the runtime compiled against real U8G2.
 add_executable(test_chart
