@@ -8,8 +8,8 @@
 # tmp/arduino/export/ (git-ignored) is the whole hand-over: the sketches and this
 # checkout's library ZIP. The IDE's own libraries are only read: the compile uses a
 # library folder of its own, holding the IDE's U8g2 and the ZIP.
-# BOARD names another board. Arduino's own ESP32 package (arduino:esp32 2.0.18) cannot
-# compile U8G2GL: it is C++11, and the runtime needs C++17.
+# BOARD names another board, such as Arduino's own package for the same one:
+# BOARD=arduino:esp32:nano_nora.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here" && git rev-parse --show-toplevel)"
@@ -57,10 +57,7 @@ for name in "$@"; do
         done
     fi
     # The IDE puts only the sketch's folder on the include path.
-    sed -e 's|^#include "u8g2gl_generated_config.h"|#if __has_include(<u8g2gl.h>)\
-#include "src/ui/generated/u8g2gl_generated_config.h"\
-#endif|' \
-        -e 's|^#include "ui.hpp"|#include "src/ui/generated/ui.hpp"|' \
+    sed -e 's|^#include "ui.hpp"|#include "src/ui/generated/ui.hpp"|' \
         -e 's|^#include "widgets/|#include "src/ui/widgets/|' \
         "$from/src/main.cpp" > "$sketch/$name.ino"
     [ -d "$from/ui" ] || sed -i.bak 's|^#include <U8g2lib.h>|#include "src/u8g2/U8g2lib.h"|' "$sketch/$name.ino"

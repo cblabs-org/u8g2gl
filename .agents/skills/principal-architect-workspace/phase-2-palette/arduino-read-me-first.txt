@@ -5,14 +5,13 @@ Once, before the first sketch
 -----------------------------
 1. Install the library. In Finder, delete the folder
        Documents/Arduino/libraries/U8G2GL
-   (version 1.0.0, too old for these). Then in the IDE: Sketch > Include Library >
+   (an older version will not compile these). Then in the IDE: Sketch > Include Library >
    Add .ZIP Library, and choose u8g2gl-runtime-1.2.0.zip from this folder.
    U8g2 is already installed. Leave it as it is.
 
-2. Choose the board: Tools > Board > esp32 > Arduino Nano ESP32.
-   NOT the one under "Arduino ESP32 Boards": it cannot compile these.
-   Leave the other Tools settings as they are. Pin Numbering must be
-   "By Arduino pin (default)".
+2. Choose the board: Tools > Board > esp32 > Arduino Nano ESP32, or the one of the same
+   name under "Arduino ESP32 Boards". Leave the other Tools settings as they are. Pin
+   Numbering must be "By Arduino pin (default)".
 
 3. Choose the port: Tools > Port > the one that says usbmodem.
 
