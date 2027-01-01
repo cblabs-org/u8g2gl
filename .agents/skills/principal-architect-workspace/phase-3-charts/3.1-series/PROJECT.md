@@ -195,3 +195,4 @@ numbers · 4 how it is written · 5 missing readings.
 | 2026-12-31 | WO1 to WO6 built on `project/3.1-series`. Firmware sizes measured on three boards. The board test compiles; it has not been flashed. In the designer, the forms had never raised the schema number, for phase 2's words either; they do now |
 | 2026-12-31 | 3.1 finished: [pull request 281](https://github.com/cblabs-org/u8g2gl/pull/281) into `phase-3`, for the owner to merge |
 | 2027-01-01 | Merged into `phase-3` by the owner |
+| 2027-01-01 | Board test run: one reading takes 1.5 µs, the slowest frame 13.6 ms |
