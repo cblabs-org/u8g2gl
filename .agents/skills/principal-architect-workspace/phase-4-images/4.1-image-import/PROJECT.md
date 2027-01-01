@@ -165,3 +165,4 @@ the one most worth a look.
 | 2027-01-01 | Planned, for the owner's review |
 | 2027-01-01 | **The owner approved this plan and its four work orders,** in their own words: "Approved, create phase-4 and build 4.1 as recommended." |
 | 2027-01-01 | WO1 built and checked by the architect: its tests run again, and the code read against the rulings. Ruling 12 added, as a crop measured on the original would not fit the smaller copy |
+| 2027-01-01 | WO2 built and checked by the architect: 42 unit tests and 42 browser tests (14 in each of three engines) run again and passing, and the window opened in a live designer. Waiting for the owner to see it before WO3 |
