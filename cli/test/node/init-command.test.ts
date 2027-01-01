@@ -83,7 +83,7 @@ describe('initFiles(): the exact text written', () => {
         path: 'u8g2gl.xml',
         text:
           '<?xml version="1.0" encoding="UTF-8"?>\n' +
-          '<u8g2gl schema="1.0" name="my_board" version="0.1.0">\n' +
+          '<u8g2gl schema="1.1" name="my_board" version="0.1.0">\n' +
           '    <targets>\n' +
           '        <target name="main" />\n' +
           '    </targets>\n' +
@@ -315,9 +315,8 @@ describe('init --arduino and --platformio: the project in src/u8g2gl/ (A-1 WO3)'
     const ino = readFileSync(join(cwd, 'Board', 'Board.ino'), 'utf8');
     // The runtime's root header first, so the IDE finds the library; then the UI by its path.
     expect(ino.indexOf('#include <u8g2gl.h>')).toBeLessThan(ino.indexOf('#include "src/u8g2gl/generated/ui.hpp"'));
-    // The project's capacities, before the header that would default them.
-    expect(ino.indexOf('#include "src/u8g2gl/generated/u8g2gl_generated_config.h"')).toBeGreaterThan(0);
-    expect(ino.indexOf('#include "src/u8g2gl/generated/u8g2gl_generated_config.h"')).toBeLessThan(ino.indexOf('#include <u8g2gl.h>'));
+    // Nothing asks for it first: GCC before 10 would then never report it missing.
+    expect(ino).not.toContain('__has_include');
     for (const call of ['u8g2gl_set_tick_cb(now_ms);', 'ui_init();', 'u8g2gl_set_active_screen(&ui_screen_main);', 'ui_handler(display);']) {
       expect(ino).toContain(call);
     }
@@ -357,7 +356,6 @@ describe('init --arduino and --platformio: the project in src/u8g2gl/ (A-1 WO3)'
     expect(ini).not.toMatch(/build_flags|build_src_filter|-I/);
     const main = readFileSync(join(cwd, 'board', 'src', 'main.cpp'), 'utf8');
     expect(main).toContain('#include "u8g2gl/generated/ui.hpp"');
-    expect(main).toContain('#include "u8g2gl/generated/u8g2gl_generated_config.h"');
     expect(main).toContain('#include <Arduino.h>');
   });
 

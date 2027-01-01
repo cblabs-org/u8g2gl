@@ -36,6 +36,8 @@
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_helpers.h"
+#include "core/u8g2gl_options.h"
+#include "core/u8g2gl_range.h"
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_state_saver.h"
@@ -51,15 +53,24 @@
 
 // --- Drawing primitives ([D-18]: free functions, not classes) ---
 #include "draw/u8g2gl_draw.h"
+#include "draw/u8g2gl_draw_color.h"
 
 // --- Widgets ---
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/button/u8g2gl_shadow_button.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/list/u8g2gl_row_list.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/slider/u8g2gl_slider.h"
+#include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 

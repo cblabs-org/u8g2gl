@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- Alone in its ring, so next and previous move through it at once. The
+             sketch opens the screen for the chosen row. -->
+        <u8g2gl_list name="menu" x="0" y="0" width="120" height="64" font="u8g2_font_6x10_tf" options="Fan|Networks|About">
+            <event_cb trigger="press" callback="on_menu" />
+        </u8g2gl_list>
+        <u8g2gl_line name="divider" x1="127" y1="0" x2="127" y2="63" />
+        <u8g2gl_label name="cap_fan" x="136" y="4" width="120" height="10" font="u8g2_font_6x10_tf" text="Fan" />
+        <!-- Not in the focus ring, so it only shows the speed, by name. -->
+        <u8g2gl_selector name="lbl_fan" x="134" y="15" width="40" height="14" font="u8g2_font_helvB10_tf" bind_value="fan" />
+        <u8g2gl_label name="cap_network" x="136" y="36" width="120" height="10" font="u8g2_font_6x10_tf" text="Network" />
+        <u8g2gl_label name="lbl_network" x="136" y="47" width="120" height="14" font="u8g2_font_helvB10_tf" long_mode="dots" bind_text="network" />
+        <focus_ring>
+            <focus name="menu" />
+        </focus_ring>
+    </view>
+</screen>

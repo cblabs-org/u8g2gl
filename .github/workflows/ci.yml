@@ -89,6 +89,13 @@ jobs:
         run: |
           node --test scripts/check-source-headers.test.mjs
           node scripts/check-source-headers.mjs
+      - name: Every U8g2 drawing routine is covered or left out on purpose
+        # Against the pinned submodule, so moving to a later U8g2 that draws
+        # something new fails here until the list says what became of it. The
+        # tests first, as for the checks above.
+        run: |
+          node --test scripts/check-u8g2-coverage.test.mjs
+          node scripts/check-u8g2-coverage.mjs
       - name: Docs-only change detection (ci-changes)
         # The rule that lets a documentation-only PR skip the heavy jobs. Its
         # tests run here, in a job that always runs, so a rule that has
@@ -905,8 +912,9 @@ jobs:
           fi
 
   examples-arduino:
-    # Every shipped example, compiled for an ESP32 the way an Arduino IDE user
-    # gets it: the library ZIP built, installed with arduino-cli and its
+    # Every shipped example, compiled the way an Arduino IDE user gets it, for
+    # an ESP32 with Espressif's core and for a board of each of Arduino's own
+    # cores we support, whose older compilers hold the library to C++11: the library ZIP built, installed with arduino-cli and its
     # examples compiled from the installed copy, plus a sketch with only
     # <u8g2gl.h>. Any warning from U8G2GL, an example or generated code fails;
     # one from U8g2 or the core does not. scripts/compile-examples.mjs does it
@@ -916,6 +924,12 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      # One core's failure says nothing about the others.
+      fail-fast: false
+      matrix:
+        # ARDUINO_BOARDS in scripts/compile-examples.mjs.
+        board: [esp32, arduino-esp32, arduino-samd, arduino-mbed]
     env:
       ARDUINO_CLI_VERSION: "1.6.0"
       # From the release's own 1.6.0-checksums.txt.
@@ -939,8 +953,8 @@ jobs:
       - name: Read the core and U8g2 pins
         # From the script, which refuses any other version: never repeated here.
         id: pins
-        run: node scripts/compile-examples.mjs pins | tee -a "$GITHUB_OUTPUT"
-      - name: Cache the ESP32 core and U8g2
+        run: node scripts/compile-examples.mjs pins --board ${{ matrix.board }} | tee -a "$GITHUB_OUTPUT"
+      - name: Cache the core and U8g2
         id: cache
         # Not the downloaded archives: they are as large again, and are not
         # needed once unpacked.
@@ -949,18 +963,18 @@ jobs:
           path: |
             tmp/arduino-cli/data
             tmp/arduino-cli/user/libraries/U8g2
-          key: arduino-${{ runner.os }}-cli-${{ env.ARDUINO_CLI_VERSION }}-esp32-${{ steps.pins.outputs.core }}-u8g2-${{ steps.pins.outputs.u8g2 }}
-      - name: Install the ESP32 core and U8g2
+          key: arduino-${{ runner.os }}-cli-${{ env.ARDUINO_CLI_VERSION }}-${{ matrix.board }}-${{ steps.pins.outputs.core }}-u8g2-${{ steps.pins.outputs.u8g2 }}
+      - name: Install the core and U8g2
         # Arduino's package and library indexes are signed, and carry a SHA-256
         # for every archive; arduino-cli checks both.
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           arduino-cli core update-index
-          arduino-cli core install "esp32:esp32@${{ steps.pins.outputs.core }}"
+          arduino-cli core install "${{ steps.pins.outputs.package }}@${{ steps.pins.outputs.core }}"
           arduino-cli lib update-index
           arduino-cli lib install "U8g2@${{ steps.pins.outputs.u8g2 }}"
       - name: Compile every example from the installed library ZIP
-        run: node scripts/compile-examples.mjs arduino
+        run: node scripts/compile-examples.mjs arduino --board ${{ matrix.board }}
 
   sketches-arduino:
     # The Arduino sketches a visitor downloads from the hosted designer,

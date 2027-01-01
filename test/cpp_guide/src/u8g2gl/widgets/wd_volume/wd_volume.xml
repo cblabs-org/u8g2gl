@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_volume" extends="u8g2gl_obj">
+    <api label="Volume" description="A bar that next and previous turn up and down.">
+        <prop name="level" type="int" default="5" setter="set_level" help="How loud it starts, 0 to 10." />
+        <event name="value_changed" help="A step changed the level." />
+    </api>
+</widget>

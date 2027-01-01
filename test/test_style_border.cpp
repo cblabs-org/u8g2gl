@@ -49,6 +49,12 @@
 #include <cstring>
 
 #include "widgets/button/u8g2gl_button.h"
+#include "widgets/checkbox/u8g2gl_checkbox.h"
+#include "widgets/list/u8g2gl_list.h"
+#include "widgets/radio/u8g2gl_radio.h"
+#include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/slider/u8g2gl_slider.h"
+#include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_core.h"
 #include "draw/u8g2gl_draw.h"
@@ -191,10 +197,22 @@ enum element_kind : uint8_t {
     KIND_CLOCK,
     KIND_XBM,
     KIND_GLYPH,
+    KIND_CHECKBOX,
+    KIND_SLIDER,
+    KIND_SPINBOX,
+    KIND_RADIO,
+    KIND_SELECTOR,
+    KIND_LIST,
 };
 
 const element_kind kAllKinds[] = {
     KIND_OBJ, KIND_LABEL, KIND_BUTTON, KIND_SWITCH, KIND_PROGRESS_BAR, KIND_CLOCK, KIND_XBM, KIND_GLYPH,
+    KIND_CHECKBOX,
+    KIND_SLIDER,
+    KIND_SPINBOX,
+    KIND_RADIO,
+    KIND_SELECTOR,
+    KIND_LIST,
 };
 
 const char* kind_name(element_kind k) {
@@ -207,6 +225,12 @@ const char* kind_name(element_kind k) {
         case KIND_CLOCK: return "u8g2gl_clock";
         case KIND_XBM: return "u8g2gl_xbm";
         case KIND_GLYPH: return "u8g2gl_glyph";
+        case KIND_CHECKBOX: return "u8g2gl_checkbox";
+        case KIND_SLIDER: return "u8g2gl_slider";
+        case KIND_SPINBOX: return "u8g2gl_spinbox";
+        case KIND_RADIO: return "u8g2gl_radio";
+        case KIND_SELECTOR: return "u8g2gl_selector";
+        case KIND_LIST: return "u8g2gl_list";
     }
     return "?";
 }
@@ -221,6 +245,12 @@ struct element_set {
     styled<u8g2gl_clock> clock;
     u8g2gl_xbm image;
     styled<u8g2gl_glyph> glyph;
+    styled<u8g2gl_checkbox> checkbox;
+    u8g2gl_slider slider;
+    styled<u8g2gl_spinbox> spinbox;
+    styled<u8g2gl_radio> radio;
+    styled<u8g2gl_selector> selector;
+    styled<u8g2gl_list> list;
 };
 
 // make_element
@@ -264,6 +294,35 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
             set.glyph.set_font(u8g2_font_6x10_tf);
             set.glyph.set_glyph('A');
             return set.glyph;
+        case KIND_CHECKBOX:
+            set.checkbox.set_coords(kX, kY, kW, kH);
+            set.checkbox.set_font(u8g2_font_6x10_tf);
+            set.checkbox.set_text("Hi");
+            set.checkbox.set_value(true);
+            return set.checkbox;
+        case KIND_SLIDER:
+            set.slider.set_coords(kX, kY, kW, kH);
+            set.slider.set_value(50);
+            return set.slider;
+        case KIND_SPINBOX:
+            set.spinbox.set_coords(kX, kY, kW, kH);
+            set.spinbox.set_font(u8g2_font_6x10_tf);
+            return set.spinbox;
+        case KIND_RADIO:
+            set.radio.set_coords(kX, kY, kW, kH);
+            set.radio.set_font(u8g2_font_6x10_tf);
+            set.radio.set_text("Hi");
+            return set.radio;
+        case KIND_SELECTOR:
+            set.selector.set_coords(kX, kY, kW, kH);
+            set.selector.set_font(u8g2_font_6x10_tf);
+            set.selector.set_options("Hi|Lo");
+            return set.selector;
+        case KIND_LIST:
+            set.list.set_coords(kX, kY, kW, kH);
+            set.list.set_font(u8g2_font_6x10_tf);
+            set.list.set_options("Hi|Lo");
+            return set.list;
     }
     return set.obj;
 }

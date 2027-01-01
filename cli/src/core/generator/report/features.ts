@@ -51,7 +51,7 @@ import {
   type RealisedScreen,
 } from '../../realise/index.js';
 import type { ResolvedScreen } from '../../resolver/index.js';
-import { drawArgumentSources } from '../emit/draw-args.js';
+import { drawArgumentSources, drawColorOf } from '../emit/draw-args.js';
 import {
   bindingFormatOf,
   classOf,
@@ -74,10 +74,21 @@ import type { FeatureCause, OptionalFeature, OptionalFeatureId, OptionalFeatureR
  * since a class deriving from the switch draws as it does. ctest links one
  * program per framework class and holds each to this table, so a class that
  * starts or stops linking a feature fails there until this changes with it.
- * The scrolling label is not here: its manifest declares that choice.
+ * A manifest's second classes are {@link VARIANT_FEATURES}.
  */
 export const CLASS_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[]>> = {
   u8g2gl_switch: ['rounded_shapes'],
+};
+
+/**
+ * The feature each second class of an element is, by the class its manifest's
+ * `<variant>` names. Held to the framework's manifests and to the linked
+ * programs by the same test as {@link CLASS_FEATURES}.
+ */
+export const VARIANT_FEATURES: Readonly<Record<string, OptionalFeatureId>> = {
+  u8g2gl_scroll_label: 'scrolling_labels',
+  u8g2gl_shadow_button: 'button_shadows',
+  u8g2gl_row_list: 'filled_lists',
 };
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
@@ -99,6 +110,9 @@ const REFERENCE = 'docs/reference/optional-features.md';
 const FEATURES: readonly Pick<OptionalFeature, 'id' | 'name' | 'note'>[] = [
   { id: 'scrolling_labels', name: 'scrolling labels' },
   { id: 'rounded_shapes', name: 'rounded shapes' },
+  { id: 'button_shadows', name: 'button shadows' },
+  { id: 'filled_lists', name: 'filled lists' },
+  { id: 'inverted_curves', name: 'inverted curves' },
   { id: 'input', name: 'focus and input' },
   {
     id: 'timers',
@@ -185,7 +199,7 @@ function classCauses(
   const { manifest } = placement;
   const written = element.element.source.attributes;
 
-  // --- Step 1: The scrolling label, chosen by an attribute its manifest names ---
+  // --- Step 1: A second class, chosen by an attribute its manifest names ---
   // Every instance of a layout + C++ widget shares one base class, which
   // scrolls if any of them does, so each that asks for it is a cause.
   const variant =
@@ -195,7 +209,11 @@ function classCauses(
       : undefined);
   if (variant !== undefined) {
     const value = written[variant.when] ?? manifest.api.props.find((prop) => prop.name === variant.when)?.default;
-    add('scrolling_labels', `${variant.when}="${String(value)}"`);
+    const feature = VARIANT_FEATURES[variant.className];
+    if (feature === undefined) {
+      throw new Error(`No optional feature is named for '${variant.className}', which '${variant.when}' chooses.`);
+    }
+    add(feature, `${variant.when}="${String(value)}"`);
   }
 
   // --- Step 2: What the class itself always links ---
@@ -259,18 +277,24 @@ function bindingCauses(element: RealisedElement, placement: Placement, add: AddC
 
 // drawCauses
 // What an element compiled to a draw call links: the rounded drawing, unless
-// its radius is a literal the compiler can drop that branch for.
+// its radius is a literal the compiler can drop that branch for; and the
+// inverting that draws each pixel once, for a shape that needs it.
 //   element   — the realised element
 //   placement — its placement
 //   add       — records a cause
 function drawCauses(element: RealisedElement, placement: Placement, add: AddCause): void {
   // The container only decides how a position is spelled, never the radius.
-  const radius = drawArgumentSources({
+  const input = {
     manifest: placement.manifest,
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
-  }).find((source) => source.prop.name === RADIUS_ATTRIBUTE && source.prop.draw === BOX_FUNCTION);
+  };
+  const color = drawColorOf(input);
+  if (color?.invertsOnce === true) {
+    add('inverted_curves', `${color.prop.name}="${color.literal}"`);
+  }
+  const radius = drawArgumentSources(input).find((source) => source.prop.name === RADIUS_ATTRIBUTE && source.prop.draw === BOX_FUNCTION);
   if (radius?.kind === 'bound') {
     add('rounded_shapes', `${radius.binding.attribute}="${radius.binding.subject}"`, 'binding', radius.binding.loc);
   } else if ((radius?.kind === 'written' || radius?.kind === 'default') && Number(radius.literal) > 0) {

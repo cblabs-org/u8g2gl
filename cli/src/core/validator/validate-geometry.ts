@@ -102,6 +102,7 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
+import type { SubjectDecl } from '../schema/globals.js';
 import type { WidgetNode } from '../schema/widget-node.js';
 import { exactImageProp } from '../schema/widget-manifest.js';
 import type { ImageSizes } from '../images/index.js';
@@ -132,6 +133,8 @@ import {
 import type { ValidateInput } from './validate.js';
 import { pipelineOf } from './shared-model.js';
 import { configuredRadius } from './configured-radius.js';
+import { choiceDiagnostics } from './choice-rules.js';
+import { rangeDiagnostics } from './range-rules.js';
 import { styleScope, type StyleScope } from './validate-widget-props.js';
 
 function createGeomDiagnostic(
@@ -1051,6 +1054,8 @@ interface WalkRules {
   readonly styles: (element: ResolvedElement) => StyleScope;
   /** The images' sizes, as far as the host knows them. */
   readonly images: ImageSizes | undefined;
+  /** The project's subjects, for a choice bound to one; undefined where choices are not judged. */
+  readonly subjects: readonly SubjectDecl[] | undefined;
 }
 
 // checkElements
@@ -1093,6 +1098,12 @@ function checkElements(
     checkArcSweep(element, context, emit);
     checkProperties(element, context, rules.templateSourced(element), emit);
     checkImageSize(element, context, rules.images, emit);
+    for (const diagnostic of [
+      ...rangeDiagnostics(element, manifest, rules.styles(element), describeNode(element.node)),
+      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, describeNode(element.node))),
+    ]) {
+      emit(element.node, diagnostic);
+    }
     checkElements(element.children, rules, context, emit);
   }
 }
@@ -1241,6 +1252,8 @@ export function validateGeometry(input: ValidateInput): readonly Diagnostic[] {
         templateSourced: () => true,
         styles: () => globalStyles,
         images: input.imageSizes,
+        // Not in a template, where a subject may be a `$prop`: each instance is judged.
+        subjects: undefined,
       },
       context,
       (_node, diagnostic) => reportTemplate(diagnostic),
@@ -1293,6 +1306,7 @@ export function validateGeometry(input: ValidateInput): readonly Diagnostic[] {
           return source !== undefined && settled.has(source) ? globalStyles : screenStyles;
         },
         images: input.imageSizes,
+        subjects: input.globals.subjects ?? [],
       },
       context,
       report,

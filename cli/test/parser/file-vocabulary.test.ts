@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
-import { FILE_VOCABULARY, elementChildRule, type TagRule } from '../../src/core/schema/file-vocabulary.js';
+import { FILE_VOCABULARY, elementChildRule, type TagRule, FRAMEWORK_PROP_ATTRIBUTES } from '../../src/core/schema/file-vocabulary.js';
 import { problemsOf } from '../helpers/small-project.js';
 
 /** Each file's root rule and parser. A manifest is parsed as the framework's, which may hold a `<variant>`. */
@@ -88,6 +88,13 @@ describe('every tag of every file refuses what the CLI does not read', () => {
     expect(found?.message).toBe("<u8g2gl_label> holds text, 'Hello', which nothing reads: write it as an attribute, or in a comment");
   });
 
+  it.each([...FRAMEWORK_PROP_ATTRIBUTES])('refuses %s on a prop of a project’s own widget', (attribute) => {
+    const text = `<widget name="wd_x" extends="u8g2gl_obj"><api><prop name="p" type="int" ${attribute}="1.1" /></api></widget>`;
+    expect(parseWidgetManifestFile(text, 'f.xml').diagnostics.map((d) => d.message)).toEqual([
+      expect.stringContaining(`'${attribute}'`),
+    ]);
+  });
+
   it('refuses a <variant> in a project’s own widget', () => {
     const found = parseWidgetManifestFile('<widget name="wd_x" extends="u8g2gl_obj"><api><variant class="c" /></api></widget>', 'f.xml');
     expect(found.diagnostics.map((d) => d.message)).toEqual(["Unknown element '<variant>' in <api>"]);
@@ -107,7 +114,7 @@ describe('the table has every word the parsers read', () => {
 
   it('every attribute', () => {
     const read = names('getAttribute|getAttributeValue|getNumberAttribute|getBooleanAttribute|requireAttribute|getAttributeLocation');
-    const known = new Set(RULES.flatMap((rule) => rule.attributes));
+    const known = new Set([...RULES.flatMap((rule) => rule.attributes), ...FRAMEWORK_PROP_ATTRIBUTES]);
     expect(read.length).toBeGreaterThan(40);
     expect(read.filter((name) => !known.has(name))).toEqual([]);
   });

@@ -139,6 +139,24 @@ struct u8g2gl_screen_desc {
     /// The focus ring and events (§12), or nullptr for a screen that ignores
     /// input. Only a screen that sets it links the focus code.
     const u8g2gl_screen_input* input = nullptr;
+
+    /** @brief An empty screen: every field as declared above. */
+    constexpr u8g2gl_screen_desc() {}
+
+    /**
+     * @brief The fields in the order declared, each as its member says; any left
+     *        off the end keep their defaults.
+     *
+     * C++11 cannot fill a struct by position when its members have defaults, so
+     * the braces generated code writes call this.
+     */
+    constexpr u8g2gl_screen_desc(u8g2gl_obj* const* screen_objs, const uint8_t* screen_parents, uint8_t count,
+                                 void (*init)() = nullptr, void (*activate)() = nullptr,
+                                 void (*deactivate)() = nullptr, uint32_t (*tick)(uint32_t now_ms) = nullptr,
+                                 void (*render)(U8G2& display) = nullptr,
+                                 const u8g2gl_screen_input* screen_input = nullptr)
+        : objs(screen_objs), parents(screen_parents), obj_count(count), init_fn(init), activate_fn(activate),
+          deactivate_fn(deactivate), tick_fn(tick), render_fn(render), input(screen_input) {}
 };
 
 /**
@@ -185,6 +203,7 @@ struct u8g2gl_screen {
     const u8g2gl_screen_desc* desc;  ///< The constant part; never nullptr. Writable: see above
     bool dirty = false;              ///< Set when anything changed; gates the sendBuffer, not individual objects
     uint8_t focus_pos = U8G2GL_NO_FOCUS;  ///< Ring position holding focus, or U8G2GL_NO_FOCUS
+    bool adjusting = false;          ///< Next and previous change the focused element's value (§12.5). Dispatch's own
 };
 
 // Every screen in a firmware costs this much RAM, so growing it is a decision,

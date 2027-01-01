@@ -56,7 +56,7 @@
  * - u8g2gl_editor_set_fn, u8g2gl_editor_style_fn, u8g2gl_editor_rect_fn, u8g2gl_editor_bind_fn,
  *   u8g2gl_editor_construct_fn, u8g2gl_editor_attach_fn, u8g2gl_editor_element_fn,
  *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
- *   u8g2gl_editor_flag_clear_fn: The generated thunks' signatures, one per table
+ *   u8g2gl_editor_flag_clear_fn, u8g2gl_editor_range_fn: The generated thunks' signatures, one per table
  *
  * Exported Functions:
  *
@@ -108,6 +108,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
+#include "core/u8g2gl_range.h"
 #include "style/u8g2gl_style.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_types.h"
@@ -230,6 +231,8 @@ using u8g2gl_editor_element_fn = bool (*)(u8g2gl_obj* obj, const u8g2gl_editor_v
 using u8g2gl_editor_draw_fn = bool (*)(U8G2& display, const u8g2gl_editor_value* args);
 /** @brief Write one style property's value into a style; false if an enum text matches no value. */
 using u8g2gl_editor_style_fn = bool (*)(u8g2gl_style& look, const u8g2gl_editor_value& value);
+/** @brief Write one part of a range into the host's own and give it to the object. */
+using u8g2gl_editor_range_fn = bool (*)(u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value);
 /** @brief Register a flag directive (`bind_flag_if_*`). */
 using u8g2gl_editor_flag_bind_fn = bool (*)(u8g2gl_obj* obj, void* subject, const u8g2gl_editor_value& ref,
                                             uint8_t flag);
@@ -241,14 +244,17 @@ using u8g2gl_editor_flag_clear_fn = bool (*)(const void* subject, const u8g2gl_e
  *
  * A style property (§10) is not set on the object: firmware combines them into
  * a constant look when it is generated. The host changes them live, so it keeps
- * one `u8g2gl_style` per object and the thunk writes there. Exactly one of
- * `set` and `set_style` is not null.
+ * one `u8g2gl_style` per object and the thunk writes there. A part of a range
+ * (`min_value`) is the same: firmware's is a constant, the host's is its own
+ * `u8g2gl_range` for the object. Exactly one of `set`, `set_style` and
+ * `set_range` is not null.
  */
 struct u8g2gl_editor_property {
     const char* name;           ///< The attribute, e.g. "font"
     u8g2gl_editor_set_fn set;   ///< Calls the object's own setter; null for a style property
     u8g2gl_editor_type_t type;  ///< What the value must be
     u8g2gl_editor_style_fn set_style = nullptr;  ///< Writes a style property into the object's look
+    u8g2gl_editor_range_fn set_range = nullptr;  ///< Writes one part of the object's range
 };
 
 /**
@@ -524,12 +530,14 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
  * @param look The host's own style for this object, one each, starting as its
  *             named styles merged. The object keeps a pointer to it, so it must
  *             outlive the object.
+ * @param range The host's own range for this object, on the same terms. Used
+ *              only by a class with one.
  * @return false if the class declares no such property, the value's type is not
  *         the property's, or an enum text matches none of its values. Nothing is
  *         set in any of those cases.
  */
 bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_style& look,
-                                const char* name, const u8g2gl_editor_value& value);
+                                u8g2gl_range& range, const char* name, const u8g2gl_editor_value& value);
 
 /**
  * @brief Add one static child by name: its access method, with its arguments.

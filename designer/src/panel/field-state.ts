@@ -38,6 +38,7 @@
  *
  * Exports:
  * - FieldState:        What a field shows
+ * - FieldChoices:      What an element chooses from
  * - FieldContext:      What the rules need beyond the elements
  * - DETACHABLE:        The geometry props Detach applies to
  * - fieldState():      A field's state for the selected elements
@@ -47,6 +48,9 @@
  */
 
 import { INT32_MAX, INT32_MIN } from '@u8g2gl/core/resolver/expression.js';
+import { boundEnum, joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
+import type { SubjectDecl } from '@u8g2gl/core/schema/globals.js';
+import type { ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
 import type { Rect } from '../pipeline/live-pipeline';
@@ -99,6 +103,21 @@ export interface FieldState {
    * any element writes its own.
    */
   readonly inherited?: StyleSupply | 'mixed' | undefined;
+  /**
+   * On the props of an element that chooses one of several things
+   * (`FieldSpec.choice`), what there is to choose from, in order: the enum
+   * subject's names, or the options written. Undefined when nothing says, or
+   * the selected elements differ.
+   */
+  readonly choices?: FieldChoices | undefined;
+}
+
+/** What an element chooses from, as its fields offer it. */
+export interface FieldChoices {
+  /** Each choice as it is drawn, in order. */
+  readonly labels: readonly string[];
+  /** The enum subject the labels are the names of; undefined for written options. */
+  readonly subject: string | undefined;
 }
 
 /** What the rules need beyond the elements themselves. */
@@ -111,6 +130,8 @@ export interface FieldContext {
   readonly props?: readonly WidgetProp[] | undefined;
   /** What each selected element's named styles set, by element name then attribute (`style-supply.ts`). */
   readonly supplies?: ReadonlyMap<string, ReadonlyMap<string, StyleSupply>> | undefined;
+  /** The project's subjects, for the names of an enum one. */
+  readonly subjects?: readonly SubjectDecl[] | undefined;
 }
 
 /** The geometry props whose computed literal Detach can write (EDITOR-DESIGN §3.5). */
@@ -178,7 +199,9 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   let disabled: string | undefined;
   let shown: string | undefined;
   let reveal: string | undefined;
-  const subject = spec.kind === 'prop' ? boundBy(spec.key, elements) : undefined;
+  // One of several choices keeps its value while bound: it is what a press writes.
+  const isOwnValue = spec.choice !== undefined && spec.choice.options === undefined;
+  const subject = spec.kind === 'prop' && !isOwnValue ? boundBy(spec.key, elements) : undefined;
   const anchor = ANCHORS[spec.key];
   const anchorValue = anchoredBy(spec.key, elements);
   const clash = written ? undefined : spec.excludes?.find((other) => elements.some((element) => element.attributes.has(other)));
@@ -231,6 +254,9 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   // --- Step 6: What an unwritten prop takes from the styles ---
   const inherited = !written && spec.kind === 'prop' ? inheritedValue(spec.key, elements, context.supplies) : undefined;
 
+  // --- Step 7: What an element that chooses has to choose from ---
+  const choices = spec.choice === undefined ? undefined : choicesFor(spec, spec.choice, elements, context.subjects ?? []);
+
   return {
     value: mixed ? undefined : first,
     mixed,
@@ -243,6 +269,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...fromProp,
     ...(fromStyle === undefined ? {} : { fromStyle }),
     ...(inherited === undefined ? {} : { inherited }),
+    ...(choices === undefined ? {} : { choices }),
   };
 }
 
@@ -264,11 +291,34 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.fromStyle?.style === b.fromStyle?.style &&
     a.fromStyle?.value === b.fromStyle?.value &&
     sameInherited(a.inherited, b.inherited) &&
+    a.choices?.subject === b.choices?.subject &&
+    joinOptions(a.choices?.labels ?? []) === joinOptions(b.choices?.labels ?? []) &&
     (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
     (a.propChoices === undefined) === (b.propChoices === undefined) &&
     a.problems.length === b.problems.length &&
     a.problems.every((p, i) => p.message === b.problems[i]?.message && p.severity === b.problems[i]?.severity)
   );
+}
+
+// choicesFor
+// What the selected elements choose from, when it is the same for all: on the
+// options' own field the enum's names alone, which stand in for options not
+// written; on the value's, the options written, else those names.
+//   spec     — the options' field or the value's
+//   choice   — the elements' `<choice>`
+//   elements — the selected elements
+//   subjects — the project's subjects
+function choicesFor(spec: FieldSpec, choice: ChoiceDef, elements: readonly ElementFacts[], subjects: readonly SubjectDecl[]): FieldChoices | undefined {
+  const each = elements.map((element): FieldChoices | undefined => {
+    const written = choice.options === undefined || spec.key === choice.options ? undefined : element.attributes.get(choice.options);
+    // A widget's own prop holds options no one element knows.
+    if (written !== undefined && written !== '') return propReference(written) === undefined ? { labels: splitOptions(written), subject: undefined } : undefined;
+    const subject = boundEnum(choice, Object.fromEntries(element.attributes), subjects);
+    return subject === undefined ? undefined : { labels: subject.values, subject: subject.name };
+  });
+  const [first] = each;
+  const same = each.every((one) => one?.subject === first?.subject && joinOptions(one?.labels ?? []) === joinOptions(first?.labels ?? []));
+  return same ? first : undefined;
 }
 
 // suppliedAlike

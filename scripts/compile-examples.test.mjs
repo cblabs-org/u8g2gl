@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARDUINO_BOARDS,
   ARDUINO_PINS,
   compileArduino,
   compileSketches,
@@ -137,16 +138,16 @@ describe('judgeWarnings', () => {
 
 /**
  * An arduino-cli that has the pinned tools and compiles everything cleanly.
- * @param {object} [answers] core, u8g2: versions it lists; compile(sketch): its result
+ * @param {object} [answers] id: the core it lists; core, u8g2: their versions; compile(sketch): its result
  */
-function fakeArduino({ core = ARDUINO_PINS.core, u8g2 = ARDUINO_PINS.u8g2, installs = true, compile = () => ({}) } = {}) {
+function fakeArduino({ id = 'esp32:esp32', core = ARDUINO_PINS.core, u8g2 = ARDUINO_PINS.u8g2, installs = true, compile = () => ({}) } = {}) {
   const calls = [];
   let installed;
   const json = (value) => ({ ok: true, stdout: JSON.stringify(value), output: '' });
   const run = (command, args) => {
     calls.push([command, ...args]);
     const what = args.slice(0, 2).join(' ');
-    if (what === 'core list') return json({ platforms: core ? [{ id: 'esp32:esp32', installed_version: core }] : [] });
+    if (what === 'core list') return json({ platforms: core ? [{ id, installed_version: core }] : [] });
     if (what === 'config get') return json(join(work, 'data'));
     if (what === 'lib list') {
       return json({
@@ -167,7 +168,7 @@ function fakeArduino({ core = ARDUINO_PINS.core, u8g2 = ARDUINO_PINS.u8g2, insta
 }
 
 describe('compileArduino', () => {
-  const compileWith = (fake, repoRoot) => captured(() => compileArduino({ repoRoot, outDir: join(work, 'ard'), run: fake.run }));
+  const compileWith = (fake, repoRoot, board) => captured(() => compileArduino({ repoRoot, outDir: join(work, 'ard'), board, run: fake.run }));
 
   test('compiles every example from the installed library, and the one-include sketch', () => {
     const fake = fakeArduino();
@@ -181,6 +182,16 @@ describe('compileArduino', () => {
     for (const call of compiles) assert.match(call.join(' '), /--fqbn esp32:esp32:esp32 --warnings all /);
     const sketch = readFileSync(join(work, 'ard', 'OnlyInclude', 'OnlyInclude.ino'), 'utf8');
     assert.deepEqual(sketch.match(/#include.*/g), ['#include <u8g2gl.h>']);
+  });
+
+  test('compiles for each board with its own core, and refuses another', () => {
+    for (const [board, { core, version, fqbn }] of Object.entries(ARDUINO_BOARDS)) {
+      const fake = fakeArduino({ id: core, core: version });
+      assert.equal(compileWith(fake, undefined, board)[0], true);
+      const compiles = fake.calls.filter((call) => call[1] === 'compile');
+      assert.ok(compiles.length > 0 && compiles.every((call) => call.includes(fqbn)), board);
+    }
+    assert.throws(() => compileWith(fakeArduino(), undefined, 'arduino-esp32'), /arduino:esp32 is not installed/);
   });
 
   test('a warning in the library fails and is named; one in U8g2 or the core does not', () => {
@@ -379,7 +390,7 @@ describe('compilePlatformio', () => {
 describe('pins', () => {
   test('are printed as step outputs', () => {
     const result = spawnSync(process.execPath, [SCRIPT, 'pins'], { encoding: 'utf8' });
-    assert.equal(result.stdout, `core=${ARDUINO_PINS.core}\nu8g2=${ARDUINO_PINS.u8g2}\n`);
+    assert.equal(result.stdout, `core=${ARDUINO_PINS.core}\nu8g2=${ARDUINO_PINS.u8g2}\npackage=esp32:esp32\n`);
   });
 
   test("U8g2 and the examples' platform are the ones test/xtensa builds with, whose cache CI shares", () => {

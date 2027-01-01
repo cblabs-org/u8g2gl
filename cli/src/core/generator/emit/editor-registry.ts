@@ -104,11 +104,11 @@ import {
 } from '../../schema/widget-manifest.js';
 import { FLAG_COMPARISONS } from '../../schema/widget-node.js';
 import { EDITOR_REGISTRY_FUNCTION } from '../../resolver/index.js';
-import { drawFunctionOf } from './draw-args.js';
+import { COLOR_SCOPE, drawColorPropOf, drawFunctionOf, INVERT_SCOPE } from './draw-args.js';
 import { FIELD_ARGUMENT_TYPES, REPEATED_ARGUMENT_TYPES } from './field-types.js';
 import { POSITION_BINDINGS } from './placement.js';
 import { stylePropertyOf } from './looks.js';
-import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rectangleSetterOf } from './screen-model.js';
+import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rangeMemberOf, rectangleSetterOf } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
 
@@ -248,6 +248,30 @@ function styleThunk(prop: PropDef): string[] {
     throw new Error(`No run-time read for prop type '${prop.type}'; the caller must skip it.`);
   }
   return [head, ...indent([`look.${setter}(${read.read('value')});`, 'return true;'], 1), '}'];
+}
+
+// rangeThunk
+// The set-by-name lambda of one part of a range (screen-model.ts decides which
+// props those are): the host keeps the range firmware has as a constant, so the
+// thunk copies the one in use there, changes the part and hands it back.
+//   cls    — the C++ class the object is
+//   setter — the range's setter
+//   member — the `u8g2gl_range` member
+function rangeThunk(cls: string, setter: string, member: string): string[] {
+  return [
+    '[](u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value) -> bool {',
+    ...indent(
+      [
+        `${cls}* self = static_cast<${cls}*>(obj);`,
+        'range = self->get_range();',
+        `range.${member} = value.integer;`,
+        `self->${setter}(range);`,
+        'return true;',
+      ],
+      1,
+    ),
+    '}',
+  ];
 }
 
 // setterThunk
@@ -597,6 +621,12 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
       continue;
     }
     properties.push(`// ${prop.name} (${editorTypeOf(prop.type)})`, `{${cppStringLiteral(prop.name)},`);
+    const member = rangeMemberOf(manifest, prop);
+    if (member !== undefined) {
+      properties.push(`    nullptr, ${editorTypeEnumerator(prop.type)}, nullptr,`);
+      properties.push(...indent(rangeThunk(cls, prop.setter, member).map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
+      continue;
+    }
     const thunk = setterThunk(cls, prop, perhaps?.variant);
     if (stylePropertyOf(prop) === undefined) {
       properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line},` : line)), 1));
@@ -817,6 +847,33 @@ function drawArgument(prop: PropDef, index: number): string[] {
   return [`// ${prop.name} (${prop.type})`, ...required, `const ${read.type} ${local} = ${value};`];
 }
 
+// drawnInColour
+// The draw call in the colour the host gives, or as it is when it gives none,
+// as the firmware does when the element names none. Inverting always takes the
+// guard that flips each pixel once: the firmware leaves it out for a shape that
+// never needs it, to save flash, and the pixels are the same.
+//   call  — the draw call
+//   color — the element's colour prop
+//   index — its parameter position, after the call's own arguments
+function drawnInColour(call: string, color: PropDef, index: number): string[] {
+  const local = `a${index}`;
+  return [
+    `if (args[${index}].type == U8G2GL_EDITOR_NONE) {`,
+    `    ${call}`,
+    '    return true;',
+    '}',
+    ...drawArgument({ ...color, default: '1' }, index), // absent is answered above
+    `if (${local} == ${cppValue(color, 'xor')}) {`,
+    `    for (${INVERT_SCOPE} invert(display); invert.next();) {`,
+    `        ${call}`,
+    '    }',
+    '} else {',
+    `    const ${COLOR_SCOPE} color(display, ${local});`,
+    `    ${call}`,
+    '}',
+  ];
+}
+
 // drawingEntry
 // A drawing element's parameter table and its entry in `ui_editor_drawings[]`:
 // the same free function the firmware's drawCallFor() names, its arguments in
@@ -825,16 +882,19 @@ function drawArgument(prop: PropDef, index: number): string[] {
 function drawingEntry(manifest: EffectiveManifest): { lines: string[]; initialiser: string[] } {
   const tag = manifest.name;
   const { fn, props } = drawFunctionOf(manifest);
+  const color = drawColorPropOf(manifest);
+  const params = color === undefined ? props : [...props, color];
   const paramTable = `ui_editor_${tag}_params`;
   const lines = [
     section(`${tag}: drawing element, ${fn}()`),
     `static const u8g2gl_editor_param ${paramTable}[] = {`,
-    ...props.map((prop) => `    {${cppStringLiteral(prop.name)}, ${editorTypeEnumerator(prop.type)}},`),
+    ...params.map((prop) => `    {${cppStringLiteral(prop.name)}, ${editorTypeEnumerator(prop.type)}},`),
     '};',
   ];
+  const call = `${fn}(display, ${props.map((_, index) => `a${index}`).join(', ')});`;
   const body = [
     ...props.flatMap((prop, index) => drawArgument(prop, index)),
-    `${fn}(display, ${props.map((_, index) => `a${index}`).join(', ')});`,
+    ...(color === undefined ? [call] : drawnInColour(call, color, props.length)),
     'return true;',
   ];
   const initialiser = [
@@ -843,7 +903,7 @@ function drawingEntry(manifest: EffectiveManifest): { lines: string[]; initialis
     '    [](U8G2& display, const u8g2gl_editor_value* args) -> bool {',
     ...indent(body, 2),
     '    },',
-    `    ${paramTable}, ${props.length}},`,
+    `    ${paramTable}, ${params.length}},`,
   ];
   return { lines, initialiser };
 }
@@ -982,7 +1042,7 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
   const includes = [
     '#include "editor/u8g2gl_editor.h"',
     ...classes.flatMap((entry) => entry.includes),
-    ...(drawings.length > 0 ? ['#include "draw/u8g2gl_draw.h"'] : []),
+    ...(drawings.length > 0 ? ['#include "draw/u8g2gl_draw.h"', '#include "draw/u8g2gl_draw_color.h"'] : []),
   ];
   const lines: string[] = [
     input.stamp.trimEnd(),

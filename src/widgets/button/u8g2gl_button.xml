@@ -7,9 +7,13 @@
           help="The font the caption is drawn in." />
     <prop name="border" type="int" setter="set_border" default="1" min="0" max="255"
           help="Width in pixels of the frame on its box, with corners from radius; 0 draws none. Half the box or more fills it." />
+    <prop name="shadow" type="int" setter="set_shadow" default="0" min="0" max="255" since="1.1" help="Thickness in pixels of a shadow along its right and bottom edges, inside its box: the button is drawn smaller to make room." />
     <bind name="bind_text" type="string" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the caption shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
+    <!-- The class a button with a shadow compiles to, so a design with none
+         links no shadow code. Its header is beside this file. -->
+    <variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />
   </api>
 </widget>

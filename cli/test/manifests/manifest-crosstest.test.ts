@@ -33,7 +33,7 @@ import { ROOT_CLASS_MANIFEST } from '../../src/core/manifest/manifest-registry.j
 import type { EffectiveManifest } from '../../src/core/manifest/index.js';
 import type { PropDef } from '../../src/core/schema/widget-manifest.js';
 import { type CppFunction, freeFunctionsOf, publicMethodsOf, subjectTypesOf } from './cpp-header.js';
-import { runtimeFile, runtimeManifestTexts } from '../helpers/runtime-tree.js';
+import { runtimeBase, runtimeFile, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 /** Header source for a class or module stem, or undefined if there is none. */
 function headerFor(stem: string): string | undefined {
@@ -56,21 +56,22 @@ const subjectTypes = subjectTypesOf(headerFor('u8g2gl_subject') ?? '');
 
 /**
  * Public methods of every class along an element's effective `extends` chain,
- * nearest first, after those of its own variants: a prop only a variant has a
- * setter for is set on that class alone. A chain member with no header (a classless drawing element)
+ * nearest first, after those of its own variants (a prop only a variant has a
+ * setter for is set on that class alone) and with a base class no manifest names. A chain member with no header (a classless drawing element)
  * contributes nothing.
  */
 function methodsAlongChain(manifest: EffectiveManifest): CppFunction[] {
   const variants = (manifest.declared.api.variants ?? []).map((variant) => variant.className);
-  return [...variants, ...manifest.chain].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
+  const base = runtimeBase(manifest.declared.name);
+  return [...variants, ...manifest.chain, ...(base === undefined ? [] : [base])].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
 }
 
 /** The style's own methods: a style property's setter is one of these, as no element has it. */
 const styleMethods = new Set((publicMethodsOf(headerFor('u8g2gl_style') ?? '', 'u8g2gl_style') ?? []).map((m) => m.name));
 
-/** The `draw=` props of a prop list, in list order. */
+/** The `draw=` props of a prop list that are arguments, in list order: a colour is drawn in, not passed. */
 function drawProps(props: readonly PropDef[]): PropDef[] {
-  return props.filter((p) => p.draw !== undefined);
+  return props.filter((p) => p.draw !== undefined && p.type !== 'color');
 }
 
 describe('Widget Manifests', () => {
@@ -221,15 +222,17 @@ describe('Widget Manifests', () => {
         // The class choice is only as good as this declaration: a scrolling
         // value it omitted would put a mode on a class that cannot compile it.
         it('every <variant> names a class derived from the element, a prop with its values, and exactly the props it alone sets', () => {
-          const own = new Set(manifest.chain.flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
+          const own = new Set([...manifest.chain, runtimeBase(tag) ?? tag].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
           for (const variant of manifest.declared.api.variants ?? []) {
             const header = headerFor(variant.className) ?? '';
             expect(header).toMatch(new RegExp(`class ${variant.className}[^{;]*: public ${tag}\\b`));
             const chooser = manifest.api.props.find((p) => p.name === variant.when);
-            expect(chooser?.type).toBe('enum');
-            const values = (chooser?.values ?? '').split(',');
-            expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
-            expect(variant.values).not.toContain(chooser?.default);
+            expect(chooser?.default).toBeDefined();
+            if (variant.values.length > 0) {
+              const values = (chooser?.values ?? '').split(',');
+              expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
+              expect(variant.values).not.toContain(chooser?.default);
+            }
             const added = manifest.api.props
               .filter((p) => p.setter !== undefined && stylePropertyOf(p) === undefined && !own.has(p.setter))
               .map((p) => p.name);

@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import { exactImageProp, isNumberProp, propBoundsOf, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -83,6 +83,8 @@ export interface FieldSpec {
   readonly excludes?: readonly string[];
   /** A font whose element lays text out in columns (`fixed_width`). */
   readonly fixedWidth?: true;
+  /** The element's `<choice>`, on the prop that holds its options and the one that holds its value. */
+  readonly choice?: ChoiceDef;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -185,6 +187,7 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     manifest.api.props.flatMap((prop) =>
       prop.excludes === undefined ? [] : prop.name === name ? [prop.excludes] : prop.excludes === name ? [prop.name] : [],
     );
+  const choice = manifest.api.choice;
   const props = manifest.api.props.map((prop, i): FieldSpec => ({
     key: prop.name,
     kind: 'prop',
@@ -195,6 +198,7 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
     ...(unused.has(prop.name) ? { unused: true as const } : {}),
     ...(excludesOf(prop.name).length > 0 ? { excludes: excludesOf(prop.name) } : {}),
+    ...(choice !== undefined && [choice.options, choice.value].includes(prop.name) ? { choice } : {}),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,

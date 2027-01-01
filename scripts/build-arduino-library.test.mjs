@@ -70,7 +70,7 @@ describe('library.properties', () => {
     assert.equal(properties.maintainer, properties.author);
     assert.equal(properties.category, 'Display');
     assert.equal(properties.url, library.homepage);
-    assert.equal(properties.architectures, 'esp32,rp2040,mbed_rp2040');
+    assert.equal(properties.architectures, 'esp32,rp2040,mbed_rp2040,samd');
     assert.equal(properties.depends, 'U8g2');
     assert.equal(properties.includes, 'u8g2gl.h');
     assert.ok(properties.sentence.length > 0 && properties.paragraph.length > 0);
@@ -137,7 +137,7 @@ describe('the examples', () => {
 
   test('each is a sketch the IDE lists, with its project beside it', () => {
     const inZip = new Set(built.files.map((f) => f.slice(LIBRARY_FOLDER.length + 1)));
-    for (const name of ['01_FirstScreen', '02_DeparturesBoard', '03_SettingsMenu', '04_LayoutCppWidget']) {
+    for (const name of ['01_FirstScreen', '02_DeparturesBoard', '03_SettingsMenu', '04_LayoutCppWidget', '05_AlarmClock', '06_Sliders', '07_MenuAndLists']) {
       assert.ok(inZip.has(`examples/${name}/${name}.ino`), name);
       assert.ok(inZip.has(`examples/${name}/src/u8g2gl/u8g2gl.xml`), name);
       assert.ok(inZip.has(`examples/${name}/src/u8g2gl/generated/ui.hpp`), name);

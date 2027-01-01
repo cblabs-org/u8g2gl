@@ -151,7 +151,7 @@ import {
   type RealisedElement,
   type RealisedScreen,
 } from '../../realise/index.js';
-import { drawArgumentSources, drawClipObject } from './draw-args.js';
+import { drawArgumentSources, drawClipObject, drawColorOf } from './draw-args.js';
 import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import { fontDeclarations } from './fonts.js';
 import { projectLooks, type FocusLook, type ProjectLooks } from './looks.js';
@@ -492,13 +492,14 @@ function drawCallJson(
   const args: Json[] = [];
   // Inside a container, positions are relative to its current corner (§7.2).
   const container = element.parentIndex === U8G2GL_NO_PARENT ? undefined : objects[element.parentIndex];
-  const sources = drawArgumentSources({
+  const input = {
     manifest: placement.manifest,
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
     container,
-  });
+  };
+  const sources = drawArgumentSources(input);
   for (const argument of sources) {
     if (argument.kind === 'bound') {
       args.push({
@@ -516,6 +517,8 @@ function drawCallJson(
       });
     }
   }
+  const color = drawColorOf(input);
+  if (color !== undefined) args.push({ name: color.prop.name, value: jsonValue(color.prop.type, color.literal) });
   const visibility: Json[] = (element.visibility ?? []).map((term): Json => {
     if (term.kind === 'ancestor_visible') {
       return { ancestor: term.objectIndex };

@@ -96,15 +96,16 @@ export interface WidgetManifest {
 
 /**
  * A `<variant>` of a framework element: a class derived from the element's own,
- * which an instance compiles to when `when` has one of `values` ([D-19]). Its
+ * which an instance compiles to when `when` has one of `values` ([D-19]), or,
+ * when none are named, any value but its default: a button's `shadow`. Its
  * header sits beside the manifest, as every framework class's does ([D-23]).
  */
 export interface ClassVariant {
   /** The C++ class, e.g. `u8g2gl_scroll_label`. */
   readonly className: string;
-  /** The enum prop that chooses it, e.g. `long_mode`. */
+  /** The prop that chooses it, e.g. `long_mode`: an enum when `values` names some. */
   readonly when: string;
-  /** The values of that prop only this class has. */
+  /** The values of that prop only this class has. Empty: every value but the default. */
   readonly values: readonly string[];
   /** The props whose setters only this class has. */
   readonly props: readonly string[];
@@ -158,6 +159,25 @@ export interface ApiBlock {
    * Read through `manifest/class-variant.ts`, never directly.
    */
   readonly variants?: readonly ClassVariant[];
+  /**
+   * The props that make up the element's range (`<range>`): one constant in
+   * flash, set by one call. A framework manifest's only, as `<variant>` is, but
+   * inherited through `extends`, because an extending widget has the setter too.
+   */
+  readonly range?: RangeDef;
+  /**
+   * What makes the element a choice between several things (`<choice>`): the
+   * prop whose value may be an enum subject's name, and where its options come
+   * from. A framework manifest's only, and inherited through `extends`, both as
+   * `range` is.
+   */
+  readonly choice?: ChoiceDef;
+  /**
+   * The schema version that added the element, e.g. "1.1", as PropDef's `since`
+   * is for one prop. Absent for an element schema 1.0 has. A framework
+   * manifest's only, and the element's own: read it along the `extends` chain.
+   */
+  readonly since?: string;
   /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.
@@ -301,8 +321,66 @@ export interface PropDef {
    * written is `U8G2GL_OVERCONSTRAINED`. Declared on one of the pair.
    */
   readonly excludes?: string;
+  /**
+   * On a drawing element's `color` prop: when its draw function draws a pixel
+   * more than once, so that inverting it needs `u8g2gl_invert_scope`. `always`;
+   * the name of a prop, when that prop is on or above 0; or a prop's name after
+   * `!`, when it is off. Absent, it never does. A framework manifest's only.
+   */
+  readonly overlaps?: string;
+  /**
+   * The schema version that added the prop, e.g. "1.1". A project on an older
+   * one that writes it is `U8G2GL_NEWER_SCHEMA_REQUIRED`. Absent for a prop
+   * schema 1.0 has. A framework manifest's only.
+   */
+  readonly since?: string;
+  /**
+   * On a string prop: the value is a format with one `%d`, for the element's
+   * own number, and this names the prop that says how many digits follow its
+   * point (`number_format="decimals"`). A framework manifest's only.
+   */
+  readonly numberFormat?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
+}
+
+/**
+ * How an element chooses one of several things (`<choice>`). Its value is an
+ * int, bound to an int subject; when that is an enum subject, the value may be
+ * written as one of the enum's names.
+ */
+export interface ChoiceDef {
+  /** The prop with the value: the one it stands for, or starts at. */
+  readonly value: string;
+  /** The binding that writes the choice back. */
+  readonly bind: string;
+  /**
+   * The prop with the options, with a bar between them (choice-options.ts); the
+   * value is then the position of one. Absent for an element that is itself one
+   * of the choices. Left out on an element bound to an enum subject, its
+   * options are the enum's names.
+   */
+  readonly options?: string;
+  /** The prop that reserves rows for the sketch to fill, instead of options. */
+  readonly rows?: string;
+}
+
+/**
+ * A range of whole numbers an element moves in (`<range>`): which props hold
+ * its ends and its step. They share one setter, which takes the constant
+ * `u8g2gl_range_of<min, max, step>::value`, so equal ranges are one constant.
+ */
+export interface RangeDef {
+  /** The setter, e.g. `set_range`, which each of the props names too. */
+  readonly setter: string;
+  /** The prop with the lowest value. */
+  readonly min: string;
+  /** The prop with the highest value. */
+  readonly max: string;
+  /** The prop with the step, for an element that is adjusted. */
+  readonly step?: string;
+  /** The prop that says where in the range the element starts. */
+  readonly value?: string;
 }
 
 /**

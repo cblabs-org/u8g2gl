@@ -62,6 +62,8 @@ import {
   type PaletteMetadataLocations,
   type PropDef,
   type PropType,
+  type ChoiceDef,
+  type RangeDef,
   type WidgetBuffer,
   type WidgetData,
   type WidgetDataField,
@@ -157,6 +159,8 @@ export function parseWidgetManifest(
   const data: WidgetData[] = [];
   const buffers: WidgetBuffer[] = [];
   const variants: ClassVariant[] = [];
+  let range: RangeDef | undefined;
+  let choice: ChoiceDef | undefined;
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
   // expansion substitutes them into the `<view>`, and the container is a plain
@@ -207,6 +211,13 @@ export function parseWidgetManifest(
           ...(fixedWidth !== undefined ? { fixedWidth } : {}),
           ...(exactSize !== undefined ? { exactSize } : {}),
           ...withValue('excludes', getAttributeValue(child, 'excludes')),
+          ...(mayDeclareVariants
+            ? {
+                ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
+                ...withValue('since', getAttributeValue(child, 'since')),
+                ...withValue('numberFormat', getAttributeValue(child, 'number_format')),
+              }
+            : {}),
           loc: child.loc,
         });
       } else if (child.name === 'bind') {
@@ -294,6 +305,10 @@ export function parseWidgetManifest(
         buffers.push(parseBuffer(child, filename, diagnostics));
       } else if (child.name === 'variant' && mayDeclareVariants) {
         variants.push(parseVariant(child, filename, diagnostics));
+      } else if (child.name === 'range' && mayDeclareVariants) {
+        range = parseRange(child, filename, diagnostics);
+      } else if (child.name === 'choice' && mayDeclareVariants) {
+        choice = parseChoice(child, filename, diagnostics);
       }
     }
   }
@@ -306,6 +321,9 @@ export function parseWidgetManifest(
     data,
     buffers,
     ...(variants.length > 0 ? { variants } : {}),
+    ...(range !== undefined ? { range } : {}),
+    ...(choice !== undefined ? { choice } : {}),
+    ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     ...(apiEl ? parseUnused(apiEl) : {}),
@@ -394,8 +412,8 @@ function parseUnused(apiEl: RawXmlElement): Pick<ApiBlock, 'unused' | 'unusedLoc
 }
 
 // parseVariant
-// One `<variant>` of a framework manifest: the class, the prop and values that
-// choose it, and the props only it has.
+// One `<variant>` of a framework manifest: the class, the prop that chooses it,
+// with the values that do if only some do, and the props only it has.
 //   el          — the `<variant>` element
 //   filename    — for diagnostics
 //   diagnostics — collector
@@ -403,8 +421,39 @@ function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnost
   return {
     className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
-    values: commaNames(requireAttribute(el, 'values', filename, diagnostics)?.value),
+    values: commaNames(getAttributeValue(el, 'values')),
     props: commaNames(getAttributeValue(el, 'props')),
+  };
+}
+
+// parseChoice
+// The `<choice>` of a framework manifest: which props hold the value, the
+// options and the rows a sketch fills, and which binding writes the value back.
+//   el          — the `<choice>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseChoice(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ChoiceDef {
+  return {
+    value: requireAttribute(el, 'value', filename, diagnostics)?.value ?? '',
+    bind: requireAttribute(el, 'bind', filename, diagnostics)?.value ?? '',
+    ...withValue('options', getAttributeValue(el, 'options')),
+    ...withValue('rows', getAttributeValue(el, 'rows')),
+  };
+}
+
+// parseRange
+// The `<range>` of a framework manifest: the setter, and which props are the
+// lowest value, the highest, the step and the starting value.
+//   el          — the `<range>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseRange(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): RangeDef {
+  return {
+    setter: requireAttribute(el, 'setter', filename, diagnostics)?.value ?? '',
+    min: requireAttribute(el, 'min', filename, diagnostics)?.value ?? '',
+    max: requireAttribute(el, 'max', filename, diagnostics)?.value ?? '',
+    ...withValue('step', getAttributeValue(el, 'step')),
+    ...withValue('value', getAttributeValue(el, 'value')),
   };
 }
 

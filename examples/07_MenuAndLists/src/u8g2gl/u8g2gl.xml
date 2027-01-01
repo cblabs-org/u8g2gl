@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A menu of three screens: a list, radio buttons, a selector and a list the sketch fills. -->
+<u8g2gl schema="1.1" name="menu" version="1.0.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" />
+        </target>
+    </targets>
+</u8g2gl>

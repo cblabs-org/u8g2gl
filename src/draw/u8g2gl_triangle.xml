@@ -8,5 +8,6 @@
     <prop name="x2" type="int" draw="u8g2gl_draw_triangle" required="true" help="Third corner, in pixels from its container's left edge." />
     <prop name="y2" type="int" draw="u8g2gl_draw_triangle" required="true" help="Third corner, in pixels from its container's top edge." />
     <prop name="filled" type="bool" draw="u8g2gl_draw_triangle" default="true" help="true, as it starts, fills the triangle, as U8g2's drawTriangle() does; false draws only its outline." />
+    <prop name="draw_color" type="color" draw="u8g2gl_draw_triangle" overlaps="!filled" since="1.1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it." />
   </api>
 </widget>

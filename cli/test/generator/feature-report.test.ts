@@ -23,11 +23,12 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { generate } from '../../src/core/generator/index.js';
-import { buildGenerateReport, CLASS_FEATURES, type GenerateReport } from '../../src/core/generator/report/index.js';
+import { buildGenerateReport, CLASS_FEATURES, VARIANT_FEATURES, type GenerateReport } from '../../src/core/generator/report/index.js';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
 import { parseGlobalsFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { FRAMEWORK_MANIFESTS } from '../../src/data/manifests.js';
 import { formatBudgetReport } from '../../src/node/format-budget.js';
+import { CURRENT_SCHEMA_VERSION } from '../../src/core/schema/schema-version.js';
 import { loadProject, type LoadedProject } from '../../src/node/load-project.js';
 
 /** Must match refresh-goldens.mjs. */
@@ -94,6 +95,7 @@ async function reportOf(view: string, globals = '', widgets: readonly string[] =
   const { report } = await reportOn(
     {
       ...base.model,
+      project: { ...base.model.project, schema: CURRENT_SCHEMA_VERSION },
       globals: parsedGlobals.value!,
       screens: [screen.value!],
       manifests: buildManifestRegistry({ framework, project }),
@@ -146,7 +148,7 @@ describe('the report and the linked programs hold the same features (test/featur
     for (const { name, api } of framework) {
       if (api.props.some((prop) => prop.draw !== undefined)) continue; // compiled to a draw call, so no class
       classes.set(name, CLASS_FEATURES[name] ?? []);
-      for (const variant of api.variants ?? []) classes.set(variant.className, ['scrolling_labels']);
+      for (const { className } of api.variants ?? []) classes.set(className, [VARIANT_FEATURES[className]!]);
     }
     expect(Object.fromEntries(listed('class').map(({ name, features }) => [name, features]))).toEqual(
       Object.fromEntries(classes),
@@ -167,7 +169,7 @@ describe('the report and the linked programs hold the same features (test/featur
 describe('each cause names what the author wrote', () => {
   it('has none for a design that uses no optional feature', async () => {
     const { features } = (await reportOf(`<u8g2gl_box name="edge" ${AT} radius="0" />`)).budget.optionalFeatures;
-    expect(features).toHaveLength(5);
+    expect(features).toHaveLength(8);
     for (const feature of features) expect(feature).toMatchObject({ linked: false, causes: [] });
   });
 
@@ -186,6 +188,25 @@ describe('each cause names what the author wrote', () => {
       'rounded_shapes element s.over: style_radius="4"',
       'rounded_shapes element s.lamp: a u8g2gl_switch is drawn with rounded corners',
     ]);
+  });
+
+  it('a shadow, and a curve that is inverted, but not a straight shape that is', async () => {
+    const report = await reportOf(
+      `<u8g2gl_button name="ok" ${AT} ${FONT} text="ok" shadow="2" />
+       <u8g2gl_button name="flat" ${AT} ${FONT} text="no" shadow="0" />
+       <u8g2gl_circle name="dot" x="20" y="20" radius="9" draw_color="xor" />
+       <u8g2gl_circle name="hole" x="20" y="20" radius="4" draw_color="0" />
+       <u8g2gl_box name="bar" ${AT} draw_color="xor" />`,
+    );
+    expect(causesIn(report)).toEqual(['button_shadows element s.ok: shadow="2"', 'inverted_curves element s.dot: draw_color="xor"']);
+  });
+
+  it('rows for the sketch to fill, but not written options', async () => {
+    const report = await reportOf(
+      `<u8g2gl_list name="nets" ${AT} ${FONT} rows="4" />
+       <u8g2gl_list name="menu" ${AT} ${FONT} options="Clock|Setup" />`,
+    );
+    expect(causesIn(report)).toEqual(['filled_lists element s.nets: rows="4"']);
   });
 
   it('not a style no element uses, which the linker leaves out', async () => {

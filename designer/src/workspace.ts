@@ -64,12 +64,15 @@
  *     - openFile():     Ask the layout to show a file
  *     - revealFormSection(): Open a project file at a section of its form
  *     - openDisplayPicker(): Open a target's display picker in u8g2gl.xml's form
+ *     - schemaRaiseFor(): The schema number an edit needs, to land with it
  *     - onOpenFile():   The layout's subscription to those requests
  *     - showOutput():   Ask the layout to bring Output to the front
  *     - onShowOutput(): The layout's subscription to those requests
  *     - log():          Append a line to Output
  */
 
+import type { TextEdit } from '@u8g2gl/core/cst/index.js';
+import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
 import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
 import type { DesignerHost } from './host/designer-host';
@@ -91,9 +94,10 @@ import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
 import { AlignCommands } from './editing/align-commands';
 import { CanvasCommands } from './editing/canvas-commands';
-import { CanvasEditor } from './editing/canvas-editor';
+import { CanvasEditor, type AlongsideEdit } from './editing/canvas-editor';
 import type { TextEditing } from './editing/text-editing';
 import { MemberGuard } from './editing/member-guard';
+import { schemaRaise } from './editing/schema-raise';
 import { classifyProjectFile } from './project/project-model';
 import { LocalGenerate } from './project/generate';
 import { ReplaceGuard } from './project/replace-guard';
@@ -326,7 +330,10 @@ export class Workspace {
     });
     // Each finished edit may have put a child past a widget's free frame,
     // which then grows to fit it (ui_spec §7.2).
-    this.canvasEditor = new CanvasEditor((path) => this.documents.open(path), { onEdited: (path) => this.loop.growFrameFor(path) });
+    this.canvasEditor = new CanvasEditor((path) => this.documents.open(path), {
+      onEdited: (path) => this.loop.growFrameFor(path),
+      alongside: (path, text, edits) => this.schemaRaiseFor(path, text, edits),
+    });
     this.commands = new CanvasCommands({
       file: () => this.canvasFile.get(),
       textOf: (path) => this.documents.textOf(path),
@@ -532,6 +539,24 @@ export class Workspace {
     const key = `u8g2gl.xml>targets#${index}`;
     this.revealFormSection('u8g2gl.xml', key);
     this.displayPickerRequest.set({ key, seq: (this.displayPickerRequest.get()?.seq ?? 0) + 1 });
+  }
+
+  /**
+   * @brief The change to the project's schema number that an edit needs, when
+   *        it writes an attribute a later schema added.
+   *
+   * @param path  The document being edited.
+   * @param text  Its text before the edit.
+   * @param edits The edit.
+   * @return What to land with it, or undefined: nearly always.
+   */
+  schemaRaiseFor(path: string, text: string, edits: readonly TextEdit[]): AlongsideEdit | undefined {
+    const manifests = this.loop.lastRun.get()?.result.model.manifests;
+    if (manifests === undefined || path === PROJECT_FILE) return undefined;
+    const project = this.documents.textOf(PROJECT_FILE);
+    const raise = project === undefined ? [] : schemaRaise(path, text, edits, project, manifests);
+    const model = raise.length === 0 ? undefined : this.documents.open(PROJECT_FILE);
+    return model === undefined ? undefined : { model, edits: raise };
   }
 
   /** @brief The layout's subscription to open requests; returns the unsubscribe. */

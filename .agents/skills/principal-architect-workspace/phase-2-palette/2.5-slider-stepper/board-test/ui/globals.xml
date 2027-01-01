@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="volume" value="4" />
+        <int name="target" value="215" />
+        <int name="balance" value="0" />
+        <int name="brightness" value="250" />
+        <string name="mode" value="Moving" />
+        <string name="last" value="-" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+    </fonts>
+</globals>

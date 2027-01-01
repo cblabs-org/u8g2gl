@@ -756,7 +756,7 @@ describe("a <builtin> font's name is exempt from §13.4, and only a <builtin>'s 
     const result = journeys(label(CAPITALISED), { fonts: `<builtin name="${CAPITALISED}" />` });
     const alias = `ui_font_${CAPITALISED}`;
     expect(emitted(result, 'ui.hpp')).toContain(`extern "C" const uint8_t ${CAPITALISED}[];`);
-    expect(emitted(result, 'ui.hpp')).toContain(`inline constexpr const uint8_t* ${alias} = ${CAPITALISED};`);
+    expect(emitted(result, 'ui.hpp')).toContain(`constexpr const uint8_t* ${alias} = ${CAPITALISED};`);
     expect(emitted(result, 'ui_styles.cpp')).toContain(`.with_font(${alias})`);
   });
 

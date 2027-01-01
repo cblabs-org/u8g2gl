@@ -143,7 +143,9 @@ void u8g2gl_draw_square_box(U8G2& display, int16_t x, int16_t y, int16_t width,
     if (!u8g2gl_coord_size(width, uw) || !u8g2gl_coord_size(height, uh)) {
         return;
     }
-    if (filled) {
+    // A frame one pixel wide or tall covers the same pixels as a box, and U8G2
+    // draws its two sides on top of each other, which cancels them in xor.
+    if (filled || uw == 1 || uh == 1) {
         display.drawBox(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh);
     } else {
         display.drawFrame(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh);

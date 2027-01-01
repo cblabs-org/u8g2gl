@@ -20,11 +20,13 @@
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { frameChoiceOf, runTextPipeline, type CompiledAssets, type TextPipelineResult } from '../pipeline/live-pipeline';
 import { ProjectModelCache } from '../project/project-model';
+import { withSchemaRaised } from './schema-raise';
 
 /**
  * @brief Runs the live pipeline on `texts` as the canvas would: the same
  *        target, and in widget context the same frame, so a widget's own
- *        problems are judged as the canvas found them.
+ *        problems are judged as the canvas found them. The project's schema
+ *        number is the one that will land with the edit (schema-raise.ts).
  *
  * @param base   The canvas's latest run.
  * @param assets The compiled assets that run used.
@@ -33,7 +35,7 @@ import { ProjectModelCache } from '../project/project-model';
  */
 export function runAgain(base: TextPipelineResult, assets: CompiledAssets | undefined, file: string, texts: ReadonlyMap<string, string>): TextPipelineResult {
   const frame = base.widget === undefined ? undefined : frameChoiceOf(base.widget);
-  return runTextPipeline({ texts, cache: new ProjectModelCache(), assets, activeFile: file, targetName: base.target?.name, frameOf: () => frame });
+  return runTextPipeline({ texts: withSchemaRaised(texts, file, base.model.manifests), cache: new ProjectModelCache(), assets, activeFile: file, targetName: base.target?.name, frameOf: () => frame });
 }
 
 /**

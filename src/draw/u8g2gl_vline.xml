@@ -4,6 +4,7 @@
     <prop name="x" type="int" draw="u8g2gl_draw_vline" help="Its column, in pixels from its container's left edge." />
     <prop name="y" type="int" draw="u8g2gl_draw_vline" help="Top end, in pixels from its container's top edge." />
     <prop name="height" type="int" draw="u8g2gl_draw_vline" help="Length in pixels, downwards from y." />
+    <prop name="draw_color" type="color" draw="u8g2gl_draw_vline" since="1.1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts what is there. Left out, it draws in the colour the display is set to, which is 1 unless your sketch changes it." />
     <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
     <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
     <bind name="bind_height" type="int" setter="height" help="Sets its length: the subject is its height." />

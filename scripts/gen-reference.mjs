@@ -174,8 +174,8 @@ export const ELEMENT_EXAMPLES = {
       '</fonts>',
     ],
     view: [
-      '<u8g2gl_button name="ok" x="0" y="0" width="40" height="12"',
-      '               font="u8g2_font_6x10_tr" text="OK" focus_style="selected">',
+      '<u8g2gl_button name="ok" x="0" y="0" width="40" height="14"',
+      '               font="u8g2_font_6x10_tr" text="OK" shadow="1" focus_style="selected">',
       '    <event_cb trigger="press" callback="on_ok" />',
       '</u8g2gl_button>',
       '<focus_ring>',
@@ -183,10 +183,76 @@ export const ELEMENT_EXAMPLES = {
       '</focus_ring>',
     ],
   },
+  u8g2gl_slider: {
+    globals: ['<subjects>', '    <int name="volume" value="4" />', '</subjects>'],
+    view: [
+      '<u8g2gl_slider name="level" x="0" y="0" width="60" height="8"',
+      '               max_value="10" bind_value="volume" />',
+      '<focus_ring>',
+      '    <focus name="level" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_spinbox: {
+    globals: ['<subjects>', '    <int name="target" value="215" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tf" />', '</fonts>'],
+    view: [
+      '<u8g2gl_spinbox name="heat" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tf"',
+      '                min_value="50" max_value="300" step="5" decimals="1" format="%d°C" bind_value="target" />',
+      '<focus_ring>',
+      '    <focus name="heat" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_radio: {
+    globals: ['<subjects>', '    <enum name="fan" values="Auto,Low,High" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_radio name="fan_auto" x="0" y="0" width="60" height="12"',
+      '              font="u8g2_font_6x10_tr" text="Auto" value="Auto" bind_value="fan" />',
+      '<u8g2gl_radio name="fan_high" x="0" y="12" width="60" height="12"',
+      '              font="u8g2_font_6x10_tr" text="High" value="High" bind_value="fan" />',
+      '<focus_ring>',
+      '    <focus name="fan_auto" />',
+      '    <focus name="fan_high" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_selector: {
+    globals: ['<subjects>', '    <int name="units" value="0" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_selector name="unit" x="0" y="0" width="80" height="12"',
+      '                 font="u8g2_font_6x10_tr" options="Metric|Imperial" cycle="true" bind_value="units" />',
+      '<focus_ring>',
+      '    <focus name="unit" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_list: {
+    globals: ['<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_list name="menu" x="0" y="0" width="128" height="40"',
+      '             font="u8g2_font_6x10_tr" options="Clock|Sound|Network|About">',
+      '    <event_cb trigger="press" callback="on_menu" />',
+      '</u8g2gl_list>',
+      '<focus_ring>',
+      '    <focus name="menu" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_checkbox: {
+    globals: ['<subjects>', '    <bool name="sound_on" value="true" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_checkbox name="sound" x="0" y="0" width="60" height="10"',
+      '                 font="u8g2_font_6x10_tr" text="Sound" bind_value="sound_on" />',
+      '<focus_ring>',
+      '    <focus name="sound" />',
+      '</focus_ring>',
+    ],
+  },
   u8g2gl_circle: {
     view: [
       '<u8g2gl_circle name="dot" x="10" y="10" radius="5" filled="true" />',
       '<u8g2gl_circle name="corner" x="40" y="10" radius="8" segments="upper_right" />',
+      '<u8g2gl_circle name="over" x="14" y="10" radius="5" filled="true" draw_color="xor" />',
     ],
   },
   u8g2gl_clock: {
@@ -433,7 +499,7 @@ function propTable(props, cli) {
       throw new Error(`Prop '${prop.name}' has type '${prop.type}', which PROP_TYPES does not describe: add it.`);
     }
     rows.push(
-      `| ${code(prop.name)} | [${prop.type}](common.md#types) | ${defaultOf(prop)} | ${valuesOf(prop, cli)} | ${oneLine(prop.help)} |`,
+      `| ${code(prop.name)} | [${prop.type}](common.md#types) | ${defaultOf(prop)} | ${valuesOf(prop, cli)} | ${oneLine(prop.help)}${prop.since === undefined ? '' : ` Needs schema ${prop.since}.`} |`,
     );
   }
   return rows;
@@ -463,6 +529,9 @@ function kindRows(element, cli) {
       `| Kind | Class ${code(effective.name)}, the base every class-backed element extends; an object when something must hold on to it ([§6.1](${SPEC}#61-how-an-element-is-realised)) |`,
     );
   }
+  if (api.since !== undefined) {
+    rows.push(`| Schema | Needs ${api.since} |`);
+  }
   rows.push(`| Manifest | [${code(`src/${path}`)}](../../../src/${path}) |`);
   if (!drawing) {
     // Where the class is declared: beside its manifest ([D-23]), as generated code includes it.
@@ -487,6 +556,26 @@ function classSection(element, cli) {
     return `[${code(`src/${header}`)}](../../../src/${header})`;
   };
   for (const variant of variants) {
+    if (variant.values.length === 0) {
+      const own = effective.api.props.find((candidate) => candidate.name === variant.when)?.default ?? '';
+      lines.push(
+        `One element, two classes, so a design links only the code it uses. The generator picks each instance's from its ${code(variant.when)}:`,
+        '',
+        `| ${code(variant.when)} | Class | Header |`,
+        '|---|---|---|',
+        `| ${code(own)}, or not written | ${code(effective.name)} | ${headerOf(effective.name)} |`,
+        `| Anything else, or passed through a widget's prop (${code(`${variant.when}="$name"`)}) | ${code(variant.className)}, derived from it | ${headerOf(variant.className)} |`,
+        '',
+        // A prop that sizes a <data> buffer is used once, when the code is generated.
+        (effective.declared.api.data ?? []).some((data) => data.capacity === variant.when)
+          ? `**From C++**, only ${code(variant.className)} takes rows. How many it can hold is fixed when the code is generated; how many it has is up to your sketch.`
+          : `**From C++**, only ${code(variant.className)} has ${code(`set_${variant.when}()`)}. To change it while the firmware runs, write ${code(variant.when)} in the XML with a value other than ${code(own)}, or declare a ${code(variant.className)} in hand-written code.`,
+        '',
+        `**A widget extending it**: with a ${code('<view>')}, the generated base is the class its instances need. Without one, derive from ${code(variant.className)} if it may take ${code(variant.when)}, and from ${code(effective.name)} if not.`,
+        '',
+      );
+      continue;
+    }
     const prop = effective.api.props.find((candidate) => candidate.name === variant.when);
     const plain = (prop?.values ?? '')
       .split(',')
@@ -636,7 +725,7 @@ function eventSection(element, cli) {
     );
     return lines;
   }
-  const changes = cli.inputModel.producesValueChanged(effective.chain);
+  const changes = cli.inputModel.producesValueChanged(effective);
   lines.push(
     `An event child — ${list(Object.keys(cli.inputModel.ACTION_ENUMERATORS).map((t) => `<${t}>`))} — runs on one of these triggers ([§12.3](${SPEC}#123-actions)):`,
     '',
@@ -881,7 +970,7 @@ function eventsCommonSection(cli) {
   }
   lines.push(
     '',
-    `\`press\` and \`long_press\` reach only the focused element, so only a member of the screen's \`<focus_ring>\` ([§12.2](${SPEC}#122-focus-ring)). \`value_changed\` fires only on an element whose input changes its value: ${list(cli.inputModel.VALUE_INPUT_CLASSES)}, and elements extending it.`,
+    `\`press\` and \`long_press\` reach only the focused element, so only a member of the screen's \`<focus_ring>\` ([§12.2](${SPEC}#122-focus-ring)). \`value_changed\` fires only on an element whose input changes its value: ${list([...cli.inputModel.VALUE_INPUT_CLASSES, ...cli.inputModel.ADJUSTED_CLASSES])}, elements extending them, and a widget whose own class declares the event.`,
   );
   return lines;
 }

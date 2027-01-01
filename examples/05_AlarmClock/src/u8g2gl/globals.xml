@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="hour" value="7" />
+        <int name="minute" value="30" />
+        <bool name="alarm_on" value="true" />
+        <bool name="weekends" value="false" />
+        <!-- What the next turn or press does. The sketch keeps it up to date. -->
+        <string name="hint" value="Turn to move" max_len="20" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+        <builtin name="u8g2_font_helvB10_tf" />
+    </fonts>
+</globals>

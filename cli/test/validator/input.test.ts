@@ -177,6 +177,21 @@ describe('Pass 11: focus rings and events (§12)', () => {
     // `a` has an event, so it is not an inert stop, though that event cannot fire.
     expect(summary(project)).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
     expect(inputDiagnostics(project)[0]?.message).toContain("<u8g2gl_button> 'a'");
+    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox>, <u8g2gl_list>, <u8g2gl_radio>, <u8g2gl_selector>, <u8g2gl_slider>, <u8g2gl_spinbox> and <u8g2gl_switch>.');
+  });
+
+  it('counts a checkbox as a switch: a press changes its value', () => {
+    const box = `<u8g2gl_checkbox name="c" x="0" y="0" width="60" height="12" ${FONT} />`;
+    const heard = box.replace(' />', '><event_cb trigger="value_changed" callback="on_c" /></u8g2gl_checkbox>');
+    expect(summary(inputWith([['s', [box, ring(['c'])].join('\n')]]))).toEqual([]);
+    expect(summary(inputWith([['s', [heard, ring(['c'])].join('\n')]]))).toEqual([]);
+  });
+
+  it.each(['slider', 'spinbox'])('counts a %s: a step changes its value', (kind) => {
+    const control = `<u8g2gl_${kind} name="c" x="0" y="0" width="60" height="12" ${kind === 'spinbox' ? FONT : ''} />`;
+    const heard = control.replace(' />', `><event_cb trigger="value_changed" callback="on_c" /></u8g2gl_${kind}>`);
+    expect(summary(inputWith([['s', [control, ring(['c'])].join('\n')]]))).toEqual([]);
+    expect(summary(inputWith([['s', [heard, ring(['c'])].join('\n')]]))).toEqual([]);
   });
 
   it('counts a widget extending the switch as producing value_changed, as its C++ does', () => {
@@ -189,6 +204,15 @@ describe('Pass 11: focus rings and events (§12)', () => {
       [toggle],
     );
     expect(summary(project)).toEqual([]);
+  });
+
+  it('counts a widget of its own class that declares value_changed, and not one that does not', () => {
+    const widget = (events: string) =>
+      parseWidgetManifestFile(`<widget name="wd_dial" extends="u8g2gl_obj"><api>${events}</api></widget>`, 'widgets/wd_dial/wd_dial.xml').value!;
+    const dial = `        <wd_dial name="d" x="0" y="0" width="24" height="12"><event_cb trigger="value_changed" callback="on_d" /></wd_dial>`;
+    const project = (events: string) => inputWith([['s', [dial, ring(['d'])].join('\n')]], [widget(events)]);
+    expect(summary(project('<event name="value_changed" help="A step changed it." />'))).toEqual([]);
+    expect(summary(project(''))).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
   });
 
   it('warns of a ring member with no events that is not a switch, and not of a switch', () => {

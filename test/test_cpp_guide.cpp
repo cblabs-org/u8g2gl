@@ -43,6 +43,7 @@
 #include <u8g2gl.h>
 #include "src/u8g2gl/generated/ui.hpp"
 #include "samples/gauge_include.inc"
+#include "samples/volume_include.inc"
 
 #include "memory_display.h"
 
@@ -81,6 +82,7 @@ static uint32_t now_ms() {
 #include "samples/frame_style.inc"
 #include "samples/variable_style.inc"
 #include "samples/gauge.inc"
+#include "samples/volume.inc"
 #include "samples/long_job.inc"
 #include "samples/blocking_job.inc"
 
@@ -355,6 +357,34 @@ TEST_F(CppGuideRecipe, TheGaugeDrawsItsLevel) {
     EXPECT_EQ(count(frame(), 1, 17, 126, 18), 0);
     show_tank(500);
     EXPECT_TRUE(lit(frame(), 125, 26));
+}
+
+TEST_F(CppGuideRecipe, TheVolumeIsTurnedAfterAPress) {
+    u8g2gl_screen_load(&ui_screen_sound);
+    const auto selected = frame();
+    EXPECT_TRUE(ui_sound_volume.is_focused());
+    EXPECT_FALSE(lit(selected, 0, 0));  // selected: inverted
+
+    ui_dispatch(U8G2GL_EVENT_ENCODER_CLICK);
+    EXPECT_TRUE(ui_sound_volume.is_adjusting());
+    EXPECT_TRUE(lit(frame(), 0, 0));  // adjusting: as it is drawn
+
+    ui_dispatch(U8G2GL_EVENT_ENCODER_CW);
+    EXPECT_EQ(volume, 6);
+    for (int step = 0; step < 6; ++step) {
+        ui_dispatch(U8G2GL_EVENT_ENCODER_CW);
+    }
+    EXPECT_EQ(volume, 10);
+    EXPECT_TRUE(ui_sound_volume.is_focused());  // turned too far: focus stays
+    EXPECT_TRUE(lit(frame(), 125, 7));
+
+    ui_dispatch(U8G2GL_EVENT_ENCODER_CLICK);
+    EXPECT_FALSE(ui_sound_volume.is_adjusting());
+    EXPECT_EQ(frame().size(), selected.size());
+    EXPECT_FALSE(lit(frame(), 0, 0));
+    ui_dispatch(U8G2GL_EVENT_ENCODER_CW);
+    EXPECT_TRUE(ui_sound_done.is_focused());  // turning moves again
+    EXPECT_EQ(volume, 10);
 }
 
 TEST_F(CppGuideRecipe, ALongJobIsDrawnAsItGoes) {

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_checkbox" extends="u8g2gl_obj">
+  <api label="Checkbox" category="Controls" description="A box that is ticked or empty, with a caption to its right." icon="square-check" unused="align,valign,bitmap_mode" since="1.1">
+    <prop name="text" type="string" setter="set_text" default=""
+          help="The caption, to the right of the box. One too long for the element is cut off at its edge." />
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the caption is drawn in. The box is as tall as its capital letters." />
+    <prop name="value" type="bool" setter="set_value" default="false"
+          help="Whether it starts ticked (true) or empty (false). A press on it while it has focus changes it." />
+    <bind name="bind_value" type="bool" setter="bind_value" help="Ticks or clears it from a bool subject; a press on the focused checkbox writes the subject back." />
+    <bind name="bind_text" type="string" setter="bind_text"
+          fmt="bind_text_fmt" help="Sets the caption shown to a string subject's value, as it is." />
+    <bind name="bind_text" type="int" setter="bind_text"
+          fmt="bind_text_fmt" help="Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
+    <event name="value_changed" help="A press ticked or cleared it, after its event_cb callbacks." />
+  </api>
+</widget>

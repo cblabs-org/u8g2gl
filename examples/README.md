@@ -1,6 +1,7 @@
 # Examples
 
-One finished project per [tutorial](../docs/tutorials/), to run, read or change.
+One finished project per [tutorial](../docs/tutorials/), and three that show the
+controls, to run, read or change.
 
 | Example | What it shows | Display | Tutorial |
 |---|---|---|---|
@@ -8,6 +9,9 @@ One finished project per [tutorial](../docs/tutorials/), to run, read or change.
 | [`02_DeparturesBoard`](02_DeparturesBoard/) | A clock, three departures and a scrolling message | SSD1322 256×64, SPI | [2: a departures board](../docs/tutorials/02-departures-board.md) |
 | [`03_SettingsMenu`](03_SettingsMenu/) | Three screens worked with three buttons | SSD1306 128×64, I²C | [3: a settings menu](../docs/tutorials/03-settings-menu.md) |
 | [`04_LayoutCppWidget`](04_LayoutCppWidget/) | A list that turns its own pages, with a C++ class | SSD1306 128×64, I²C | [4: a layout + C++ widget](../docs/tutorials/04-layout-cpp-widget.md) |
+| [`05_AlarmClock`](05_AlarmClock/) | One focus ring through two numbers, two checkboxes and a button | SSD1322 256×64, SPI | None |
+| [`06_Sliders`](06_Sliders/) | Sliders and number steppers | SSD1322 256×64, SPI | None |
+| [`07_MenuAndLists`](07_MenuAndLists/) | A menu of three screens, with radio buttons, a selector and a list the sketch fills | SSD1322 256×64, SPI | None |
 
 Each folder holds the sketch (`.ino`), the U8G2GL project in `src/u8g2gl/`, and
 the C++ generated from it in `src/u8g2gl/generated/`. The comment at the top of
@@ -35,5 +39,6 @@ u8g2gl generate   # write the C++ again before you build
 ## Keeping them true
 
 Everything in the example folders is written by `node scripts/examples.mjs`, from
-the tutorials and the projects their tests build. Don't edit it by hand: see
+the tutorials and the projects their tests build, or for the last three from
+[`test/samples/`](../test/samples/). Don't edit it by hand: see
 [how they are held together](../docs/tutorials/README.md#the-finished-examples).

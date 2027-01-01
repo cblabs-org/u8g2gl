@@ -111,6 +111,8 @@ The two ideas coexist because the budget is per-target (§18): a modest `--ram-b
 
 An 8-bit AVR with 2 KB total RAM cannot host this, and supporting it would compromise every other decision. v0.1 research materials referenced AVR; that is withdrawn.
 
+**The language floor is C++11** (*owner, 2027-01-01, runtime 1.2.0*). The runtime, less `src/editor/`, and every file the generator writes for firmware compile as C++11 and as any newer standard. Arduino's own cores set it: its ESP32 package, SAMD and Due compile C++11 and Mbed C++14, and a sketch cannot change that. Before 1.2.0 the floor was C++17, which kept those boards out. The editor and the tests are C++17; they never go through an Arduino core. The C++ build compiles what ships as C++11, 14 and 20 with no warning allowed, and CI compiles the examples on Arduino's own cores.
+
 *Consequence for the design:* static, declared-capacity allocation (§9) is not merely acceptable on this baseline, it is preferable. On a part where WiFi and TLS are the real RAM consumers, a framework that takes a fixed, known slice at link time and never touches the heap is easier to reason about than one that allocates dynamically and fragments the pool those stacks depend on. It also scales upward without modification — a bigger machine just declares bigger numbers.
 
 > [!WARNING]
@@ -796,6 +798,12 @@ C++.
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
+| `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
+| `<u8g2gl_slider>` | A track and a thumb for a value in a range, across or upright, adjusted with next and previous (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `orientation` |
+| `<u8g2gl_spinbox>` | A number between two arrows, adjusted the same way. The designer calls it a number stepper (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `step`, `format`, `decimals`, `font` |
+| `<u8g2gl_radio>` | One of several choices, a round mark and a caption; those bound to one subject are a group (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
+| `<u8g2gl_selector>` | One of several options at a time, between two arrows (schema 1.1) | `options`, `value`, `bind_value`, `cycle`, `font` |
+| `<u8g2gl_list>` | Options in rows that scroll, written or filled by the application (schema 1.1) | `options`, `rows`, `max_len`, `value`, `bind_value`, `cycle`, `font` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -2426,10 +2434,10 @@ ui_dispatch(U8G2GL_EVENT_BUTTON_LONG_PRESS);
 
 | Event | Does |
 |---|---|
-| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward |
-| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back |
-| `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press` |
-| `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press` |
+| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward, or raise the value being adjusted (§12.5) |
+| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back, or lower the value being adjusted |
+| `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press`, or start or finish adjusting it |
+| `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press`, or stop adjusting it |
 
 **The application times long presses**; the framework never times input. `ui_dispatch()` is generated in `ui.cpp` for a project with a ring or an event, and calls the runtime's `u8g2gl_dispatch()`. Dispatch is synchronous, allocates nothing, and returns whether the event did something (focus moved, or a press reached a focused element). It is not re-entrant: a callback must not dispatch.
 
@@ -2471,7 +2479,7 @@ A screen declares an explicit, ordered focus ring.
   | disabled | never inverted |
 
   *2026-12-24, D-1 WO5c (owner's decision, runtime 0.28.3):* focus alone inverts every built-in, not only the button and the switch, and a `focus_style` decides the focused look alone. It replaces the rule of Q3a, under which only a button or switch inverted on focus, with or without a `focus_style`: a button or switch whose `focus_style` does not set `invert` now stops inverting when focused.
-- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events that is not a switch is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
+- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events, whose value input does not change, is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
 
 *Rationale for an explicit ring rather than inferred tab order:* with absolute positioning there is no reliable reading order to infer from, and an explicit list is both readable and diffable.
 
@@ -2491,9 +2499,9 @@ A screen declares an explicit, ordered focus ring.
 </u8g2gl_button>
 ```
 
-**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); in schema 0.7 only the switch can, so `value_changed` elsewhere is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
+**Triggers.** `press` and `long_press` fire on the focused element only, so an element with either that no ring lists can never fire it (`U8G2GL_PRESS_UNREACHABLE`, a warning). `value_changed` fires when **input** changes an element's value — never a binding, never the application's own `ui_set_…` (Q2a); every built-in control but the button can, and so can a composite with a class of its own whose `<api>` declares `<event name="value_changed">`; elsewhere it is a warning (`U8G2GL_VALUE_CHANGED_UNREACHABLE`). An unknown trigger is an error (`U8G2GL_UNKNOWN_TRIGGER`).
 
-**A press, in order:** the focused element's own response first — **a focused switch toggles**, and when bound to a bool subject it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
+**A press, in order:** the focused element's own response first — **a focused switch or checkbox toggles, and a radio button is chosen**, and when bound it writes the subject through its ordinary setter, so every other binding of that subject updates (the one place a binding works both ways) — then its `press` events, then, if the press changed its value, its `value_changed` events. A `press` callback therefore sees the new value. An element's events run in document order and **stop as soon as one changes the active screen**: the rest belong to a screen no longer showing.
 
 **`<screen_load_event screen>`** pushes the active screen and its focus position, then activates the target; its target must be a screen in the project (`U8G2GL_UNKNOWN_SCREEN`). **`<screen_back_event>`** pops the stack and activates that screen, restoring its focus position, or the ring's first focusable member if that one is no longer focusable; on an empty stack it does nothing. The stack is static, `U8G2GL_SCREEN_STACK_DEPTH` entries (default 4, set at compile time); a load onto a full stack drops the oldest. Deeper navigation is the application's. `u8g2gl_set_active_screen()` leaves the stack as it is, and `u8g2gl_screen_stack_clear()` forgets it.
 
@@ -2520,6 +2528,45 @@ void ui_screen_home_render(U8G2& d);
 ```
 
 No transition animations. A full-screen transition on a monochrome SPI panel is slow enough to look worse than an instant cut.
+
+### 12.5 Adjusting
+
+*2026-12-31, runtime 1.2.0.* Next and previous can change the focused element's value instead of moving focus. A press starts it and a press finishes it.
+
+| Event | Focus is moving | The element is being adjusted |
+|---|---|---|
+| Next, encoder clockwise | Next member | `U8G2GL_ADJUST_UP` |
+| Previous, encoder anticlockwise | Previous member | `U8G2GL_ADJUST_DOWN` |
+| Press | `U8G2GL_ADJUST_START`; if the element answers false, an ordinary press (§12.3) | `U8G2GL_ADJUST_FINISH`, then `press`, then `value_changed` if it was written |
+| Long press | `long_press` | `U8G2GL_ADJUST_STOP`; no event |
+
+- **One hook.** `virtual bool u8g2gl_obj::on_adjust_input(u8g2gl_adjust_t what)`, false by default, so an element that does not override it behaves as before. For `UP`, `DOWN` and `FINISH` it returns whether the value was written, and `value_changed` fires each time it was. A slider writes on each step; a list moves a highlight and writes on `FINISH`.
+- **The state is the screen's**, `u8g2gl_screen::adjusting`, in a byte that was padding: there is one focused element, so one flag. No RAM. An element asks `is_adjusting()` to draw itself differently.
+- **The press that starts it is used up**: it fires no `press`.
+- **A step past the end is used up too**, so focus never moves by surprise. One event is one step; the framework does not time input (§12.1), so faster turning is the application sending more events.
+- **It ends** without a `FINISH` when the element is hidden, by itself or an ancestor, or disabled, or when the screen is left. The element is sent `STOP`. What it has written stays written.
+- **A ring of one** has nowhere to move to, so its member is asked as soon as it has focus and stays adjusting: a press finishes and carries on, and a long press puts back what was not chosen and still fires `long_press`, which is the way out of such a screen.
+- **The slider and the number stepper adjust.** Each step writes the bound int subject, or the element's own value when nothing is bound, so what it controls changes as the encoder turns. The checkbox and the switch have two states, so a press is enough.
+
+**The range.** Both have `min_value`, `max_value` and `step`, whole numbers, 0, 100 and 1 when left out. Steps count from the lowest value, and the last one stops at the highest even if it is short. A subject holding a value outside the range is shown at the nearest end and is not written back until a step moves it. The checks: a lowest value that is not below the highest, or a starting `value` outside them, is `U8G2GL_OUT_OF_BOUNDS`.
+
+**How each looks.** Focus inverts the element, as any other (§12.2), and adjusting adds a mark: the slider's thumb fills, and so do the stepper's arrows. While inverted the thumb is a pixel smaller on every side, so that a filled one at an end does not run into the background; a thumb that would be left under 3 by 3 keeps its size. The stepper shows arrows only while it has focus, and leaves one out where there is no further to go.
+
+**The number's format** (`format`) is text with one `%d` or `%i`, which may have `+`, `0` and a width; `%%` is a percent sign. `decimals` places a point: the value stays a whole number, so 215 with one decimal is 21.5. Anything else is `U8G2GL_FORMAT_MISMATCH`. This is less than `bind_text_fmt` takes, because the runtime writes these numbers itself and links no `snprintf()`. The widest number in the range has to fit beside its arrows (`U8G2GL_NUMBER_TOO_WIDE`, a warning).
+
+### 12.6 Choosing
+
+*2026-12-31, runtime 1.2.0.* Three elements choose one of several things and write an int subject, or an enum one (§8.1), which is an int subject holding its value's position.
+
+- **A radio button** has a `value` of its own and is on while the subject holds it; a press writes it. The buttons on one subject are the group, so none is declared, and exactly one is on, or none when the subject holds something else. A press on the one that is on fires `press` and no `value_changed`. It takes one press, so it is never adjusted.
+- **A selector and a list** hold the position of the chosen option, from 0, and are adjusted (§12.5). `UP` and `DOWN` move a highlight and write nothing. `FINISH` writes the subject, so `value_changed` fires only when the option is another one; `press` fires either way, before it, with the new value readable. `STOP` puts the highlight back. The ends stop, or lead round with `cycle`. A subject changed by the application moves the highlight, and one outside the options is shown at the nearest and written only by a choice.
+- **Options** are one string with a bar between them; `\|` is a bar in one and `\\` a backslash, and any other backslash is itself. The runtime reads them where they are, in flash, and holds no table of pointers. One longer than 63 bytes is refused.
+- **An enum subject's names** serve as the options when none are written, and may be written for `value`. Expansion replaces both (§13.6), so the passes after it, the firmware and the canvas see numbers and options.
+- **A list the application fills** has `rows` above 0. Its rows are the collection `items` (§9.2), one string of `max_len`, stored and filled as any widget's. It compiles to `u8g2gl_row_list`, so a list with written options links none of that. When it is filled again with fewer rows, a highlight past the last moves to it and the value stays. Rows belong to `<u8g2gl_list>` itself: `<data>` is not inherited, so a widget extending it cannot have them.
+
+**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it.
+
+The checks are `U8G2GL_CHOICE_OPTIONS`, `U8G2GL_CHOICE_UNBOUND` and, for a `value` outside the options, `U8G2GL_OUT_OF_BOUNDS`.
 
 ---
 
@@ -2577,14 +2624,22 @@ The editor target exists because the designer must render arbitrary XML without 
 
 `bind_text` is declared by `u8g2gl_label.xml` and `u8g2gl_button.xml`, not by `u8g2gl_obj.xml` (§8.4), so an element extending `u8g2gl_obj` inherits only the geometry bindings.
 
-**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's is the only one:
+**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's:
 
 ```xml
 <variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
          props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
 ```
 
-`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+
+**`<range>`: three props that are one constant** (*2.5*). A framework manifest names the props that make up a range and the setter they share. The slider's:
+
+```xml
+<range setter="set_range" min="min_value" max="max_value" step="step" value="value" />
+```
+
+The generator writes one call for whichever of them the author wrote, `ui_obj_volume.set_range(u8g2gl_range_of<0, 10>::value);`, with the declared default for the rest, and no call when none is written. The constant is named by its numbers, so equal ranges anywhere in the firmware are one constant of 12 bytes in flash, and an element holds only a pointer. `step` is left out by an element that is not adjusted. `value` is the prop checked against the range. An extending widget inherits it; a prop of its own with one of the names and another setter is no longer part of the range. Like `<variant>` it is not part of the schema, and neither is `number_format` on a `<prop>`, which marks the format above and names the prop with its decimals.
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -2620,6 +2675,27 @@ Otherwise a manifest names its own bindings freely. Both constraints are checked
 on widget and composite manifests alike, because a manifest is data ([D-17]) and
 unvalidated data is a crash with extra steps. The diagnostic is
 `U8G2GL_BINDING_ALIAS`; the type mismatch reuses `U8G2GL_TYPE_MISMATCH`.
+
+#### `type="color"` on a drawing element's `<prop>`
+
+The nine shapes take `draw_color` (*2.1*). It is not an argument of the shape's
+function. The generator writes a scope around the call, which sets the colour and
+puts the old one back:
+
+```cpp
+{
+    const u8g2gl_color_scope color(display, U8G2GL_COLOR_0);
+    u8g2gl_draw_box(display, 4, 4, 12, 8, true, 0);
+}
+```
+
+Left out, the call is as it was. In `xor`, a shape U8G2 draws with some pixels
+twice would put those back, so it gets `u8g2gl_invert_scope` instead: for each
+64x8 tile the shape touches it collects the pixels the shape draws, then flips each
+once. The manifest says which shapes those are, with `overlaps` on the prop:
+`always`, `radius` (when the corners are round) or `!filled` (an outline). `overlaps`
+is a framework manifest's only. The value is a literal, never bound, so a design
+that inverts no curve links none of that code.
 
 #### `prop=` on `<bind>` — a generated binding for a layout + C++ widget
 
@@ -3338,6 +3414,8 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_VIEW_BASE_INCLUDE` | A layout + C++ widget's class header (`<name>.hpp` beside its manifest) does not include its generated base by a quoted relative path that resolves to `<output dir>/<name>_view.hpp`, such as `"../../generated/<name>_view.hpp"` from `widgets/<name>/`. Error, at the first include naming `<name>_view.hpp` (or line 1 when there is none), giving the line to write as its suggestion: no build has `-I generated` (§16), so the class would compile nowhere. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
+   | `U8G2GL_NUMBER_TOO_WIDE` | The widest number an element with a `<range>` can show, written with its format and beside its arrows, is wider than the element. Warning, at `width`. Measured with the font's narrowest character, so it is never wrong but a proportional font may hide a near miss. Built-in fonts only |
+
    And those for an attribute that does nothing where it is written (§13.1, *V-1 WO2B*):
 
    | Code | When |
@@ -3357,7 +3435,7 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 ### 15.4 Schema Versioning
 
-`u8g2gl.xml` declares `schema="1.0"`. The CLI compares it with the schema it knows (`schemaStanding()`, *V-1 WO3*):
+`u8g2gl.xml` declares `schema="1.0"`, or `"1.1"` to use what that added. The CLI compares it with the schema it knows (`schemaStanding()`, *V-1 WO3*):
 
 | The project declares | The CLI |
 |---|---|
@@ -3370,9 +3448,11 @@ So a minor version only ever adds, and a break needs a new major and its own lis
 
 **From 1.0** the rules a user can count on are in [Compatibility](reference/compatibility.md) (*V-1 WO2c*): a project that validates keeps validating, and code from any 1.x CLI compiles with any later 1.x runtime. The C++ suite holds the runtime to the second with `test/compatibility/`, a project whose generated code is committed and not regenerated. Five structures are filled by position in generated code, so they grow only at the end, each new field with a default: `u8g2gl_screen_desc`, `u8g2gl_focus_stop`, `u8g2gl_obj_event`, `u8g2gl_rows_field` and `u8g2gl_rows_layout`.
 
-**No version before 1.0 is accepted** (*V-1 WO2B, WO3*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.7 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated. While 1.0 is the only 1.x schema there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
+**No version before 1.0 is accepted** (*V-1 WO2B, WO3*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.7 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated.
 
-**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below.
+**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below; 1.1 `draw_color` on the nine drawing elements and `shadow` on the button (2.1).
+
+**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write. Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
 
 **0.7 → 1.0.** A project that uses none of these needs only the new number, and the message says so:
 
@@ -3494,7 +3574,7 @@ if (!ui_display_matches(display)) { /* the firmware's call: report it, refuse to
 ui_init();
 ```
 
-**The constructor snippet is the board-side reference.** `u8g2gl display <setup> --snippet [--rotation <r>] [--target <name>] [--screen <name>]` prints the whole of that code for a catalogued display, and the designer's target section shows the same text, byte for byte, with Copy: both come from one core function, `constructorSnippet()`. It has the includes: `<Arduino.h>`, `<U8g2lib.h>`, the generated `u8g2gl_generated_config.h` (so the project's capacities are defined before the runtime's defaults; inside `#if __has_include(<u8g2gl.h>)`, because it needs a runtime header the Arduino IDE has not found on its first passes), the runtime's root header `<u8g2gl.h>`, then the generated `ui.hpp` (`<u8g2gl.h>` comes before `ui.hpp` because the Arduino IDE picks a sketch's libraries from the sketch's own includes, matched against the headers at the root of each library's `src/`, and it is U8G2GL's only one); a `#define DISPLAY_<NAME>` for every pin the wiring takes, each set to `FILL_IN_PIN`, an identifier nothing declares, so an unfilled sample fails to compile by name rather than building against an invented pin (an optional pin says `U8X8_PIN_NONE` is allowed); the constructor with `U8G2GL_TARGET_ROTATION` and the pins in U8G2's own parameter order (from the catalogue's `bus.pins`, §5.2); a tick callback returning `millis()`; `setup()` with `begin()`, the `ui_display_matches()` check naming the target, `u8g2gl_set_tick_cb()`, `ui_init()` and the first screen made active (`--screen`, default `main`); and `loop()` calling `ui_handler()`. It is complete, so it compiles as a sketch as it stands once the pins are filled in, and `init --arduino` writes it as the starter. An I²C wiring adds a commented `setI2CAddress()`, because U8G2 cannot know the panel's address. The rotation appears only as the macro, so the code stays right when the project's rotation changes; the comment beside it names what the macro expands to. **It is never written to `generated/`**: generated code is compiled and committed, and a sample there would go stale or be compiled a second time beside the board's real constructor. The C++ suite compiles and links three of its goldens (HW SPI, SW SPI, HW I²C) against the pinned U8G2 (`test/snippet_compile/`).
+**The constructor snippet is the board-side reference.** `u8g2gl display <setup> --snippet [--rotation <r>] [--target <name>] [--screen <name>]` prints the whole of that code for a catalogued display, and the designer's target section shows the same text, byte for byte, with Copy: both come from one core function, `constructorSnippet()`. It has the includes: `<Arduino.h>`, `<U8g2lib.h>`, the runtime's root header `<u8g2gl.h>`, then the generated `ui.hpp` (`<u8g2gl.h>` comes before `ui.hpp` because the Arduino IDE picks a sketch's libraries from the sketch's own includes, matched against the headers at the root of each library's `src/`, and it is U8G2GL's only one; no `__has_include` may come before it, because GCC before 10 then never reports it missing, and the IDE never adds the library); a `#define DISPLAY_<NAME>` for every pin the wiring takes, each set to `FILL_IN_PIN`, an identifier nothing declares, so an unfilled sample fails to compile by name rather than building against an invented pin (an optional pin says `U8X8_PIN_NONE` is allowed); the constructor with `U8G2GL_TARGET_ROTATION` and the pins in U8G2's own parameter order (from the catalogue's `bus.pins`, §5.2); a tick callback returning `millis()`; `setup()` with `begin()`, the `ui_display_matches()` check naming the target, `u8g2gl_set_tick_cb()`, `ui_init()` and the first screen made active (`--screen`, default `main`); and `loop()` calling `ui_handler()`. It is complete, so it compiles as a sketch as it stands once the pins are filled in, and `init --arduino` writes it as the starter. An I²C wiring adds a commented `setI2CAddress()`, because U8G2 cannot know the panel's address. The rotation appears only as the macro, so the code stays right when the project's rotation changes; the comment beside it names what the macro expands to. **It is never written to `generated/`**: generated code is compiled and committed, and a sample there would go stale or be compiled a second time beside the board's real constructor. The C++ suite compiles and links three of its goldens (HW SPI, SW SPI, HW I²C) against the pinned U8G2 (`test/snippet_compile/`).
 
 A target whose `setup` has no catalogue record is refused by validation before emission (`U8G2GL_UNKNOWN_DISPLAY`), and `generate` refuses one with no `setup` (`U8G2GL_TARGET_NO_DISPLAY`, §5.1), so the contract is never emitted without values.
 
@@ -3638,7 +3718,7 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
 A figure is what the generator can work out: bytes of arrays it emits, statically declared capacities and, for the framebuffer, the exact tile dimensions in U8G2's buffer allocator ([D-14]). Anything else is `unmeasured`, with the reason, because only a linker knows it. What the runtime costs is measured from reference builds instead, in `test/footprint/RESULTS.md`. For a target with a `--ram-budget`, the report states it, gives no percentage because the total is not known, and warns only when the bytes it can derive already exceed it.
 
-**Optional features** *(2026-12-24, M-2).* Five parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
+**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Seven parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, button shadows, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
 
 **Collection storage is reported exactly, per instance** ([Q-19], PR-08). Each
 `<data>` of each instance is one `collection storage` line naming

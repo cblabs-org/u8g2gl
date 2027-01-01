@@ -137,6 +137,13 @@
  *              scanner, not kept in the tree, that first reproduced every
  *              unedited well-formed file's committed record exactly.
  *
+ *              Schema 1.1's `draw_color` is one more: one single-line `<prop>`
+ *              is inserted after the last `<prop>` of eight of the shape
+ *              manifests, by the same rule as `overflow`'s, and every location
+ *              after it moves down one line. `u8g2gl_button.xml`'s `shadow` is
+ *              the same, with a comment and a one-line `<variant>` inserted
+ *              before `</api>`, their locations worked out from their text.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

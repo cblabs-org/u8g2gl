@@ -121,6 +121,7 @@ describe('the input fixture (§12)', () => {
         '    {nullptr, 2},  // ui_obj_sw_wifi',
         '    {nullptr, 3},  // ui_obj_btn_reset',
         '    {&ui_style_selected, 4},  // ui_obj_lbl_about',
+        '    {nullptr, 5},  // ui_obj_chk_wifi',
         '};',
       ].join('\n'),
     );
@@ -128,11 +129,13 @@ describe('the input fixture (§12)', () => {
     expect(settings).toContain('    {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi');
     expect(settings).toContain('    {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset');
     expect(settings).toContain(
-      'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 4, true, ui_screen_settings_events, 4);',
+      'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 5, true, ui_screen_settings_events, 6);',
     );
     expect(settings).toContain('    &ui_screen_settings_input,\n};\nu8g2gl_screen ui_screen_settings(ui_screen_settings_desc);');
     const display = file(firmware.files, 'ui_screen_panel.cpp');
-    expect(display).toContain('    {nullptr, nullptr, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
+    expect(display).toContain('    {nullptr, nullptr, 5, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
+    // Two controls with one range name one constant, which the linker keeps once.
+    expect(display.match(/set_range\(u8g2gl_range_of<0, 10>::value\);/g)).toHaveLength(2);
     expect(display).toMatch(/ui_screen_panel_input\(ui_screen_panel_ring, \d+, false, /);
   });
 
@@ -176,6 +179,7 @@ describe('the input fixture (§12)', () => {
         { object: 2, focus_style: null },
         { object: 3, focus_style: null },
         { object: 4, focus_style: 'selected' },
+        { object: 5, focus_style: null },
       ],
     });
     expect(settings.elements.find((element) => element.name === 'btn_reset')?.events).toEqual([
@@ -184,14 +188,15 @@ describe('the input fixture (§12)', () => {
     ]);
     expect(settings.elements.find((element) => element.name === 'btn_display')?.events).toEqual([
       { trigger: 'press', action: 'screen_load', screen: 'panel' },
+      { trigger: 'long_press', action: 'screen_load', screen: 'choices' },
     ]);
     expect(settings.elements.find((element) => element.name === 'lbl_wifi')).not.toHaveProperty('events');
   });
 
   it('reports the new tables in §18 by entry, and the screen stack', async () => {
     const { flash, ram } = await budgetOf(FIXTURE);
-    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 5, names: ['panel', 'settings'] });
-    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 5, names: ['panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 11, names: ['choices', 'panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 13, names: ['choices', 'panel', 'settings'] });
     expect(ram.find((line) => line.item === 'screen stack entries')).toMatchObject({ count: 4 });
   });
 

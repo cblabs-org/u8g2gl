@@ -35,6 +35,7 @@
 #include "fixture_u8g2_fonts.h"
 #include "core/u8g2gl_core.h"
 #include "draw/u8g2gl_draw.h"
+#include "draw/u8g2gl_draw_color.h"
 #include "editor/u8g2gl_editor.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
@@ -91,14 +92,15 @@ TEST(EditorRegistry, LabelByNameDrawsWhatTheFirmwareSetterPathDraws) {
     host_storage storage;
     const u8g2gl_editor_class& cls = label_class();
     u8g2gl_style look;  // the host's own style for the element, which outlives it
+    u8g2gl_range range{};
     u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(editor, nullptr);
     EXPECT_EQ(static_cast<void*>(editor), static_cast<void*>(storage.bytes));  // placement, no heap
     ASSERT_TRUE(u8g2gl_editor_set_rect(cls, editor, 0, 16, 128, 12));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "font",
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "font",
                                            u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr)));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
     U8G2 actual;
     render_alone(actual, editor);
 
@@ -137,12 +139,13 @@ TEST(EditorRegistry, EveryAlignValueMatchesItsFirmwareEnumerator) {
         host_storage storage;
         const u8g2gl_editor_class& cls = label_class();
         u8g2gl_style look;  // the host's own style for the element, which outlives it
+        u8g2gl_range range{};
         u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
         ASSERT_NE(editor, nullptr);
         u8g2gl_editor_set_rect(cls, editor, 0, 0, 100, 10);
-        u8g2gl_editor_set_property(cls, editor, look, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
-        u8g2gl_editor_set_property(cls, editor, look, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
-        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
+        u8g2gl_editor_set_property(cls, editor, look, range, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
+        u8g2gl_editor_set_property(cls, editor, look, range, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
+        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
         U8G2 actual;
         actual.utf8_width_val = 12;
         render_alone(actual, editor);
@@ -161,12 +164,12 @@ TEST(EditorRegistry, BoxByNameDrawsWhatTheFirmwareDrawCallDraws) {
 
     const u8g2gl_editor_drawing* box = u8g2gl_editor_find_drawing(ui_editor_registry(), "u8g2gl_box");
     ASSERT_NE(box, nullptr);
-    u8g2gl_editor_value args[6];
+    u8g2gl_editor_value args[7];
     args[u8g2gl_editor_find_param(*box, "x")] = u8g2gl_editor_int(4);
     args[u8g2gl_editor_find_param(*box, "y")] = u8g2gl_editor_int(20);
     args[u8g2gl_editor_find_param(*box, "width")] = u8g2gl_editor_int(10);
     args[u8g2gl_editor_find_param(*box, "height")] = u8g2gl_editor_int(6);
-    ASSERT_EQ(box->param_count, 6);
+    ASSERT_EQ(box->param_count, 7);
     U8G2 actual;
     ASSERT_TRUE(u8g2gl_editor_draw(*box, actual, args, box->param_count));
 
@@ -181,10 +184,10 @@ TEST(EditorRegistry, BoxByNameTakesWrittenValuesOverDefaults) {
 
     const u8g2gl_editor_drawing* box = u8g2gl_editor_find_drawing(ui_editor_registry(), "u8g2gl_box");
     ASSERT_NE(box, nullptr);
-    u8g2gl_editor_value args[6] = {u8g2gl_editor_int(1),  u8g2gl_editor_int(2),     u8g2gl_editor_int(30),
+    u8g2gl_editor_value args[7] = {u8g2gl_editor_int(1),  u8g2gl_editor_int(2),     u8g2gl_editor_int(30),
                                    u8g2gl_editor_int(20), u8g2gl_editor_bool(false), u8g2gl_editor_int(3)};
     U8G2 actual;
-    ASSERT_TRUE(u8g2gl_editor_draw(*box, actual, args, 6));
+    ASSERT_TRUE(u8g2gl_editor_draw(*box, actual, args, 7));
     EXPECT_TRUE(same_call_log(expected, actual));
     EXPECT_EQ(count_op(actual, "drawRFrame"), 1);
 }
@@ -195,12 +198,43 @@ TEST(EditorRegistry, CircleSegmentTextSelectsTheFirmwareEnumerator) {
 
     const u8g2gl_editor_drawing* circle = u8g2gl_editor_find_drawing(ui_editor_registry(), "u8g2gl_circle");
     ASSERT_NE(circle, nullptr);
-    u8g2gl_editor_value args[5] = {u8g2gl_editor_int(100), u8g2gl_editor_int(40), u8g2gl_editor_int(10),
+    u8g2gl_editor_value args[6] = {u8g2gl_editor_int(100), u8g2gl_editor_int(40), u8g2gl_editor_int(10),
                                    u8g2gl_editor_value{}, u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "upper_left")};
     U8G2 actual;
-    ASSERT_TRUE(u8g2gl_editor_draw(*circle, actual, args, 5));
+    ASSERT_TRUE(u8g2gl_editor_draw(*circle, actual, args, 6));
     EXPECT_TRUE(same_call_log(expected, actual));
     EXPECT_EQ(actual.last_draw_circle_option, U8G2GL_DRAW_SEGMENT_UPPER_LEFT);
+}
+
+TEST(EditorRegistry, BoxByNameIsDrawnInItsColourAndPutsTheOldOneBack) {
+    const u8g2gl_editor_drawing* box = u8g2gl_editor_find_drawing(ui_editor_registry(), "u8g2gl_box");
+    ASSERT_NE(box, nullptr);
+    u8g2gl_editor_value args[7];
+    for (int i = 0; i < 4; ++i) {
+        args[i] = u8g2gl_editor_int(8);
+    }
+
+    // As the firmware draws <u8g2gl_box ... draw_color="0">.
+    args[6] = u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "0");
+    U8G2 expected;
+    {
+        const u8g2gl_color_scope color(expected, U8G2GL_COLOR_0);
+        u8g2gl_draw_box(expected, 8, 8, 8, 8, true, 0);
+    }
+    U8G2 cleared;
+    ASSERT_TRUE(u8g2gl_editor_draw(*box, cleared, args, 7));
+    EXPECT_TRUE(same_call_log(expected, cleared));
+    EXPECT_EQ(cleared.getDrawColor(), 1);
+
+    args[6] = u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "xor");
+    U8G2 inverted;
+    ASSERT_TRUE(u8g2gl_editor_draw(*box, inverted, args, 7));
+    EXPECT_EQ(count_op(inverted, "drawBox"), 1);
+    EXPECT_EQ(inverted.getDrawColor(), 1);
+
+    args[6] = u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "2");
+    U8G2 refused;
+    EXPECT_FALSE(u8g2gl_editor_draw(*box, refused, args, 7));
 }
 
 // --- Binding overloads: separate entries, dispatched on the subject's type ---
@@ -301,7 +335,8 @@ TEST(EditorRegistry, AnOriginOnABindingThatTakesNoneIsRefusedNotDropped) {
 TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     const u8g2gl_editor_registry& registry = ui_editor_registry();
     for (const char* tag : {"u8g2gl_obj", "u8g2gl_label", "u8g2gl_xbm", "u8g2gl_glyph", "u8g2gl_progress_bar",
-                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_log"}) {
+                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_checkbox", "u8g2gl_slider",
+                            "u8g2gl_spinbox", "u8g2gl_radio", "u8g2gl_selector", "u8g2gl_list", "u8g2gl_log"}) {
         EXPECT_NE(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
     }
@@ -313,7 +348,7 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     // The fixture's composites are expanded before the editor sees them.
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "status_bar"), nullptr);
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "panel"), nullptr);
-    EXPECT_EQ(registry.class_count, 9);
+    EXPECT_EQ(registry.class_count, 15);
     EXPECT_EQ(registry.drawing_count, 9);
     // The log's cells are its one <buffer>, columns × rows, sized by the host.
     const u8g2gl_editor_class* log = u8g2gl_editor_find_class(registry, "u8g2gl_log");
@@ -347,11 +382,12 @@ TEST(EditorRegistry, SetByNameRefusesAWrongTypeAnUnknownNameAndAnUnknownValue) {
     const u8g2gl_editor_class& cls = label_class();
     host_storage storage;
     u8g2gl_style look;  // the host's own style for the element, which outlives it
+    u8g2gl_range range{};
     u8g2gl_obj* obj = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(obj, nullptr);
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "text", u8g2gl_editor_int(3)));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "text", u8g2gl_editor_int(3)));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, range, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
     EXPECT_EQ(obj->get_resolved_style().align, U8G2GL_ALIGN_LEFT);
     // The rectangle is one thunk, never four properties.
     EXPECT_EQ(u8g2gl_editor_find_property(cls, "x"), nullptr);
@@ -361,11 +397,11 @@ TEST(EditorRegistry, SetByNameRefusesAWrongTypeAnUnknownNameAndAnUnknownValue) {
 TEST(EditorRegistry, DrawByNameRefusesAMissingRequiredArgumentAndDrawsNothing) {
     const u8g2gl_editor_drawing* box = u8g2gl_editor_find_drawing(ui_editor_registry(), "u8g2gl_box");
     ASSERT_NE(box, nullptr);
-    u8g2gl_editor_value args[6] = {u8g2gl_editor_int(1), u8g2gl_editor_int(2), u8g2gl_editor_value{},
+    u8g2gl_editor_value args[7] = {u8g2gl_editor_int(1), u8g2gl_editor_int(2), u8g2gl_editor_value{},
                                    u8g2gl_editor_int(4)};
     U8G2 display;
-    EXPECT_FALSE(u8g2gl_editor_draw(*box, display, args, 6));
-    EXPECT_FALSE(u8g2gl_editor_draw(*box, display, args, 5));  // wrong count
+    EXPECT_FALSE(u8g2gl_editor_draw(*box, display, args, 7));
+    EXPECT_FALSE(u8g2gl_editor_draw(*box, display, args, 6));  // wrong count
     EXPECT_EQ(display.call_log_count, 0);
 }
 

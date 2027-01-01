@@ -89,15 +89,16 @@ const SENTENCE = 'A declarative, LVGL-style widget runtime for monochrome displa
 const PARAGRAPH =
   'Screens are described in XML and generated to C++ by the u8g2gl CLI (npx u8g2gl); ' +
   'this library is the runtime that code compiles against. Static memory only, no heap. ' +
-  'Needs C++17 and the U8g2 library.';
+  'Needs the U8g2 library.';
 const CATEGORY = 'Display';
 /**
- * The boards the tutorials and M-1 cover (owner decision, A-1 Q2). AVR is
- * left out on purpose: the runtime needs C++17 (`if constexpr`), which the
- * classic AVR core does not compile by default, and the IDE then warns that
- * the library may not run rather than failing with a C++ error.
+ * The boards the tutorials and M-1 cover (owner decision, A-1 Q2), and SAMD,
+ * which CI compiles the examples for (ARDUINO_BOARDS in compile-examples.mjs).
+ * AVR is left out on purpose: it has too little RAM, and its core has no C++
+ * standard library. The IDE then warns that the library may not run rather
+ * than failing with a C++ error.
  */
-const ARCHITECTURES = 'esp32,rp2040,mbed_rp2040';
+const ARCHITECTURES = 'esp32,rp2040,mbed_rp2040,samd';
 /** The Arduino Library Manager name of U8G2GL's one dependency. */
 const DEPENDS = 'U8g2';
 /** The umbrella header: what Sketch › Include Library inserts. */
@@ -204,9 +205,9 @@ function readme(core, url) {
     '',
     '- Install U8g2 from the Library Manager first: a library installed from a ZIP',
     '  does not install its dependencies.',
-    '- Boards: ESP32 and RP2040. AVR boards are not supported (the runtime needs C++17).',
+    '- Boards: ESP32, RP2040 and SAMD, with Arduino\'s own packages or others. AVR boards are not supported.',
     '- Include it with `#include <u8g2gl.h>`.',
-    '- Start from File > Examples > U8G2GL: one finished project per tutorial.',
+    '- Start from File > Examples > U8G2GL: one finished project per tutorial, and three that show the controls.',
     '',
     `Documentation, tutorials and the designer: ${url}`,
     `Installing this library: https://u8g2gl.com/docs/reference/arduino-library.md`,
@@ -466,7 +467,7 @@ export function stageU8g2Arduino({ u8g2Dir, outDir }) {
  * Compile a library folder and a sketch the way the Arduino IDE does: every
  * `.cpp` under the library's `src/` with only that `src/`, its dependency's
  * `src/` and the Arduino core on the include path; the sketch's `.ino` as C++
- * with `#include <Arduino.h>` put first. C++17, `-Wall -Wextra -Wpedantic`.
+ * with `#include <Arduino.h>` put first. C++11, `-Wall -Wextra -Wpedantic`.
  * Compile only.
  * @param {{ libraryDir: string, u8g2Src: string, arduinoStubs: string[],
  *           sketchDir: string, objDir: string, cxx?: string }} options
@@ -482,7 +483,7 @@ export function hostCompile({ libraryDir, u8g2Src, arduinoStubs, sketchDir, objD
   mkdirSync(objDir, { recursive: true });
   const librarySrc = join(libraryDir, 'src');
   const shared = [
-    '-std=c++17', '-Wall', '-Wextra', '-Wpedantic', `-D${ARDUINO_MACRO}`,
+    '-std=c++11', '-Wall', '-Wextra', '-Wpedantic', `-D${ARDUINO_MACRO}`,
     // The stand-in Print has write() only, so this is a host test, not a real
     // Arduino build: u8g2gl_log derives from Print on the latter alone.
     '-DU8G2GL_HOST_TEST',

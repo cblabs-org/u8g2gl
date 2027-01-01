@@ -33,6 +33,9 @@ const PROJECTS: ReadonlyArray<readonly [string, string]> = [
   ['smoke', join(REPO, 'test', 'scenarios', 'smoke', 'project')],
   ['settings', join(REPO, 'test', 'scenarios', 'settings', 'project')],
   ['departures', join(REPO, 'test', 'scenarios', 'departures', 'project')],
+  ['alarm', join(REPO, 'test', 'samples', 'alarm', 'project')],
+  ['sliders', join(REPO, 'test', 'samples', 'sliders', 'project')],
+  ['menu', join(REPO, 'test', 'samples', 'menu', 'project')],
   ['bdf-and-xbm', join(REPO, 'cli', 'test', 'integration', 'fixtures', 'valid-project')],
 ];
 
