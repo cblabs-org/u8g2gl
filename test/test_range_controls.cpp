@@ -108,7 +108,7 @@ std::pair<int, int> lit_columns(const std::string& row) {
 // --- The range ---
 
 TEST(Range, EqualRangesAreOneConstant) {
-    EXPECT_EQ((&u8g2gl_range_of<0, 10>), (&u8g2gl_range_of<0, 10, 1>));
+    EXPECT_EQ((&u8g2gl_range_of<0, 10>::value), (&u8g2gl_range_of<0, 10, 1>::value));
     u8g2gl_slider slider;
     EXPECT_EQ(slider.get_range().min_value, 0);
     EXPECT_EQ(slider.get_range().max_value, 100);
@@ -116,7 +116,7 @@ TEST(Range, EqualRangesAreOneConstant) {
 }
 
 TEST(Range, StepsCountFromTheLowestAndTheLastMayBeShort) {
-    const u8g2gl_range& range = u8g2gl_range_of<-5, 5, 4>;
+    const u8g2gl_range& range = u8g2gl_range_of<-5, 5, 4>::value;
     const int32_t up[] = {-5, -1, 3, 5, 5};
     for (int i = 0; i < 4; ++i) {
         EXPECT_EQ(u8g2gl_range_step(range, up[i], true), up[i + 1]);
@@ -133,20 +133,20 @@ TEST(Range, StepsCountFromTheLowestAndTheLastMayBeShort) {
 }
 
 TEST(Range, TheWidestRangeDoesNotWrap) {
-    const u8g2gl_range& all = u8g2gl_range_of<INT32_MIN, INT32_MAX, INT32_MAX>;
+    const u8g2gl_range& all = u8g2gl_range_of<INT32_MIN, INT32_MAX, INT32_MAX>::value;
     EXPECT_EQ(u8g2gl_range_step(all, INT32_MIN, true), -1);
     EXPECT_EQ(u8g2gl_range_step(all, -1, true), INT32_MAX - 1);
     EXPECT_EQ(u8g2gl_range_step(all, INT32_MAX - 1, true), INT32_MAX);
     EXPECT_EQ(u8g2gl_range_step(all, INT32_MAX, true), INT32_MAX);
     EXPECT_EQ(u8g2gl_range_step(all, INT32_MAX, false), INT32_MAX - 1);
     EXPECT_EQ(u8g2gl_range_step(all, INT32_MIN, false), INT32_MIN);
-    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<INT32_MIN, INT32_MAX>), INT32_MAX - 1, true), INT32_MAX);
+    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<INT32_MIN, INT32_MAX>::value), INT32_MAX - 1, true), INT32_MAX);
 }
 
 TEST(Range, ARangeThatHoldsNothingStaysAtItsLowest) {
-    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<5, 5>), 5, true), 5);
-    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<9, 5>), 7, true), 9);
-    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<0, 5, 0>), 3, true), 3);
+    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<5, 5>::value), 5, true), 5);
+    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<9, 5>::value), 7, true), 9);
+    EXPECT_EQ(u8g2gl_range_step((u8g2gl_range_of<0, 5, 0>::value), 3, true), 3);
 }
 
 // --- What both controls share ---
@@ -162,7 +162,7 @@ TEST(RangeControl, AValueOutsideIsShownAtTheEndAndNotWrittenBack) {
     EXPECT_EQ(level.get(), 100);
     level.set(-3);
     EXPECT_EQ(slider.get_value(), 0);
-    slider.set_range(u8g2gl_range_of<-10, 10>);
+    slider.set_range(u8g2gl_range_of<-10, 10>::value);
     EXPECT_EQ(slider.get_value(), -3);
 }
 
@@ -170,7 +170,7 @@ TEST(RangeControl, EachStepWritesTheSubjectAndEverythingBoundToIt) {
     u8g2gl_subject_int_n<2> level(8);
     u8g2gl_slider slider;
     u8g2gl_spinbox number;
-    slider.set_range(u8g2gl_range_of<0, 10>);
+    slider.set_range(u8g2gl_range_of<0, 10>::value);
     ASSERT_TRUE(slider.bind_value(&level));
     ASSERT_TRUE(number.bind_value(&level));
     const alone_in_focus focus(slider, nullptr);
@@ -204,7 +204,7 @@ TEST(Slider, EveryValueHasItsOwnPlaceAndTheEndsTouch) {
     real_display display;
     styled<u8g2gl_slider> slider;
     slider.set_coords(0, 0, 40, 8);
-    slider.set_range(u8g2gl_range_of<0, 35>);  // as many steps as the thumb has places
+    slider.set_range(u8g2gl_range_of<0, 35>::value);  // as many steps as the thumb has places
     for (const bool upright : {false, true}) {
         slider.set_orientation(upright ? U8G2GL_ORIENTATION_VERTICAL : U8G2GL_ORIENTATION_HORIZONTAL);
         slider.set_coords(0, 0, upright ? 8 : 40, upright ? 40 : 8);
@@ -234,7 +234,7 @@ TEST(Slider, TheWidestRangeDrawsBothEndsAndTheMiddle) {
     real_display display;
     styled<u8g2gl_slider> slider;
     slider.set_coords(0, 0, 41, 8);
-    slider.set_range(u8g2gl_range_of<INT32_MIN, INT32_MAX>);
+    slider.set_range(u8g2gl_range_of<INT32_MIN, INT32_MAX>::value);
     const std::pair<int32_t, int> cases[] = {{INT32_MIN, 0}, {0, 18}, {INT32_MAX, 36}};
     for (const auto& [value, left] : cases) {
         slider.set_value(value);
@@ -322,7 +322,7 @@ TEST(Spinbox, ItsThreeLooksDiffer) {
     number.set_coords(0, 0, 60, 12);
     number.set_font(u8g2_font_6x10_tf);
     number.set_value(215);
-    number.set_range(u8g2gl_range_of<0, 300>);
+    number.set_range(u8g2gl_range_of<0, 300>::value);
     number.set_decimals(1);
     number.set_format("%dC");
     const picture_t plain = display.picture(number, 60, 12);
@@ -405,7 +405,7 @@ TEST(Spinbox, WritesTheNumberAsItsFormatSays) {
         styled<u8g2gl_spinbox> number;
         number.set_coords(0, 0, 120, 12);
         number.set_font(u8g2_font_6x10_tf);
-        number.set_range(u8g2gl_range_of<INT32_MIN, INT32_MAX>);
+        number.set_range(u8g2gl_range_of<INT32_MIN, INT32_MAX>::value);
         number.set_format(c.format);
         number.set_decimals(c.decimals);
         number.set_value(c.value);

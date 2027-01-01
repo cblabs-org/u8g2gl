@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: scripts/compile-examples.mjs
- * Purpose: Compiles every shipped example for a real ESP32, the two ways a
+ * Purpose: Compiles every shipped example for real boards, the two ways a
  *          user does: with arduino-cli from the installed library ZIP, and
  *          with PlatformIO; and the sketches the hosted designer downloads,
  *          as their author would. They are the first U8G2GL code most people
@@ -36,18 +36,20 @@
  *              U8g2. It then reads the firmware's debug information, which
  *              must name this checkout's runtime sources.
  *
- *              Usage: node scripts/compile-examples.mjs pins
- *                     node scripts/compile-examples.mjs arduino [--out <dir>] [--jobs <n>]
+ *              Usage: node scripts/compile-examples.mjs pins [--board <name>]
+ *                     node scripts/compile-examples.mjs arduino [--board <name>] [--out <dir>] [--jobs <n>]
  *                     node scripts/compile-examples.mjs sketches --zips <dir> [--out <dir>] [--jobs <n>]
  *                     node scripts/compile-examples.mjs platformio [--out <dir>] [--jobs <n>]
- *              pins prints ARDUINO_PINS as name=value lines, for a CI step's
- *              output. --out defaults to build/examples/ (git-ignored).
+ *              --board is one of ARDUINO_BOARDS, esp32 when not given; pins
+ *              prints its core, the version and U8g2's as name=value lines, for
+ *              a CI step's output. --out defaults to build/examples/ (git-ignored).
  *              Exit 0 on success, 1 on a failure, 2 on a usage error.
  *
  * Exports:
  *
  *     Shared:
  *     - ARDUINO_PINS:            The ESP32 core and U8g2 versions the Arduino build uses
+ *     - ARDUINO_BOARDS:          The boards it compiles for, each with its core and version
  *     - exampleFolders():        The examples in a tree's examples/, by folder name
  *     - judgeWarnings():         A build log's compiler warnings, ours apart from others'
  *
@@ -81,9 +83,20 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  */
 export const ARDUINO_PINS = { core: '3.3.8', u8g2: '2.36.18' };
 
-/** The core's name in arduino-cli, and the board: the one the examples' platformio.ini names. */
-const ESP32_CORE = 'esp32:esp32';
-const FQBN = `${ESP32_CORE}:esp32`;
+/**
+ * The boards the Arduino build compiles for, by the name --board takes: a core,
+ * as arduino-cli names it, its pinned version, and one of its boards. esp32,
+ * the default, is the board the examples' platformio.ini names. The others are
+ * Arduino's own cores, each with an older compiler and an older C++ than it:
+ * C++11 with GCC 8 and 7, and C++14. They are what holds the library to C++11.
+ */
+export const ARDUINO_BOARDS = {
+  esp32: { core: 'esp32:esp32', version: ARDUINO_PINS.core, fqbn: 'esp32:esp32:esp32' },
+  'arduino-esp32': { core: 'arduino:esp32', version: '2.0.18-arduino.5', fqbn: 'arduino:esp32:nano_nora' },
+  'arduino-samd': { core: 'arduino:samd', version: '1.8.14', fqbn: 'arduino:samd:nano_33_iot' },
+  'arduino-mbed': { core: 'arduino:mbed_rp2040', version: '4.6.0', fqbn: 'arduino:mbed_rp2040:pico' },
+};
+const DEFAULT_BOARD = 'esp32';
 /** The sketch that includes nothing but the umbrella header. */
 const ONLY_INCLUDE = 'OnlyInclude';
 const ONLY_INCLUDE_INO = '#include <u8g2gl.h>\n\nvoid setup() {}\nvoid loop() {}\n';
@@ -204,20 +217,21 @@ function installedLibrary(run, name) {
 
 /**
  * Build the library ZIP and install it as a user does.
- * @param {{ repoRoot: string, outDir: string, run: typeof runCommand }} options
+ * @param {{ repoRoot: string, outDir: string, board: keyof typeof ARDUINO_BOARDS, run: typeof runCommand }} options
  * @returns {{ libraries: string, foreign: string[] }} where libraries are
  *          installed, and the directories whose warnings don't count
  * @throws when there is no sketchbook of our own, the tools are not as pinned,
  *         or the ZIP does not install
  */
-function installLibrary({ repoRoot, outDir, run }) {
+function installLibrary({ repoRoot, outDir, board, run }) {
   // --- Step 1: A sketchbook of our own, and the pinned tools ---
   const userDir = process.env.ARDUINO_DIRECTORIES_USER;
   if (!userDir) {
     throw new Error('set ARDUINO_DIRECTORIES_USER to a folder of its own first: the library is installed there, over any U8G2GL already in it');
   }
-  const core = (arduinoJson(run, ['core', 'list']).platforms ?? []).find((p) => p.id === ESP32_CORE)?.installed_version;
-  if (core !== ARDUINO_PINS.core) throw new Error(`${ESP32_CORE} is ${core ?? 'not installed'}, not the pinned ${ARDUINO_PINS.core}`);
+  const pinned = ARDUINO_BOARDS[board];
+  const core = (arduinoJson(run, ['core', 'list']).platforms ?? []).find((p) => p.id === pinned.core)?.installed_version;
+  if (core !== pinned.version) throw new Error(`${pinned.core} is ${core ?? 'not installed'}, not the pinned ${pinned.version}`);
   const u8g2 = installedLibrary(run, 'U8g2');
   if (u8g2 !== ARDUINO_PINS.u8g2) throw new Error(`U8g2 is ${u8g2 ?? 'not installed'}, not the pinned ${ARDUINO_PINS.u8g2}`);
   const dataDir = arduinoJson(run, ['config', 'get', 'directories.data']);
@@ -229,7 +243,7 @@ function installLibrary({ repoRoot, outDir, run }) {
   if (!install.ok) throw new Error(`the library ZIP does not install:\n${install.output}`);
   const installed = installedLibrary(run, LIBRARY_FOLDER);
   if (installed !== version) throw new Error(`arduino-cli lists ${LIBRARY_FOLDER} ${installed ?? 'nowhere'} after installing ${version}`);
-  console.log(`${LIBRARY_FOLDER} ${version} installed from its ZIP; ${ESP32_CORE} ${core}, U8g2 ${u8g2}`);
+  console.log(`${LIBRARY_FOLDER} ${version} installed from its ZIP; ${pinned.core} ${core}, U8g2 ${u8g2}`);
   const libraries = join(userDir, 'libraries');
   return { libraries, foreign: [join(dataDir, 'packages'), join(libraries, 'U8g2')] };
 }
@@ -238,16 +252,16 @@ function installLibrary({ repoRoot, outDir, run }) {
  * Compile sketches against the installed library, each from nothing:
  * arduino-cli prints no warning for an object it reuses.
  * @param {string[]} sketches  their folders
- * @param {{ outDir: string, foreign: string[], jobs?: number, run: typeof runCommand }} options
+ * @param {{ outDir: string, foreign: string[], board: keyof typeof ARDUINO_BOARDS, jobs?: number, run: typeof runCommand }} options
  * @returns {boolean} whether all of them passed
  */
-function compileEach(sketches, { outDir, foreign, jobs, run }) {
-  return summarise('arduino-cli', sketches.map((sketch) => {
+function compileEach(sketches, { outDir, foreign, board, jobs, run }) {
+  return summarise(`arduino-cli, ${ARDUINO_BOARDS[board].fqbn}`, sketches.map((sketch) => {
     const name = sketch.split(sep).at(-1);
     const buildPath = join(outDir, 'arduino', name);
     rmSync(buildPath, { recursive: true, force: true });
     const build = run('arduino-cli', [
-      'compile', '--no-color', '--fqbn', FQBN, '--warnings', 'all',
+      'compile', '--no-color', '--fqbn', ARDUINO_BOARDS[board].fqbn, '--warnings', 'all',
       ...(jobs === undefined ? [] : ['--jobs', String(jobs)]), '--build-path', buildPath, sketch,
     ]);
     return report(name, build, { cwd: sketch, foreign });
@@ -262,14 +276,14 @@ function compileEach(sketches, { outDir, foreign, jobs, run }) {
  * @returns {boolean} whether all of them passed; each is reported as it finishes
  * @throws when there is nothing to compile, or as installLibrary()
  */
-export function compileArduino({ repoRoot = REPO, outDir, jobs, run = runCommand }) {
+export function compileArduino({ repoRoot = REPO, outDir, board = DEFAULT_BOARD, jobs, run = runCommand }) {
   const folders = exampleFolders(repoRoot);
-  const { libraries, foreign } = installLibrary({ repoRoot, outDir, run });
+  const { libraries, foreign } = installLibrary({ repoRoot, outDir, board, run });
   const onlyInclude = join(outDir, ONLY_INCLUDE);
   mkdirSync(onlyInclude, { recursive: true });
   writeFileSync(join(onlyInclude, `${ONLY_INCLUDE}.ino`), ONLY_INCLUDE_INO);
   const sketches = [...folders.map((folder) => join(libraries, LIBRARY_FOLDER, EXAMPLES_DIR, folder)), onlyInclude];
-  return compileEach(sketches, { outDir, foreign, jobs, run });
+  return compileEach(sketches, { outDir, foreign, board, jobs, run });
 }
 
 /**
@@ -289,7 +303,7 @@ export function fillInPins(ino) {
  * @throws when there is no zip, one does not hold one sketch folder, or as
  *         installLibrary()
  */
-export function compileSketches({ zipDir, repoRoot = REPO, outDir, jobs, run = runCommand }) {
+export function compileSketches({ zipDir, repoRoot = REPO, outDir, board = DEFAULT_BOARD, jobs, run = runCommand }) {
   // --- Step 1: Unpack each, and fill in its pins ---
   const zips = existsSync(zipDir) ? readdirSync(zipDir).filter((name) => name.endsWith('.zip')).sort() : [];
   if (zips.length === 0) throw new Error(`${zipDir} holds no zips: there is nothing to compile`);
@@ -307,8 +321,8 @@ export function compileSketches({ zipDir, repoRoot = REPO, outDir, jobs, run = r
   });
 
   // --- Step 2: Compile them ---
-  const { foreign } = installLibrary({ repoRoot, outDir, run });
-  return compileEach(sketches, { outDir, foreign, jobs, run });
+  const { foreign } = installLibrary({ repoRoot, outDir, board, run });
+  return compileEach(sketches, { outDir, foreign, board, jobs, run });
 }
 
 // ─── PlatformIO ─────────────────────────────────────────────────────────────
@@ -393,14 +407,15 @@ export function compilePlatformio({ repoRoot = REPO, outDir, jobs, run = runComm
 
 // ─── Command line ───────────────────────────────────────────────────────────
 
-const USAGE = 'usage: node scripts/compile-examples.mjs pins | (arduino | sketches --zips <dir> | platformio) [--out <dir>] [--jobs <n>]';
+const USAGE = 'usage: node scripts/compile-examples.mjs pins [--board <name>] | (arduino [--board <name>] | sketches --zips <dir> | platformio) [--out <dir>] [--jobs <n>]';
 
 // main
 // Runs one command and returns the exit status.
 function main([command, ...rest]) {
   // --- Step 1: Arguments ---
-  if (command === 'pins' && rest.length === 0) {
-    for (const [name, version] of Object.entries(ARDUINO_PINS)) console.log(`${name}=${version}`);
+  if (command === 'pins' && (rest.length === 0 || (rest.length === 2 && rest[0] === '--board' && Object.hasOwn(ARDUINO_BOARDS, rest[1])))) {
+    const { core, version } = ARDUINO_BOARDS[rest[1] ?? DEFAULT_BOARD];
+    console.log(`core=${version}\nu8g2=${ARDUINO_PINS.u8g2}\npackage=${core}`);
     return 0;
   }
   const compile = { arduino: compileArduino, sketches: compileSketches, platformio: compilePlatformio }[command];
@@ -408,6 +423,7 @@ function main([command, ...rest]) {
   for (let i = 0; i < rest.length; i += 2) {
     if (rest[i] === '--out' && rest[i + 1]) options.outDir = resolve(rest[i + 1]);
     else if (rest[i] === '--jobs' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) options.jobs = Number(rest[i + 1]);
+    else if (rest[i] === '--board' && command === 'arduino' && Object.hasOwn(ARDUINO_BOARDS, rest[i + 1] ?? '')) options.board = rest[i + 1];
     else if (rest[i] === '--zips' && rest[i + 1] && command === 'sketches') options.zipDir = resolve(rest[i + 1]);
     else options.bad = true;
   }

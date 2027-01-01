@@ -43,6 +43,9 @@ if(NOT _u8g2gl_library_version VERSION_EQUAL _u8g2gl_header_version)
         "Bump both together.")
 endif()
 
+# The tests, and the editor they and wasm/ build. What ships to a board is held
+# to C++11 (docs/reference/arduino-library.md): u8g2gl below, and the
+# u8g2gl_floor_* targets in test/CMakeLists.txt.
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -100,6 +103,9 @@ set(U8G2GL_RUNTIME_SOURCES
 
 if(NOT EMSCRIPTEN)
 add_library(u8g2gl STATIC ${U8G2GL_RUNTIME_SOURCES})
+# The oldest standard an Arduino core compiles with. The tests link this one, so
+# they also show that units built as C++17 work with it.
+set_target_properties(u8g2gl PROPERTIES CXX_STANDARD 11)
 
 target_include_directories(u8g2gl PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>

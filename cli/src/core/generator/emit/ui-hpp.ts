@@ -307,7 +307,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   for (const { font, identifier, array } of fonts) {
     lines.push(
       font.kind === 'builtin' ? `extern "C" const uint8_t ${array}[];` : `extern const uint8_t ${array}[];`,
-      `inline constexpr const uint8_t* ${identifier} = ${array};`,
+      `constexpr const uint8_t* ${identifier} = ${array};`,
     );
   }
 

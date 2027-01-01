@@ -1,6 +1,18 @@
 # C++ Standards — Runtime Library
 
-C++17. Targets ESP32 / RP2040 / STM32 **and** a Wasm editor build ([UD-4]), plus a
+**C++11 is the floor for everything that ships to a board**: `src/` except
+`src/editor/`, and generated firmware code. Arduino's own cores compile no newer.
+So no `if constexpr`, `inline` or template variables, `_v`/`_t` traits, CTAD,
+structured bindings or multi-statement `constexpr` functions there, and no
+braces-by-position on a struct whose members have defaults unless it has a
+constructor. A `static constexpr` class member whose address is taken needs a
+definition outside the class. The code must also compile as C++20; the
+`u8g2gl_floor_*` targets check both ends. Never ask `__has_include(<u8g2gl.h>)` or
+`__has_include(<U8g2lib.h>)` ahead of the `#include` the Arduino IDE finds that
+library by: GCC before 10 then does not report it missing. The editor and the
+tests are C++17.
+
+Targets ESP32 / RP2040 / STM32 **and** a Wasm editor build ([UD-4]), plus a
 native host build for tests. Code must compile clean on all three.
 
 ## 1. Naming

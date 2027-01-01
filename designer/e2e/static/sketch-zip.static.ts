@@ -188,7 +188,7 @@ test('two targets, another first screen and output directory: the sketch is for 
   const { files, ino } = await sketchOf(page, 'two_panels');
   expect(files['src/u8g2gl/code/ui/ui.hpp']).toBeDefined();
   expect(ino).toContain('#include "src/u8g2gl/code/ui/ui.hpp"');
-  expect(ino).toContain('#include "src/u8g2gl/code/ui/u8g2gl_generated_config.h"');
+  expect(ino).toContain('#include <u8g2gl.h>');
   expect(ino).toContain('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(');
   expect(ino).toContain("target 'front'");
   expect(ino).toContain('&ui_screen_home);');

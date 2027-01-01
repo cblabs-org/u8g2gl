@@ -71,29 +71,35 @@ include path.
 
 ## Supported boards
 
-The library declares `architectures=esp32,rp2040,mbed_rp2040`:
+The library declares `architectures=esp32,rp2040,mbed_rp2040,samd`:
 
 | Architecture | Boards | Core |
 |---|---|---|
-| `esp32` | ESP32, ESP32-S2, -S3, -C3 and the rest of Espressif's range | Espressif's ESP32 Arduino core |
+| `esp32` | ESP32, ESP32-S2, -S3, -C3 and the rest of Espressif's range | Espressif's ESP32 Arduino core ("esp32"), or Arduino's own ("Arduino ESP32 Boards") for the Nano ESP32 |
 | `rp2040` | Raspberry Pi Pico and other RP2040 boards | Earle Philhower's Arduino-Pico core |
 | `mbed_rp2040` | Raspberry Pi Pico, Arduino Nano RP2040 Connect | Arduino's Mbed OS RP2040 core |
+| `samd` | Arduino Zero, the MKR boards, Nano 33 IoT | Arduino's SAMD core |
 
-Other 32-bit boards with a C++17 compiler may work; they are not built or
-tested.
+Every release's examples are compiled with each of these cores except
+Arduino-Pico. Other 32-bit boards may work; they are not built or tested, and the
+IDE warns that the library does not name them.
+
+The library and the generated code need C++11 or newer, which every Arduino core
+for a 32-bit board has without any setting. Your own sketch and widget classes
+can use whatever newer C++ your core compiles.
 
 ### AVR boards are not supported
 
-Classic AVR boards (Uno, Nano, Mega, Leonardo) are not supported. The runtime
-needs C++17, and it includes C++ standard library headers such as
-`<cstdint>` and `<type_traits>`. The classic AVR core compiles C++11 by
-default and its compiler has no C++ standard library.
+Classic AVR boards (Uno, Nano, Mega, Leonardo) are not supported. They have
+too little RAM: 2 KB on an Uno, where a 128×64 framebuffer alone is 1 KB. The
+runtime also includes C++ standard library headers such as `<cstdint>` and
+`<type_traits>`, which the AVR core's compiler does not have.
 
 If you build for one anyway, the IDE warns before it compiles, in words like
 these:
 
 ```text
-WARNING: library U8G2GL claims to run on esp32, rp2040, mbed_rp2040
+WARNING: library U8G2GL claims to run on esp32, rp2040, mbed_rp2040, samd
 architecture(s) and may be incompatible with your current board which runs
 on avr architecture(s).
 ```

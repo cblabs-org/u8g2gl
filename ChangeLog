@@ -118,6 +118,10 @@ Unreleased	tests only, no component version	U8G2GL
     finishes. They are 36, 40 and 40 bytes. Options are one text in flash, with a
     bar between them. u8g2gl_row_list is a list the sketch fills with add_row();
     it is 56 bytes and its rows.
+    C++11 is enough to compile the library and generated code, where C++17 was
+    needed. So Arduino's own packages for the Nano ESP32, SAMD and the Mbed
+    boards, the Pico among them, can use it, as can any newer standard. The
+    Arduino library names samd too. A range is u8g2gl_range_of<0, 10>::value.
     A program that builds the designer's registry passes a u8g2gl_range to
     u8g2gl_editor_set_property().
     The schema is 1.1. The number skips 1.1, so the runtime and the CLI share one.
@@ -419,12 +423,16 @@ Unreleased	tests only, no component version	U8G2GL
     A widget whose class changes its own value declares
     <event name="value_changed">, and is no longer warned that it cannot.
     Preview input says when an element is being adjusted.
-    All of these are new in schema 1.1. A 1.0 project stays valid and generates the same
-    code. One that uses either gets U8G2GL_NEWER_SCHEMA_REQUIRED, naming the
+    All of these are new in schema 1.1. A 1.0 project stays valid. One that uses either gets U8G2GL_NEWER_SCHEMA_REQUIRED, naming the
     line to change; the designer changes it for you, and undo takes that back
     with the edit.
     The report lists three more optional features, button_shadows,
     inverted_curves and filled_lists.
+    Generated code compiles as C++11, and a sketch now includes <u8g2gl.h> with
+    nothing before it: the Arduino IDE could not find the library when the board
+    used an older compiler, such as Arduino's own ESP32 package. In a sketch you
+    already have, delete the three lines from "#if __has_include(<u8g2gl.h>)" to
+    "#endif". Font names in ui.hpp are constexpr instead of inline constexpr.
     A check in CI fails when U8g2 gains a drawing routine that is neither used
     nor listed as left out (scripts/check-u8g2-coverage.mjs).
 

@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: e1022cdcc79c1771-9d8
+// fingerprint: 4ba58ec1a5e2cef9-9e2
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
@@ -41,13 +41,14 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 2, 0);
 // --- Static capacities, counted from this document ---
 // Every value is exact, so add_binding() cannot fail in generated code: the
 // pool was sized from the very bindings being added.
-// u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
-// which is why this header must be included first.
+// Each replaces u8g2gl_config.h's default, whichever header came first.
 
 // The busiest object is 'label_1'.
+#undef U8G2GL_MAX_BINDINGS_PER_OBJ
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 1
 
 // The true sum across every object, never objects x bindings.
+#undef U8G2GL_MAX_TOTAL_BINDINGS
 #define U8G2GL_MAX_TOTAL_BINDINGS 15
 
 // --- Input ---
