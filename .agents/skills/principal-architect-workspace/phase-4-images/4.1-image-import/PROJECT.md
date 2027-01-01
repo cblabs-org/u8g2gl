@@ -1,9 +1,9 @@
 # 4.1: image import
 
-**Status: planned, for the owner's approval. No code is written.**
+**Status: approved to build, 2027-01-01.**
 **Roadmap:** project 4.1 of [phase 4](../PLAN.md). Needs nothing.
 **Branch:** `project/4.1-image-import`, one pull request into `phase-4`, merge commit.
-**Ships:** in the CLI, as part of the designer. No schema, runtime or generator change.
+**Ships:** in CLI 1.4.0, as part of the designer. No schema, runtime or generator change.
 
 ## What someone will be able to do
 
@@ -80,7 +80,7 @@ One bit a pixel, each row rounded up to whole bytes, as any image today: 32 byte
 
 One worker at a time. Each ends with its own tests passing.
 
-### WO1: from pixels to an image file
+### [WO1](wo1-pixels/WORKORDER.md): from pixels to an image file
 
 **In:** `cli/src/core/images/`, for writing an `.xbm` and reading pasted C arrays, because it
 already reads `.xbm`. A new `designer/src/image-import/` for crop, resize, adjust, dither, the
@@ -160,3 +160,4 @@ the one most worth a look.
 | Date | Event |
 |---|---|
 | 2027-01-01 | Planned, for the owner's review |
+| 2027-01-01 | **The owner approved this plan and its four work orders,** in their own words: "Approved, create phase-4 and build 4.1 as recommended." |

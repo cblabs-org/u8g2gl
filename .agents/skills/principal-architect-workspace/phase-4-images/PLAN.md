@@ -1,9 +1,9 @@
 # Phase 4: images and icons
 
-**Status: DRAFT, for the owner's approval. Nothing is approved to build.**
+**Status: 4.1 is approved to build, 2027-01-01. 4.2 and 4.3 are outlines, not approved.**
 **Roadmap:** [phase 4](../../../../ROADMAP.md#phase-4-images-and-icons), projects 4.1 to 4.3.
 **Ships:** the designer, so the CLI. No schema change and no runtime change, if decisions 1 and 6
-go as recommended. The version number is decision 4.
+go as recommended. CLI 1.4.0 (decision 4).
 **Branches:** `phase-4`, cut from `next` once the owner approves building. Each project is
 `project/4.<n>-<name>`, one pull request into `phase-4`, merge commits only.
 **Read from:** `next` at `659556d0` (CLI 1.2.1), and `origin/project/3.4-icon-menu` at `7bbc8061`.
@@ -18,7 +18,7 @@ go as recommended. The version number is decision 4.
 
 ## Decisions for the owner
 
-**Needed before 4.1 starts:**
+**Needed before 4.1 starts. All four accepted as recommended, 2027-01-01:**
 
 | # | Decision | Recommended | The alternative |
 |---|---|---|---|
@@ -158,3 +158,4 @@ itself was not used.
 | Date | Event |
 |---|---|
 | 2027-01-01 | Drafted for the owner's review |
+| 2027-01-01 | **Approved by the owner,** in this session. Asked to approve creating `phase-4` from `next` and building 4.1 with decisions 1 to 4 as recommended, the owner replied: "Approved, create phase-4 and build 4.1 as recommended." Decisions 5 and 6 wait for 4.2 |
