@@ -18,7 +18,7 @@
     <prop name="cycle" type="bool" setter="set_cycle" default="false"
           help="Whether next on the last icon goes to the first, and previous on the first to the last." />
     <prop name="dots" type="bool" setter="set_dots" default="false"
-          help="Whether a row of dots along the bottom, 5 pixels tall, shows how many icons there are and which is the current one." />
+          help="Whether a row of dots along the bottom, 5 pixels tall, shows how many icons there are and which is the current one. They appear only when some icons can be out of sight: none are drawn while every icon fits." />
     <prop name="animate_duration_ms" type="int" setter="set_animate_duration_ms" default="0" min="0" max="10000"
           help="How long the icons take to slide to the next one. 0 jumps; 150 suits most displays. Your sketch waits while each step is drawn and sent." />
     <choice options="options" value="value" bind="bind_value" icons="images,glyphs" />

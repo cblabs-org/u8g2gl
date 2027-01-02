@@ -278,6 +278,7 @@ void u8g2gl_icon_menu::render(U8G2& display) {
     const int32_t current = shown();
     const int16_t margin = icon_gap_ / 2 > kMostMargin ? kMostMargin : static_cast<int16_t>(icon_gap_ / 2);
     u8g2gl_rect cell = {0, 0, 0, 0};
+    bool all_in_view = false;
 
     if (draw_icon_ != nullptr) {
         // --- Step 2: Every icon in view, each at the nearer way round ---
@@ -286,6 +287,9 @@ void u8g2gl_icon_menu::render(U8G2& display) {
         const int32_t pitch = cell.w + icon_gap_;
         const int32_t reach = inner.w / 2 / pitch + 2;
         const int32_t nearest = offset_ / kIcon;
+        // Whichever is the current one, so the dots don't come and go as it turns.
+        const int32_t furthest = get_cycle() ? icons / 2 : icons - 1;
+        all_in_view = 2 * furthest * pitch + cell.w <= inner.w;
         cell.y = static_cast<int16_t>(inner.y + margin);
         for (int32_t away = nearest - reach; away <= nearest + reach; ++away) {
             int32_t index = current + away;
@@ -324,8 +328,8 @@ void u8g2gl_icon_menu::render(U8G2& display) {
     display.drawUTF8(u8g2gl_coord_pos(inner.x + across),
                      u8g2gl_coord_pos(inner.y + cell.h + 2 * margin + kCaptionGap), text);
 
-    // --- Step 5: The dots ---
-    if (draw_dots_ != nullptr) {
+    // --- Step 5: The dots, when there is more than can be seen ---
+    if (draw_dots_ != nullptr && !all_in_view) {
         draw_dots_(display,
                    {inner.x, static_cast<int16_t>(inner.y + inner.h - kDotsHeight), inner.w, kDotsHeight},
                    static_cast<uint16_t>(icons), current);
