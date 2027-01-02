@@ -405,6 +405,14 @@ export const ELEMENT_EXAMPLES = {
     globals: ['<subjects>', '    <int name="page" value="0" />', '</subjects>'],
     view: ['<u8g2gl_page_dots name="pages" x="44" y="59" width="40" height="5" count="4" bind_value="page" />'],
   },
+  u8g2gl_spinner: {
+    globals: ['<subjects>', '    <bool name="busy" value="true" />', '</subjects>'],
+    view: [
+      '<u8g2gl_spinner name="waiting" x="56" y="24" width="16" height="16" type="dots">',
+      '    <bind_flag_if_eq subject="busy" ref_value="false" flag="hidden" />',
+      '</u8g2gl_spinner>',
+    ],
+  },
   u8g2gl_switch: {
     globals: ['<subjects>', '    <bool name="heater_on" value="false" />', '</subjects>'],
     view: [

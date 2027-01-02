@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- Hidden together, by their container. -->
+        <u8g2gl_obj name="spinners" x="0" y="0" width="256" height="50">
+            <bind_flag_if_eq subject="busy" ref_value="false" flag="hidden" />
+            <u8g2gl_spinner name="dots" x="4" y="1" width="48" height="48" type="dots" />
+            <u8g2gl_spinner name="arc" x="64" y="1" width="48" height="48" type="arc" />
+            <u8g2gl_spinner name="dots_24" x="126" y="13" width="24" height="24" type="dots" />
+            <u8g2gl_spinner name="arc_24" x="160" y="13" width="24" height="24" type="arc" />
+            <u8g2gl_spinner name="dots_12" x="194" y="19" width="12" height="12" type="dots" />
+            <u8g2gl_spinner name="arc_12" x="214" y="19" width="12" height="12" type="arc" />
+            <u8g2gl_spinner name="dots_9" x="234" y="21" width="9" height="9" type="dots" />
+        </u8g2gl_obj>
+        <u8g2gl_label name="lbl_phase" x="4" y="53" width="248" height="10" font="u8g2_font_6x10_tf" bind_text="phase" />
+    </view>
+</screen>

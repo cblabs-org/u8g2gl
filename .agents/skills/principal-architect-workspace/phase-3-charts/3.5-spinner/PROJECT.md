@@ -1,6 +1,6 @@
 # 3.5: spinner
 
-**Status: planned, 2027-01-02. For the owner's review. Nothing is built.**
+**Status: built, 2027-01-02. The board test is not yet run.**
 **Roadmap:** project 3.5 of [phase 3](../PLAN.md). Needs no other project.
 **Branch:** `project/3.5-spinner`, one pull request into `phase-3`, merge commit.
 **Ships:** in CLI and runtime 1.3.0, schema 1.2.
@@ -50,27 +50,27 @@ Drawn with the real U8g2 by a throwaway program. The moving picture is enlarged 
 3. **It turns only while the sketch's loop runs.** During a long job it stands still, unless the
    sketch calls `ui_handler()` between parts of the job. The reference page says this first, with
    the tested example that the C++ guide already has.
-4. **It fills the shorter side of its box,** centred, and draws nothing below 5 pixels. It is best
-   from 9 pixels. It starts at 16x16 when added in the designer.
+4. **It fills the shorter side of its box,** centred, and draws nothing below 8 pixels, where
+   dots run into each other. It is best from 9 pixels. It starts at 16x16 when added in the designer.
 5. **It is not focusable and has no value to bind.** Conditions show and hide it, as they do any
    element.
 6. **On the canvas it turns,** and the designer's freeze button stops it, as for a scrolling label.
    `u8g2gl render --at` chooses the step in a picture.
 
-## What it is expected to cost
+## What it costs
 
-Measured in linked firmware with the trial, on three boards. **Expect the finished code to take
-up to about a third more flash:** 3.3's did. Nothing for firmware that does not use it.
+Measured in compiled firmware on three boards, with the finished code. Nothing for firmware that
+does not use it.
 
 | | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
 |---|---:|---:|---:|---:|
-| First, dots | 36 to 48 | 1020 | 1318 | 764 |
-| First, arc | 36 to 48 | 1820 | 1902 | 1384 |
-| First, spokes | 36 to 48 | 1864 | 2336 | 1540 |
-| Each further one | 32 to 36 | 80 | 100 | 60 |
+| First, dots | 32 | 1008 | 1242 | 748 |
+| First, arc | 32 | 980 | 1126 | 668 |
+| Each further one | 32 | 80 | 100 | 60 |
+| The other kind as well | 32 | 416 | 456 | 280 |
 
-The arc takes less than this in a design that already draws one. The phase plan's estimate of
-300 to 500 bytes was too low.
+The trial took about the same for dots and 1384 to 1902 bytes for the arc. The arc is now drawn by
+code of its own: U8g2's draws some pixels twice, which `xor` undoes, and needs an odd size.
 
 **Time:** each step sends the whole display. At one turn a second that is 8 a second. With the
 specification's estimate of 25 ms to send 128x64 over I2C, the sketch waits for about a fifth of
@@ -133,3 +133,5 @@ frame, hiding and the canvas's animation work. **Not done:** nothing was run on 
 | Date | Event |
 |---|---|
 | 2027-01-02 | Drafted for the owner's review |
+| 2027-01-02 | **Approved by the owner in the phase 3 session** ("Approve 3.5"), with decisions 23 to 25 as recommended |
+| 2027-01-02 | Built. Three things the plan did not say: nothing is drawn below 8 pixels, not 5; the arc is drawn by code of its own, which takes half the flash; and the example is `10_IconMenu`, whose Wi-Fi page now shows a spinner while it connects |

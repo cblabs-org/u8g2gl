@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 14094aa41911a02b-28ca
+// fingerprint: 45f7324d96616d50-2e21
 
 #include "ui.hpp"
 
@@ -13,27 +13,32 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/page_dots/u8g2gl_page_dots.h"
 #include "widgets/signal/u8g2gl_signal.h"
+#include "widgets/spinner/u8g2gl_spinner.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- Objects, in document order: index is draw order ---
 static u8g2gl_xbm ui_obj_icon;  // 0
 static u8g2gl_label ui_obj_title;  // 1
 static u8g2gl_obj ui_obj_page_wifi;  // 2
-static u8g2gl_signal ui_obj_wifi;  // 3  child of ui_obj_page_wifi
-static u8g2gl_label ui_obj_lbl_wifi;  // 4  child of ui_obj_page_wifi
-static u8g2gl_obj ui_obj_page_battery;  // 5
-static u8g2gl_battery ui_obj_battery;  // 6  child of ui_obj_page_battery
-static u8g2gl_label ui_obj_lbl_battery;  // 7  child of ui_obj_page_battery
-static u8g2gl_obj ui_obj_page_indoor;  // 8
-static u8g2gl_label ui_obj_lbl_indoor;  // 9  child of ui_obj_page_indoor
-static u8g2gl_label ui_obj_cap_indoor;  // 10  child of ui_obj_page_indoor
-static u8g2gl_page_dots ui_obj_pages;  // 11
-static u8g2gl_shadow_button ui_obj_back;  // 12
+static u8g2gl_spinner ui_obj_spinner;  // 3  child of ui_obj_page_wifi
+static u8g2gl_label ui_obj_lbl_connecting;  // 4  child of ui_obj_page_wifi
+static u8g2gl_signal ui_obj_wifi;  // 5  child of ui_obj_page_wifi
+static u8g2gl_label ui_obj_lbl_wifi;  // 6  child of ui_obj_page_wifi
+static u8g2gl_obj ui_obj_page_battery;  // 7
+static u8g2gl_battery ui_obj_battery;  // 8  child of ui_obj_page_battery
+static u8g2gl_label ui_obj_lbl_battery;  // 9  child of ui_obj_page_battery
+static u8g2gl_obj ui_obj_page_indoor;  // 10
+static u8g2gl_label ui_obj_lbl_indoor;  // 11  child of ui_obj_page_indoor
+static u8g2gl_label ui_obj_cap_indoor;  // 12  child of ui_obj_page_indoor
+static u8g2gl_page_dots ui_obj_pages;  // 13
+static u8g2gl_shadow_button ui_obj_back;  // 14
 
 // --- Handles: the named objects ui.hpp declares ---
 u8g2gl_xbm& ui_status_icon = ui_obj_icon;
 u8g2gl_label& ui_status_title = ui_obj_title;
 u8g2gl_obj& ui_status_page_wifi = ui_obj_page_wifi;
+u8g2gl_spinner& ui_status_spinner = ui_obj_spinner;
+u8g2gl_label& ui_status_lbl_connecting = ui_obj_lbl_connecting;
 u8g2gl_signal& ui_status_wifi = ui_obj_wifi;
 u8g2gl_label& ui_status_lbl_wifi = ui_obj_lbl_wifi;
 u8g2gl_obj& ui_status_page_battery = ui_obj_page_battery;
@@ -53,6 +58,8 @@ static u8g2gl_obj* const ui_screen_status_objs[] = {
     &ui_obj_icon,
     &ui_obj_title,
     &ui_obj_page_wifi,
+    &ui_obj_spinner,
+    &ui_obj_lbl_connecting,
     &ui_obj_wifi,
     &ui_obj_lbl_wifi,
     &ui_obj_page_battery,
@@ -68,14 +75,16 @@ static const uint8_t ui_screen_status_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_icon
     U8G2GL_NO_PARENT,  // ui_obj_title
     U8G2GL_NO_PARENT,  // ui_obj_page_wifi
+    2,  // ui_obj_spinner
+    2,  // ui_obj_lbl_connecting
     2,  // ui_obj_wifi
     2,  // ui_obj_lbl_wifi
     U8G2GL_NO_PARENT,  // ui_obj_page_battery
-    5,  // ui_obj_battery
-    5,  // ui_obj_lbl_battery
+    7,  // ui_obj_battery
+    7,  // ui_obj_lbl_battery
     U8G2GL_NO_PARENT,  // ui_obj_page_indoor
-    8,  // ui_obj_lbl_indoor
-    8,  // ui_obj_cap_indoor
+    10,  // ui_obj_lbl_indoor
+    10,  // ui_obj_cap_indoor
     U8G2GL_NO_PARENT,  // ui_obj_pages
     U8G2GL_NO_PARENT,  // ui_obj_back
 };
@@ -83,12 +92,12 @@ static const uint8_t ui_screen_status_parents[] = {
 // --- Focus ring and events: constants the descriptor points at ---
 // The ring in the author's order: each stop's object index and focus style.
 static const u8g2gl_focus_stop ui_screen_status_ring[] = {
-    {nullptr, 12},  // ui_obj_back
+    {nullptr, 14},  // ui_obj_back
 };
 
 // Each element event: { target screen, callback, object, trigger, action }.
 static const u8g2gl_obj_event ui_screen_status_events[] = {
-    {nullptr, nullptr, 12, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_back
+    {nullptr, nullptr, 14, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_back
 };
 
 // { ring, its entries, wrap, events, their entries }.
@@ -99,13 +108,14 @@ void ui_screen_status_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
     // binding or a widget's view-ready hook) carries its contents.
-    const u8g2gl_event_scope tree_scope(ui_screen_status_objs, ui_screen_status_parents, 13);
+    const u8g2gl_event_scope tree_scope(ui_screen_status_objs, ui_screen_status_parents, 15);
 
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
     // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
     ui_obj_title.set_look(ui_looks[0]);
+    ui_obj_lbl_connecting.set_look(ui_looks[3]);
     ui_obj_lbl_wifi.set_look(ui_looks[3]);
     ui_obj_lbl_battery.set_look(ui_looks[3]);
     ui_obj_lbl_indoor.set_look(ui_looks[1]);
@@ -120,6 +130,12 @@ void ui_screen_status_init() {
     ui_obj_title.set_text("Status");
 
     ui_obj_page_wifi.set_coords(44, 22, 150, 26);
+
+    ui_obj_spinner.set_coords(48, 25, 20, 20);
+    ui_obj_spinner.set_type(u8g2gl_spinner_dots);
+
+    ui_obj_lbl_connecting.set_coords(82, 30, 110, 10);
+    ui_obj_lbl_connecting.set_text("Connecting");
 
     ui_obj_wifi.set_coords(44, 24, 28, 21);
     ui_obj_wifi.set_type(u8g2gl_signal_wifi);
@@ -151,8 +167,12 @@ void ui_screen_status_init() {
     // Each bind_*() returns false only when a pool is full. The pools are
     // sized from exactly these bindings, so the result is not checked.
     ui_obj_page_wifi.bind_flag_if_not_eq(&ui_subject_page, 0, U8G2GL_FLAG_HIDDEN);
+    ui_obj_spinner.bind_flag_if_eq(&ui_subject_connecting, false, U8G2GL_FLAG_HIDDEN);
+    ui_obj_lbl_connecting.bind_flag_if_eq(&ui_subject_connecting, false, U8G2GL_FLAG_HIDDEN);
     ui_obj_wifi.bind_value(&ui_subject_wifi_strength);
+    ui_obj_wifi.bind_flag_if_eq(&ui_subject_connecting, true, U8G2GL_FLAG_HIDDEN);
     ui_obj_lbl_wifi.bind_text(&ui_subject_wifi_strength, "Wi-Fi %d dBm");
+    ui_obj_lbl_wifi.bind_flag_if_eq(&ui_subject_connecting, true, U8G2GL_FLAG_HIDDEN);
     ui_obj_page_battery.bind_flag_if_not_eq(&ui_subject_page, 1, U8G2GL_FLAG_HIDDEN);
     ui_obj_battery.bind_value(&ui_subject_battery_percent);
     ui_obj_lbl_battery.bind_text(&ui_subject_battery_percent, "Battery %d%%");
@@ -173,11 +193,13 @@ uint32_t ui_screen_status_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
     // is not shown; inside ui_handler() it is the tree already open.
-    const u8g2gl_event_scope tree_scope(ui_screen_status_objs, ui_screen_status_parents, 13);
+    const u8g2gl_event_scope tree_scope(ui_screen_status_objs, ui_screen_status_parents, 15);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_icon.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_title.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_page_wifi.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_spinner.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_lbl_connecting.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_wifi.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_lbl_wifi.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_page_battery.tick(now_ms));
@@ -203,23 +225,25 @@ void ui_screen_status_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 0);  // ui_obj_icon
     u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 1);  // ui_obj_title
     u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 2);  // ui_obj_page_wifi
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 3);  // ui_obj_wifi
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 4);  // ui_obj_lbl_wifi
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 5);  // ui_obj_page_battery
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 6);  // ui_obj_battery
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 7);  // ui_obj_lbl_battery
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 8);  // ui_obj_page_indoor
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 9);  // ui_obj_lbl_indoor
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 10);  // ui_obj_cap_indoor
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 11);  // ui_obj_pages
-    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 12);  // ui_obj_back
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 3);  // ui_obj_spinner
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 4);  // ui_obj_lbl_connecting
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 5);  // ui_obj_wifi
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 6);  // ui_obj_lbl_wifi
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 7);  // ui_obj_page_battery
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 8);  // ui_obj_battery
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 9);  // ui_obj_lbl_battery
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 10);  // ui_obj_page_indoor
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 11);  // ui_obj_lbl_indoor
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 12);  // ui_obj_cap_indoor
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 13);  // ui_obj_pages
+    u8g2gl_render_object(display, ui_screen_status_objs, ui_screen_status_parents, 14);  // ui_obj_back
 }
 
 // --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_status_desc = {
     ui_screen_status_objs,
     ui_screen_status_parents,
-    13,
+    15,
     ui_screen_status_init,
     ui_screen_status_activate,
     ui_screen_status_deactivate,

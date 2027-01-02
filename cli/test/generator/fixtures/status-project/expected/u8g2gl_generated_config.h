@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 25cf0ed8cbaef3de-9e1
+// fingerprint: b0814ad931409967-9e1
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
@@ -49,7 +49,7 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 3, 0);
 
 // The true sum across every object, never objects x bindings.
 #undef U8G2GL_MAX_TOTAL_BINDINGS
-#define U8G2GL_MAX_TOTAL_BINDINGS 4
+#define U8G2GL_MAX_TOTAL_BINDINGS 5
 
 // --- Input ---
 // 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no

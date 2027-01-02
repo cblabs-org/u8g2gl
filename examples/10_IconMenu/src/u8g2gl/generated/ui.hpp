@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 1a007bd4478bb7f2-20e3
+// fingerprint: c1598f8c82e312be-21c3
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -89,6 +89,10 @@ void ui_set_timer(ui_timer_t value);
 extern u8g2gl_subject_int_n<4> ui_subject_page;
 void ui_set_page(int32_t value);
 
+// connecting (bool)
+extern u8g2gl_subject_bool_n<4> ui_subject_connecting;
+void ui_set_connecting(bool value);
+
 // wifi_strength (int)
 extern u8g2gl_subject_int_n<2> ui_subject_wifi_strength;
 void ui_set_wifi_strength(int32_t value);
@@ -135,6 +139,7 @@ class u8g2gl_shadow_button;
 class u8g2gl_signal;
 class u8g2gl_slider;
 class u8g2gl_spinbox;
+class u8g2gl_spinner;
 class u8g2gl_switch;
 class u8g2gl_xbm;
 
@@ -190,6 +195,8 @@ extern u8g2gl_screen ui_screen_status;
 extern u8g2gl_xbm& ui_status_icon;
 extern u8g2gl_label& ui_status_title;
 extern u8g2gl_obj& ui_status_page_wifi;
+extern u8g2gl_spinner& ui_status_spinner;
+extern u8g2gl_label& ui_status_lbl_connecting;
 extern u8g2gl_signal& ui_status_wifi;
 extern u8g2gl_label& ui_status_lbl_wifi;
 extern u8g2gl_obj& ui_status_page_battery;

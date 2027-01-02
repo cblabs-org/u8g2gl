@@ -48,7 +48,7 @@ const SETS: Readonly<Record<string, Readonly<Record<string, SampleScalar>>>> = {
   strong: { wifi_strength: -45, mobile_bars: 4, battery_percent: 100, plugged_in: false },
   weak: { wifi_strength: -85, mobile_bars: 1, battery_percent: 12, plugged_in: false },
   charging: { wifi_strength: -70, mobile_bars: 0, battery_percent: 63, plugged_in: true },
-  lost: { wifi_strength: 0, mobile_bars: -2147483648, battery_percent: -1, plugged_in: false },
+  lost: { wifi_strength: 0, mobile_bars: -2147483648, battery_percent: -1, plugged_in: false, busy: false },
 };
 
 /** The editor API of wasm/u8g2gl_editor.mjs, as this test drives it. */
@@ -60,7 +60,7 @@ interface EditorApi {
   _module: { ccall(name: string, returns: string, types: string[], args: unknown[]): number };
 }
 
-describe.skipIf(toolchain === undefined)('the battery and the signal on the canvas and in the firmware (needs Emscripten)', () => {
+describe.skipIf(toolchain === undefined)('the battery, the signal and the spinner on the canvas and in the firmware (needs Emscripten)', () => {
   afterAll(removeTempDirs);
 
   it('every set is drawn the same by both, and switching sets leaves nothing behind', async () => {
@@ -99,5 +99,15 @@ describe.skipIf(toolchain === undefined)('the battery and the signal on the canv
 
     // --- Step 3: Each set has a look of its own: two blank frames agree too ---
     expect(new Set([...frames.values()].map((frame) => Buffer.from(frame).toString('hex'))).size).toBe(names.length + 1);
+
+    // --- Step 4: The spinners' steps, as the clock goes: the canvas shows no set now ---
+    const times = Array.from({ length: 17 }, (_, index) => index * 125);
+    const { frames: turning } = await harness.run(SCREEN, times);
+    for (const [index, ms] of times.entries()) {
+      const live = editor.renderFrame(ms);
+      expect(live === null ? editor.getLastError() : differingPixels(live, turning[index]!), `${ms} ms`).toBe(0);
+    }
+    // Two turns of one in one turn of the other, whose steps are half as many.
+    expect(new Set(turning.map((frame) => Buffer.from(frame).toString('hex'))).size).toBe(16);
   }, 600_000);
 });

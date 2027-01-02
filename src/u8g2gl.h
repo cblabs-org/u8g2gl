@@ -82,6 +82,7 @@
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
 #include "widgets/signal/u8g2gl_signal.h"
+#include "widgets/spinner/u8g2gl_spinner.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"

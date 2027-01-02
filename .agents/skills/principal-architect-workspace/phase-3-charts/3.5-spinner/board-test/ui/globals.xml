@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <!-- What the sketch is doing, and whether the spinners are in sight. -->
+        <string name="phase" value="Starting" max_len="28" />
+        <bool name="busy" value="true" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+    </fonts>
+</globals>

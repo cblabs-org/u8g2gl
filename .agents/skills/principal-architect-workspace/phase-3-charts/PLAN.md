@@ -95,7 +95,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
 | Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
 | Icon menu / page dots | 88 to 96 / 48 | 2764 to 4450 / 1048 to 1870 | **firmware**, three boards, as built: [3.4](3.4-icon-menu/PROJECT.md#what-it-costs) |
-| Spinner | 36 to 48 | 764 to 1902 | **firmware**, three boards, from a trial; expect up to a third more flash: [3.5](3.5-spinner/PROJECT.md#what-it-is-expected-to-cost) |
+| Spinner | 32 | 668 to 1242 | **firmware**, three boards, as built: [3.5](3.5-spinner/PROJECT.md#what-it-costs) |
 
 The sizes compared with are phase 2's: object files for ESP32, before linking. Each project
 replaces its estimates with sizes measured in firmware on the three usual boards.
@@ -156,3 +156,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | The owner approved building 3.4, with decisions 9 and 19 to 22 as recommended |
 | 2027-01-01 | 3.4 built, for the owner's review. Its board test waits for 3.5, with 3.3's |
 | 2027-01-02 | 3.4 and the download limit merged by the owner. [3.5](3.5-spinner/PROJECT.md) planned in detail, with decisions 23 to 25 added, for the owner's review. Its flash estimate here was far too low, and is corrected |
+| 2027-01-02 | The owner approved building 3.5, with decisions 23 to 25 as recommended. Built, for the owner's review. The board tests of 3.3, 3.4 and 3.5 are ready for one sitting |

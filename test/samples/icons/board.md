@@ -13,6 +13,7 @@ U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, DISPLAY_CS, 
 ```cpp
 #define PAGES 3
 #define PAGE_MS 3000
+#define CONNECTING_MS 1500
 
 // An icon was chosen: open its screen.
 void on_menu(u8g2gl_obj&, u8g2gl_trigger_t) {
@@ -28,9 +29,12 @@ static void show_readings() {
 }
 
 // Shows the status screen's next page every three seconds.
+// For its first moments the Wi-Fi page looks for a network, which is made up too: a
+// spinner turns until ui_set_connecting(false).
 static void turn_pages() {
     static uint32_t turned_ms = 0;
     static uint8_t page = 0;
+    ui_set_connecting(page == 0 && millis() - turned_ms < CONNECTING_MS);
     if (millis() - turned_ms < PAGE_MS) {
         return;
     }

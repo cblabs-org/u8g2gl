@@ -25,6 +25,7 @@ const SCREEN_TEXT = `<?xml version="1.0" encoding="UTF-8"?>
 /** Where each is dropped, at the size it starts with. */
 const BATTERY = { x: 4, y: 4, width: 16, height: 9 };
 const SIGNAL = { x: 40, y: 4, width: 16, height: 12 };
+const SPINNER = { x: 80, y: 4, width: 16, height: 16 };
 
 let session: DesignSession | undefined;
 test.afterEach(async () => {
@@ -74,4 +75,30 @@ test('a battery and a signal are dropped and set through their fields with no XM
   await field(page, 'type').getByRole('button', { name: 'bars', exact: true }).click();
   await expect.poll(() => litIn(page, SIGNAL)).not.toBe(fan);
   expect(await bufferText(page, SCREEN)).toContain('type="bars"');
+});
+
+test('a spinner is dropped, turns on the canvas, and is set through its fields', async ({ page }) => {
+  session = await startDesign({ files: { [SCREEN]: SCREEN_TEXT } });
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  await page.getByRole('button', { name: /live/ }).click();
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+
+  // --- Dropped, it turns: the top half is now the heavier, now the lighter ---
+  await dropTag(page, 'u8g2gl_spinner', SPINNER.x, SPINNER.y);
+  await expect(page.locator('.panel-subtitle')).toHaveText('spinner_1');
+  expect(await bufferText(page, SCREEN)).toContain('type="dots"');
+  const top = { ...SPINNER, height: 8 };
+  await expect.poll(() => litIn(page, top)).toBeGreaterThan(25);
+  await expect.poll(() => litIn(page, top)).toBeLessThan(15);
+
+  // --- An arc, and slower, with no XML typed ---
+  await field(page, 'type').getByRole('button', { name: 'arc', exact: true }).click();
+  await expect.poll(() => bufferText(page, SCREEN)).toContain('type="arc"');
+  await expect.poll(() => litIn(page, SPINNER)).toBeGreaterThan(50);
+  const turn = field(page, 'turn_duration_ms').getByRole('textbox');
+  await turn.fill('3000');
+  await turn.press('Enter');
+  await expect.poll(() => bufferText(page, SCREEN)).toContain('turn_duration_ms="3000"');
 });

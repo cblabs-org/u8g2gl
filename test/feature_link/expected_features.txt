@@ -87,6 +87,7 @@ class/u8g2gl_selector:
 class/u8g2gl_signal:
 class/u8g2gl_slider:
 class/u8g2gl_spinbox:
+class/u8g2gl_spinner:
 class/u8g2gl_switch: rounded_shapes
 class/u8g2gl_turned_label: turned_text
 class/u8g2gl_turned_scroll_label: scrolling_labels turned_text
@@ -117,6 +118,8 @@ cpp/signal_wifi:
 cpp/icon_menu_glyphs:
 cpp/icon_menu_images:
 cpp/signal_bars:
+cpp/spinner_dots:
+cpp/spinner_arc:
 cpp/format_binding: printf_formats
 cpp/log_printf: printf_formats
 
@@ -156,3 +159,7 @@ holds cpp/icon_menu_images draw_image
 lacks cpp/icon_menu_images draw_glyph|draw_page_dots
 holds cpp/signal_bars draw_bars
 lacks cpp/signal_bars draw_fan
+holds cpp/spinner_dots draw_dots
+lacks cpp/spinner_dots draw_arc
+holds cpp/spinner_arc draw_arc
+lacks cpp/spinner_arc draw_dots|u8g2_DrawArc

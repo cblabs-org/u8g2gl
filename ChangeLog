@@ -109,6 +109,8 @@ Unreleased	tests only, no component version	U8G2GL
     from WiFi.RSSI(), and does not flicker between two steps.
     u8g2gl_icon_menu chooses from a row of icons, images or characters of an icon
     font, which jump or slide, and u8g2gl_page_dots shows which page is open.
+    u8g2gl_spinner turns while something is happening, as dots or an arc, and
+    draws no frames while it cannot be seen, in a hidden container too.
     Two more examples in the Arduino library: 09_Charts and 10_IconMenu.
     The schema is 1.2.
     U8G2 2.36.18.
@@ -455,6 +457,7 @@ Unreleased	tests only, no component version	U8G2GL
     characters of a font. A menu with no icons, or not one for each option, is
     U8G2GL_CHOICE_OPTIONS, and images of different sizes are
     U8G2GL_IMAGE_SIZE_MISMATCH.
+    <u8g2gl_spinner> (Spinner in the Add panel).
     All new in schema 1.2. A 1.0 or 1.1 project
     stays valid and generates the same code.
     The hosted designer has two more samples: charts and an icon menu.

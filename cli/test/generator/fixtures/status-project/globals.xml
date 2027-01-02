@@ -6,5 +6,6 @@
         <int name="mobile_bars" value="2" />
         <int name="battery_percent" value="-1" />
         <bool name="plugged_in" value="false" />
+        <bool name="busy" value="true" />
     </subjects>
 </globals>

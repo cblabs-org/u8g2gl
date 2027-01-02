@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: ddde60fcc561655c-85e
+// fingerprint: f64bc0f1f4af129e-92b
 
 #include "ui.hpp"
 
@@ -23,6 +23,9 @@ u8g2gl_subject_int_n<1> ui_subject_timer(UI_TIMER_OFF);
 
 // page: 4 observers; 4 object bindings; no frame-dirty observer.
 u8g2gl_subject_int_n<4> ui_subject_page(0);
+
+// connecting: 4 observers; 4 object bindings; no frame-dirty observer.
+u8g2gl_subject_bool_n<4> ui_subject_connecting(true);
 
 // wifi_strength: 2 observers; 2 object bindings; no frame-dirty observer.
 u8g2gl_subject_int_n<2> ui_subject_wifi_strength(0);
@@ -53,6 +56,10 @@ void ui_set_timer(ui_timer_t value) {
 
 void ui_set_page(int32_t value) {
     ui_subject_page.set(value);
+}
+
+void ui_set_connecting(bool value) {
+    ui_subject_connecting.set(value);
 }
 
 void ui_set_wifi_strength(int32_t value) {

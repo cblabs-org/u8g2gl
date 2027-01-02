@@ -67,7 +67,7 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
-for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list', 'chart', 'battery', 'signal', 'page_dots']) {
+for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list', 'chart', 'battery', 'signal', 'page_dots', 'spinner']) {
   test(`an element that a later schema added is not refused for the number that lands with it: ${kind}`, () => {
     const texts = project(BOX);
     const { plan } = drop(texts, `u8g2gl_${kind}`, 30, 20);
@@ -89,11 +89,12 @@ test('a chart starts as a line, tall enough to read', () => {
   ]);
 });
 
-test('a battery and a signal start at the size their manifests give, the signal as a fan', () => {
+test('a battery, a signal and a spinner start at the size their manifests give, the signal as a fan', () => {
   const texts = project(BOX);
   const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
   expect(line('u8g2gl_battery')).toBe('    <u8g2gl_battery name="battery_1" x="4" y="12" width="16" height="9" />');
   expect(line('u8g2gl_signal')).toBe('    <u8g2gl_signal name="signal_1" x="4" y="12" width="16" height="12" type="wifi" />');
+  expect(line('u8g2gl_spinner')).toBe('    <u8g2gl_spinner name="spinner_1" x="4" y="12" width="16" height="16" type="dots" />');
 });
 
 test('an icon menu starts with icons to change, from a font it declares, and whole on the display wherever it is dropped', () => {

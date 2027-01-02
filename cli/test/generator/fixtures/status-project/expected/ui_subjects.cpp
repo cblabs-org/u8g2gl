@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 6dd3179273b55848-556
+// fingerprint: 5cc98dbedb961d73-609
 
 #include "ui.hpp"
 
@@ -21,6 +21,9 @@ u8g2gl_subject_int_n<1> ui_subject_battery_percent(-1);
 // plugged_in: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_bool_n<1> ui_subject_plugged_in(false);
 
+// busy: 1 observer; 1 object binding; no frame-dirty observer.
+u8g2gl_subject_bool_n<1> ui_subject_busy(true);
+
 // --- Setters ---
 
 void ui_set_wifi_strength(int32_t value) {
@@ -37,6 +40,10 @@ void ui_set_battery_percent(int32_t value) {
 
 void ui_set_plugged_in(bool value) {
     ui_subject_plugged_in.set(value);
+}
+
+void ui_set_busy(bool value) {
+    ui_subject_busy.set(value);
 }
 
 // --- Initial values ---

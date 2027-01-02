@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: b710a095403db1ca-4bd
+// fingerprint: 924322635c1ab789-4d4
 
 #include "ui.hpp"
 
@@ -26,8 +26,8 @@ constexpr u8g2gl_style ui_looks[] = {
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_tf)
         .with_radius(3),
-    // [3] light.cap_on, light.cap_brightness, main.menu, status.lbl_wifi, status.lbl_battery,
-    //     status.cap_indoor, timer.cap_timer, timer.timer
+    // [3] light.cap_on, light.cap_brightness, main.menu, status.lbl_connecting, status.lbl_wifi,
+    //     status.lbl_battery, status.cap_indoor, timer.cap_timer, timer.timer
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_tf),
 };
