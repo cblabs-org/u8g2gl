@@ -2634,6 +2634,16 @@ uint32_t ui_screen_home_tick(uint32_t ms);   // returns next deadline ([D-15])
 void ui_screen_home_render(U8G2& d);
 ```
 
+*2027-01-02, schema 1.2, runtime 1.3.0.* **`on_open` and `on_close` on `<screen>`** name functions the application defines, `void name(u8g2gl_screen& screen)`, which the generated activate and deactivate call. Neither is registered: a screen that names none has the empty bodies it had, and a project that names none links nothing for it.
+
+- **Order, on a change of screen:** the old screen gives up focus; no screen is active; its `on_close` runs; the new one is made active and its `on_open` runs; the new one takes focus. So every opening has one closing, before the next opening, and a value set while opening is in the first frame.
+- **A change of screen from `on_open`** takes effect at once, and the screen it left is not given focus afterwards. **From `on_close`**, the change already under way wins: the screen asked for is opened and then closed again. Because no screen is active meanwhile, nothing is closed twice and it cannot recur.
+- **Loading the active screen** does nothing (§12.3), so it calls neither.
+- The names follow `<event_cb>`'s rules (§12.3). One may serve many screens and both moments; one that is an `<event_cb>`'s too is refused (`U8G2GL_INVALID_CALLBACK`), since the arguments differ.
+- **In the designer** the input preview lists the calls and runs none of them, as for callbacks.
+
+**Getters** (*2027-01-02*). Each single-valued subject has `ui_get_<name>()` beside its setter, an enum's returning its own type. It is defined inline in `ui.hpp`, so one never called adds nothing to the firmware. A series has none: it has many values. The name cannot collide, since `get` is a reserved screen name (§13.4).
+
 No transition animations. A full-screen transition on a monochrome SPI panel is slow enough to look worse than an instant cut.
 
 ### 12.5 Adjusting
@@ -3020,7 +3030,7 @@ XML names are author-facing; C++ identifiers are generated. The mapping is total
 | Screen-level object | `name="title"` | `ui_obj_title` (static, screen's TU) |
 | Composite child | `title` inside instance `statusbar` | `ui_obj_statusbar_title` |
 | Nested composite | instance `bar` → instance `clk` → `digits` | `ui_obj_bar_clk_digits` |
-| Subject | `<int name="temperature">` | `ui_subject_temperature`, `ui_set_temperature()` |
+| Subject | `<int name="temperature">` | `ui_subject_temperature`, `ui_get_temperature()`, `ui_set_temperature()` |
 | Font | `<bdf name="small_9">` | `ui_font_small_9` |
 | Image | `<xbm name="icon_wifi">` | `ui_image_icon_wifi` |
 | Style | `<style name="header">` | `ui_style_header` |

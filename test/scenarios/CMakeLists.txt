@@ -122,6 +122,14 @@ u8g2gl_add_scenario(settings UNITS
     ui_styles.cpp
     ui_subjects.cpp
 )
+u8g2gl_add_scenario(question UNITS
+    ui.cpp
+    ui_images.cpp
+    ui_screen_ask.cpp
+    ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+)
 u8g2gl_add_scenario(console UNITS
     ui.cpp
     ui_images.cpp

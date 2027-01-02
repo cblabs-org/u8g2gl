@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: d835dde56670d3d8-14a5
+// fingerprint: 01d601f75da66095-17be
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,10 +65,12 @@ bool ui_display_matches(U8G2& display);
 
 // panel_x (int)
 extern u8g2gl_subject_int_n<6> ui_subject_panel_x;
+inline int32_t ui_get_panel_x() { return ui_subject_panel_x.get(); }
 void ui_set_panel_x(int32_t value);
 
 // badge_y (int)
 extern u8g2gl_subject_int_n<1> ui_subject_badge_y;
+inline int32_t ui_get_badge_y() { return ui_subject_badge_y.get(); }
 void ui_set_badge_y(int32_t value);
 
 // --- Styles ---
@@ -102,9 +104,15 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_home_panel;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_home_title;
+// <u8g2gl_obj>
 extern u8g2gl_obj& ui_home_inner;
+// <wd_badge>. Set these through their values, not here:
+//   y: ui_set_badge_y()
 extern u8g2gl_obj& ui_home_badge;
 
 // screen 'launch'
@@ -115,6 +123,7 @@ uint32_t ui_screen_launch_tick(uint32_t now_ms);
 void ui_screen_launch_render(U8G2& display);
 extern u8g2gl_screen ui_screen_launch;
 // Its named objects, each bound to its static in ui_screen_launch.cpp:
+// <u8g2gl_button>
 extern u8g2gl_button& ui_launch_go;
 
 // screen 'nested'
@@ -125,11 +134,22 @@ uint32_t ui_screen_nested_tick(uint32_t now_ms);
 void ui_screen_nested_render(U8G2& display);
 extern u8g2gl_screen ui_screen_nested;
 // Its named objects, each bound to its static in ui_screen_nested.cpp:
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_nested_outer;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_nested_tag;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_nested_middle;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_nested_leaf;
+// <u8g2gl_obj>
 extern u8g2gl_obj& ui_nested_holder;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   x: ui_set_panel_x()
 extern u8g2gl_obj& ui_nested_deep;
 
 // --- Input ---

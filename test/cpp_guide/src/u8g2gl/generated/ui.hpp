@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 9822847475fe4386-1a75
+// fingerprint: 53c50ee77194e5de-1d5b
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -67,14 +67,17 @@ bool ui_display_matches(U8G2& display);
 
 // temperature (int)
 extern u8g2gl_subject_int_n<1> ui_subject_temperature;
+inline int32_t ui_get_temperature() { return ui_subject_temperature.get(); }
 void ui_set_temperature(int32_t value);
 
 // progress (int)
 extern u8g2gl_subject_int_n<1> ui_subject_progress;
+inline int32_t ui_get_progress() { return ui_subject_progress.get(); }
 void ui_set_progress(int32_t value);
 
 // heating (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_heating;
+inline bool ui_get_heating() { return ui_subject_heating.get(); }
 void ui_set_heating(bool value);
 
 // history (series)
@@ -118,7 +121,9 @@ uint32_t ui_screen_details_tick(uint32_t now_ms);
 void ui_screen_details_render(U8G2& display);
 extern u8g2gl_screen ui_screen_details;
 // Its named objects, each bound to its static in ui_screen_details.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_details_maker;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_details_service;
 
 // screen 'gauge'
@@ -129,7 +134,9 @@ uint32_t ui_screen_gauge_tick(uint32_t now_ms);
 void ui_screen_gauge_render(U8G2& display);
 extern u8g2gl_screen ui_screen_gauge;
 // Its named objects, each bound to its static in ui_screen_gauge.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_gauge_caption;
+// <wd_gauge>
 extern wd_gauge& ui_gauge_tank;
 
 // screen 'history'
@@ -140,7 +147,10 @@ uint32_t ui_screen_history_tick(uint32_t now_ms);
 void ui_screen_history_render(U8G2& display);
 extern u8g2gl_screen ui_screen_history;
 // Its named objects, each bound to its static in ui_screen_history.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_history_caption;
+// <wd_graph>. Set these through their values, not here:
+//   readings: ui_set_history()
 extern wd_graph& ui_history_graph;
 
 // screen 'main'
@@ -151,10 +161,18 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_status;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_temperature()
 extern u8g2gl_label& ui_main_reading;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_heating()
 extern u8g2gl_label& ui_main_flame;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_progress()
 extern u8g2gl_progress_bar& ui_main_bar;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_details;
 
 // screen 'sound'
@@ -165,7 +183,9 @@ uint32_t ui_screen_sound_tick(uint32_t now_ms);
 void ui_screen_sound_render(U8G2& display);
 extern u8g2gl_screen ui_screen_sound;
 // Its named objects, each bound to its static in ui_screen_sound.cpp:
+// <wd_volume>
 extern wd_volume& ui_sound_volume;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_sound_done;
 
 // --- Input ---

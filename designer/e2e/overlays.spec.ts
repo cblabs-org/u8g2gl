@@ -192,6 +192,7 @@ test('a selection change re-renders only what shows the selection: the status ba
     // element's, or the screen's when nothing is selected.
     name === 'PanelInput' ||
     name === 'PanelFocusRing' ||
+    name === 'PanelScreenCallbacks' ||
     name === 'AlignToolbar' ||
     name === 'ElementTree' ||
     // Follows the pointer that makes the selections, not the selection.

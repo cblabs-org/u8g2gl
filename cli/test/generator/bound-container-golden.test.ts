@@ -87,7 +87,7 @@ function sceneElements(screen: string): SceneObject[] {
     version: number;
     screens: { name: string; elements: SceneObject[] }[];
   };
-  expect(scene.version).toBe(8);
+  expect(scene.version).toBe(9);
   return scene.screens.find((s) => s.name === screen)!.elements;
 }
 

@@ -41,8 +41,11 @@ your sketch these names:
 |---|---|
 | The element `status` on the screen `main` | `ui_main_status` |
 | The screen `main` | `ui_screen_main` |
-| The value `temperature` in `globals.xml` | `ui_set_temperature()` |
+| The value `temperature` in `globals.xml` | `ui_set_temperature()` and `ui_get_temperature()` |
 | The style `alert` in `globals.xml` | `ui_style_alert` |
+
+A comment above each element in `ui.hpp` says what it is, and which values it
+follows. Change those through their `ui_set_…()`.
 
 **The element's class must be included.** `ui.hpp` only says that the classes
 exist. The line `#include <u8g2gl.h>` in your sketch brings in every built-in
@@ -192,6 +195,31 @@ void show_minutes(int minutes) {
 - **`refresh_text()` is for a buffer you write to again.** The label sees the
   same buffer as before and would not know that the words changed.
 - **A button has no `refresh_text()`.** Call its `set_text()` again instead.
+
+### Read a value back
+
+Your sketch need not keep its own copy of a value. Each one has a `ui_get_…()`
+beside its `ui_set_…()`:
+
+<!-- sample: samples/read_value.inc -->
+```cpp
+void one_degree_warmer() {
+    ui_set_temperature(ui_get_temperature() + 1);
+}
+```
+
+**Try it:** call `one_degree_warmer();` at the end of `setup()`. The reading goes
+from 20 to 21.
+
+- **It includes what the user did.** A slider or a switch bound to a value sets
+  it, so this is how to find out what was chosen.
+- **A string's is a pointer to the words as they are now.** Copy them if you need
+  them after the value next changes.
+- **An enum's is its own type,** such as `ui_mode_t`, so you can use it in a `switch`.
+- **A series has none.** It holds many readings: call `.get(i)` on its
+  `ui_subject_…` instead.
+- **Your sketch is not told when a value changes.** Look at it in `loop()`, or
+  give the control an [event](attributes.md#events) that calls your function.
 
 ### Move and resize an element
 
@@ -375,6 +403,44 @@ void loop() {
 - To jump home and forget the way back, call
   `u8g2gl_set_active_screen(&ui_screen_main);` and then
   `u8g2gl_screen_stack_clear();`.
+
+### Do something when a screen opens
+
+Name a function on the screen, in its file or in the designer with nothing
+selected, under **Opening and closing**:
+
+<!-- check: none (part of a screen file) -->
+```xml
+<screen name="details" on_open="start_reading" on_close="stop_reading">
+```
+
+Then write both in your sketch:
+
+<!-- sample: samples/screen_functions.inc -->
+```cpp
+static bool reading = false;
+
+void start_reading(u8g2gl_screen&) {
+    ui_set_progress(0);  // in the first picture of the screen
+    reading = true;      // loop() does the work
+}
+
+void stop_reading(u8g2gl_screen&) {
+    reading = false;
+}
+```
+
+- **Opening comes before the screen is first drawn,** so what you set is there from
+  the start. Coming back to a screen opens it again.
+- **Don't wait in one.** The display keeps its old picture until your function
+  returns. Start the job here and [do it in `loop()`](#keep-drawing-during-a-long-job).
+  For Wi-Fi, that is `WiFi.scanNetworks(true)`.
+- **You need both functions as soon as the design names them,** or the sketch does
+  not link.
+- **To go to another screen instead,** call
+  `u8g2gl_set_active_screen(&ui_screen_main);` in the opening function.
+
+[Tutorial 5](../tutorials/05-ask-a-question.md) uses one to write a question.
 
 ### Draw something of your own
 

@@ -55,15 +55,15 @@ extern u8g2gl_label& ui_main_status;
 1. **`ui_get_<value>()` for every single value:** a number, words, on or off, a time, and an enum, which
    comes back as its own type. Words are returned as a pointer to the value itself, so they change when it
    does. **A series gets none:** it has many readings, and `ui_subject_<name>.get(i)` reads one.
-2. **An old design never stops building because of a getter.** A screen named `get` can already own the
-   name. Its getter is then left out, with a comment in `ui.hpp` saying so.
+2. **An old design never stops building because of a getter.** No design can have a screen named
+   `get`, which was reserved already, so a getter's name can never clash.
 3. **Open** runs just before a screen's first frame, so a value set in it is there from the start. This
    includes the first screen, when the sketch shows it in `setup()`. **Close** runs when another screen is
    about to replace it.
 4. **Neither may wait.** The old picture stays on the display until the function returns. The guide says so,
    and shows starting a job and finishing it later.
 5. **Changing screen inside them is safe.** From open, the new screen wins. From close, the change already
-   under way wins, and the request is ignored.
+   under way wins: the screen asked for is opened and closed again. No screen is active while one closes.
 6. **One function may serve several screens;** it is told which. The same name cannot be both a screen's and
    an event's function, because they take different arguments. That is an error, in plain words.
 7. **Comments in `ui.hpp`** say, for each named object, which element it is and which values it follows, and for
@@ -157,9 +157,26 @@ updated when this one is approved.
 **Read in the source:** how values, screens, the screen stack, focus and `ui.hpp` are generated and run, and the
 documents as they stand. **Not done:** nothing was built, run or measured.
 
+## What it costs, measured
+
+Tutorial 3's settings menu, built with and without 3.8, 2027-01-02. Flash, against the same sketch before; RAM is
+the same in every build.
+
+| | Arduino Nano ESP32 (S3) | ESP32-C3 | Arduino MKR Zero (Cortex-M0+) |
+|---|---|---|---|
+| None of it used: ruling 5's check | +8 bytes | +12 bytes | +8 bytes |
+| One screen's `on_open` and `on_close`, over that | +84 bytes | +52 bytes | +28 bytes |
+| One getter, called once, over that | +20 bytes | +20 bytes | +20 bytes |
+
+- The middle row includes the sketch's own two empty functions. On the ESP32s most of it is the unwind
+  record the compiler keeps for each function, not code.
+- The getters are defined inline in `ui.hpp` for that reason: in `ui_subjects.cpp`, unused ones cost 72 bytes.
+- The Cortex-M0+ stands for the RP2040, which was not built.
+
 ## Status log
 
 | Date | Event |
 |---|---|
 | 2027-01-02 | The owner decided that 3.8 ships in 1.3 ("in it please"). Drafted for the owner's review |
 | 2027-01-02 | **Approved by the owner in the phase 3 session** ("Approve 3.8"), with decisions 29 to 31 as recommended |
+| 2027-01-02 | Built and measured. The getters moved into `ui.hpp` after measuring |

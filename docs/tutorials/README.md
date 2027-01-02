@@ -18,6 +18,7 @@ the scenario before anyone reads an out-of-date tutorial.
 | [`02-departures-board.md`](02-departures-board.md): a departures board | `departures` |
 | [`03-settings-menu.md`](03-settings-menu.md): a settings menu | `settings` |
 | [`04-layout-cpp-widget.md`](04-layout-cpp-widget.md): a layout + C++ widget | `hybrid` |
+| [`05-ask-a-question.md`](05-ask-a-question.md): ask a question and act on the answer | `question` |
 
 **The rule: a tutorial step exists only where a scenario step does.** If a tutorial
 needs a step the scenario doesn't take, add the step to the scenario first, then
@@ -26,7 +27,7 @@ its UI, that's a finding for the owner, as `docs/testing.md` describes.
 
 ## In the browser
 
-Tutorials 1 to 3 can be followed in the online designer too, and their scenarios
+Tutorials 1 to 3, and 5, can be followed in the online designer too, and their scenarios
 are run there as well: the same files, step for step, from the hosted demo's
 empty project to the zip a reader downloads, which is held to the same project
 and final frames. From `designer/`, with the CLI and the framework Wasm built:
@@ -84,7 +85,7 @@ Each tutorial ends with *Run it on your board*. No scenario covers it. CI
 compiles its code, as the finished example it makes (below), but nothing checks
 its prose: when the section or the starter sketch changes, follow the text by
 hand from an empty folder, for the Arduino IDE and for PlatformIO. In tutorials
-2 to 4 a comment such as `<!-- board: display -->`
+2 to 5 a comment such as `<!-- board: display -->`
 marks each block of code with where it goes in the starter: `display`,
 `above-setup`, `end-of-setup` or `loop`. Tutorial 1 gives the whole file,
 marked `sketch`. The examples' sketches are made from these blocks, so the
@@ -124,7 +125,7 @@ carries the real version. The comment at the top of each sketch is in
 `scripts/examples.mjs`, and [`examples/README.md`](../../examples/README.md) is
 the one file there written by hand.
 
-The last six examples have no tutorial: they show the controls, the gauges, the charts and an icon
+Examples 5 to 10 have no tutorial: they show the controls, the gauges, the charts and an icon
 menu. Their projects
 and sketches come from [`test/samples/`](../../test/samples/README.md) in the same
 way.

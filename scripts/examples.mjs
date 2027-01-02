@@ -98,8 +98,9 @@ const WIDE_WITH_CONTROLS = [
 ];
 
 /**
- * The examples, numbered after the tutorials (owner decision, A-1 Q3), then the
- * samples, which no tutorial builds (test/samples/README.md). `shows` and
+ * The examples: tutorials 1 to 4 (owner decision, A-1 Q3), then the samples,
+ * which no tutorial builds (test/samples/README.md), then what came after, so
+ * that no example changes its number. `shows` and
  * `wiring` are the header comment's lines. The wiring names no pin
  * the sketch itself sets, so the comment can't disagree with the code.
  */
@@ -202,6 +203,18 @@ export const EXAMPLES = [
       'turns its own pages, with dots to show which is open.',
     ],
     wiring: WIDE_WITH_CONTROLS,
+  },
+  {
+    folder: '11_AskAQuestion',
+    scenario: 'question',
+    tutorial: '05-ask-a-question.md',
+    title: 'ask a question',
+    shows: ['A button that opens a question, and a function that acts on a yes.'],
+    wiring: [
+      ...OLED_128X64,
+      'Buttons: previous, next and press, each between its pin in buttons[] below',
+      'and GND.',
+    ],
   },
 ];
 

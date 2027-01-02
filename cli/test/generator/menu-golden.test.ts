@@ -69,6 +69,26 @@ describe('the icon menu and the page dots: the generated C++', () => {
     }
   });
 
+  it("says over each handle what it is and which values it follows, and declares the screens' function once", () => {
+    const header = generated.files.find((file) => file.path === 'ui.hpp')!.content;
+    expect(header).toContain('// <u8g2gl_page_dots>. Set these through their values, not here:\n//   value: ui_set_page()\nextern u8g2gl_page_dots& ui_images_pages;');
+    expect(header.match(/^void note_screen\(u8g2gl_screen& screen\);$/gm)).toHaveLength(1);
+    expect(header).toContain('inline int32_t ui_get_page() { return ui_subject_page.get(); }\nvoid ui_set_page(int32_t value);');
+    expect(header).toContain('inline ui_mode_t ui_get_mode() { return static_cast<ui_mode_t>(ui_subject_mode.get()); }');
+  });
+
+  it("puts a screen's tree in scope for its function only where an object holds another", () => {
+    const opened = (view: string): string => {
+      const screen = parseScreenFile(`<screen name="images" on_open="note_screen"><view>${view}</view></screen>`, SCREEN).value!;
+      const { files, diagnostics } = generate({ ...loaded.model, screens: [screen], generatorVersion: GOLDEN_GENERATOR_VERSION, compiledAssets });
+      expect(diagnostics).toEqual([]);
+      return /void ui_screen_images_activate\(\) \{\n([\s\S]*?)\}/.exec(files.find((file) => file.path === 'ui_screen_images.cpp')!.content)![1]!;
+    };
+    const dots = '<u8g2gl_page_dots name="d" x="0" y="0" width="30" height="8" count="3" bind_value="page" />';
+    expect(opened(dots)).toBe('    note_screen(ui_screen_images);\n');
+    expect(opened(`<u8g2gl_obj name="c" x="0" y="0" width="40" height="20" bind_x="page">${dots}</u8g2gl_obj>`)).toContain('u8g2gl_event_scope tree_scope(');
+  });
+
   it('writes images as one constant of their size, and characters with their font', () => {
     const line = (attributes: string): string =>
       generateWith('u8g2gl_icon_menu', `font="u8g2_font_5x7_tr" options="A|B" ${attributes}`).files.find((file) => file.path === 'ui_screen_images.cpp')!.content;

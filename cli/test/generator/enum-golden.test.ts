@@ -101,7 +101,7 @@ describe('enum subjects: the generated C++', () => {
     }
   });
 
-  it('declares each enum, its enumerators at their indices, and a setter taking it, in ui.hpp', () => {
+  it('declares each enum, its enumerators at their indices, and a getter and setter of it, in ui.hpp', () => {
     const hpp = generated.files.find((file) => file.path === 'ui.hpp')?.content ?? '';
     expect(hpp).toContain(
       [
@@ -112,6 +112,7 @@ describe('enum subjects: the generated C++', () => {
         '    UI_WEATHER_RAIN = 3,',
         '};',
         'extern u8g2gl_subject_int_n<5> ui_subject_weather;',
+        'inline ui_weather_t ui_get_weather() { return static_cast<ui_weather_t>(ui_subject_weather.get()); }',
         'void ui_set_weather(ui_weather_t value);',
       ].join('\n'),
     );

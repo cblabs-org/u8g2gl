@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 349773f493caf02a-10e7
+// fingerprint: 2bc8d842c4e1560e-10f8
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -95,6 +95,7 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_list>
 extern u8g2gl_row_list& ui_main_networks;
 // networks <data name="items">: begin(), add_row() per row (the widget's add_row()), commit()
 struct ui_main_networks_items_t {

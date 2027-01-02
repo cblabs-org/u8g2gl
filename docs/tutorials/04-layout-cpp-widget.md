@@ -735,6 +735,9 @@ everything under `src/`, your class included. Then build with `pio run`, and upl
 
 ## Next
 
+[Tutorial 5](05-ask-a-question.md) asks the user a question, and acts on the answer
+in your sketch.
+
 The [reference](../reference/README.md) covers every command, file, element
 and attribute, and [project files](../reference/project-files.md#widgets)
 describes the C++-only kind of widget, which draws everything itself.

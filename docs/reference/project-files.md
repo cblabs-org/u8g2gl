@@ -295,7 +295,7 @@ its `name` attribute. A few names, such as `display` and `event`, are
 
 | Element | Description |
 |---|---|
-| `<screen name>` | The root. `name` is required: lowercase letters, digits and `_`, starting with a letter, unique in the project. |
+| `<screen name>` | The root. `name` is required: lowercase letters, digits and `_`, starting with a letter, unique in the project. `on_open` and `on_close` are optional: functions of yours to call as it [opens and closes](attributes.md#events). |
 | `<styles>` | Optional styles of this screen's own, as in `globals.xml`. |
 | `<view>` | The screen's elements, drawn in document order. It takes no size: it is the display, sized by the active target. |
 | `<focus_ring>` | Optional, inside `<view>`: the screen's focus stops, in order. See [the focus ring](attributes.md#focus-ring). |

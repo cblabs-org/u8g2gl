@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: cd669f7a7980e6fd-1270
+// fingerprint: a7ed6730d926fc17-167d
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,18 +65,22 @@ bool ui_display_matches(U8G2& display);
 
 // speed (int)
 extern u8g2gl_subject_int_n<2> ui_subject_speed;
+inline int32_t ui_get_speed() { return ui_subject_speed.get(); }
 void ui_set_speed(int32_t value);
 
 // outside (int)
 extern u8g2gl_subject_int_n<2> ui_subject_outside;
+inline int32_t ui_get_outside() { return ui_subject_outside.get(); }
 void ui_set_outside(int32_t value);
 
 // fuel (int)
 extern u8g2gl_subject_int_n<2> ui_subject_fuel;
+inline int32_t ui_get_fuel() { return ui_subject_fuel.get(); }
 void ui_set_fuel(int32_t value);
 
 // distance (int)
 extern u8g2gl_subject_int_n<2> ui_subject_distance;
+inline int32_t ui_get_distance() { return ui_subject_distance.get(); }
 void ui_set_distance(int32_t value);
 
 // --- Styles ---
@@ -114,16 +118,35 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_speed()
 extern u8g2gl_gauge& ui_main_speed;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_speed()
 extern u8g2gl_label& ui_main_lbl_speed;
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_outside()
 extern u8g2gl_gauge& ui_main_outside;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_outside;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_outside()
 extern u8g2gl_label& ui_main_lbl_outside;
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_fuel()
 extern u8g2gl_gauge& ui_main_fuel;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_fuel()
 extern u8g2gl_label& ui_main_lbl_fuel;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_fuel;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_distance;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_distance()
 extern u8g2gl_range_bar& ui_main_distance;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_distance()
 extern u8g2gl_label& ui_main_lbl_distance;
 
 // --- Project ---

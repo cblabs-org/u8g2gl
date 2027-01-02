@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: c49f1d8b7d561032-100c
+// fingerprint: 39ef2f0776ec5bea-1032
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -93,7 +93,9 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_first;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_second;
 
 // --- Input ---

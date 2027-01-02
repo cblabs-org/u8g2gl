@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: cb1aecca3ceb3646-1099
+// fingerprint: d24c534946f065f2-1423
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,22 +65,27 @@ bool ui_display_matches(U8G2& display);
 
 // wifi_strength (int)
 extern u8g2gl_subject_int_n<1> ui_subject_wifi_strength;
+inline int32_t ui_get_wifi_strength() { return ui_subject_wifi_strength.get(); }
 void ui_set_wifi_strength(int32_t value);
 
 // mobile_bars (int)
 extern u8g2gl_subject_int_n<1> ui_subject_mobile_bars;
+inline int32_t ui_get_mobile_bars() { return ui_subject_mobile_bars.get(); }
 void ui_set_mobile_bars(int32_t value);
 
 // battery_percent (int)
 extern u8g2gl_subject_int_n<1> ui_subject_battery_percent;
+inline int32_t ui_get_battery_percent() { return ui_subject_battery_percent.get(); }
 void ui_set_battery_percent(int32_t value);
 
 // plugged_in (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_plugged_in;
+inline bool ui_get_plugged_in() { return ui_subject_plugged_in.get(); }
 void ui_set_plugged_in(bool value);
 
 // busy (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_busy;
+inline bool ui_get_busy() { return ui_subject_busy.get(); }
 void ui_set_busy(bool value);
 
 // --- Styles ---
@@ -110,15 +115,30 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <u8g2gl_signal>. Set these through their values, not here:
+//   value: ui_set_mobile_bars()
 extern u8g2gl_signal& ui_home_mobile;
+// <u8g2gl_signal>. Set these through their values, not here:
+//   value: ui_set_wifi_strength()
 extern u8g2gl_signal& ui_home_wifi;
+// <u8g2gl_battery>. Set these through their values, not here:
+//   value: ui_set_battery_percent()
+//   charging: ui_set_plugged_in()
 extern u8g2gl_battery& ui_home_main;
+// <u8g2gl_signal>
 extern u8g2gl_signal& ui_home_fixed;
+// <u8g2gl_battery>
 extern u8g2gl_battery& ui_home_spare;
+// <u8g2gl_battery>
 extern u8g2gl_battery& ui_home_filling;
+// <u8g2gl_signal>
 extern u8g2gl_signal& ui_home_lost;
+// <u8g2gl_spinner>
 extern u8g2gl_spinner& ui_home_turning;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   hidden: ui_set_busy()
 extern u8g2gl_obj& ui_home_working;
+// <u8g2gl_spinner>
 extern u8g2gl_spinner& ui_home_slow;
 
 // --- Project ---

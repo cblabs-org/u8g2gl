@@ -628,7 +628,7 @@ enum ui_units_t : int32_t { UI_UNITS_METRIC = 0, UI_UNITS_IMPERIAL = 1 };
 void ui_set_units(ui_units_t value);
 void ui_set_brightness(int32_t value);
 void ui_set_auto_brightness(bool value);
-extern u8g2gl_subject_bool_n<2> ui_subject_auto_brightness;
+bool ui_get_auto_brightness();
 
 extern u8g2gl_screen ui_screen_main, ui_screen_brightness, ui_screen_about;
 
@@ -659,7 +659,7 @@ Your firmware does three things the designer can't:
   ```
 
 - **It acts on what the user set.** The switch writes `auto_brightness`;
-  read it with `ui_subject_auto_brightness.get()`, and set the bar with
+  read it with `ui_get_auto_brightness()`, and set the bar with
   `ui_set_brightness()`.
 
 See [Focus ring](../reference/attributes.md#focus-ring) for every input event.

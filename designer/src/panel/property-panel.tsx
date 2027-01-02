@@ -105,6 +105,7 @@ import type { StaticChildTable } from './static-children';
 import { EVENT_ACTIONS, type EventAction } from './element-events';
 import { FLAG_NAMES, refValuesFor, variantsFor, type FlagSubject, type FlagVariant } from './flag-conditions';
 import { EVENT_TRIGGERS } from '@u8g2gl/core/schema/input-model.js';
+import type { ScreenMoment } from '@u8g2gl/core/schema/screen.js';
 import type { EventTrigger } from '@u8g2gl/core/schema/widget-node.js';
 import './panel.css';
 
@@ -148,6 +149,7 @@ export function PropertyPanel(): React.JSX.Element {
             <ElementInputSection controller={controller} control={false} />
             <ChildEventsSection events={view.layout.events} />
             <FocusRingSection controller={controller} />
+            <ScreenCallbacksSection controller={controller} />
           </fieldset>
         </>
       )}
@@ -570,6 +572,14 @@ const INPUT_HELP = {
     help: 'For Load screen, the screen to show. For Callback, the function to call: ui.hpp declares it as void name(u8g2gl_obj& target, u8g2gl_trigger_t trigger), and your application defines it. One callback may serve many elements.',
     facts: 'screen · or a C identifier outside u8g2gl_',
   },
+  on_open: {
+    help: 'A function of your sketch, called just before this screen is first drawn, and each time it is opened again or gone back to. Start a job here, such as a Wi-Fi scan, but do not wait for it: the old picture stays on the display until the function returns. ui.hpp declares it as void name(u8g2gl_screen& screen), and your sketch defines it.',
+    facts: 'a C identifier outside u8g2gl_ · default none',
+  },
+  on_close: {
+    help: 'A function of your sketch, called when another screen is about to replace this one. Use it to stop what opening started.',
+    facts: 'a C identifier outside u8g2gl_ · default none',
+  },
   ring: {
     help: 'The elements input moves focus through, in this order. A control dropped on the screen is added at the end; anything else is added here or in its own Input section. Only a member ever takes focus, and a screen with no ring ignores input. Hidden and disabled members are skipped.',
     facts: 'named elements written in this screen',
@@ -972,6 +982,32 @@ function FocusRingSection({ controller }: { readonly controller: PanelController
           Add to ring
         </button>
       </div>
+    </section>
+  );
+}
+
+/** What each of a screen's functions is called in the panel. */
+const SCREEN_MOMENT_LABELS: Readonly<Record<ScreenMoment, string>> = { open: 'When it opens', close: 'When it closes' };
+
+/**
+ * @brief The functions the shown screen names for opening and closing
+ *        (§12.4); an empty name removes one.
+ */
+function ScreenCallbacksSection({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
+  countRender('PanelScreenCallbacks');
+  const rows = useObservable(controller.screenCallbacks);
+  if (rows === undefined) return null;
+  return (
+    <section className="panel-section screen-callbacks" data-section="screen-callbacks">
+      <h3>Opening and closing</h3>
+      <p className="panel-note">Functions in your sketch. Leave one empty to call nothing.</p>
+      {rows.map(({ attribute, when, name, problems }) => (
+        <div key={attribute} className="screen-callback" data-attribute={attribute}>
+          <InfoLabel name={SCREEN_MOMENT_LABELS[when]} topic={when === 'open' ? 'on_open' : 'on_close'} />
+          <CallbackInput label={SCREEN_MOMENT_LABELS[when]} value={name} isName commit={(value) => controller.editScreenCallback(attribute, value)} />
+          <RowProblems problems={problems} />
+        </div>
+      ))}
     </section>
   );
 }

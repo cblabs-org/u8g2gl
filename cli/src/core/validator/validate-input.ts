@@ -54,7 +54,7 @@ import {
   producesValueChanged,
   valueInputNames,
 } from '../schema/input-model.js';
-import type { FocusRing } from '../schema/screen.js';
+import type { FocusRing, Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isDrawingElement } from '../manifest/manifest-registry.js';
 import { isElementNode, type EventChild, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
@@ -284,6 +284,32 @@ function checkFocusStyle(node: WidgetNode, inRing: boolean, drawing: boolean, wh
   );
 }
 
+// checkScreenCallbacks
+// The functions a screen names: each can be declared, and is no <event_cb>'s,
+// which takes different arguments and so cannot be the same function.
+//   screen — the screen
+//   events — every <event_cb> callback in the project
+//   out    — collector
+function checkScreenCallbacks(screen: Screen, events: ReadonlySet<string>, out: Diagnostic[]): void {
+  for (const { attribute, name, loc } of screen.callbacks ?? []) {
+    const problem =
+      callbackIdentifierProblem(name) ??
+      (events.has(name)
+        ? "is an <event_cb>'s too. They take different arguments, so one function cannot be both: give each its own, and call a shared one from them"
+        : undefined);
+    if (problem === undefined) continue;
+    out.push(
+      diagnostic(
+        DIAGNOSTIC_CODES.INVALID_CALLBACK,
+        'error',
+        `${attribute} on screen '${screen.name}': function '${name}' ${problem}. ui.hpp declares it as void <function>(u8g2gl_screen& screen).`,
+        loc ?? screen.loc,
+        name === '' ? attribute : name,
+      ),
+    );
+  }
+}
+
 /**
  * Judges every focus ring and event (Pass 11).
  *
@@ -297,8 +323,14 @@ export function validateInput(input: ValidateInput): readonly Diagnostic[] {
   const manifestOf = (node: WidgetNode): EffectiveManifest | undefined => input.manifests.get(node.tag);
   const drawing = (node: WidgetNode): boolean => isDrawingElement(input.manifests.get(node.tag)?.declared);
 
-  // --- Step 1: Each screen's ring, then each element's events ---
+  const views = [...(input.screens ?? []), ...input.manifests.declaredComposites].map(({ view }) => view);
+  const eventCallbacks = new Set(
+    views.flatMap((view) => elementsOf(view?.children ?? []).flatMap((node) => eventsOf(node).flatMap(({ callback }) => callback ?? []))),
+  );
+
+  // --- Step 1: Each screen's functions and ring, then each element's events ---
   for (const screen of input.screens ?? []) {
+    checkScreenCallbacks(screen, eventCallbacks, out);
     const elements = elementsOf(screen.view?.children ?? []);
     const byName = new Map<string, WidgetNode>();
     for (const node of elements) {

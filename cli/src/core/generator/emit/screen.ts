@@ -87,6 +87,7 @@
  * - emitScreenUnit():           Emit one screen's translation unit
  */
 
+import type { ScreenMoment } from '../../schema/screen.js';
 import type { ImageSizes } from '../../images/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES } from '../../schema/globals.js';
@@ -1010,6 +1011,22 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
           '    // declared, so an element of the same name cannot hide it.',
           ...views.map(({ object }) => `    static_cast<u8g2gl_obj&>(${cpp(object)}).on_view_ready();`),
         ];
+  // What runs when the screen opens or closes: its function. Where an object
+  // holds another, the screen's tree is put in scope first, so that one it moves
+  // carries its contents: no screen is active while one closes, and a press that
+  // changes screen has the other screen's tree in scope.
+  const hasContained = objects.some(({ parentIndex }) => parentIndex !== U8G2GL_NO_PARENT);
+  const callbacks = realised.screen.callbacks ?? [];
+  const momentLines = (step: 'activate' | 'deactivate', when: ScreenMoment): string[] => {
+    const callback = callbacks.find((candidate) => candidate.when === when);
+    if (callback === undefined) return [`void ${fn(step)}() {}`];
+    return [
+      `void ${fn(step)}() {`,
+      ...(hasContained ? [`    const u8g2gl_event_scope tree_scope(${objs}, ${parents}, ${objects.length});`] : []),
+      `    ${callback.name}(${screenDescriptorIdentifier(name)});`,
+      '}',
+    ];
+  };
   lines.push(
     '',
     section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'}`),
@@ -1030,7 +1047,9 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     '}',
     '',
     section('activate / deactivate'),
-    ...(hasInput
+    ...(callbacks.length > 0
+      ? ['// Each calls the function the screen names for it, which the application defines.']
+      : hasInput
       ? [
           '// Nothing to do: u8g2gl_set_active_screen() marks the new screen dirty and',
           "// gives focus to its ring's first visible, enabled member.",
@@ -1039,9 +1058,9 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
           '// Nothing to do: this build generates no event or focus handling, and',
           '// u8g2gl_set_active_screen() already marks the new screen dirty.',
         ]),
-    `void ${fn('activate')}() {}`,
+    ...momentLines('activate', 'open'),
     '',
-    `void ${fn('deactivate')}() {}`,
+    ...momentLines('deactivate', 'close'),
     '',
     section('tick: the soonest deadline across every object'),
     `uint32_t ${fn('tick')}(uint32_t now_ms) {`,

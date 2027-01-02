@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: e6e7fd100cfd400e-1193
+// fingerprint: c2f3fb10e8dd6051-1539
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -63,20 +63,24 @@ bool ui_display_matches(U8G2& display);
 
 // --- Subjects ---
 
-// station_name (string)
+// station_name (string): at most 16 bytes, copied when set
 extern u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
+inline const char* ui_get_station_name() { return ui_subject_station_name.get(); }
 void ui_set_station_name(const char* value);
 
 // level (int)
 extern u8g2gl_subject_int_n<4> ui_subject_level;
+inline int32_t ui_get_level() { return ui_subject_level.get(); }
 void ui_set_level(int32_t value);
 
 // wifi_connected (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_wifi_connected;
+inline bool ui_get_wifi_connected() { return ui_subject_wifi_connected.get(); }
 void ui_set_wifi_connected(bool value);
 
-// system_time (time)
+// system_time (time): Unix seconds
 extern u8g2gl_subject_time_n<1> ui_subject_system_time;
+inline uint32_t ui_get_system_time() { return ui_subject_system_time.get(); }
 void ui_set_system_time(uint32_t epoch_secs);
 
 // --- Styles ---
@@ -113,13 +117,27 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_badge>
 extern u8g2gl_obj& ui_home_badge;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_station_name()
 extern u8g2gl_label& ui_home_title;
+// <u8g2gl_label>. Set these through their values, not here:
+//   width: ui_set_level()
 extern u8g2gl_label& ui_home_lvl_a;
+// <u8g2gl_label>. Set these through their values, not here:
+//   width: ui_set_level()
 extern u8g2gl_label& ui_home_lvl_b;
+// <u8g2gl_label>. Set these through their values, not here:
+//   width: ui_set_level()
 extern u8g2gl_label& ui_home_lvl_c;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_system_time()
 extern u8g2gl_clock& ui_home_clock;
+// <u8g2gl_xbm>. Set these through their values, not here:
+//   hidden: ui_set_wifi_connected()
 extern u8g2gl_xbm& ui_home_wifi;
+// <u8g2gl_label>
 extern u8g2gl_scroll_label& ui_home_scroller;
 
 // --- Project ---

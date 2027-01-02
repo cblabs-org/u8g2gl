@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 4ad538b22b123233-d5b
+// fingerprint: f9c0c804106d8cbb-d91
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -90,8 +90,11 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_new_layout>
 extern u8g2gl_obj& ui_home_layout_1;
+// <wd_new_hybrid>
 extern wd_new_hybrid& ui_home_hybrid_1;
+// <wd_new_cpp>
 extern wd_new_cpp& ui_home_cpp_1;
 
 // --- Project ---

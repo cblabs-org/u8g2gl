@@ -112,6 +112,8 @@ Unreleased	tests only, no component version	U8G2GL
     u8g2gl_spinner turns while something is happening, as dots or an arc, and
     draws no frames while it cannot be seen, in a hidden container too.
     Two more examples in the Arduino library: 09_Charts and 10_IconMenu.
+    A screen can be changed from a function that runs as one opens or closes.
+    The screen left behind no longer takes focus, and none is active in between.
     The schema is 1.2.
     U8G2 2.36.18.
 
@@ -464,8 +466,12 @@ Unreleased	tests only, no component version	U8G2GL
     U8G2GL_CHOICE_OPTIONS, and images of different sizes are
     U8G2GL_IMAGE_SIZE_MISMATCH.
     <u8g2gl_spinner> (Spinner in the Add panel).
-    All new in schema 1.2. A 1.0 or 1.1 project
-    stays valid and generates the same code.
+    on_open and on_close on <screen>: functions of the sketch to call as it opens
+    and closes. In the property panel with nothing selected.
+    All new in schema 1.2. A 1.0 or 1.1 project stays valid and draws the same.
+    ui_get_<name>() reads back any value but a series. ui.hpp says above each
+    element what it is and which values it follows.
+    Tutorial 5, Ask a question, and the example 11_AskAQuestion.
     The hosted designer has two more samples: charts and an icon menu.
 
 2026-12-31	cli v1.2.xx	U8G2GL

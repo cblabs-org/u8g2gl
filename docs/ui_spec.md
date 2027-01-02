@@ -867,11 +867,17 @@ across the panel. `focus_style`, trigger, action and target each have an ⓘ for
 their help, as a field does (§9.2), and so do the Focus ring's members and
 `wrap`.
 
-**The screen's Focus ring.** With nothing selected, the screen's panel ends
-with its **Focus ring**: its members in order, each with ↑, ↓ and ×; `wrap`;
+**The screen's Focus ring.** With nothing selected, the screen's panel has
+its **Focus ring**: its members in order, each with ↑, ↓ and ×; `wrap`;
 and **Add to ring**, whose dropdown offers only the named elements written in
 the screen that are not members yet. An element left out never takes focus
 (design_spec §12.2).
+
+**Opening and closing.** Below the ring, **When it opens** and **When it closes**
+name the screen's `on_open` and `on_close` functions (design_spec §12.4). Each
+lands as one undo stop, an empty name removes the attribute, and a wrong one is
+reported beside its field. Writing one raises the project's schema to 1.2. The
+input preview lists each call, as `start_scan(networks, open)`, and runs none.
 
 **Controls join by themselves.** *2027-01-02 (owner's decision, 1.2.3):* a
 control, which is a built-in filed under *Controls*, joins the end of the ring

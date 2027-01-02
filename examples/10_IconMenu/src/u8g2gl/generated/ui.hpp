@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: c1598f8c82e312be-21c3
+// fingerprint: 962ce5b581492d61-2b68
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,14 +65,17 @@ bool ui_display_matches(U8G2& display);
 
 // light_on (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_light_on;
+inline bool ui_get_light_on() { return ui_subject_light_on.get(); }
 void ui_set_light_on(bool value);
 
 // brightness (int)
 extern u8g2gl_subject_int_n<1> ui_subject_brightness;
+inline int32_t ui_get_brightness() { return ui_subject_brightness.get(); }
 void ui_set_brightness(int32_t value);
 
 // heating (int)
 extern u8g2gl_subject_int_n<1> ui_subject_heating;
+inline int32_t ui_get_heating() { return ui_subject_heating.get(); }
 void ui_set_heating(int32_t value);
 
 // timer (enum, held as an int: the index of its value)
@@ -83,26 +86,32 @@ enum ui_timer_t : int32_t {
     UI_TIMER_HOUR = 3,
 };
 extern u8g2gl_subject_int_n<1> ui_subject_timer;
+inline ui_timer_t ui_get_timer() { return static_cast<ui_timer_t>(ui_subject_timer.get()); }
 void ui_set_timer(ui_timer_t value);
 
 // page (int)
 extern u8g2gl_subject_int_n<4> ui_subject_page;
+inline int32_t ui_get_page() { return ui_subject_page.get(); }
 void ui_set_page(int32_t value);
 
 // connecting (bool)
 extern u8g2gl_subject_bool_n<4> ui_subject_connecting;
+inline bool ui_get_connecting() { return ui_subject_connecting.get(); }
 void ui_set_connecting(bool value);
 
 // wifi_strength (int)
 extern u8g2gl_subject_int_n<2> ui_subject_wifi_strength;
+inline int32_t ui_get_wifi_strength() { return ui_subject_wifi_strength.get(); }
 void ui_set_wifi_strength(int32_t value);
 
 // battery_percent (int)
 extern u8g2gl_subject_int_n<2> ui_subject_battery_percent;
+inline int32_t ui_get_battery_percent() { return ui_subject_battery_percent.get(); }
 void ui_set_battery_percent(int32_t value);
 
-// indoor (string)
+// indoor (string): at most 12 bytes, copied when set
 extern u8g2gl_subject_string_n<12, 1> ui_subject_indoor;
+inline const char* ui_get_indoor() { return ui_subject_indoor.get(); }
 void ui_set_indoor(const char* value);
 
 // --- Styles ---
@@ -153,9 +162,14 @@ uint32_t ui_screen_heating_tick(uint32_t now_ms);
 void ui_screen_heating_render(U8G2& display);
 extern u8g2gl_screen ui_screen_heating;
 // Its named objects, each bound to its static in ui_screen_heating.cpp:
+// <u8g2gl_xbm>
 extern u8g2gl_xbm& ui_heating_icon;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_heating_title;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_heating()
 extern u8g2gl_spinbox& ui_heating_heating;
+// <u8g2gl_button>
 extern u8g2gl_shadow_button& ui_heating_back;
 
 // screen 'light'
@@ -166,12 +180,21 @@ uint32_t ui_screen_light_tick(uint32_t now_ms);
 void ui_screen_light_render(U8G2& display);
 extern u8g2gl_screen ui_screen_light;
 // Its named objects, each bound to its static in ui_screen_light.cpp:
+// <u8g2gl_xbm>
 extern u8g2gl_xbm& ui_light_icon;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_light_title;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_light_cap_on;
+// <u8g2gl_switch>. Set these through their values, not here:
+//   value: ui_set_light_on()
 extern u8g2gl_switch& ui_light_on;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_light_cap_brightness;
+// <u8g2gl_slider>. Set these through their values, not here:
+//   value: ui_set_brightness()
 extern u8g2gl_slider& ui_light_brightness;
+// <u8g2gl_button>
 extern u8g2gl_shadow_button& ui_light_back;
 
 // screen 'main'
@@ -182,6 +205,7 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_icon_menu>
 extern u8g2gl_icon_menu& ui_main_menu;
 
 // screen 'status'
@@ -192,20 +216,48 @@ uint32_t ui_screen_status_tick(uint32_t now_ms);
 void ui_screen_status_render(U8G2& display);
 extern u8g2gl_screen ui_screen_status;
 // Its named objects, each bound to its static in ui_screen_status.cpp:
+// <u8g2gl_xbm>
 extern u8g2gl_xbm& ui_status_icon;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_status_title;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   hidden: ui_set_page()
 extern u8g2gl_obj& ui_status_page_wifi;
+// <u8g2gl_spinner>. Set these through their values, not here:
+//   hidden: ui_set_connecting()
 extern u8g2gl_spinner& ui_status_spinner;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_connecting()
 extern u8g2gl_label& ui_status_lbl_connecting;
+// <u8g2gl_signal>. Set these through their values, not here:
+//   value: ui_set_wifi_strength()
+//   hidden: ui_set_connecting()
 extern u8g2gl_signal& ui_status_wifi;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_wifi_strength()
+//   hidden: ui_set_connecting()
 extern u8g2gl_label& ui_status_lbl_wifi;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   hidden: ui_set_page()
 extern u8g2gl_obj& ui_status_page_battery;
+// <u8g2gl_battery>. Set these through their values, not here:
+//   value: ui_set_battery_percent()
 extern u8g2gl_battery& ui_status_battery;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_battery_percent()
 extern u8g2gl_label& ui_status_lbl_battery;
+// <u8g2gl_obj>. Set these through their values, not here:
+//   hidden: ui_set_page()
 extern u8g2gl_obj& ui_status_page_indoor;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_indoor()
 extern u8g2gl_label& ui_status_lbl_indoor;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_status_cap_indoor;
+// <u8g2gl_page_dots>. Set these through their values, not here:
+//   value: ui_set_page()
 extern u8g2gl_page_dots& ui_status_pages;
+// <u8g2gl_button>
 extern u8g2gl_shadow_button& ui_status_back;
 
 // screen 'timer'
@@ -216,10 +268,16 @@ uint32_t ui_screen_timer_tick(uint32_t now_ms);
 void ui_screen_timer_render(U8G2& display);
 extern u8g2gl_screen ui_screen_timer;
 // Its named objects, each bound to its static in ui_screen_timer.cpp:
+// <u8g2gl_xbm>
 extern u8g2gl_xbm& ui_timer_icon;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_timer_title;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_timer_cap_timer;
+// <u8g2gl_selector>. Set these through their values, not here:
+//   value: ui_set_timer()
 extern u8g2gl_selector& ui_timer_timer;
+// <u8g2gl_button>
 extern u8g2gl_shadow_button& ui_timer_back;
 
 // --- Input ---

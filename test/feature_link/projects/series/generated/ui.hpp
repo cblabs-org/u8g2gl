@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 93d77328176bcf8f-db2
+// fingerprint: 592ff7e9eefec1ef-e09
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -95,6 +95,8 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <wd_trace>. Set these through their values, not here:
+//   readings: ui_set_level()
 extern wd_trace& ui_main_trace;
 
 // --- Project ---

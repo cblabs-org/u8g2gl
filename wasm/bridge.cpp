@@ -389,7 +389,7 @@ private:
 
 // The scene description version this bridge reads: `version` in ui_scene.json,
 // written by the CLI's scene emitter (emit/scene.ts). Bump both together.
-constexpr int32_t kSceneVersion = 8;
+constexpr int32_t kSceneVersion = 9;
 
 // Virtual display, sized for each scene (memory_display.h, shared with the
 // test-run harness so both hosts hold their frames the same way)
@@ -1549,6 +1549,23 @@ void record_callback(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     }
 }
 
+// record_screen_callback
+// Records the function the built screen names for opening or closing, as a
+// callback of the screen's own: shown, never run (§12.4).
+//   attribute — "on_open" or "on_close"
+//   when      — "open" or "close"
+void record_screen_callback(const char* attribute, const char* when) {
+    if (s_active_screen != nullptr && s_active_screen->has(attribute)) {
+        s_callbacks.push_back({s_active_screen->get(attribute).as_string(), s_active_screen->get("name").as_string(), when});
+    }
+}
+
+// on_screen_deactivated
+// Every descriptor's deactivate_fn: the built screen is still the one left.
+void on_screen_deactivated() {
+    record_screen_callback("on_close", "close");
+}
+
 // on_screen_activated
 // Every descriptor's activate_fn. The runtime has already made the descriptor
 // active and taken focus from the screen it left; this builds the screen's
@@ -1561,13 +1578,15 @@ void on_screen_activated() {
     }
     const size_t index = static_cast<size_t>(active - s_screens.data());
     const std::string& name = s_scene.get("screens").items()[index].get("name").as_string();
-    if (s_active_screen != nullptr && s_active_screen->get("name").as_string() == name) {
-        return;  // already built: the preview started on it
+    // Already built when the preview started on it.
+    if (s_active_screen == nullptr || s_active_screen->get("name").as_string() != name) {
+        destroy_objects();
+        if (!build_screen(name)) {
+            s_rebuild_failed = true;
+            return;
+        }
     }
-    destroy_objects();
-    if (!build_screen(name)) {
-        s_rebuild_failed = true;
-    }
+    record_screen_callback("on_open", "open");
 }
 
 // build_descriptors
@@ -1634,6 +1653,7 @@ bool build_descriptors() {
         // --- Step 3: The descriptor, as the generator emits one ---
         u8g2gl_screen_desc& descriptor = s_descriptors[i];
         descriptor.activate_fn = on_screen_activated;
+        descriptor.deactivate_fn = on_screen_deactivated;
         if (!input.ring.empty()) {
             input.tables = std::make_unique<u8g2gl_screen_input>(
                 input.ring.data(), static_cast<uint8_t>(input.ring.size()), screen.get("ring").get("wrap").as_bool(),

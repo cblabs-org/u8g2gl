@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<screen name="images">
+<screen name="images" on_open="note_screen" on_close="note_screen">
     <view>
         <u8g2gl_icon_menu name="main" x="0" y="0" width="128" height="44" font="u8g2_font_5x7_tr"
                           options="Home|Settings|Alerts|Battery" images="icon_home|icon_settings|icon_alerts|icon_battery"
