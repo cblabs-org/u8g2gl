@@ -15,10 +15,12 @@
  * - parseFocusRing: Helper to extract FocusRing definitions from raw XML
  */
 
-import type { FocusEntry, FocusRing, Screen, View } from '../schema/screen.js';
+import { SCREEN_CALLBACK_ATTRIBUTES, type FocusEntry, type FocusRing, type Screen, type ScreenCallback, type View } from '../schema/screen.js';
 import type { StyleDecl } from '../schema/globals.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
+  getAttributeLocation,
+  getAttributeValue,
   getBooleanAttribute,
   getChildren,
   requireAttribute,
@@ -85,6 +87,11 @@ export function parseScreen(
   const nameAttr = requireAttribute(root, 'name', filename, diagnostics);
   const name = nameAttr?.value ?? '';
 
+  const callbacks = SCREEN_CALLBACK_ATTRIBUTES.flatMap(({ attribute, when }): ScreenCallback[] => {
+    const callback = getAttributeValue(root, attribute);
+    return callback === undefined ? [] : [{ attribute, when, name: callback.trim(), loc: getAttributeLocation(root, attribute)?.value ?? root.loc }];
+  });
+
   let styles: readonly StyleDecl[] | undefined;
   const stylesEl = takeSection(root, 'styles', filename, diagnostics);
   if (stylesEl) {
@@ -124,6 +131,7 @@ export function parseScreen(
     name,
     styles,
     view,
+    ...(callbacks.length > 0 ? { callbacks } : {}),
     loc: root.loc,
   };
 }

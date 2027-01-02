@@ -151,4 +151,11 @@ describe('starterSketch()', () => {
     const functions = "// Your project's events call these. Write what each one does.\nvoid on_a(u8g2gl_obj&, u8g2gl_trigger_t) {\n}\n\nvoid on_b(u8g2gl_obj&, u8g2gl_trigger_t) {\n}\n\n";
     expect(starterSketch({ ...input, callbacks: ['on_a', 'on_b'] })).toBe(plain.replace('void setup() {', () => `${functions}void setup() {`));
   });
+
+  it("defines each function the screens call, with what not to do in one", () => {
+    const input = { kind: 'arduino', record: undefined, rotation: undefined, targetName: 'main', firstScreen: 'main', uiPath: 'src/u8g2gl/generated/ui.hpp' } as const;
+    const sketch = starterSketch({ ...input, screenCallbacks: ['start_scan'] });
+    expect(sketch).toContain("Don't wait in one:");
+    expect(sketch).toContain('void start_scan(u8g2gl_screen&) {\n}\n\nvoid setup() {');
+  });
 });

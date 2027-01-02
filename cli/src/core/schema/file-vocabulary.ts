@@ -35,6 +35,7 @@
  * - retiredValue():      What to write for a value an attribute no longer takes
  */
 
+import { SCREEN_CALLBACK_ATTRIBUTES } from './screen.js';
 import { ACTION_TAGS, FLAG_CONDITION_PREFIX } from './widget-node.js';
 import { PROJECT_VOCABULARY, vocabularyChildren } from './project-vocabulary.js';
 import { PALETTE_METADATA_KEYS } from './widget-manifest.js';
@@ -61,7 +62,7 @@ const PROJECT_RULES: readonly TagRule[] = PROJECT_VOCABULARY.map((element) => ({
 
 /** A screen file's own tags. Its `<styles>` is the one `globals.xml` has. */
 const SCREEN_RULES: readonly TagRule[] = [
-  { id: 'screen', tag: 'screen', attributes: ['name'], children: ['styles', 'view'] },
+  { id: 'screen', tag: 'screen', attributes: ['name', ...SCREEN_CALLBACK_ATTRIBUTES.map(({ attribute }) => attribute)], children: ['styles', 'view'] },
   { id: 'view', tag: 'view', attributes: [], children: ['focus_ring'], holdsElements: true },
   { id: 'focus_ring', tag: 'focus_ring', attributes: ['wrap'], children: ['focus'] },
   { id: 'focus', tag: 'focus', attributes: ['name'], children: [] },

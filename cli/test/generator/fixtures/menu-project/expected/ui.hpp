@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 71d5d504d56df475-1434
+// fingerprint: 6f1fd0e3688ce531-179f
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,6 +65,7 @@ bool ui_display_matches(U8G2& display);
 
 // page (int)
 extern u8g2gl_subject_int_n<2> ui_subject_page;
+inline int32_t ui_get_page() { return ui_subject_page.get(); }
 void ui_set_page(int32_t value);
 
 // mode (enum, held as an int: the index of its value)
@@ -74,6 +75,7 @@ enum ui_mode_t : int32_t {
     UI_MODE_HIGH = 2,
 };
 extern u8g2gl_subject_int_n<1> ui_subject_mode;
+inline ui_mode_t ui_get_mode() { return static_cast<ui_mode_t>(ui_subject_mode.get()); }
 void ui_set_mode(ui_mode_t value);
 
 // --- Styles ---
@@ -111,7 +113,10 @@ uint32_t ui_screen_glyphs_tick(uint32_t now_ms);
 void ui_screen_glyphs_render(U8G2& display);
 extern u8g2gl_screen ui_screen_glyphs;
 // Its named objects, each bound to its static in ui_screen_glyphs.cpp:
+// <u8g2gl_icon_menu>. Set these through their values, not here:
+//   value: ui_set_mode()
 extern u8g2gl_icon_menu& ui_glyphs_modes;
+// <u8g2gl_page_dots>
 extern u8g2gl_page_dots& ui_glyphs_still;
 
 // screen 'images'
@@ -122,8 +127,20 @@ uint32_t ui_screen_images_tick(uint32_t now_ms);
 void ui_screen_images_render(U8G2& display);
 extern u8g2gl_screen ui_screen_images;
 // Its named objects, each bound to its static in ui_screen_images.cpp:
+// <u8g2gl_icon_menu>. Set these through their values, not here:
+//   value: ui_set_page()
 extern u8g2gl_icon_menu& ui_images_main;
+// <u8g2gl_page_dots>. Set these through their values, not here:
+//   value: ui_set_page()
 extern u8g2gl_page_dots& ui_images_pages;
+
+// --- Functions called when a screen opens or closes ---
+// The application defines each one; a missing definition is a link error
+// naming it. Opening comes before the first frame, closing before the next
+// screen opens, and coming back to a screen opens it again. The display
+// keeps its old picture until the function returns, so start a long job
+// here and do not wait for it.
+void note_screen(u8g2gl_screen& screen);
 
 // --- Input ---
 /**

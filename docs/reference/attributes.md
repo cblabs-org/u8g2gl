@@ -1096,6 +1096,23 @@ One function may serve several elements and triggers; the arguments say which.
 A missing definition is a link error naming it. The name is a C identifier, not
 a C++ keyword, and not starting `u8g2gl_` (`U8G2GL_INVALID_CALLBACK`).
 
+**A screen's own functions.** `on_open` and `on_close` on `<screen>` name
+functions your application defines, which `ui.hpp` declares as
+`void start_scan(u8g2gl_screen& screen);`. In the designer they are **When it
+opens** and **When it closes**, shown with nothing selected. Schema 1.2.
+
+- `on_open` runs each time the screen becomes the one shown, before it is first
+  drawn: the first screen from `setup()`, a load, and coming back.
+- `on_close` runs as another screen is about to replace it. No screen is active
+  while it runs.
+- Neither may wait: the old picture stays until it returns.
+- Loading the screen already shown calls neither.
+- A change of screen inside `on_open` takes effect, as in a redirect. Use
+  `u8g2gl_set_active_screen()` for it, since `u8g2gl_screen_load()` remembers the
+  screen it leaves. In `on_close`, the change already under way wins.
+- One function may serve several screens, and both moments. It cannot also be an
+  `<event_cb>`'s, which takes other arguments (`U8G2GL_INVALID_CALLBACK`).
+
 Two screens: `settings` goes back, and `home` opens `settings` on a press and
 calls `on_reset` on a long press.
 

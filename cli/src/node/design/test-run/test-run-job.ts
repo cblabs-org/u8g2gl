@@ -360,9 +360,9 @@ export async function runTestRun(
         return {
           event: i === 0 ? null : (params.events[i - 1] ?? null),
           screen: stepScreen,
-          callbacks: (replay.callbacks[i] ?? []).map(({ callback, object, trigger }) => ({
+          callbacks: (replay.callbacks[i] ?? []).map(({ callback, object, screen: own, trigger }) => ({
             callback,
-            element: names[object] ?? '',
+            element: own ?? names[object] ?? '',
             trigger,
           })),
           sha256: sha256(frame),

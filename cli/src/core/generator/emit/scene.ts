@@ -28,7 +28,8 @@
  *              everything else the text the author wrote, which the host maps
  *              through the registry entry's declared type.
  *
- *              Format, version 8 (version 8 let a position binding take its
+ *              Format, version 9 (version 9 added a screen's `on_open` and
+ *              `on_close`; version 8 let a position binding take its
  *              origin from a container's current corner, with `container` and
  *              `axis`; version 7 made a draw call's positions
  *              inside a container relative to it, with `container` and each
@@ -185,7 +186,7 @@ export const SCENE_FILE = 'ui_scene.json';
  * The format version. A host checks it before reading anything else; bump it
  * for any change a host would read differently.
  */
-export const SCENE_FORMAT_VERSION = 8;
+export const SCENE_FORMAT_VERSION = 9;
 
 /** Everything describing the scenes needs. */
 export interface SceneInput {
@@ -578,6 +579,7 @@ function screenJson(
     name: realised.screen.name,
     objects: realised.objects.length,
     parents: realised.parents.map((parent) => (parent === U8G2GL_NO_PARENT ? null : parent)),
+    ...Object.fromEntries((realised.screen.callbacks ?? []).map(({ attribute, name }) => [attribute, name])),
     ...ringJson(realised, looks),
     elements: realised.drawOrder.map((step) =>
       step.kind === 'object'

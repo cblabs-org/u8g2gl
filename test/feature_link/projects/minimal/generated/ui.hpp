@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 27dcc0e75506199e-f9e
+// fingerprint: 78f0ebd3626a0ec4-116a
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -63,12 +63,14 @@ bool ui_display_matches(U8G2& display);
 
 // --- Subjects ---
 
-// status (string)
+// status (string): at most 16 bytes, copied when set
 extern u8g2gl_subject_string_n<16, 1> ui_subject_status;
+inline const char* ui_get_status() { return ui_subject_status.get(); }
 void ui_set_status(const char* value);
 
 // level (int)
 extern u8g2gl_subject_int_n<2> ui_subject_level;
+inline int32_t ui_get_level() { return ui_subject_level.get(); }
 void ui_set_level(int32_t value);
 
 // --- Styles ---
@@ -102,9 +104,16 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_status()
 extern u8g2gl_label& ui_main_status;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_level()
 extern u8g2gl_label& ui_main_number;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_progress_bar& ui_main_bar;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_ok;
 
 // --- Project ---

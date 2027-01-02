@@ -30,7 +30,7 @@ const PORT = Number(process.env.U8G2GL_ONLINE_PORT ?? 5441);
 
 export default defineConfig({
   testDir: './e2e/scenarios',
-  testMatch: ['smoke.scenario.ts', 'departures.scenario.ts', 'settings.scenario.ts'],
+  testMatch: ['smoke.scenario.ts', 'departures.scenario.ts', 'settings.scenario.ts', 'question.scenario.ts'],
   workers: 3,
   fullyParallel: true,
   reporter: [['list'], ['json', { outputFile: 'test-results/online.json' }]],

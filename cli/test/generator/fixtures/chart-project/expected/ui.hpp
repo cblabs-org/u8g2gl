@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 0f1a9617d04e067b-116a
+// fingerprint: 870c34a60b4f66c5-12e8
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -113,10 +113,19 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <u8g2gl_chart>. Set these through their values, not here:
+//   series: ui_set_outside()
 extern u8g2gl_chart& ui_home_day;
+// <u8g2gl_chart>. Set these through their values, not here:
+//   series: ui_set_heartbeat()
 extern u8g2gl_chart& ui_home_pulse;
+// <u8g2gl_chart>. Set these through their values, not here:
+//   series: ui_set_bands()
 extern u8g2gl_peak_chart& ui_home_levels;
+// <u8g2gl_chart>. Set these through their values, not here:
+//   series: ui_set_outside()
 extern u8g2gl_chart& ui_home_columns;
+// <u8g2gl_chart>
 extern u8g2gl_chart& ui_home_later;
 
 // --- Project ---

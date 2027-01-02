@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: b69768ca534b520f-e9d
+// fingerprint: 9290750b5b7f5397-f47
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,6 +65,7 @@ bool ui_display_matches(U8G2& display);
 
 // temperature (int)
 extern u8g2gl_subject_int_n<1> ui_subject_temperature;
+inline int32_t ui_get_temperature() { return ui_subject_temperature.get(); }
 void ui_set_temperature(int32_t value);
 
 // --- Styles ---
@@ -96,6 +97,8 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_temperature()
 extern u8g2gl_label& ui_main_reading;
 
 // --- Project ---

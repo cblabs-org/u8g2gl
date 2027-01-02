@@ -160,6 +160,7 @@ export {
   LOOKS_TABLE,
   RUNTIME_HANDLER_FUNCTION,
   subjectIdentifier,
+  subjectGetterIdentifier,
   subjectSetterIdentifier,
   seriesAdderIdentifier,
   seriesClearerIdentifier,

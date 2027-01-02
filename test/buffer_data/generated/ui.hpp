@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 99160d2f172ab406-d1e
+// fingerprint: 2356481d12d11df8-d48
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -88,7 +88,9 @@ uint32_t ui_screen_board_tick(uint32_t now_ms);
 void ui_screen_board_render(U8G2& display);
 extern u8g2gl_screen ui_screen_board;
 // Its named objects, each bound to its static in ui_screen_board.cpp:
+// <tw_buffer_probe>
 extern tw_buffer_probe& ui_board_wide;
+// <tw_buffer_probe>
 extern tw_buffer_probe& ui_board_plain;
 
 // --- Project ---

@@ -43,6 +43,8 @@ export interface HarnessCallback {
   readonly callback: string;
   /** The target's index in the then-active screen's object array. */
   readonly object: number;
+  /** For a function a screen names: that screen, and no object. */
+  readonly screen?: string;
   readonly trigger: string;
 }
 

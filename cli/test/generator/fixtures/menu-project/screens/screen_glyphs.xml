@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<screen name="glyphs">
+<screen name="glyphs" on_open="note_screen">
     <view>
         <!-- Its captions are the names of the enum subject's values. -->
         <u8g2gl_icon_menu name="modes" x="0" y="0" width="128" height="40" font="u8g2_font_5x7_tr"

@@ -76,8 +76,10 @@ static uint32_t now_ms() {
 
 #include "samples/fixed_text.inc"
 #include "samples/built_text.inc"
+#include "samples/read_value.inc"
 #include "samples/move.inc"
 #include "samples/hide.inc"
+#include "samples/screen_functions.inc"
 #include "samples/alert.inc"
 #include "samples/font_style.inc"
 #include "samples/frame_style.inc"
@@ -222,6 +224,21 @@ TEST_F(CppGuideRecipe, AButtonTakesTheSameBufferAgain) {
     EXPECT_NE(frame(), one);
     ui_main_details.set_text("Details");
     EXPECT_EQ(frame(), designed_);
+}
+
+TEST_F(CppGuideRecipe, AValueIsReadBackAsItWasSet) {
+    ui_set_temperature(20);
+    one_degree_warmer();
+    EXPECT_EQ(ui_get_temperature(), 21);
+}
+
+TEST_F(CppGuideRecipe, AScreensFunctionsStartAndStopTheReading) {
+    ui_set_progress(50);
+    start_reading(ui_screen_details);
+    EXPECT_TRUE(reading);
+    EXPECT_EQ(ui_get_progress(), 0);
+    stop_reading(ui_screen_details);
+    EXPECT_FALSE(reading);
 }
 
 TEST_F(CppGuideRecipe, MovedAndResizedFromTheTopLeftOfTheScreen) {

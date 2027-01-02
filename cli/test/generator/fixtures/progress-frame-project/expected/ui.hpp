@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 7969c67b2856aa0c-f99
+// fingerprint: e793a5b3b79e4ba3-1016
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -93,10 +93,15 @@ uint32_t ui_screen_progress_frame_tick(uint32_t now_ms);
 void ui_screen_progress_frame_render(U8G2& display);
 extern u8g2gl_screen ui_screen_progress_frame;
 // Its named objects, each bound to its static in ui_screen_progress_frame.cpp:
+// <u8g2gl_progress_bar>
 extern u8g2gl_progress_bar& ui_progress_frame_framed;
+// <u8g2gl_progress_bar>
 extern u8g2gl_progress_bar& ui_progress_frame_framed_written;
+// <u8g2gl_progress_bar>
 extern u8g2gl_progress_bar& ui_progress_frame_unframed;
+// <u8g2gl_progress_bar>
 extern u8g2gl_progress_bar& ui_progress_frame_thin;
+// <u8g2gl_progress_bar>
 extern u8g2gl_progress_bar& ui_progress_frame_labelled;
 
 // --- Project ---

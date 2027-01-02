@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 37767441ae29eb33-1500
+// fingerprint: 899f499147de70ed-1513
 
 #include "ui.hpp"
 
@@ -78,11 +78,14 @@ void ui_screen_images_init() {
 }
 
 // --- activate / deactivate ---
-// Nothing to do: u8g2gl_set_active_screen() marks the new screen dirty and
-// gives focus to its ring's first visible, enabled member.
-void ui_screen_images_activate() {}
+// Each calls the function the screen names for it, which the application defines.
+void ui_screen_images_activate() {
+    note_screen(ui_screen_images);
+}
 
-void ui_screen_images_deactivate() {}
+void ui_screen_images_deactivate() {
+    note_screen(ui_screen_images);
+}
 
 // --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_images_tick(uint32_t now_ms) {

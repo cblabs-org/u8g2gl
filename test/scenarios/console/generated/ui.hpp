@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: f6aac2de1afb59ae-eb5
+// fingerprint: 51a75ce2f1a19ef2-f72
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -63,8 +63,9 @@ bool ui_display_matches(U8G2& display);
 
 // --- Subjects ---
 
-// boot_status (string)
+// boot_status (string): copied when set
 extern u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_boot_status;
+inline const char* ui_get_boot_status() { return ui_subject_boot_status.get(); }
 void ui_set_boot_status(const char* value);
 
 // --- Styles ---
@@ -96,6 +97,8 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_log>. Set these through their values, not here:
+//   line: ui_set_boot_status()
 extern u8g2gl_log& ui_main_log_1;
 
 // --- Project ---

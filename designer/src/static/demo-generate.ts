@@ -93,6 +93,7 @@ export type GenerationOutcome =
       readonly model: ProjectModel;
       /** The `<event_cb>` functions the application must define. */
       readonly callbacks: readonly string[];
+      readonly screenCallbacks: readonly string[];
       readonly outputDir: string;
       readonly files: readonly GeneratedFile[];
       readonly warnings: number;
@@ -212,8 +213,8 @@ export async function generateProject(files: ProjectBytes, generatorVersion: str
     const diagnostics = widgetErrors.length === 0 ? result.diagnostics : [...result.diagnostics, ...widgetErrors].sort(compareDiagnostics);
     return { ok: false, errors, diagnostics };
   }
-  const { callbacks } = projectInputOf(result.realised);
-  return { ok: true, model: loaded.model, callbacks, outputDir: outputDirOf(loaded.model.project), files: result.files, warnings: result.warnings };
+  const { callbacks, screenCallbacks } = projectInputOf(result.realised);
+  return { ok: true, model: loaded.model, callbacks, screenCallbacks, outputDir: outputDirOf(loaded.model.project), files: result.files, warnings: result.warnings };
 }
 
 /**

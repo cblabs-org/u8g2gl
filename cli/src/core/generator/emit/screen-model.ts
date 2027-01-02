@@ -916,6 +916,8 @@ export interface ProjectInput {
   readonly hasInput: boolean;
   /** Every `<event_cb>` callback, once each, in first-use order. */
   readonly callbacks: readonly string[];
+  /** Every function a screen's `on_open` or `on_close` names, once each, in first-use order. */
+  readonly screenCallbacks: readonly string[];
 }
 
 /**
@@ -939,7 +941,8 @@ export function projectInputOf(realised: readonly RealisedScreen[] | undefined):
       }
     }
   }
-  return { hasInput, callbacks };
+  const named = (realised ?? []).flatMap(({ screen }) => (screen.callbacks ?? []).map(({ name }) => name));
+  return { hasInput, callbacks, screenCallbacks: [...new Set(named)] };
 }
 
 /** One layout + C++ widget on the screen, and the objects its base class points at. */

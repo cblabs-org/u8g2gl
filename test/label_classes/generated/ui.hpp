@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 48d65fd55360e8e6-10d9
+// fingerprint: f2b95346b13cdcfd-1197
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -102,17 +102,29 @@ uint32_t ui_screen_labels_tick(uint32_t now_ms);
 void ui_screen_labels_render(U8G2& display);
 extern u8g2gl_screen ui_screen_labels;
 // Its named objects, each bound to its static in ui_screen_labels.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_labels_clipped;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_labels_dotted;
+// <u8g2gl_label>
 extern u8g2gl_scroll_label& ui_labels_scrolled;
+// <u8g2gl_label>
 extern u8g2gl_scroll_label& ui_labels_circled;
+// <card>
 extern u8g2gl_obj& ui_labels_card;
+// <wd_still>
 extern wd_still& ui_labels_still;
+// <wd_news>
 extern wd_news& ui_labels_news;
+// <wd_plate>
 extern wd_plate& ui_labels_plate;
+// <wd_tape>
 extern wd_tape& ui_labels_tape;
+// <u8g2gl_label>
 extern u8g2gl_turned_label& ui_labels_side;
+// <u8g2gl_label>
 extern u8g2gl_turned_scroll_label& ui_labels_wide;
+// <u8g2gl_label>
 extern u8g2gl_wrap_label& ui_labels_wrapped;
 
 // --- Project ---

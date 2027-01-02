@@ -53,6 +53,7 @@ show the controls, the gauges, the charts and an icon menu:
 | `08_Gauges` | None: a dashboard of gauges, with no controls to wire |
 | `09_Charts` | None: a heartbeat, a temperature and a music equalizer |
 | `10_IconMenu` | None: a menu of icons that opens four screens, one with page dots |
+| `11_AskAQuestion` | [Ask a question and act on the answer](../tutorials/05-ask-a-question.md) |
 
 Open one, change its pins to the ones you wired, choose your board and press
 **Verify**. The comment at the top says which display it is for. To change what

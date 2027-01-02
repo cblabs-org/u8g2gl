@@ -1243,13 +1243,16 @@ More: [events](attributes.md#events).
 
 `U8G2GL_INVALID_CALLBACK`, an error.
 
-A `callback` cannot be the name of a C++ function.
+A `callback`, or a screen's `on_open` or `on_close`, cannot be the name of a C++
+function, or one name is used for both kinds.
 
 **Common cause:** a hyphen or a space (`on-press`), brackets after the name
 (`on_press()`), a C++ keyword, a start of `u8g2gl_`, or an empty name.
 
 **Fix:** use letters, digits and `_`, not starting with a digit:
-`callback="on_press"`. Your firmware defines the function under that name.
+`callback="on_press"`. Your firmware defines the function under that name. An
+event's function and a screen's take different arguments, so give them
+different names.
 
 More: [events](attributes.md#events).
 

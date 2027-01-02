@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: dbbc2824cbaea47e-1a84
+// fingerprint: c19c1442e0c988e9-207f
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,10 +65,12 @@ bool ui_display_matches(U8G2& display);
 
 // wifi_enabled (bool)
 extern u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled;
+inline bool ui_get_wifi_enabled() { return ui_subject_wifi_enabled.get(); }
 void ui_set_wifi_enabled(bool value);
 
 // level (int)
 extern u8g2gl_subject_int_n<7> ui_subject_level;
+inline int32_t ui_get_level() { return ui_subject_level.get(); }
 void ui_set_level(int32_t value);
 
 // fan (enum, held as an int: the index of its value)
@@ -78,6 +80,7 @@ enum ui_fan_t : int32_t {
     UI_FAN_HIGH = 2,
 };
 extern u8g2gl_subject_int_n<3> ui_subject_fan;
+inline ui_fan_t ui_get_fan() { return static_cast<ui_fan_t>(ui_subject_fan.get()); }
 void ui_set_fan(ui_fan_t value);
 
 // --- Styles ---
@@ -121,9 +124,17 @@ uint32_t ui_screen_choices_tick(uint32_t now_ms);
 void ui_screen_choices_render(U8G2& display);
 extern u8g2gl_screen ui_screen_choices;
 // Its named objects, each bound to its static in ui_screen_choices.cpp:
+// <u8g2gl_selector>. Set these through their values, not here:
+//   value: ui_set_fan()
 extern u8g2gl_selector& ui_choices_sel_fan;
+// <u8g2gl_radio>. Set these through their values, not here:
+//   value: ui_set_fan()
 extern u8g2gl_radio& ui_choices_rb_auto;
+// <u8g2gl_radio>. Set these through their values, not here:
+//   value: ui_set_fan()
 extern u8g2gl_radio& ui_choices_rb_high;
+// <u8g2gl_list>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_list& ui_choices_ls_level;
 
 // screen 'panel'
@@ -134,15 +145,32 @@ uint32_t ui_screen_panel_tick(uint32_t now_ms);
 void ui_screen_panel_render(U8G2& display);
 extern u8g2gl_screen ui_screen_panel;
 // Its named objects, each bound to its static in ui_screen_panel.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_panel_title;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_panel_lbl_wifi;
+// <u8g2gl_switch>. Set these through their values, not here:
+//   value: ui_set_wifi_enabled()
 extern u8g2gl_switch& ui_panel_sw_wifi;
+// <u8g2gl_slider>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_slider& ui_panel_sl_level;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_spinbox& ui_panel_sp_level;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_panel_btn_back;
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_gauge& ui_panel_g_needle;
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_gauge& ui_panel_g_line;
+// <u8g2gl_gauge>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_gauge& ui_panel_g_arc;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_level()
 extern u8g2gl_range_bar& ui_panel_bar_level;
 
 // screen 'settings'
@@ -153,11 +181,19 @@ uint32_t ui_screen_settings_tick(uint32_t now_ms);
 void ui_screen_settings_render(U8G2& display);
 extern u8g2gl_screen ui_screen_settings;
 // Its named objects, each bound to its static in ui_screen_settings.cpp:
+// <u8g2gl_button>
 extern u8g2gl_button& ui_settings_btn_display;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_settings_lbl_wifi;
+// <u8g2gl_switch>. Set these through their values, not here:
+//   value: ui_set_wifi_enabled()
 extern u8g2gl_switch& ui_settings_sw_wifi;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_settings_btn_reset;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_settings_lbl_about;
+// <u8g2gl_checkbox>. Set these through their values, not here:
+//   value: ui_set_wifi_enabled()
 extern u8g2gl_checkbox& ui_settings_chk_wifi;
 
 // --- Input ---

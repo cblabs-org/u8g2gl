@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: b662b85454f7aa2b-1007
+// fingerprint: 0b218a56aa1c5c58-110b
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -67,6 +67,7 @@ bool ui_display_matches(U8G2& display);
 
 // latest (int)
 extern u8g2gl_subject_int_n<1> ui_subject_latest;
+inline int32_t ui_get_latest() { return ui_subject_latest.get(); }
 void ui_set_latest(int32_t value);
 
 // outside (series)
@@ -112,8 +113,13 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_trace>. Set these through their values, not here:
+//   readings: ui_set_outside()
 extern wd_trace& ui_home_line;
+// <wd_trace>. Set these through their values, not here:
+//   readings: ui_set_spectrum()
 extern wd_trace& ui_home_bands;
+// <wd_panel>
 extern u8g2gl_obj& ui_home_panel;
 
 // --- Project ---

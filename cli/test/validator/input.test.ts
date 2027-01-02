@@ -333,3 +333,36 @@ describe('Pass 11: focus rings and events (§12)', () => {
     expect(summary(project, 'error').some((line) => line.includes('ui_dispatch'))).toBe(true);
   });
 });
+
+describe("Pass 11: a screen's own functions (§12.4)", () => {
+  /** A project on `schema` with one screen whose root has `attributes`. */
+  const withScreen = (attributes: string, schema = '1.2', body = OTHER_OK): ValidateInput => ({
+    ...inputWith([]),
+    project: parseProjectFile(PROJECT_XML.replace('schema="1.0"', `schema="${schema}"`), 'u8g2gl.xml').value!,
+    screens: [parseScreenFile(screenXml('home', body).replace('name="home"', `name="home" ${attributes}`), 'screens/screen_home.xml').value!],
+  });
+  const reported = (project: ValidateInput): string[] =>
+    validate({ ...project, refusalPolicy: 'warning' }).diagnostics.map((d) => `${d.code} ${d.offendingText ?? ''} ${d.line}:${d.column}`);
+
+  it('takes either or both, and one function for both', () => {
+    expect(reported(withScreen('on_open="start" on_close="stop"'))).toEqual([]);
+    expect(reported(withScreen('on_open="both" on_close="both"'))).toEqual([]);
+  });
+
+  it('refuses a name that is not one, where it is written', () => {
+    expect(reported(withScreen('on_open="start-scan"'))).toEqual(['U8G2GL_INVALID_CALLBACK start-scan 1:30']);
+    expect(reported(withScreen('on_close=""'))).toEqual(['U8G2GL_INVALID_CALLBACK on_close 1:31']);
+    expect(reported(withScreen('on_open="u8g2gl_tick"'))).toHaveLength(1);
+  });
+
+  it("refuses one that is an event's too, which takes other arguments", () => {
+    const body = [button('go', 0, '<event_cb callback="start" />'), ring(['go'])].join('\n');
+    const [found, ...rest] = validate({ ...withScreen('on_open="start"', '1.2', body), refusalPolicy: 'warning' }).diagnostics;
+    expect(rest).toEqual([]);
+    expect(found?.message).toContain("is an <event_cb>'s too");
+  });
+
+  it('is new in schema 1.2', () => {
+    expect(reported(withScreen('on_open="start"', '1.1'))).toEqual([expect.stringContaining('NEWER_SCHEMA_REQUIRED on_open')]);
+  });
+});

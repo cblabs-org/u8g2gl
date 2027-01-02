@@ -241,7 +241,7 @@ void loop() {
 }
 ```
 
-`generate` made a `ui_set_<subject>()` for each subject. Call them as often as you like. Call `ui_handler()`
+`generate` made a `ui_set_<subject>()` and a `ui_get_<subject>()` for each subject. Call them as often as you like. Call `ui_handler()`
 every time round `loop()`, and do not `delay()`: it draws, scrolls text and runs
 the clock.
 
@@ -475,6 +475,8 @@ void loop() {
 - **A screen with no `<focus_ring>` ignores every button.** List each item in
   order. Every screen has its own, the second one included.
 - Every `callback` in the XML must be a function in your sketch, or it does not link.
+  So must `on_open` and `on_close` on a `<screen>`, as `void name(u8g2gl_screen&)`:
+  they run as it opens and closes. Never wait in one.
 - To change screens from C++, call `u8g2gl_screen_load(&ui_screen_running)`, which
   remembers the way back, or `u8g2gl_screen_back()`.
 

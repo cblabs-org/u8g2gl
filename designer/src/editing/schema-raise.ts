@@ -25,6 +25,7 @@
 import { applyEdits, parseCst, replaceAttributeValue, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
+import { SCREEN_CALLBACK_ATTRIBUTES, SCREEN_CALLBACKS_SINCE } from '@u8g2gl/core/schema/screen.js';
 import { PROJECT_VOCABULARY } from '@u8g2gl/core/schema/project-vocabulary.js';
 import { attributeSince, elementSince, subjectSince } from '@u8g2gl/core/validator/newer-attributes.js';
 import { GLOBALS_PATH } from '../forms/globals-file';
@@ -58,6 +59,9 @@ export class UndoGroup {
 //   manifests — every element's manifest
 function wordsOf(element: CstElement, file: string, manifests: ManifestRegistry): readonly (string | undefined)[] {
   if (file === GLOBALS_PATH) return PROJECT_VOCABULARY.filter((known) => known.file === file && known.tag === element.name).map((known) => known.since);
+  if (element.name === 'screen') {
+    return element.attributes.some(({ name }) => SCREEN_CALLBACK_ATTRIBUTES.some(({ attribute }) => attribute === name)) ? [SCREEN_CALLBACKS_SINCE] : [];
+  }
   const type = element.name === 'bind' ? element.attributes.find((attribute) => attribute.name === 'type')?.value : undefined;
   if (type !== undefined) return [subjectSince(type)];
   const manifest = manifests.get(element.name);
@@ -115,6 +119,7 @@ export function schemaRaise(
   // --- Step 1: Only a change that writes a newer word can need it ---
   const newer = new Set([
     ...PROJECT_VOCABULARY.filter((known) => known.since !== undefined).map((known) => known.tag),
+    ...SCREEN_CALLBACK_ATTRIBUTES.map(({ attribute }) => attribute),
     ...manifests.tags.flatMap((tag) => {
       const manifest = manifests.get(tag);
       if (manifest === undefined) return [];

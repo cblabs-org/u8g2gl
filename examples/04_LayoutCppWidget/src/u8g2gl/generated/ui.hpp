@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 4f034ebe3d59a8e2-113e
+// fingerprint: cda25ada0a4f99ef-1162
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -96,7 +96,9 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_label_8;
+// <wd_zone_list>
 extern wd_zone_list& ui_main_zone_list_1;
 // zone_list_1 <data name="zones">: begin(), add_row() per row (the widget's add_zone()), commit()
 struct ui_main_zone_list_1_zones_t {

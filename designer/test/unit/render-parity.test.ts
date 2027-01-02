@@ -223,7 +223,9 @@ class Designer {
     const { loop } = this.workspace;
     expect(loop.startPreview()).toBe(true);
     for (let moves = 0; moves < 20 && loop.preview.get()?.focused !== element; moves++) loop.dispatch(BUTTON_NEXT);
-    expect(loop.preview.get()).toMatchObject({ focused: element, depth: 0, callbacks: [] });
+    // Moving focus calls nothing: at most, opening the screen called its own function.
+    const callbacks = loop.preview.get()?.callbacks.filter(({ trigger }) => trigger !== 'open');
+    expect({ ...loop.preview.get(), callbacks }).toMatchObject({ focused: element, depth: 0, callbacks: [] });
     this.page.frame(1);
     const frames = this.firstAndLater(1);
     loop.stopPreview();

@@ -39,6 +39,7 @@
  *
  * Defined by the harness, called by the screen table unit's callbacks:
  * - u8g2gl_harness_record_callback(): One reached callback, for runEvents()
+ * - u8g2gl_harness_record_screen_callback(): One reached screen function
  *
  * Defined by the generated firmware code (§13.7):
  * - ui_init():                      The one call an application makes at boot
@@ -82,6 +83,14 @@ extern const uint16_t u8g2gl_harness_time_subject_count;
  * @param trigger  What fired it.
  */
 void u8g2gl_harness_record_callback(const char* callback, u8g2gl_obj& target, u8g2gl_trigger_t trigger);
+
+/**
+ * @brief Records that a function a screen names was reached (§12.4), for runEvents().
+ *
+ * @param callback The function's name.
+ * @param screen   The screen it was given.
+ */
+void u8g2gl_harness_record_screen_callback(const char* callback, const u8g2gl_screen& screen);
 
 // The generated firmware target's boot entry point (§13.7). Declared here,
 // not through the project's ui.hpp, so the harness compiles once for every

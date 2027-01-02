@@ -31,6 +31,7 @@
  * - screenTableUnit():     The unit's C++ text
  */
 
+import { SCREEN_CALLBACK_ATTRIBUTES } from '../../../core/schema/screen.js';
 import { screenDescriptorIdentifier } from '../../../core/resolver/index.js';
 
 /** The table unit's file name, beside the generated firmware code's objects. */
@@ -43,6 +44,8 @@ export interface SceneLayout {
   readonly screens: readonly string[];
   /** Every `<event_cb>` callback the screens name, once each, in first-use order. */
   readonly callbacks: readonly string[];
+  /** Every function a screen names for opening or closing, likewise (§12.4). */
+  readonly screenCallbacks: readonly string[];
   /** Per screen, in `screens` order, each object's element name by object index. */
   readonly objects: readonly (readonly string[])[];
 }
@@ -84,6 +87,14 @@ function sceneCallbacks(screens: readonly unknown[]): string[] {
   return callbacks;
 }
 
+// sceneScreenCallbacks
+// The functions a scene's screens name for opening and closing, likewise.
+//   screens — the scene's `screens`
+function sceneScreenCallbacks(screens: readonly unknown[]): string[] {
+  const names = screens.flatMap((screen) => SCREEN_CALLBACK_ATTRIBUTES.map(({ attribute }) => (screen as Record<string, unknown>)[attribute]));
+  return [...new Set(names.filter((name): name is string => typeof name === 'string'))];
+}
+
 /**
  * @brief The screens and display of a scene description.
  *
@@ -118,6 +129,7 @@ export function readSceneLayout(sceneJson: string): SceneLayout | undefined {
     display: { width, height },
     screens: names,
     callbacks: sceneCallbacks(screens as unknown[]),
+    screenCallbacks: sceneScreenCallbacks(screens as unknown[]),
     objects: (screens as unknown[]).map(sceneObjects),
   };
 }
@@ -162,6 +174,17 @@ export function screenTableUnit(layout: SceneLayout, uiInclude = 'ui.hpp'): stri
           ...layout.callbacks.flatMap((callback) => [
             `void ${callback}(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {`,
             `    u8g2gl_harness_record_callback(${cString(callback)}, target, trigger);`,
+            '}',
+          ]),
+        ]),
+    ...(layout.screenCallbacks.length === 0
+      ? []
+      : [
+          '',
+          "// The functions the project's screens name for opening and closing, likewise.",
+          ...layout.screenCallbacks.flatMap((callback) => [
+            `void ${callback}(u8g2gl_screen& screen) {`,
+            `    u8g2gl_harness_record_screen_callback(${cString(callback)}, screen);`,
             '}',
           ]),
         ]),

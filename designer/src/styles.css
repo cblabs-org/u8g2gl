@@ -560,9 +560,9 @@ button { font: inherit; color: inherit; }
 .editor-loading { margin: 12px; color: var(--text-dim); font-size: 12px; }
 
 /* The canvas toolbar's input preview (§12). */
-.input-preview { display: inline-flex; align-items: center; gap: 4px; }
+.input-preview { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-items: center; gap: 4px; }
 .input-preview-state { color: var(--text-dim); font-size: 11px; }
-.input-preview-callbacks { font-size: 11px; font-family: var(--mono, monospace); }
+.input-preview-callbacks { min-width: 0; overflow-wrap: anywhere; font-size: 11px; font-family: var(--mono, monospace); }
 
 /* The Explorer's New widget… and its form (ui_spec §7.2). */
 /* New screen… and New widget… (ui/new-screen-form.tsx, ui/new-widget-form.tsx): side by side, a form taking the row. */

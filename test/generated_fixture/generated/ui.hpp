@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 5772ac3b3bf1c0fc-1870
+// fingerprint: da3f73e08ad46ebb-1cd4
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -63,36 +63,44 @@ bool ui_display_matches(U8G2& display);
 
 // --- Subjects ---
 
-// station_name (string)
+// station_name (string): at most 16 bytes, copied when set
 extern u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
+inline const char* ui_get_station_name() { return ui_subject_station_name.get(); }
 void ui_set_station_name(const char* value);
 
-// service_message (string)
+// service_message (string): at most 32 bytes, copied when set
 extern u8g2gl_subject_string_n<32, 1> ui_subject_service_message;
+inline const char* ui_get_service_message() { return ui_subject_service_message.get(); }
 void ui_set_service_message(const char* value);
 
 // wifi_connected (bool)
 extern u8g2gl_subject_bool_n<2> ui_subject_wifi_connected;
+inline bool ui_get_wifi_connected() { return ui_subject_wifi_connected.get(); }
 void ui_set_wifi_connected(bool value);
 
-// system_time (time)
+// system_time (time): Unix seconds
 extern u8g2gl_subject_time_n<1> ui_subject_system_time;
+inline uint32_t ui_get_system_time() { return ui_subject_system_time.get(); }
 void ui_set_system_time(uint32_t epoch_secs);
 
 // level (int)
 extern u8g2gl_subject_int_n<1> ui_subject_level;
+inline int32_t ui_get_level() { return ui_subject_level.get(); }
 void ui_set_level(int32_t value);
 
 // show_panel (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_show_panel;
+inline bool ui_get_show_panel() { return ui_subject_show_panel.get(); }
 void ui_set_show_panel(bool value);
 
 // knob_x (int)
 extern u8g2gl_subject_int_n<2> ui_subject_knob_x;
+inline int32_t ui_get_knob_x() { return ui_subject_knob_x.get(); }
 void ui_set_knob_x(int32_t value);
 
 // temperature (int)
 extern u8g2gl_subject_int_n<1> ui_subject_temperature;
+inline int32_t ui_get_temperature() { return ui_subject_temperature.get(); }
 void ui_set_temperature(int32_t value);
 
 // --- Styles ---
@@ -136,13 +144,22 @@ uint32_t ui_screen_bounds_tick(uint32_t now_ms);
 void ui_screen_bounds_render(U8G2& display);
 extern u8g2gl_screen ui_screen_bounds;
 // Its named objects, each bound to its static in ui_screen_bounds.cpp:
+// <slider>
 extern u8g2gl_obj& ui_bounds_track;
+// <u8g2gl_xbm>
 extern u8g2gl_xbm& ui_bounds_logo;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_temperature()
 extern u8g2gl_label& ui_bounds_temp;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_bounds_own_font;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_bounds_override;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_bounds_caps;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_bounds_bdf_4x6;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_bounds_bdf_arrow;
 
 // screen 'gauges'
@@ -153,7 +170,10 @@ uint32_t ui_screen_gauges_tick(uint32_t now_ms);
 void ui_screen_gauges_render(U8G2& display);
 extern u8g2gl_screen ui_screen_gauges;
 // Its named objects, each bound to its static in ui_screen_gauges.cpp:
+// <panel>. Set these through their values, not here:
+//   hidden: ui_set_show_panel()
 extern u8g2gl_obj& ui_gauges_panel;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_gauges_ghost;
 
 // screen 'home'
@@ -164,7 +184,10 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <status_bar>
 extern u8g2gl_obj& ui_home_bar;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_service_message()
 extern u8g2gl_label& ui_home_msg;
 
 // --- Project ---

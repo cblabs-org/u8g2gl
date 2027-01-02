@@ -55,7 +55,7 @@ import { retiredAttribute, retiredValue } from '../schema/file-vocabulary.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
-import { newerAttributes, newerDeclarations } from './newer-attributes.js';
+import { newerAttributes, newerDeclarations, newerScreenCallbacks } from './newer-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -801,7 +801,7 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
     const own = [...manifests.declaredWidgets, ...manifests.declaredComposites].filter(
       (manifest) => manifests.get(manifest.name)?.origin !== 'framework',
     );
-    diagnostics.push(...newerDeclarations(input.globals, own, project.schema));
+    diagnostics.push(...newerDeclarations(input.globals, own, project.schema), ...newerScreenCallbacks(input.screens ?? [], project.schema));
   }
 
   // Which elements declare a binding attribute, or its format companion, for

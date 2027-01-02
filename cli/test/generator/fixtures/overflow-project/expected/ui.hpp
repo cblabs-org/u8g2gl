@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 46b144dfd84b528f-efd
+// fingerprint: 403fdd4f045952c2-f43
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -94,9 +94,13 @@ uint32_t ui_screen_overflow_tick(uint32_t now_ms);
 void ui_screen_overflow_render(U8G2& display);
 extern u8g2gl_screen ui_screen_overflow;
 // Its named objects, each bound to its static in ui_screen_overflow.cpp:
+// <u8g2gl_obj>
 extern u8g2gl_obj& ui_overflow_panel;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_overflow_boxed;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_overflow_spilling;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_overflow_loose;
 
 // --- Project ---

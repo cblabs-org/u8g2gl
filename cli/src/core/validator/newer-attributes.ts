@@ -21,12 +21,14 @@
  * - newerAttributes(): An error for each word on an element newer than the project's schema
  * - subjectSince():    The schema version that added a kind of subject
  * - newerDeclarations(): The same for the subjects a project declares and its widgets bind
+ * - newerScreenCallbacks(): The same for the functions its screens name
  */
 
 import type { EffectiveManifest, ManifestRegistry } from '../manifest/manifest-registry.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { Globals } from '../schema/globals.js';
+import { SCREEN_CALLBACKS_SINCE, type Screen } from '../schema/screen.js';
 import { vocabularyElement } from '../schema/project-vocabulary.js';
 import type { PropDef, WidgetManifest } from '../schema/widget-manifest.js';
 import type { WidgetNode } from '../schema/widget-node.js';
@@ -156,4 +158,18 @@ export function newerAttributes(
     const what = prop.since === undefined ? `${prop.name}="${String(value)}"` : `'${prop.name}'`;
     return isNewer(since) ? [newerError(`${what} on <${node.tag}>`, since, declared, prop.name, loc)] : [];
   });
+}
+
+/**
+ * @brief One error for each function a screen names in a project whose schema
+ *        has none.
+ *
+ * @param screens  The project's screens.
+ * @param declared The project's `schema`, as written.
+ */
+export function newerScreenCallbacks(screens: readonly Screen[], declared: string): Diagnostic[] {
+  if (!newerThan(declared)(SCREEN_CALLBACKS_SINCE)) return [];
+  return screens.flatMap((screen) =>
+    (screen.callbacks ?? []).map(({ attribute, loc }) => newerError(`'${attribute}' on <screen>`, SCREEN_CALLBACKS_SINCE, declared, attribute, loc)),
+  );
 }

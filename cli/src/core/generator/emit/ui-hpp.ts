@@ -85,17 +85,19 @@ import {
   screenDescriptorIdentifier,
   screenFunctionIdentifier,
   SCREEN_FUNCTIONS,
+  subjectSetterIdentifier,
 } from '../../resolver/index.js';
 import { GENERATED_CONFIG_HEADER } from './generated-config.js';
 import { fontDeclarations } from './fonts.js';
 import { imageDeclarations, PROGMEM_MACRO } from './images.js';
 import { LOOKS_TABLE } from './looks.js';
 import { styleIdentifiers } from './styles.js';
-import { SERIES_HEADERS, SUBJECTS_INIT_FUNCTION, subjectDeclarations, subjectEnumLines } from './subjects.js';
+import { SERIES_HEADERS, SUBJECTS_INIT_FUNCTION, headerFunctionLine, subjectDeclarations, subjectEnumLines } from './subjects.js';
 import { includeBlock, section, type DisplayContract, type EmittedUnit, type ProjectEmitInput } from './unit.js';
 import { elementHandles, projectInputOf, type ElementHandle } from './screen-model.js';
 import { UI_DISPATCH_FUNCTION } from '../../schema/input-model.js';
 import { FACADE_HEADERS, facadeDeclaration, facadeOf } from './facades.js';
+import type { SubjectDecl } from '../../schema/globals.js';
 import { compareCodeUnits } from '../../order.js';
 
 /** §13.7's umbrella header. */
@@ -202,6 +204,31 @@ const SCREEN_SIGNATURES: Readonly<Record<string, { readonly returns: string; rea
   render: { returns: 'void', params: 'U8G2& display' },
 };
 
+// What a value's comment adds to its type, where the type leaves a question.
+const SUBJECT_NOTES: Partial<Record<SubjectDecl['type'], (subject: SubjectDecl) => string>> = {
+  string: ({ maxLen }) => `: ${maxLen === undefined ? '' : `at most ${maxLen} bytes, `}copied when set`,
+  time: () => ': Unix seconds',
+};
+
+// handleNote
+// The comment over a handle: its element, and what it follows. A property with
+// a binding is overwritten by its value, or ignored while it has one, so a
+// sketch that sets it here sees nothing and is told where to set it instead.
+//   handle — the handle
+function handleNote({ element }: ElementHandle): readonly string[] {
+  const followed = new Map<string, string[]>();
+  for (const binding of element.bindings) {
+    const what = binding.kind === 'flag' ? (binding.flag ?? '') : binding.attribute.replace(/^bind_/, '');
+    const setter = subjectSetterIdentifier(binding.subject);
+    const list = followed.get(setter) ?? [];
+    if (!list.includes(what)) list.push(what);
+    followed.set(setter, list);
+  }
+  const tag = `// <${element.element.node.tag}>`;
+  if (followed.size === 0) return [tag];
+  return [`${tag}. Set these through their values, not here:`, ...[...followed].map(([setter, whats]) => `//   ${whats.join(', ')}: ${setter}()`)];
+}
+
 // handlesByScreen
 // Each screen's handles, from the realisation emission was handed; none when
 // it was handed none (the editor target's project units).
@@ -279,9 +306,9 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
       // An enum subject: an int subject holding the index of its value (§8.1).
       lines.push('', `// ${subject.name} (enum, held as an int: the index of its value)`, ...subjectEnumLines(subject));
     } else {
-      lines.push('', `// ${subject.name} (${subject.type})`);
+      lines.push('', `// ${subject.name} (${subject.type})${SUBJECT_NOTES[subject.type]?.(subject) ?? ''}`);
     }
-    lines.push(`extern ${type} ${identifier};`, ...functions.map(({ signature }) => `${signature};`));
+    lines.push(`extern ${type} ${identifier};`, ...functions.map((fn) => headerFunctionLine(fn, identifier)));
   }
 
   // --- Styles (§10) ---
@@ -361,7 +388,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     const own = handles.get(screen) ?? [];
     if (own.length > 0) {
       lines.push(`// Its named objects, each bound to its static in ui_screen_${screen.name}.cpp:`);
-      lines.push(...own.map((handle) => `extern ${handle.className}& ${handle.identifier};`));
+      for (const handle of own) lines.push(...handleNote(handle), `extern ${handle.className}& ${handle.identifier};`);
     }
     // Its collections' facades (§9.2), defined in its unit beside the widgets.
     for (const storage of input.capacities.collections.filter((block) => block.screen === screen.name)) {
@@ -369,8 +396,21 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     }
   }
 
-  // --- Input (§12), only for a project that has a ring or an event ---
   const projectInput = projectInputOf(input.realised);
+  if (projectInput.screenCallbacks.length > 0) {
+    lines.push(
+      '',
+      section('Functions called when a screen opens or closes'),
+      '// The application defines each one; a missing definition is a link error',
+      '// naming it. Opening comes before the first frame, closing before the next',
+      '// screen opens, and coming back to a screen opens it again. The display',
+      '// keeps its old picture until the function returns, so start a long job',
+      '// here and do not wait for it.',
+      ...projectInput.screenCallbacks.map((callback) => `void ${callback}(u8g2gl_screen& screen);`),
+    );
+  }
+
+  // --- Input (§12), only for a project that has a ring or an event ---
   if (projectInput.hasInput) {
     lines.push(
       '',

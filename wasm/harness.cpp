@@ -209,6 +209,25 @@ void u8g2gl_harness_record_callback(const char* callback, u8g2gl_obj& target, u8
                         ",\"trigger\":\"" + fired + "\"}";
 }
 
+// u8g2gl_harness_record_screen_callback
+// Appends one reached screen function to the step being run, as JSON: its name,
+// its screen and whether that opened or closed. One function may serve both, so
+// that is read from the runtime: no screen is active while one closes.
+//   callback — the function's name
+//   screen   — the screen it was given
+void u8g2gl_harness_record_screen_callback(const char* callback, const u8g2gl_screen& screen) {
+    const char* when = u8g2gl_get_active_screen() == &screen ? "open" : "close";
+    const char* name = "";
+    for (uint8_t i = 0; i < u8g2gl_harness_screen_count; ++i) {
+        if (u8g2gl_harness_screens[i].screen == &screen) {
+            name = u8g2gl_harness_screens[i].name;
+        }
+    }
+    s_callbacks_json += s_callbacks_json.empty() ? "" : ",";
+    s_callbacks_json += std::string("{\"callback\":\"") + callback + "\",\"object\":-1,\"screen\":\"" + name +
+                        "\",\"trigger\":\"" + when + "\"}";
+}
+
 extern "C" {
 
 /** @brief How many screens the project has. */
@@ -293,7 +312,8 @@ int runScreen(int index, const uint32_t* times_ms, int count) {
  * Frame 0 is the boot frame; frame i + 1 follows event i, dispatched as
  * ui_dispatch() does, through the runtime's u8g2gl_dispatch(). Each frame
  * keeps the screen then active (getStepScreen()) and the callbacks its event
- * reached (getStepCallbacks()); frame 0's are the boot screen and none.
+ * reached (getStepCallbacks()); frame 0's are the boot screen and the function it
+ * names for opening, if any.
  *
  * @param index  The screen, as getScreenName() numbers them.
  * @param events u8g2gl_event_t values; the caller's memory.
@@ -312,6 +332,7 @@ int runEvents(int index, const uint32_t* events, int count, uint32_t every_ms) {
         s_last_error = "no events given";
         return 0;
     }
+    s_callbacks_json.clear();
     if (!boot(index)) {
         return 0;
     }
@@ -322,7 +343,7 @@ int runEvents(int index, const uint32_t* events, int count, uint32_t every_ms) {
     s_step_callbacks.clear();
     keep_frame();
     s_step_screens.push_back(active_screen_index());
-    s_step_callbacks.emplace_back("[]");
+    s_step_callbacks.push_back("[" + s_callbacks_json + "]");  // The boot screen's own function
     for (int i = 0; i < count; ++i) {
         s_callbacks_json.clear();
         s_now_ms += every_ms;
