@@ -335,7 +335,7 @@ export function parseWidgetManifest(
     ...(range !== undefined ? { range } : {}),
     ...(constant !== undefined ? { constant } : {}),
     ...(choice !== undefined ? { choice } : {}),
-    ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
+    ...(apiEl && mayDeclareVariants ? { ...withValue('since', getAttributeValue(apiEl, 'since')), ...parseStartSize(apiEl) } : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     ...(apiEl ? parseUnused(apiEl) : {}),
@@ -600,6 +600,19 @@ function parsePaletteMetadata(apiEl: RawXmlElement): ParsedPaletteMetadata {
   }
   if (Object.keys(locs).length > 0) parsed.metadataLocs = locs;
   return parsed;
+}
+
+// parseStartSize
+// Reads a framework manifest's `start_width` and `start_height`, the size the
+// designer drops the element at. One not written leaves its field absent.
+//   apiEl — the `<api>` element
+function parseStartSize(apiEl: RawXmlElement): Pick<ApiBlock, 'startWidth' | 'startHeight'> {
+  const width = getAttributeValue(apiEl, 'start_width');
+  const height = getAttributeValue(apiEl, 'start_height');
+  return {
+    ...(width === undefined ? {} : { startWidth: Number(width) }),
+    ...(height === undefined ? {} : { startHeight: Number(height) }),
+  };
 }
 
 // parseIcon

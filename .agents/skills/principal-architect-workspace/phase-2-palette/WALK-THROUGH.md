@@ -16,8 +16,8 @@ two turns and a press moved the target from 5.0 to 6.0, and the selector chose i
    stepper is 16x10: a gauge that size can't be recognised. The author has to guess what it is and
    drag it larger. A selector and a list are fine, because they have a width of their own in
    `designer/src/editing/insert-element.ts`. Every other element without a default size gets
-   `INSERT_SIZE`. **Not fixed: the owner decides.** Suggested: each element's manifest says what
-   size it starts at, so the designer needs no list of names.
+   `INSERT_SIZE`. **Fixed the same day**, when the owner asked: each element's manifest gives the
+   size it starts at (`start_width`, `start_height`).
 2. Binding to a newly declared subject blanks the canvas until you save. That is how the designer
    works for every element, and the message over the canvas says so.
 

@@ -24,7 +24,8 @@
  *                at its manifest default; for a project widget, its first
  *                usage's size, else its content's reach (ui_spec §7.2); for
  *                an element written with a font, that font's height, so its
- *                text shows whole; else {@link INSERT_SIZE}; then every
+ *                text shows whole; for a built-in whose manifest gives a
+ *                starting size, that; else {@link INSERT_SIZE}; then every
  *                prop the manifest marks required, at its default or the
  *                simplest value of its type (`font`: the first global font;
  *                `image`, `style`, `subject`: the first declared, else left
@@ -37,7 +38,7 @@
  *                document (ui_spec §14), as *Browse fonts…* does; globals.xml
  *                is created if the project has none.
  *              - **Options:** an element that chooses from options starts with
- *                {@link INSERT_OPTIONS}, and room to show them.
+ *                {@link INSERT_OPTIONS}, and a list is tall enough for them.
  *              - **Endpoints and radii:** a required `int` the resolver reads
  *                as a point or a length (its extras, not a list of names) is
  *                seeded so the element spans {@link INSERT_SIZE} from the drop
@@ -51,7 +52,7 @@
  *              the siblings' indentation.
  *
  * Exports:
- * - INSERT_SIZE:      The size an inserted element gets with no manifest default
+ * - INSERT_SIZE:      The size an inserted element gets when its manifest gives none
  * - INSERT_OPTIONS:   The options an inserted selector or list starts with
  * - INSERT_POINTS:    The corners an inserted polygon starts with
  * - InsertRequest:    What a drop reads
@@ -77,7 +78,7 @@ import { ProjectModelCache } from '../project/project-model';
 
 /**
  * The size, in device pixels, an inserted element is given on an axis its
- * manifest declares but sets no default for: visible, grabbable by its
+ * manifest gives no default or starting size for: visible, grabbable by its
  * handles, and one 8-pixel tile high. An element written with a font takes the
  * font's height instead.
  */
@@ -89,26 +90,27 @@ export const INSERT_OPTIONS = 'One|Two|Three';
 /** The corners an inserted polygon starts with: a pentagon, for the author to pull about. */
 export const INSERT_POINTS = '8,0 16,6 13,15 3,15 0,6';
 
-/** Room for {@link INSERT_OPTIONS} beside a selector's arrows, in most fonts. */
-const CHOICE_WIDTH = 60;
-
 /** The rows of {@link INSERT_OPTIONS} an inserted list shows, and what each adds to the font's height. */
 const CHOICE_ROWS = 3;
 const CHOICE_ROW_GAP = 2;
 
-// widgetSize
-// The size a project widget dropped on the canvas takes (ui_spec §7.2): its
-// first usage's, so a second instance matches the first; else the reach its
+// startSize
+// The size an element dropped on the canvas takes before its font or image is
+// known (ui_spec §7.2). A built-in's is its manifest's starting size, or
+// INSERT_SIZE on an axis it gives none for. A project widget's is its first
+// usage's, so a second instance matches the first; else the reach its
 // <view>'s content takes in a frame the size of the cap, where content tied to
 // an edge takes the whole of that axis; else INSERT_SIZE on an axis with
-// nothing to measure. Any other element takes INSERT_SIZE.
+// nothing to measure.
 //   tag  — the element dropped
 //   base — the run the drop is planned against
-function widgetSize(tag: string, base: TextPipelineResult): { readonly width: number; readonly height: number } {
+function startSize(tag: string, base: TextPipelineResult): { readonly width: number; readonly height: number } {
   // --- Step 1: Only a project's own widget has usages or content to measure ---
   const { model } = base;
   const manifest = model.manifests.get(tag);
-  if (manifest?.origin !== 'project') return INSERT_SIZE;
+  if (manifest?.origin !== 'project') {
+    return { width: manifest?.api.startWidth ?? INSERT_SIZE.width, height: manifest?.api.startHeight ?? INSERT_SIZE.height };
+  }
 
   // --- Step 2: Its first usage with a resolved size ---
   const display = findOrientedDisplay(base.target, model.catalogue);
@@ -237,7 +239,7 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
 //   name     — its generated name
 //   x, y     — its position in its container
 //   globals  — the project's declarations
-//   size     — the size when the manifest declares no default (widgetSize())
+//   size     — the size when the manifest declares no default (startSize())
 //   assets   — the compiled assets, which a `<bdf>` font's height is read from
 //   images   — the declared images' sizes, which an image element takes
 function attributesFor(
@@ -264,12 +266,11 @@ function attributesFor(
     const image = prop === exactImageProp(manifest.api.props) ? images?.get(value) : undefined;
     if (image !== undefined) ({ width, height } = image);
   }
-  // One that chooses from options starts with some, and room to show them: a
-  // list, which may hold rows instead, all of them.
+  // One that chooses from options starts with some: a list, which may hold rows
+  // instead, is tall enough for all of them.
   const { choice } = manifest.api;
   if (choice?.options !== undefined && manifest.origin !== 'project') {
     required.push([choice.options, INSERT_OPTIONS]);
-    width = CHOICE_WIDTH;
     if (choice.rows !== undefined) height = CHOICE_ROWS * (height + CHOICE_ROW_GAP);
   }
   const attributes: [string, string][] = [['name', name]];
@@ -361,7 +362,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base), request.assets, base.model.imageSizes);
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, startSize(tag, base), request.assets, base.model.imageSizes);
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);
