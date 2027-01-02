@@ -1,7 +1,7 @@
 # Examples
 
 One finished project per [tutorial](../docs/tutorials/), and four that show the
-controls, to run, read or change.
+controls and gauges, to run, read or change.
 
 | Example | What it shows | Display | Tutorial |
 |---|---|---|---|
@@ -40,6 +40,6 @@ u8g2gl generate   # write the C++ again before you build
 ## Keeping them true
 
 Everything in the example folders is written by `node scripts/examples.mjs`, from
-the tutorials and the projects their tests build, or for the last three from
+the tutorials and the projects their tests build, or for the last four from
 [`test/samples/`](../test/samples/). Don't edit it by hand: see
 [how they are held together](../docs/tutorials/README.md#the-finished-examples).

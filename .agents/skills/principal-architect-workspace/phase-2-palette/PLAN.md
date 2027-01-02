@@ -177,3 +177,4 @@ and U8g2 ignores the text direction at double size.
 | 2027-01-01 | Owner merged 2.8 and the selector warning into `next`, and gave the go-ahead for 2.2, 2.7 and 2.3. 2.2 built; pull request into `next` |
 | 2027-01-01 | Owner merged 2.2 into `next`. 2.7 built; pull request into `next` |
 | 2027-01-02 | Owner merged 2.7 into `next`. 2.3 built; pull request into `next` |
+| 2027-01-02 | 2.3 merged into `next`: all eight projects are in. Docs corrected and the [walk-through](WALK-THROUGH.md) done, on `docs/phase-2-release` |

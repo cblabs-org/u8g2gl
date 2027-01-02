@@ -350,8 +350,8 @@ element page. A binding wins over your sketch: see
 subject through `bind_text_fmt`, a `printf` format checked against the subject
 at build time: exactly one `%d`, `%i`, `%u`, `%x` or `%X`, with flags, width and
 precision if you like, and `%%` for a percent sign. Without a format an int is shown as a plain number, which also
-spares the firmware `snprintf()`, about 1.3 KB of flash on RP2040. `bind_value`, `bind_index` and `bind_time` drive a progress bar,
-switch, glyph or clock.
+spares the firmware `snprintf()`, about 1.3 KB of flash on RP2040. `bind_value` drives a progress bar, a gauge
+or a control, such as a switch or slider; `bind_index` a glyph, and `bind_time` a clock.
 
 <!-- check: view -->
 ```xml
@@ -618,8 +618,8 @@ the generator writes for a project with a ring or an event
 
 | Event (`U8G2GL_EVENT_…`) | Does |
 |---|---|
-| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward |
-| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back |
+| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward, or [adjust a value](#adjusting-a-value) up |
+| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back, or adjust a value down |
 | `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press` |
 | `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press` |
 
