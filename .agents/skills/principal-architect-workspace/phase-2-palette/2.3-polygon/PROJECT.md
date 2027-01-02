@@ -1,6 +1,6 @@
 # 2.3: polygon
 
-**Status: MERGED into `next`, 2027-01-02. Not yet run on a board.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-02. Passed on the owner's board the same day.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.3 of [phase 2](../PLAN.md).
 **Branch:** `project/2.3-polygon`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.2.
@@ -95,7 +95,8 @@ holes, bound corners, SVG import, changing the triangle.
   33 screen pixels have no handle; zoom in, or use the panel's list.
 - **An edit puts the list on one line.** XML turns a line break written inside an attribute
   into an escape, so a list laid out over several lines is joined when it is edited.
-- **Not done:** the [board test](board-test/README.md), which times fills as well.
+- **Board test:** passed, 2027-01-02, built with Arduino's own ESP32 package, which compiles as
+  C++11. **Not done:** its four fill times were not recorded, and the 64-corner limit depends on them.
 
 ## Status log
 
@@ -105,3 +106,4 @@ holes, bound corners, SVG import, changing the triangle.
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-02 | Built under the owner's go-ahead for the rest of the phase |
 | 2027-01-02 | Merged into `next` |
+| 2027-01-02 | Passed on the owner's board |
