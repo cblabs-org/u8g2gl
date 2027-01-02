@@ -427,6 +427,19 @@ Unreleased	tests only, no component version	U8G2GL
     harmless. Exhaustion still returns false; nothing is allocated.
     Built and tested against U8G2 2.36.18.
 
+2027-01-02	cli v1.4.xx	U8G2GL
+  * 1.4.0: The designer imports pictures. Drop or paste a PNG, JPEG, BMP or
+    GIF on the canvas, or press Import a picture..., then crop, size and adjust
+    it and choose Threshold, Floyd-Steinberg, Atkinson or Ordered. It is saved
+    as an .xbm and declared as an <xbm>, so the build and the device are as
+    before. A pasted C byte array is imported too, as XBM, as rows with the
+    highest bit first, or as columns of eight. Adjust image... carries on from
+    the same settings, and resizes the elements that use the image, listing
+    them first. The kept picture and its settings are in images/originals/.
+    GIFs give their first frame; SVG and WebP are not read; an image is at most
+    1024 by 1024; undo does not delete files; Edit > Paste takes a C array but
+    not a picture. The runtime and the schema do not change.
+
 2026-12-31	cli v1.2.xx	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0
     clears it and xor inverts it. shadow on a button, its thickness in pixels.

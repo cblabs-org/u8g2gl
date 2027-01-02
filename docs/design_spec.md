@@ -3377,6 +3377,8 @@ All bitmap data is emitted `PROGMEM` and drawn with `drawXBMP`.
 
 **How the designer adds an image.** *2026-11-15 (E-6).* *+ XBM image* and *+ Converted image* open the file chooser over the project's `.xbm` or `.png` files, or import one into `images/` as a font is imported (§14.1), and add the element with its `src` and a name derived from the file. A `<convert>` also gets its `width` and `height`, read from the PNG's IHDR chunk, so the declared size is the file's own and the refusal above never fires for a new image; if the header cannot be read, both are left empty for the author, and the validator flags them.
 
+**Importing a picture makes an `<xbm>`.** *2027-01-02 (4.1).* The designer crops, resizes, adjusts and dithers a PNG, JPEG, BMP or GIF, or reads a byte array from C, and writes the result as `images/<name>.xbm`, declared as an `<xbm>` (ui_spec §12). Resampling happens once, in the designer, and its result is a file in the project, so **the build still never resamples**, and no generator or runtime code changes. Its set bits are the lit pixels, so the importer has its own *Invert*. `<convert>` and the rules above are unchanged. The kept picture and its settings, in `images/originals/`, are for the designer to adjust the image again; they are not compiled.
+
 ---
 
 ## 15. Diagnostics & Developer Experience

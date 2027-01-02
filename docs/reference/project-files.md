@@ -31,6 +31,11 @@ my-project/
 │       ├── wd_meter.xml       its manifest
 │       ├── wd_meter.hpp       its C++ class, when it has one
 │       └── wd_meter.cpp
+├── images/                    bitmaps, such as those the designer imports
+│   ├── logo.xbm
+│   └── originals/             to adjust them again, never compiled
+│       ├── logo.png
+│       └── logo.json
 ├── samples/                   design-time data, never compiled
 │   └── typical.json
 └── generated/                 what `u8g2gl generate` writes; never edit it
@@ -240,6 +245,27 @@ The bitmaps elements may draw ([§14.2](../design_spec.md#142-images)).
 | `<convert>` | `width`, `height` | yes | — | The PNG's size in pixels. A PNG of another size is refused, never resampled. |
 | `<convert>` | `mode` | no | `threshold` | `threshold` draws every pixel darker than `threshold`, which suits icons; `dither` spreads the error, for photographs. |
 | `<convert>` | `threshold` | no | `128` | For `threshold` mode: a pixel whose luminance is below this, 0 to 255, is drawn. |
+
+### Imported pictures
+
+When the designer [imports a picture](importing-pictures.md), it declares an
+`<xbm>` and writes up to three files:
+
+| File | What it is | Commit it? |
+|---|---|---|
+| `images/logo.xbm` | The finished 1-bit image | Yes. The build needs it |
+| `images/originals/logo.png` | A copy of the picture, at most 1024 pixels on its long side. A smaller picture is not enlarged | To adjust the image again, on any computer |
+| `images/originals/logo.json` | The crop, size, adjustments and method, and which picture they apply to | With the `.png` |
+
+Only the `.xbm` is compiled. Without the other two, the image draws as before but
+cannot be adjusted. A pasted C array, or an import with **Keep the
+original** unticked, writes the `.xbm` alone.
+
+**The kept copy is a real, smaller copy of your picture.** It carries no camera
+details, such as where a photo was taken, but what the picture shows, cropped
+parts included, is visible to anyone who can see the project.
+
+Removing an image from `globals.xml` leaves its files; delete them yourself.
 
 ## Screen files
 
