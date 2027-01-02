@@ -180,9 +180,11 @@ test('a bound number’s format is typed beneath its binding, refused in the val
   await expect.poll(() => litIn(page, NOTE)).toBeGreaterThan(0);
   const plain = await litIn(page, NOTE);
 
-  // --- Refused as typed, and nothing written ---
+  // --- Refused as typed, and nothing written: the reason is below the text, which keeps its width ---
+  const width = (await format.boundingBox())?.width;
   await format.fill('%s');
   await expect(field.locator('.field-problem.draft')).toContainText("'%s' in 'bind_text_fmt' expects string");
+  expect((await format.boundingBox())?.width).toBe(width);
   await format.press('Enter');
   expect(await bufferText(page, SCREEN)).toContain('bind_text_fmt="%d"');
   await format.fill('mm');
