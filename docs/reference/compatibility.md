@@ -15,7 +15,7 @@ U8G2GL has two versions: the **CLI**, with the designer in it, and the
 - **What your XML means stays the same.** A later version may add elements,
   attributes and values.
 - **Every 1.x schema is read by any later 1.x version.** `schema="1.0"` stays
-  valid, and changing it is up to you. A project that declares a newer schema than
+  valid, and you change it only to use something a later schema added. A project that declares a newer schema than
   your `u8g2gl` knows is refused until you update.
 - **An attribute reported as having no effect may gain one**
   (`U8G2GL_INERT_ATTRIBUTE`). Remove it, or your screen may change when you
