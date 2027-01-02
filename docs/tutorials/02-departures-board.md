@@ -130,7 +130,7 @@ bound to a subject, and a horizontal line under them.
 that blinks. Its `bind_time` takes a `time` subject, which is why the form
 offers no other type. A time subject holds Unix seconds: the clock shows the
 time of day they fall on, and your firmware sets it from its own clock. See [the clock](../reference/elements/u8g2gl_clock.md)
-and [subjects](../reference/project-files.md#subjects-int-string-bool-time-and-enum).
+and [subjects](../reference/project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 The horizontal line is a **drawing primitive**: it has a position and a width,
 and no text, font or subject.

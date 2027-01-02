@@ -50,7 +50,7 @@
 import { INT32_MAX, INT32_MIN } from '@u8g2gl/core/resolver/expression.js';
 import { boundEnum, joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import type { SubjectDecl } from '@u8g2gl/core/schema/globals.js';
-import type { ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
+import { conditionHolds, propConditionOf, type ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
 import type { Rect } from '../pipeline/live-pipeline';
@@ -110,6 +110,15 @@ export interface FieldState {
    * the selected elements differ.
    */
   readonly choices?: FieldChoices | undefined;
+  /** On the options of an element that has an icon for each: the attribute that holds them, its type and its text. */
+  readonly icons?: { readonly key: string; readonly type: FieldSpec['type']; readonly text: string } | undefined;
+  /** The font the field's characters are drawn in (`FieldSpec.drawnIn`), when written alike on every element. */
+  readonly drawnIn?: string | undefined;
+  /**
+   * No selected element does anything with the prop, because another prop is
+   * not what it needs (`FieldSpec.usedWhen`): not offered, unless written.
+   */
+  readonly unused?: true;
   /** The text may have line breaks: every selected element draws more than one line, or one is written already. */
   readonly multiline?: true | undefined;
 }
@@ -258,8 +267,26 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
 
   // --- Step 7: What an element that chooses has to choose from ---
   const choices = spec.choice === undefined ? undefined : choicesFor(spec, spec.choice, elements, context.subjects ?? []);
+  const alike = (name: string): string | undefined => {
+    const text = elements[0]?.attributes.get(name);
+    return elements.every((element) => element.attributes.get(name) === text) ? text : undefined;
+  };
+  const icons = [...(spec.iconTypes ?? [])].flatMap(([key, type]) => {
+    const text = alike(key) ?? '';
+    return text === '' || propReference(text) !== undefined ? [] : [{ key, type, text }];
+  })[0];
+  const drawnIn = spec.drawnIn === undefined ? undefined : alike(spec.drawnIn);
 
-  // --- Step 8: Whether the text takes line breaks ---
+  // --- Step 8: Whether any of them does something with it ---
+  const { usedWhen } = spec;
+  const usedBy = (element: ElementFacts): boolean => {
+    if (usedWhen === undefined) return true;
+    const wanted = propConditionOf(usedWhen)?.prop ?? '';
+    return element.attributes.has(wanted) ? conditionHolds(usedWhen, (name) => element.attributes.get(name), []) : spec.usedByDefault === true;
+  };
+  const unused = !elements.some(usedBy);
+
+  // --- Step 9: Whether the text takes line breaks ---
   // A one-line field would drop the breaks of a text that has some.
   const lines = spec.multiline;
   const multiline = first?.includes('\n') === true || (lines !== undefined && elements.every((element) => element.attributes.get(lines.when) === lines.value));
@@ -277,6 +304,9 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...(fromStyle === undefined ? {} : { fromStyle }),
     ...(inherited === undefined ? {} : { inherited }),
     ...(choices === undefined ? {} : { choices }),
+    ...(icons === undefined ? {} : { icons }),
+    ...(drawnIn === undefined ? {} : { drawnIn }),
+    ...(unused ? { unused: true as const } : {}),
     ...(multiline ? { multiline: true as const } : {}),
   };
 }
@@ -294,6 +324,7 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.detach === b.detach &&
     a.reveal === b.reveal &&
     a.shown === b.shown &&
+    a.unused === b.unused &&
     a.prop === b.prop &&
     a.propValue === b.propValue &&
     a.fromStyle?.style === b.fromStyle?.style &&
@@ -301,6 +332,9 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     sameInherited(a.inherited, b.inherited) &&
     a.multiline === b.multiline &&
     a.choices?.subject === b.choices?.subject &&
+    a.icons?.key === b.icons?.key &&
+    a.icons?.text === b.icons?.text &&
+    a.drawnIn === b.drawnIn &&
     joinOptions(a.choices?.labels ?? []) === joinOptions(b.choices?.labels ?? []) &&
     (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
     (a.propChoices === undefined) === (b.propChoices === undefined) &&

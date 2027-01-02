@@ -43,14 +43,19 @@
  * - SUBJECTS_INIT_FUNCTION:  The function that applies string initial values
  * - subjectDeclarations():   Each subject's type and setter, for `ui.hpp`
  * - subjectEnumLines():      An enum subject's C++ enum, for `ui.hpp`
+ * - SERIES_HEADERS:          What `ui.hpp` includes when there is a series
+ * - headerFunctionLine():    One function's line in `ui.hpp`
  * - emitSubjectsUnit():      Emit `ui_subjects.cpp`
  */
 
-import { enumInitialIndex, type SubjectDecl, type SubjectType } from '../../schema/globals.js';
+import { enumInitialIndex, seriesStorage, type SubjectDecl, type SubjectType } from '../../schema/globals.js';
 import {
   SUBJECTS_INIT_FUNCTION,
+  seriesAdderIdentifier,
+  seriesClearerIdentifier,
   subjectEnumIdentifier,
   subjectEnumeratorIdentifier,
+  subjectGetterIdentifier,
   subjectIdentifier,
   subjectSetterIdentifier,
 } from '../../resolver/index.js';
@@ -86,15 +91,19 @@ const MINIMUM_OBSERVERS = 1;
 interface SubjectSpelling {
   /** The `_n` template, given the template arguments. */
   readonly template: (args: string) => string;
+  /** What the getter returns; a series has none. */
+  readonly value: string;
   /** The setter's parameter, as §8.1's "Generated Setter" column implies. */
   readonly parameter: string;
 }
 
 const SPELLINGS: Readonly<Record<SubjectType, SubjectSpelling>> = {
-  int: { template: (args) => `u8g2gl_subject_int_n<${args}>`, parameter: 'int32_t value' },
-  string: { template: (args) => `u8g2gl_subject_string_n<${args}>`, parameter: 'const char* value' },
-  bool: { template: (args) => `u8g2gl_subject_bool_n<${args}>`, parameter: 'bool value' },
-  time: { template: (args) => `u8g2gl_subject_time_n<${args}>`, parameter: 'uint32_t epoch_secs' },
+  int: { template: (args) => `u8g2gl_subject_int_n<${args}>`, value: 'int32_t', parameter: 'int32_t value' },
+  string: { template: (args) => `u8g2gl_subject_string_n<${args}>`, value: 'const char*', parameter: 'const char* value' },
+  bool: { template: (args) => `u8g2gl_subject_bool_n<${args}>`, value: 'bool', parameter: 'bool value' },
+  time: { template: (args) => `u8g2gl_subject_time_n<${args}>`, value: 'uint32_t', parameter: 'uint32_t epoch_secs' },
+  // Its functions are seriesFunctions()'s.
+  series: { template: (args) => `u8g2gl_series_n<${args}>`, value: '', parameter: '' },
 };
 
 // observersFor
@@ -106,13 +115,17 @@ function observersFor(counted: SubjectObservers | undefined): number {
 }
 
 // templateArgumentsFor
-// The template arguments for one subject: `<MaxLen, N>` for a string, `<N>`
-// otherwise.
+// The template arguments for one subject: `<MaxLen, N>` for a string,
+// `<type, length, N>` for a series, `<N>` otherwise.
 //
 // A string with no `max_len` takes the runtime's own default macro rather than
 // the number it currently expands to: the generated file then still says "the
 // default" if that default ever changes, instead of freezing today's 32.
 function templateArgumentsFor(subject: SubjectDecl, observers: number): string {
+  const series = seriesStorage(subject);
+  if (series !== undefined) {
+    return `${series.cppType}, ${series.length}, ${observers}`;
+  }
   if (subject.type !== 'string') {
     return String(observers);
   }
@@ -136,7 +149,7 @@ function initialValueFor(subject: SubjectDecl, report: (diagnostic: Diagnostic) 
     return enumInitialValue(subject, report);
   }
   const declared = subject.default;
-  if (declared === undefined || declared === '' || subject.type === 'string') {
+  if (declared === undefined || declared === '' || subject.type === 'string' || subject.type === 'series') {
     return undefined;
   }
   const value = declared.trim();
@@ -226,6 +239,57 @@ export function subjectEnumLines(subject: SubjectDecl): readonly string[] {
   ];
 }
 
+/** The headers `ui.hpp` needs for a series and the `size_t` its setter takes; none when no subject is one. */
+export const SERIES_HEADERS = { standard: '#include <cstddef>', runtime: '#include "binding/u8g2gl_series.h"' } as const;
+
+/** One function an application drives a subject through. */
+export interface SubjectFunction {
+  /** Its full signature, without a trailing semicolon. */
+  readonly signature: string;
+  /** The subject's method it calls, with its arguments: `set(value)`. */
+  readonly call: string;
+  /** For one that returns the call's result: the type it is cast to, or '' for the one it has. Defined in `ui.hpp`. */
+  readonly returns?: string;
+}
+
+// functionsFor
+// The functions generated for one subject: `ui_get_<name>()` and
+// `ui_set_<name>()`; for a series, one to add a reading, one to replace them
+// all and one to remove them.
+function functionsFor(subject: SubjectDecl): readonly SubjectFunction[] {
+  const setter = subjectSetterIdentifier(subject.name);
+  if (subject.type === 'series') {
+    return [
+      { signature: `void ${seriesAdderIdentifier(subject.name)}(int32_t reading)`, call: 'add(reading)' },
+      {
+        signature: `void ${setter}(const ${seriesStorage(subject)?.cppType ?? 'int32_t'}* readings, size_t count)`,
+        call: 'set(readings, count)',
+      },
+      { signature: `void ${seriesClearerIdentifier(subject.name)}()`, call: 'clear()' },
+    ];
+  }
+  // An enum subject's functions take and return its enum (§8.1), never the number it is held as.
+  const named = subject.values !== undefined ? subjectEnumIdentifier(subject.name) : undefined;
+  const { value, parameter } = SPELLINGS[subject.type];
+  return [
+    { signature: `${named ?? value} ${subjectGetterIdentifier(subject.name)}()`, call: 'get()', returns: named ?? '' },
+    { signature: `void ${setter}(${named === undefined ? parameter : `${named} value`})`, call: `set(${subject.type === 'time' ? 'epoch_secs' : 'value'})` },
+  ];
+}
+
+/**
+ * A subject's function as `ui.hpp` writes it: a setter declared, a getter
+ * defined inline. A getter in the subjects unit would leave its exception
+ * record in firmware that never calls it, where the linker drops only its code.
+ */
+export function headerFunctionLine({ signature, call, returns }: SubjectFunction, identifier: string): string {
+  if (returns === undefined) {
+    return `${signature};`;
+  }
+  const result = `${identifier}.${call}`;
+  return `inline ${signature} { return ${returns === '' ? result : `static_cast<${returns}>(${result})`}; }`;
+}
+
 /** One subject's generated declarations, for `ui.hpp` to re-declare. */
 export interface SubjectDeclaration {
   readonly subject: SubjectDecl;
@@ -233,8 +297,8 @@ export interface SubjectDeclaration {
   readonly type: string;
   /** `ui_subject_<name>`. */
   readonly identifier: string;
-  /** The setter's full signature, without a trailing semicolon. */
-  readonly setter: string;
+  /** What the application drives it through: the getter and setter, or a series's three functions. */
+  readonly functions: readonly SubjectFunction[];
   /** Observers the subject is generated with, after the floor. */
   readonly observers: number;
 }
@@ -255,10 +319,7 @@ export function subjectDeclarations(input: ProjectEmitInput): readonly SubjectDe
     const observers = observersFor(counted.get(subject.name));
     const type = SPELLINGS[subject.type].template(templateArgumentsFor(subject, observers));
     const identifier = subjectIdentifier(subject.name);
-    // An enum subject's setter takes its enum (§8.1): the typed setter only.
-    const parameter = subject.values !== undefined ? `${subjectEnumIdentifier(subject.name)} value` : SPELLINGS[subject.type].parameter;
-    const setter = `void ${subjectSetterIdentifier(subject.name)}(${parameter})`;
-    return { subject, type, identifier, setter, observers };
+    return { subject, type, identifier, functions: functionsFor(subject), observers };
   });
 }
 
@@ -301,6 +362,10 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
       const maxLen = subject.maxLen === undefined ? 'the default' : String(subject.maxLen);
       parts.push(`${maxLen} usable characters, so max_len + 1 bytes`);
     }
+    const series = seriesStorage(subject);
+    if (series !== undefined) {
+      parts.push(`${series.length} readings of ${series.bytes} byte${series.bytes === 1 ? '' : 's'}`);
+    }
     lines.push('', `// ${subject.name}: ${parts.join('; ')}.`);
 
     const initial = initialValueFor(subject, (diagnostic) => diagnostics.push(diagnostic));
@@ -309,9 +374,12 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
 
   // --- Step 2: The setters an application drives the UI through (§8.1) ---
   lines.push('', section('Setters'));
-  for (const { subject, setter, identifier } of declarations) {
-    const argument = subject.type === 'time' ? 'epoch_secs' : 'value';
-    lines.push('', `${setter} {`, `    ${identifier}.set(${argument});`, '}');
+  for (const { functions, identifier } of declarations) {
+    for (const { signature, call, returns } of functions) {
+      if (returns === undefined) {
+        lines.push('', `${signature} {`, `    ${identifier}.${call};`, '}');
+      }
+    }
   }
 
   // --- Step 3: Initial values a constructor cannot carry ---

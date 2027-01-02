@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: eb3b698986ce32b2-1280
+// fingerprint: eceeeb1cada17580-12e2
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -67,6 +67,7 @@ bool ui_display_matches(U8G2& display);
 
 // dot_x (int)
 extern u8g2gl_subject_int_n<2> ui_subject_dot_x;
+inline int32_t ui_get_dot_x() { return ui_subject_dot_x.get(); }
 void ui_set_dot_x(int32_t value);
 
 // --- Styles ---
@@ -99,6 +100,7 @@ uint32_t ui_screen_away_tick(uint32_t now_ms);
 void ui_screen_away_render(U8G2& display);
 extern u8g2gl_screen ui_screen_away;
 // Its named objects, each bound to its static in ui_screen_away.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_away_note;
 
 // screen 'home'
@@ -109,6 +111,7 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_slider>
 extern wd_slider& ui_home_slider;
 // slider <data name="shifts">: begin(), add_row() per row (the widget's add_shift()), commit()
 struct ui_home_slider_shifts_t {

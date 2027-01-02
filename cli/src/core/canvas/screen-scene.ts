@@ -76,7 +76,8 @@ export function describeProjectScenes(input: ProjectSceneInput): ReturnType<type
 
 /**
  * @brief The subjects' declared `value`s as JSON for `applySampleData`: numbers
- *        for int and time, an enum's index, booleans for bool, text otherwise.
+ *        for int and time, an enum's index, booleans for bool, no readings for
+ *        a series, text otherwise.
  *
  * An undeclared value is left out, so the subject keeps the runtime default
  * the scene gave it.
@@ -84,8 +85,10 @@ export function describeProjectScenes(input: ProjectSceneInput): ReturnType<type
  * @param globals The project's globals.
  */
 export function declaredValues(globals: Globals): string {
-  const values: Record<string, string | number | boolean> = {};
+  const values: Record<string, string | number | boolean | readonly []> = {};
   for (const subject of globals.subjects ?? []) {
+    // Said, not left out: a set with readings may have been shown before.
+    if (subject.type === 'series') values[subject.name] = [];
     const value = subject.default;
     if (value === undefined) continue;
     if (isEnumSubject(subject)) {

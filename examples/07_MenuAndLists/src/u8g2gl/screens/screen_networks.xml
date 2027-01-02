@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<screen name="networks">
+<screen name="networks" on_open="list_networks">
     <view>
         <!-- The sketch fills this one while it runs. Choosing a row goes back. -->
         <u8g2gl_list name="found" x="0" y="0" width="160" height="64" font="u8g2_font_6x10_tf" rows="8" max_len="20">

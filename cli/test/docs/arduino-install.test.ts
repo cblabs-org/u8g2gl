@@ -5,8 +5,8 @@
  *
  * File: test/docs/arduino-install.test.ts
  * Purpose: Holds the note on installing the two Arduino libraries to one text
- *          in all four tutorials: a reader may start at any of them, so each
- *          has it in full, and four copies drift unless something compares them.
+ *          in every tutorial: a reader may start at any of them, so each
+ *          has it in full, and copies drift unless something compares them.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="label_1" x="4" y="10" width="80" height="10" font="u8g2_font_6x10_tr" text="Meals today" />
+        <u8g2gl_label name="label_2" x="90" y="10" width="34" height="10" font="u8g2_font_6x10_tr" bind_text="meals" />
+        <u8g2gl_button name="button_1" x="4" y="40" width="50" height="14" font="u8g2_font_6x10_tr" text="Feed" focus_style="selected">
+            <screen_load_event trigger="press" screen="ask" />
+        </u8g2gl_button>
+
+        <focus_ring wrap="true">
+            <focus name="button_1" />
+        </focus_ring>
+    </view>
+</screen>

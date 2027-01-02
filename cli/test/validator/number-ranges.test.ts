@@ -45,7 +45,7 @@ describe('every number prop fits its setter', () => {
   it.each(props)('$where', ({ tag, prop }) => {
     // A class's own header first; the style's, for the ten style properties.
     const signature = new RegExp(`void ${prop.setter}\\((\\w+) \\w+\\)`);
-    const from = headers.filter((text) => new RegExp(`File: src/.*/(${tag}|u8g2gl_choice|u8g2gl_range_control|u8g2gl_row_list|u8g2gl_scroll_label|u8g2gl_wrap_label|u8g2gl_shadow_button|u8g2gl_style)\\.h`).test(text));
+    const from = headers.filter((text) => new RegExp(`File: src/.*/(${tag}|u8g2gl_choice|u8g2gl_peak_chart|u8g2gl_range_control|u8g2gl_row_list|u8g2gl_scroll_label|u8g2gl_wrap_label|u8g2gl_shadow_button|u8g2gl_style)\\.h`).test(text));
     // A dial's setter takes its settings together, each as wide as its member. Its
     // two angles are held to 0–360 with an arc's, which says what to write instead.
     if (prop.setter === 'set_dial') {

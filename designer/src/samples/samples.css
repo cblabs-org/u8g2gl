@@ -62,3 +62,9 @@
 .sample-value[data-inherited='true'] input { opacity: 0.7; font-style: italic; }
 .sample-inherited { font-size: 9px; color: var(--text-dim); }
 .sample-reset { padding: 0 3px; background: none; border: none; color: var(--text-dim); cursor: pointer; }
+.sample-series { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.sample-series textarea { width: 16em; min-height: 1.8em; font: inherit; resize: vertical; }
+.sample-series-fill summary { cursor: pointer; font-size: 11px; }
+.sample-series-fill label { white-space: nowrap; }
+.sample-series-fill input[type='number'] { width: 4.5em; }
+.sample-series-shapes { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }

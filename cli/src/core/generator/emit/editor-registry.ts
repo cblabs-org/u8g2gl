@@ -93,6 +93,7 @@ import { COLOR_VALUES } from '../../schema/globals.js';
 import {
   type ClassVariant,
   bufferFactorsOf,
+  type ApiBlock,
   dataCountOf,
   type BindDef,
   type ElementDef,
@@ -162,21 +163,23 @@ const RUNTIME_READS: Readonly<Partial<Record<PropType, { readonly type: string; 
     string: { type: 'const char*', read: (v) => `${v}.text` },
     font: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
     image: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
+    images: { type: 'const u8g2gl_images&', read: (v) => `*static_cast<const u8g2gl_images*>(${v}.pointer)` },
     points: { type: 'u8g2gl_points', read: (v) => `u8g2gl_points(static_cast<const u8g2gl_point*>(${v}.pointer), static_cast<uint8_t>(${v}.integer))` },
     style: { type: 'const u8g2gl_style&', read: (v) => `*static_cast<const u8g2gl_style*>(${v}.pointer)` },
   };
 
 /** The manifest's subject types and the runtime base class each binds through (§8.1). */
-const SUBJECT_TYPES = ['int', 'string', 'bool', 'time'] as const;
+const SUBJECT_TYPES = ['int', 'string', 'bool', 'time', 'series'] as const;
 
 // subjectBase, subjectEnumerator
 // The `u8g2gl_subject_<type>_base` a binding thunk casts to, and the
-// `u8g2gl_subject_type_t` enumerator its entry is keyed by.
+// `u8g2gl_subject_type_t` value its entry is keyed by. A series is no subject
+// to the runtime, so it has a base and a key of its own.
 function subjectBase(type: string): string {
-  return `u8g2gl_subject_${type}_base`;
+  return type === 'series' ? 'u8g2gl_series_base' : `u8g2gl_subject_${type}_base`;
 }
 function subjectEnumerator(type: string): string {
-  return `U8G2GL_SUBJECT_${type.toUpperCase()}`;
+  return type === 'series' ? 'U8G2GL_EDITOR_SUBJECT_SERIES' : `U8G2GL_SUBJECT_${type.toUpperCase()}`;
 }
 
 // isSubjectType
@@ -747,7 +750,7 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
 
   // --- Step 6: Each <buffer>'s factors, which the host sizes it by (§9.7) ---
   const buffers = manifest.api.buffers ?? [];
-  lines.push(...bufferTables(tag, buffers, manifest.declared.api.props));
+  lines.push(...bufferTables(tag, buffers, manifest.declared.api));
 
   // --- Step 7: The class entry: construct, rectangle, tables, storage needs ---
   const propertyCount = properties.filter((line) => line.startsWith('// ')).length;
@@ -802,13 +805,13 @@ function classTail(
 // `<data>`'s capacity is, and allocates that many bytes for attach_buffer().
 //   tag     — the element's tag
 //   buffers — its own <buffer>s, in declaration order
-//   props   — its own props, for factors that name one
-function bufferTables(tag: string, buffers: readonly WidgetBuffer[], props: readonly PropDef[]): string[] {
+//   api     — its own props and bindings, for factors that name one
+function bufferTables(tag: string, buffers: readonly WidgetBuffer[], { props, bindings }: Pick<ApiBlock, 'props' | 'bindings'>): string[] {
   if (buffers.length === 0) return [];
   const lines: string[] = [];
   const entries: string[] = [];
   for (const buffer of buffers) {
-    const parsed = bufferFactorsOf(buffer.bytes, props);
+    const parsed = bufferFactorsOf(buffer.bytes, props, bindings);
     if (!('factors' in parsed)) {
       throw new Error(`<${tag}> <buffer name="${buffer.name}"> has a bad factor '${parsed.bad}'; Pass 1 refuses it.`);
     }
@@ -816,7 +819,11 @@ function bufferTables(tag: string, buffers: readonly WidgetBuffer[], props: read
     lines.push(
       `// <buffer name="${buffer.name}" bytes="${buffer.bytes}">: its factors, multiplied.`,
       `static const u8g2gl_editor_count ${factorTable}[] = {${parsed.factors
-        .map((factor) => countInitialiser(factor.text, props, '{nullptr, -1}'))
+        .map((factor) =>
+          factor.kind === 'switch' || factor.kind === 'series'
+            ? `{${cppStringLiteral(factor.text)}, ${factor.value}}`
+            : countInitialiser(factor.text, props, '{nullptr, -1}'),
+        )
         .join(', ')}};`,
     );
     entries.push(`    {${cppStringLiteral(buffer.name)}, ${factorTable}, ${parsed.factors.length}},`);

@@ -221,6 +221,9 @@ export function parseWidgetManifest(
                 ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
                 ...withValue('since', getAttributeValue(child, 'since')),
                 ...withValue('numberFormat', getAttributeValue(child, 'number_format')),
+                ...withValue('usedWhen', getAttributeValue(child, 'used_when')),
+                ...withValue('needs', getAttributeValue(child, 'needs')),
+                ...withValue('drawnIn', getAttributeValue(child, 'drawn_in')),
                 ...(valuesSince === undefined ? {} : { valuesSince }),
                 ...(multiline === undefined ? {} : { multiline: { when: multiline[0] ?? '', value: multiline[1] ?? '' } }),
               }
@@ -251,6 +254,7 @@ export function parseWidgetManifest(
           ...(prop !== undefined ? { prop } : {}),
           fmt,
           ...(bindHelp !== undefined ? { help: bindHelp } : {}),
+          ...(mayDeclareVariants ? withValue('columnEach', getAttributeValue(child, 'column_each')) : {}),
           loc: child.loc,
           attributeLocs: {
             ...(nameLoc ? { name: nameLoc } : {}),
@@ -440,16 +444,19 @@ function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnost
 
 // parseChoice
 // The `<choice>` of a framework manifest: which props hold the value, the
-// options and the rows a sketch fills, and which binding writes the value back.
+// options, their icons and the rows a sketch fills, and which binding writes the
+// value back.
 //   el          — the `<choice>` element
 //   filename    — for diagnostics
 //   diagnostics — collector
 function parseChoice(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ChoiceDef {
+  const icons = getAttributeValue(el, 'icons');
   return {
     value: requireAttribute(el, 'value', filename, diagnostics)?.value ?? '',
     bind: requireAttribute(el, 'bind', filename, diagnostics)?.value ?? '',
     ...withValue('options', getAttributeValue(el, 'options')),
     ...withValue('rows', getAttributeValue(el, 'rows')),
+    ...(icons === undefined ? {} : { icons: icons.split(',').map((name) => name.trim()) }),
   };
 }
 

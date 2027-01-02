@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="chosen" value="0" />
+        <string name="phase" value="" max_len="12" />
+    </subjects>
+    <images>
+        <xbm name="light" src="images/light.xbm" />
+        <xbm name="heating" src="images/heating.xbm" />
+        <xbm name="timer" src="images/timer.xbm" />
+        <xbm name="status" src="images/status.xbm" />
+    </images>
+    <fonts>
+        <builtin name="u8g2_font_5x7_tf" />
+        <builtin name="u8g2_font_6x10_tf" />
+        <builtin name="u8g2_font_open_iconic_embedded_2x_t" />
+    </fonts>
+</globals>

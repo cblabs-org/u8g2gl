@@ -21,6 +21,27 @@ import type { SourceLocation } from './source-location.js';
 import type { StyleDecl } from './globals.js';
 import type { WidgetNode } from './widget-node.js';
 
+/** When a screen's function is called: as it opens, or as it closes (§12.4). */
+export type ScreenMoment = 'open' | 'close';
+
+/** The `<screen>` attribute naming the function for each moment. */
+export const SCREEN_CALLBACK_ATTRIBUTES: readonly { readonly attribute: string; readonly when: ScreenMoment }[] = [
+  { attribute: 'on_open', when: 'open' },
+  { attribute: 'on_close', when: 'close' },
+];
+
+/** The schema version that added {@link SCREEN_CALLBACK_ATTRIBUTES}. */
+export const SCREEN_CALLBACKS_SINCE = '1.2';
+
+/** One function a screen names, which the sketch defines. */
+export interface ScreenCallback {
+  readonly attribute: string;
+  readonly when: ScreenMoment;
+  /** The function's name, as written. */
+  readonly name: string;
+  readonly loc?: SourceLocation;
+}
+
 /**
  * Screen file descriptor model parsed from `screens/screen_*.xml` (§5.4).
  */
@@ -31,6 +52,8 @@ export interface Screen {
   readonly styles?: readonly StyleDecl[];
   /** Root visual view container for the screen. */
   readonly view: View;
+  /** The sketch's functions called when it opens and closes, in {@link SCREEN_CALLBACK_ATTRIBUTES} order; absent for none. */
+  readonly callbacks?: readonly ScreenCallback[];
   /** Source location where the screen root element was declared. */
   readonly loc?: SourceLocation;
 }

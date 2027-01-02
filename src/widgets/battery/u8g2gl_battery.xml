@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_battery" extends="u8g2gl_obj">
+  <api label="Battery" category="Indicators" description="A battery that fills with a percentage, and shows when it is low, charging or not known." icon="battery-medium" unused="font,border,align,valign,font_mode,bitmap_mode" since="1.2" start_width="16" start_height="9">
+    <prop name="value" type="int" setter="set_value" default="-1" min="-1" max="100"
+          help="How full it is, from 0 to 100. -1 is not known, and shows a question mark." />
+    <prop name="charging" type="bool" setter="set_charging" default="false"
+          help="true shows a bolt, in place of any other mark." />
+    <prop name="low_value" type="int" setter="set_low_value" default="20" min="0" max="100"
+          help="At this percentage and below, it shows an exclamation mark. At 0, only when empty." />
+    <prop name="orientation" type="enum" setter="set_orientation"
+          values="horizontal,vertical" default="horizontal"
+          emit="U8G2GL_ORIENTATION_{VALUE^^}"
+          help="Lying with its contact at the right, or standing with it at the top." />
+    <bind name="bind_value" type="int" setter="bind_value" help="Fills it from an int subject, from 0 to 100. Any number below 0 is not known." />
+    <bind name="bind_charging" type="bool" setter="bind_charging" help="Shows the bolt while a bool subject is true." />
+  </api>
+</widget>

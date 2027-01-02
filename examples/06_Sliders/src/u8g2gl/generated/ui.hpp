@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 41e7b554ed42bdd2-1479
+// fingerprint: b914cc0ccd31568c-17b3
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,18 +65,22 @@ bool ui_display_matches(U8G2& display);
 
 // volume (int)
 extern u8g2gl_subject_int_n<2> ui_subject_volume;
+inline int32_t ui_get_volume() { return ui_subject_volume.get(); }
 void ui_set_volume(int32_t value);
 
 // heating (int)
 extern u8g2gl_subject_int_n<1> ui_subject_heating;
+inline int32_t ui_get_heating() { return ui_subject_heating.get(); }
 void ui_set_heating(int32_t value);
 
 // balance (int)
 extern u8g2gl_subject_int_n<1> ui_subject_balance;
+inline int32_t ui_get_balance() { return ui_subject_balance.get(); }
 void ui_set_balance(int32_t value);
 
 // brightness (int)
 extern u8g2gl_subject_int_n<1> ui_subject_brightness;
+inline int32_t ui_get_brightness() { return ui_subject_brightness.get(); }
 void ui_set_brightness(int32_t value);
 
 // --- Styles ---
@@ -112,15 +116,30 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_volume;
+// <u8g2gl_slider>. Set these through their values, not here:
+//   value: ui_set_volume()
 extern u8g2gl_slider& ui_main_volume;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_volume()
 extern u8g2gl_label& ui_main_lbl_volume;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_heating;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_heating()
 extern u8g2gl_spinbox& ui_main_heating;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_balance;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_balance()
 extern u8g2gl_spinbox& ui_main_balance;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_hint;
+// <u8g2gl_slider>. Set these through their values, not here:
+//   value: ui_set_brightness()
 extern u8g2gl_slider& ui_main_brightness;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_brightness;
 
 // --- Input ---

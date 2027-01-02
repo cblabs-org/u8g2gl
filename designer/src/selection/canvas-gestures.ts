@@ -157,7 +157,7 @@ export interface GestureHost {
   readonly planInsert: (tag: string, file: string, x: number, y: number) => InsertPlan | undefined;
   /**
    * Declares a U8G2 built-in font in globals.xml, creating the file if need
-   * be, as its own undo stop there: what an insert's `declareFont` asks for
+   * be, as its own undo stop there: what an insert's `declareFonts` asks for
    * before the insert itself is written. Resolves to whether it was declared.
    */
   readonly declareFont: (name: string) => Promise<boolean>;
@@ -648,16 +648,18 @@ export class CanvasGestures {
     if (plan === undefined) return refuse('the canvas has not drawn a frame yet');
     if (plan.kind === 'refused') return refuse(plan.reason);
     this.showTip(undefined, event);
-    if (plan.declareFont === undefined) {
+    if (plan.declareFonts.length === 0) {
       this.insert(file, plan);
       return;
     }
-    // A font the project does not declare yet: its <builtin> first, in
+    // Fonts the project does not declare yet: their <builtin>s first, in
     // globals.xml, then the insert, each its own undo stop in its own document.
-    void this.host.declareFont(plan.declareFont).then((declared) => {
-      if (declared) this.insert(file, plan);
-      else this.host.log(`Not inserted <${tag}>: ${plan.declareFont ?? ''} could not be declared in globals.xml`);
-    });
+    void (async () => {
+      for (const font of plan.declareFonts) {
+        if (!(await this.host.declareFont(font))) return this.host.log(`Not inserted <${tag}>: ${font} could not be declared in globals.xml`);
+      }
+      this.insert(file, plan);
+    })();
   }
 
   // insert

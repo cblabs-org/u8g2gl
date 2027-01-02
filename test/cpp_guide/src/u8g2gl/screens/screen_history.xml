@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="history">
+    <view>
+        <u8g2gl_label name="caption" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Temperature" />
+        <wd_graph name="graph" x="4" y="14" width="120" height="50" highest="80" bind_readings="history" />
+    </view>
+</screen>

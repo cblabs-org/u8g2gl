@@ -22,8 +22,8 @@
  *                do not change with their content. An upper bound: a host that
  *                answers a revalidation with 304 sends less.
  *              The figures are printed and attached as `bundle-size.json`.
- *              The limit is on the first visit's Brotli figure, set just above
- *              the measured one (H-1 H3).
+ *              The limit is on the first visit's Brotli figure, with room
+ *              above the measured one for the features planned.
  *
  * Exports: none; a Playwright test.
  */
@@ -38,13 +38,15 @@ import { expect, test } from '@playwright/test';
 const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist-static');
 
 /**
- * The first visit's limit, Brotli-compressed: just above the measured figure
- * (1,253,301 bytes when C-1 raised it from 1,250,000 to leave room for the
- * canvas projects; 1,202,350 when H3 first set it). Raising it is a decision
- * about hosting cost (§15), made in a PR that says why, not a number nudged to
- * make a build pass.
+ * The first visit's limit, Brotli-compressed. The owner raised it from 1,300,000
+ * on 2027-01-01, when the measured figure was 1,305,632 bytes, to leave room for
+ * the features still to come: 200 kB more for each first visit is about 3 cents
+ * for 1,000 of them at $0.15/GB. It was 1,250,000 until C-1 (1,253,301 measured),
+ * and 1,202,350 was measured when H3 first set it. Raising it is a decision about
+ * hosting cost (§15), made in a PR that says why, not a number nudged to make a
+ * build pass.
  */
-const FIRST_VISIT_LIMIT_BYTES = 1_300_000;
+const FIRST_VISIT_LIMIT_BYTES = 1_500_000;
 
 /** A file Vite names by its content: cached on a repeat visit. */
 const HASHED = /^assets\/.+-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/;

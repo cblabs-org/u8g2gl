@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A generator fixture for the battery and the signal (§6.3): both kinds of
+     signal, a battery lying and standing, each bound and not. The C++ suite
+     compiles it (test_status_fixture.cpp), sets the subjects and reads the
+     frame; status-parity.test.ts holds the canvas to the same pixels. -->
+<u8g2gl schema="1.2" name="status_project" version="1.0.0">
+    <targets>
+        <target name="primary">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        </target>
+    </targets>
+    <output dir="generated" />
+</u8g2gl>

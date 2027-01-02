@@ -221,6 +221,10 @@ static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_screen) == 8, "u8g2gl_screen m
  * so the new screen paints immediately rather than waiting for something else
  * to change. The screen stack (u8g2gl_input.h) is left as it is.
  *
+ * While deactivate_fn runs, no screen is active. Changing screen from either
+ * function is safe: a change activate_fn asks for replaces this one, and one
+ * deactivate_fn asks for is replaced by this one.
+ *
  * @param screen The screen to activate. Screens are statically allocated by
  *               generated code, so this pointer is expected to remain valid for
  *               the life of the program.

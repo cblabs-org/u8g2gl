@@ -110,6 +110,7 @@ describe('mangleIdentifiers (PR-04 WO7)', () => {
       ['ui_dispatch', 'fixed'],
       ['ui_subject_temperature', 'subject'],
       ['ui_set_temperature', 'subject_setter'],
+      ['ui_get_temperature', 'subject_getter'],
       ['ui_font_small_9', 'font'],
       ['ui_image_icon_wifi', 'image'],
       ['ui_style_header', 'style'],

@@ -54,6 +54,7 @@ import type { ValidateInput } from './validate.js';
 import {
   PALETTE_METADATA_KEYS,
   propBoundsText,
+  propConditionOf,
   type BindDef,
   type PaletteMetadataKey,
   type PropDef,
@@ -68,6 +69,7 @@ import {
   COLOR_VALUES,
   enumValueIndex,
   isEnumSubject,
+  SERIES_READING_TYPES,
   TIME_MAX,
   utf8ByteLength,
   type StyleDecl,
@@ -132,6 +134,7 @@ const VALID_SUBJECT_TYPES: ReadonlySet<SubjectType> = new Set([
   'string',
   'bool',
   'time',
+  'series',
 ]);
 
 // The one list of rotations, the vocabulary's, so the form and this check
@@ -430,6 +433,36 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     default:
       return undefined;
   }
+}
+
+// checkSeries
+// A series's reading type and length (§8.1). One that is absent is the
+// parser's to report.
+//   subject — a series
+function checkSeries(subject: SubjectDecl): readonly Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const { readingType = '' } = subject;
+  if (readingType !== '' && !SERIES_READING_TYPES.some((type) => type === readingType)) {
+    const closest = findClosest(readingType, SERIES_READING_TYPES);
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+        `Series '${subject.name}' has type="${readingType}", which is not a type a series holds. Use one of: ` +
+          `${SERIES_READING_TYPES.join(', ')}.`,
+        subject.attributeLocs?.type?.value ?? subject.loc,
+        readingType,
+        closest.length > 0 ? closest : [...SERIES_READING_TYPES],
+      ),
+    );
+  }
+  const length = checkRange(
+    'subject-series',
+    'length',
+    subject.length,
+    `series '${subject.name}'`,
+    subject.attributeLocs?.length?.value ?? subject.loc,
+  );
+  return length === undefined ? diagnostics : [...diagnostics, length];
 }
 
 /** What an enum subject's value names must be: C identifiers (§8.1). */
@@ -1094,6 +1127,9 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
       if (rangeDiagnostic) {
         diagnostics.push(rangeDiagnostic);
       }
+      if (s.type === 'series') {
+        diagnostics.push(...checkSeries(s));
+      }
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {
         diagnostics.push(valueDiagnostic);
@@ -1376,7 +1412,7 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
             'type',
           ),
         );
-      } else if (!VALID_PROP_TYPES.has(prop.type)) {
+      } else if (!VALID_PROP_TYPES.has(prop.type) && !(prop.type === 'images' && manifests.get(manifest.name)?.origin === 'framework')) {
         diagnostics.push(
           createDiagnostic(
             DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
@@ -1450,7 +1486,7 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
   perManifest(checkDataDeclarations);
   perManifest(checkElementDeclarations);
   perManifest(checkEventDeclarations);
-  perManifest(checkBufferDeclarations);
+  perManifest((manifest) => checkBufferDeclarations(manifest, manifests.get(manifest.name)?.origin === 'framework'));
 
   return diagnostics;
 }
@@ -1474,8 +1510,9 @@ function checkIcon(manifest: WidgetManifest): Diagnostic[] {
 }
 
 // checkPropReferences
-// The props a manifest names by `unused` on `<api>` and `excludes` on a
-// `<prop>`: each must be one the element takes, or the mark does nothing.
+// The props a manifest names by `unused` on `<api>`, by `excludes`, `used_when`,
+// `needs` and `drawn_in` on a `<prop>`, by `icons` on a `<choice>`, and by `column_each` on a `<bind>`: each must be one
+// the element takes, or the mark does nothing.
 //   manifest  — a declared manifest
 //   manifests — the registry, for what it inherits
 function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput['manifests']): Diagnostic[] {
@@ -1496,6 +1533,19 @@ function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput[
     ...(manifest.api.unused ?? []).flatMap((name) => problem(name, '<api unused>', manifest.api.unusedLoc?.value)),
     ...manifest.api.props.flatMap((prop) =>
       prop.excludes === undefined ? [] : problem(prop.excludes, `excludes= on prop '${prop.name}'`, prop.loc),
+    ),
+    ...manifest.api.props.flatMap((prop) => [
+      ...(prop.usedWhen === undefined
+        ? []
+        : problem(propConditionOf(prop.usedWhen)?.prop ?? prop.usedWhen, `used_when= on prop '${prop.name}'`, prop.loc)),
+      ...(prop.needs === undefined ? [] : problem(prop.needs, `needs= on prop '${prop.name}'`, prop.loc)),
+      ...(prop.drawnIn === undefined ? [] : problem(prop.drawnIn, `drawn_in= on prop '${prop.name}'`, prop.loc)),
+    ]),
+    ...(manifest.api.choice?.icons ?? []).flatMap((name) => problem(name, '<choice icons>', undefined)),
+    ...manifest.api.bindings.flatMap((binding) =>
+      binding.columnEach === undefined
+        ? []
+        : problem(propConditionOf(binding.columnEach)?.prop ?? binding.columnEach, `column_each= on '${binding.name}'`, binding.loc),
     ),
   ];
 }

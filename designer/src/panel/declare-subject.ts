@@ -44,13 +44,16 @@
  * - declaredNames():        Every name globals.xml declares, with its kind
  * - suggestSubjectName():   A free, valid name from the element and the field
  * - stringCostText():       What a string's max_len costs, in words
+ * - seriesCostText():       What a series's readings cost, in words
+ * - SERIES_SEED:            The type and length a new series is offered
  * - checkDeclaration():     The declaration checked, before anything is written
  * - withSubject():          globals.xml's text with the subject declared
  * - subjectListOf():        The form list and kind a subject of a type is added as
  */
 
 import { applyEdits, parseCst, type CstElement } from '@u8g2gl/core/cst/index.js';
-import { MAX_STRING_LEN_DEFAULT, vocabularyChildren } from '@u8g2gl/core/schema/project-vocabulary.js';
+import { SERIES_MAX_LENGTH, SERIES_MIN_LENGTH, seriesStorage } from '@u8g2gl/core/schema/globals.js';
+import { MAX_STRING_LEN_DEFAULT, vocabularyChildren, vocabularyElement } from '@u8g2gl/core/schema/project-vocabulary.js';
 import { checkNameRule } from '@u8g2gl/core/validator/validate-identifiers.js';
 import { formEdit } from '../forms/form-edits';
 import { GLOBALS_PATH, globalsText, listOfKind } from '../forms/globals-file';
@@ -58,10 +61,14 @@ import { GLOBALS_PATH, globalsText, listOfKind } from '../forms/globals-file';
 /** What the author asked for. */
 export interface SubjectDeclaration {
   readonly name: string;
-  /** A subject tag: `int`, `string`, `bool` or `time`. */
+  /** A subject tag: `int`, `string`, `bool`, `time` or `series`. */
   readonly type: string;
   /** A string's `max_len`, as typed; ignored for any other type. */
   readonly maxLen: string;
+  /** How a series stores each reading; ignored for any other type, as `length` is. */
+  readonly readingType?: string;
+  /** How many readings it holds, as typed. */
+  readonly length?: string;
 }
 
 /** The attributes the declaration writes, or why it is refused. */
@@ -74,6 +81,14 @@ const ENUM_SUBJECT = 'subject-enum';
 
 /** The vocabulary id of a subject kind. */
 const subjectKind = (type: string): string => `subject-${type}`;
+
+// seedOf
+// What a new series's attribute starts as, from the vocabulary.
+const seedOf = (attribute: string): string =>
+  vocabularyElement(subjectKind('series'))?.attributes.find((known) => known.name === attribute)?.seed ?? '';
+
+/** The type and length a new series is offered, as the globals.xml form writes them. */
+export const SERIES_SEED = { readingType: seedOf('type'), length: seedOf('length') } as const;
 
 /**
  * @brief The subject types a binding's declaration may take: those it
@@ -156,6 +171,22 @@ export function stringCostText(maxLen: string): string | undefined {
 }
 
 /**
+ * @brief What a series's readings cost, in RAM (§8.1).
+ *
+ * @param readingType Its `type`.
+ * @param length      Its `length`, as typed.
+ * @return `"128 bytes of RAM: 64 readings of 2 bytes"`, or undefined for a type
+ *         or length no series has.
+ */
+export function seriesCostText(readingType: string | undefined, length: string | undefined): string | undefined {
+  const count = maxLenCount(length ?? '');
+  if (count === undefined || count < SERIES_MIN_LENGTH || count > SERIES_MAX_LENGTH) return undefined;
+  const storage = seriesStorage({ name: '', type: 'series', readingType: readingType ?? '', length: count });
+  if (storage === undefined) return undefined;
+  return `${count * storage.bytes} bytes of RAM: ${count} readings of ${storage.bytes} byte${storage.bytes === 1 ? '' : 's'}`;
+}
+
+/**
  * @brief The declaration checked before anything is written.
  *
  * @param declaration What the author asked for.
@@ -174,7 +205,16 @@ export function checkDeclaration(declaration: SubjectDeclaration, accepted: read
   // --- Step 2: A type the binding takes ---
   if (!accepted.includes(declaration.type)) return { ok: false, reason: `This binding does not take a ${declaration.type} subject.` };
 
-  // --- Step 3: A string's capacity, written only when not the default ---
+  // --- Step 3: A series's type and length, always written ---
+  if (declaration.type === 'series') {
+    const { readingType = '', length = '' } = declaration;
+    if (seriesCostText(readingType, length) === undefined) {
+      return { ok: false, reason: `length must be a whole number of readings from ${SERIES_MIN_LENGTH} to ${SERIES_MAX_LENGTH}.` };
+    }
+    return { ok: true, name, type: 'series', values: { name, type: readingType, length: length.trim() } };
+  }
+
+  // --- Step 4: A string's capacity, written only when not the default ---
   if (declaration.type !== 'string') return { ok: true, name, type: declaration.type, values: { name } };
   const count = maxLenCount(declaration.maxLen);
   if (count === undefined || count < 1) return { ok: false, reason: 'max_len must be a whole number of bytes, at least 1.' };

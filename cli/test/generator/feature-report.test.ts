@@ -150,7 +150,7 @@ describe('the report and the linked programs hold the same features (test/featur
       classes.set(name, CLASS_FEATURES[name] ?? []);
       for (const { className } of api.variants ?? []) {
         expect(VARIANT_FEATURES[className], className).toBeDefined();
-        classes.set(className, VARIANT_FEATURES[className] ?? []);
+        classes.set(className, [...(VARIANT_FEATURES[className] ?? []), ...(CLASS_FEATURES[name] ?? [])]);
       }
     }
     expect(Object.fromEntries(listed('class').map(({ name, features }) => [name, features]))).toEqual(
@@ -172,7 +172,7 @@ describe('the report and the linked programs hold the same features (test/featur
 describe('each cause names what the author wrote', () => {
   it('has none for a design that uses no optional feature', async () => {
     const { features } = (await reportOf(`<u8g2gl_box name="edge" ${AT} radius="0" />`)).budget.optionalFeatures;
-    expect(features).toHaveLength(10);
+    expect(features).toHaveLength(12);
     for (const feature of features) expect(feature).toMatchObject({ linked: false, causes: [] });
   });
 
@@ -321,7 +321,7 @@ describe('the text the CLI prints', () => {
 
   it('says so for a design that links none, and names what the report cannot see', async () => {
     const text = section(await reportOf(''));
-    for (const name of ['scrolling labels', 'rounded shapes', 'focus and input', 'timers', 'printf number formats']) {
+    for (const name of ['scrolling labels', 'rounded shapes', 'focus and input', 'timers', 'printf number formats', 'series']) {
       expect(text).toMatch(new RegExp(`^ {4}${name} +not linked$`, 'm'));
     }
     expect(text).toContain('This covers the design only.');

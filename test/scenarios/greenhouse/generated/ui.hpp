@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: 7780ed636c444623-31f2
+// fingerprint: 134d1ca5014387fa-4744
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -63,84 +63,104 @@ bool ui_display_matches(U8G2& display);
 
 // --- Subjects ---
 
-// clock_time (time)
+// clock_time (time): Unix seconds
 extern u8g2gl_subject_time_n<8> ui_subject_clock_time;
+inline uint32_t ui_get_clock_time() { return ui_subject_clock_time.get(); }
 void ui_set_clock_time(uint32_t epoch_secs);
 
-// status (string)
+// status (string): at most 48 bytes, copied when set
 extern u8g2gl_subject_string_n<48, 1> ui_subject_status;
+inline const char* ui_get_status() { return ui_subject_status.get(); }
 void ui_set_status(const char* value);
 
 // air_temp (int)
 extern u8g2gl_subject_int_n<2> ui_subject_air_temp;
+inline int32_t ui_get_air_temp() { return ui_subject_air_temp.get(); }
 void ui_set_air_temp(int32_t value);
 
 // humidity (int)
 extern u8g2gl_subject_int_n<1> ui_subject_humidity;
+inline int32_t ui_get_humidity() { return ui_subject_humidity.get(); }
 void ui_set_humidity(int32_t value);
 
 // soil (int)
 extern u8g2gl_subject_int_n<1> ui_subject_soil;
+inline int32_t ui_get_soil() { return ui_subject_soil.get(); }
 void ui_set_soil(int32_t value);
 
 // light (int)
 extern u8g2gl_subject_int_n<1> ui_subject_light;
+inline int32_t ui_get_light() { return ui_subject_light.get(); }
 void ui_set_light(int32_t value);
 
 // target_temp (int)
 extern u8g2gl_subject_int_n<1> ui_subject_target_temp;
+inline int32_t ui_get_target_temp() { return ui_subject_target_temp.get(); }
 void ui_set_target_temp(int32_t value);
 
 // vent (int)
 extern u8g2gl_subject_int_n<1> ui_subject_vent;
+inline int32_t ui_get_vent() { return ui_subject_vent.get(); }
 void ui_set_vent(int32_t value);
 
 // heater_on (bool)
 extern u8g2gl_subject_bool_n<2> ui_subject_heater_on;
+inline bool ui_get_heater_on() { return ui_subject_heater_on.get(); }
 void ui_set_heater_on(bool value);
 
 // pump_on (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_pump_on;
+inline bool ui_get_pump_on() { return ui_subject_pump_on.get(); }
 void ui_set_pump_on(bool value);
 
 // water_minutes (int)
 extern u8g2gl_subject_int_n<1> ui_subject_water_minutes;
+inline int32_t ui_get_water_minutes() { return ui_subject_water_minutes.get(); }
 void ui_set_water_minutes(int32_t value);
 
-// next_watering (string)
+// next_watering (string): at most 16 bytes, copied when set
 extern u8g2gl_subject_string_n<16, 1> ui_subject_next_watering;
+inline const char* ui_get_next_watering() { return ui_subject_next_watering.get(); }
 void ui_set_next_watering(const char* value);
 
 // lamps_auto (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_lamps_auto;
+inline bool ui_get_lamps_auto() { return ui_subject_lamps_auto.get(); }
 void ui_set_lamps_auto(bool value);
 
 // lamp_level (int)
 extern u8g2gl_subject_int_n<1> ui_subject_lamp_level;
+inline int32_t ui_get_lamp_level() { return ui_subject_lamp_level.get(); }
 void ui_set_lamp_level(int32_t value);
 
 // tank_water (int)
 extern u8g2gl_subject_int_n<2> ui_subject_tank_water;
+inline int32_t ui_get_tank_water() { return ui_subject_tank_water.get(); }
 void ui_set_tank_water(int32_t value);
 
 // tank_feed (int)
 extern u8g2gl_subject_int_n<2> ui_subject_tank_feed;
+inline int32_t ui_get_tank_feed() { return ui_subject_tank_feed.get(); }
 void ui_set_tank_feed(int32_t value);
 
-// alarm_1 (string)
+// alarm_1 (string): at most 32 bytes, copied when set
 extern u8g2gl_subject_string_n<32, 1> ui_subject_alarm_1;
+inline const char* ui_get_alarm_1() { return ui_subject_alarm_1.get(); }
 void ui_set_alarm_1(const char* value);
 
-// alarm_2 (string)
+// alarm_2 (string): at most 32 bytes, copied when set
 extern u8g2gl_subject_string_n<32, 1> ui_subject_alarm_2;
+inline const char* ui_get_alarm_2() { return ui_subject_alarm_2.get(); }
 void ui_set_alarm_2(const char* value);
 
-// alarm_3 (string)
+// alarm_3 (string): at most 32 bytes, copied when set
 extern u8g2gl_subject_string_n<32, 1> ui_subject_alarm_3;
+inline const char* ui_get_alarm_3() { return ui_subject_alarm_3.get(); }
 void ui_set_alarm_3(const char* value);
 
 // alarm_active (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_alarm_active;
+inline bool ui_get_alarm_active() { return ui_subject_alarm_active.get(); }
 void ui_set_alarm_active(bool value);
 
 // --- Styles ---
@@ -189,12 +209,20 @@ uint32_t ui_screen_about_tick(uint32_t now_ms);
 void ui_screen_about_render(U8G2& display);
 extern u8g2gl_screen ui_screen_about;
 // Its named objects, each bound to its static in ui_screen_about.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_about_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_about_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_about_product;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_about_version;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_about_serial;
+// <u8g2gl_label>
 extern u8g2gl_scroll_label& ui_about_credit;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_about_back;
 
 // screen 'alarms'
@@ -205,12 +233,24 @@ uint32_t ui_screen_alarms_tick(uint32_t now_ms);
 void ui_screen_alarms_render(U8G2& display);
 extern u8g2gl_screen ui_screen_alarms;
 // Its named objects, each bound to its static in ui_screen_alarms.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_alarms_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_alarms_clock;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_alarm_1()
 extern u8g2gl_label& ui_alarms_alarm_1;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_alarm_2()
 extern u8g2gl_label& ui_alarms_alarm_2;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_alarm_3()
 extern u8g2gl_label& ui_alarms_alarm_3;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_alarm_active()
 extern u8g2gl_label& ui_alarms_now;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_alarms_back;
 
 // screen 'climate'
@@ -221,20 +261,41 @@ uint32_t ui_screen_climate_tick(uint32_t now_ms);
 void ui_screen_climate_render(U8G2& display);
 extern u8g2gl_screen ui_screen_climate;
 // Its named objects, each bound to its static in ui_screen_climate.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_climate_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_air_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_air_temp()
 extern u8g2gl_label& ui_climate_air_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_air_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_target_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_target_temp()
 extern u8g2gl_label& ui_climate_target_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_target_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_vent_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_vent()
 extern u8g2gl_label& ui_climate_vent_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_vent_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_climate_heater_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_heater_on()
 extern u8g2gl_label& ui_climate_heater_on;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_heater_on()
 extern u8g2gl_label& ui_climate_heater_off;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_climate_back;
 
 // screen 'lighting'
@@ -245,13 +306,24 @@ uint32_t ui_screen_lighting_tick(uint32_t now_ms);
 void ui_screen_lighting_render(U8G2& display);
 extern u8g2gl_screen ui_screen_lighting;
 // Its named objects, each bound to its static in ui_screen_lighting.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_lighting_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_lighting_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_lighting_auto_caption;
+// <u8g2gl_switch>. Set these through their values, not here:
+//   value: ui_set_lamps_auto()
 extern u8g2gl_switch& ui_lighting_follow_sun;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_lighting_level_caption;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_lamp_level()
 extern u8g2gl_progress_bar& ui_lighting_level;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_lighting_level_note;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_lighting_back;
 
 // screen 'main'
@@ -262,21 +334,43 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_main_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_air_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_air_temp()
 extern u8g2gl_label& ui_main_air_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_air_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_hum_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_humidity()
 extern u8g2gl_label& ui_main_hum_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_hum_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_soil_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_soil()
 extern u8g2gl_label& ui_main_soil_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_soil_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_light_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_light()
 extern u8g2gl_label& ui_main_light_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_light_unit;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_status()
 extern u8g2gl_scroll_label& ui_main_status_line;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_menu;
 
 // screen 'menu'
@@ -287,15 +381,26 @@ uint32_t ui_screen_menu_tick(uint32_t now_ms);
 void ui_screen_menu_render(U8G2& display);
 extern u8g2gl_screen ui_screen_menu;
 // Its named objects, each bound to its static in ui_screen_menu.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_menu_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_menu_clock;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_climate;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_watering;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_lighting;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_tanks;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_alarms;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_go_about;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_menu_hint;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_menu_back;
 
 // screen 'tanks'
@@ -306,16 +411,32 @@ uint32_t ui_screen_tanks_tick(uint32_t now_ms);
 void ui_screen_tanks_render(U8G2& display);
 extern u8g2gl_screen ui_screen_tanks;
 // Its named objects, each bound to its static in ui_screen_tanks.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_tanks_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_tanks_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_tanks_water_caption;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_tank_water()
 extern u8g2gl_progress_bar& ui_tanks_water_bar;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_tank_water()
 extern u8g2gl_label& ui_tanks_water_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_tanks_water_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_tanks_feed_caption;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_tank_feed()
 extern u8g2gl_progress_bar& ui_tanks_feed_bar;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_tank_feed()
 extern u8g2gl_label& ui_tanks_feed_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_tanks_feed_unit;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_tanks_back;
 
 // screen 'watering'
@@ -326,15 +447,29 @@ uint32_t ui_screen_watering_tick(uint32_t now_ms);
 void ui_screen_watering_render(U8G2& display);
 extern u8g2gl_screen ui_screen_watering;
 // Its named objects, each bound to its static in ui_screen_watering.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_watering_title;
+// <u8g2gl_clock>. Set these through their values, not here:
+//   time: ui_set_clock_time()
 extern u8g2gl_clock& ui_watering_clock;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_watering_pump_caption;
+// <u8g2gl_switch>. Set these through their values, not here:
+//   value: ui_set_pump_on()
 extern u8g2gl_switch& ui_watering_pump;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_watering_minutes_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_water_minutes()
 extern u8g2gl_label& ui_watering_minutes_value;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_watering_minutes_unit;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_watering_next_caption;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_next_watering()
 extern u8g2gl_label& ui_watering_next_value;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_watering_back;
 
 // --- Input ---

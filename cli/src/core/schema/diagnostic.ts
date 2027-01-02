@@ -548,10 +548,17 @@ export const DIAGNOSTIC_CODES = {
    */
   NUMBER_TOO_WIDE: 'U8G2GL_NUMBER_TOO_WIDE',
   /**
+   * A warning: an element that draws each reading of a series in columns of its
+   * own is fewer pixels wide than the series has readings, so some cover
+   * others. Located at the binding.
+   */
+  SERIES_TOO_LONG: 'U8G2GL_SERIES_TOO_LONG',
+  /**
    * The options of an element that chooses between several do not work: it has
    * both written options and rows for the sketch to fill, rows it cannot hold, more options than its
-   * enum subject has values, or one too long to be drawn whole (errors); or it
-   * has none, or fewer than the enum has values (warnings).
+   * enum subject has values, one too long to be drawn whole, or a different
+   * number of icons (errors); or it has none, fewer than the enum has values, or
+   * no icons (warnings).
    */
   CHOICE_OPTIONS: 'U8G2GL_CHOICE_OPTIONS',
   /**

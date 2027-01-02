@@ -37,6 +37,8 @@ export interface SketchSource {
   readonly model: ProjectModel;
   /** The functions its events call, which the sketch defines. */
   readonly callbacks: readonly string[];
+  /** The functions its screens name, which the sketch defines too. */
+  readonly screenCallbacks: readonly string[];
   /** Its output directory, project-relative. */
   readonly outputDir: string;
 }
@@ -71,6 +73,7 @@ export function sketchFiles(name: string, source: SketchSource, files: ReadonlyM
     firstScreen,
     uiPath: `${SKETCH_PROJECT_DIR}/${source.outputDir}/ui.hpp`,
     callbacks: source.callbacks,
+    screenCallbacks: source.screenCallbacks,
     withGenerated: true,
     runtimeTag: RUNTIME_TAG,
   });

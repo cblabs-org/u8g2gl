@@ -55,7 +55,7 @@ import { retiredAttribute, retiredValue } from '../schema/file-vocabulary.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
-import { newerAttributes } from './newer-attributes.js';
+import { newerAttributes, newerDeclarations, newerScreenCallbacks } from './newer-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -430,8 +430,17 @@ function suppliedByStyle(node: WidgetNode, name: string, styles: StyleScope): bo
 //   styles   — the named styles in scope
 function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: StyleScope): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
+  // What a prop that is on asks for, by the name of what it asks.
+  const neededBy = new Map(
+    manifest.api.props.flatMap((prop): [string, string][] => {
+      const value = node.attributes[prop.name];
+      if (prop.needs !== undefined && value === 'true') return [[prop.needs, `${prop.name}="true"`]];
+      return prop.drawnIn !== undefined && value !== undefined && value !== '' ? [[prop.drawnIn, prop.name]] : [];
+    }),
+  );
   for (const prop of manifest.api.props) {
-    if (!prop.required || prop.default !== undefined) {
+    const asker = neededBy.get(prop.name);
+    if (asker === undefined && (!prop.required || prop.default !== undefined)) {
       continue;
     }
     const written = node.attributes[prop.name];
@@ -445,7 +454,9 @@ function missingRequired(node: WidgetNode, manifest: EffectiveManifest, styles: 
       diagnostics.push(
         createPropDiagnostic(
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
-          `Missing required attribute '${prop.name}' on <${node.tag}>.`,
+          asker === undefined
+            ? `Missing required attribute '${prop.name}' on <${node.tag}>.`
+            : `${asker} on <${node.tag}> needs ${/^[aeiou]/.test(prop.name) ? 'an' : 'a'} ${prop.name}: write ${prop.name}${isStyleAttribute(prop.name) ? ', or use a style that has one' : ''}.`,
           node.loc,
           prop.name,
         ),
@@ -786,6 +797,12 @@ function checkSubstitutedValues(input: ValidateInput, diagnostics: Diagnostic[])
 export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const { screens, manifests, project } = input;
+  if (project !== undefined) {
+    const own = [...manifests.declaredWidgets, ...manifests.declaredComposites].filter(
+      (manifest) => manifests.get(manifest.name)?.origin !== 'framework',
+    );
+    diagnostics.push(...newerDeclarations(input.globals, own, project.schema), ...newerScreenCallbacks(input.screens ?? [], project.schema));
+  }
 
   // Which elements declare a binding attribute, or its format companion, for
   // the message about one written where it is not declared.

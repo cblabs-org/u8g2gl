@@ -11,7 +11,9 @@
  *          edit takes that back too. An attribute typed by hand is not
  *          followed: the validator says which line to change.
  * Description: Which words are newer is their manifests' `since` and
- *              `values_since`, so there is no list here. Pure but for `UndoGroup`'s count: the panel's
+ *              `values_since`, so there is no list here; a kind of subject and a
+ *              binding that takes one are the project vocabulary's `since`. Pure
+ *              but for `UndoGroup`'s count: the panel's
  *              and the canvas's edit paths land what `schemaRaise()` returns.
  *
  * Exports:
@@ -23,7 +25,10 @@
 import { applyEdits, parseCst, replaceAttributeValue, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
-import { attributeSince, elementSince } from '@u8g2gl/core/validator/newer-attributes.js';
+import { SCREEN_CALLBACK_ATTRIBUTES, SCREEN_CALLBACKS_SINCE } from '@u8g2gl/core/schema/screen.js';
+import { PROJECT_VOCABULARY } from '@u8g2gl/core/schema/project-vocabulary.js';
+import { attributeSince, elementSince, subjectSince } from '@u8g2gl/core/validator/newer-attributes.js';
+import { GLOBALS_PATH } from '../forms/globals-file';
 import { compareSchemaVersions, parseSchemaVersion, type SchemaVersion } from '@u8g2gl/core/version/semver.js';
 
 /** Clear of the numbers Monaco gives its own groups, which count up from 0. */
@@ -45,6 +50,28 @@ export class UndoGroup {
   }
 }
 
+// wordsOf
+// Each word written on one element that a later schema may have added: in
+// globals.xml its tag, and anywhere else its manifest's, its attributes' and their values', or
+// for a widget's `<bind>`, the kind of subject it takes.
+//   element   — the element
+//   file      — the document, since a screen may use a widget named as a tag of globals.xml is
+//   manifests — every element's manifest
+function wordsOf(element: CstElement, file: string, manifests: ManifestRegistry): readonly (string | undefined)[] {
+  if (file === GLOBALS_PATH) return PROJECT_VOCABULARY.filter((known) => known.file === file && known.tag === element.name).map((known) => known.since);
+  if (element.name === 'screen') {
+    return element.attributes.some(({ name }) => SCREEN_CALLBACK_ATTRIBUTES.some(({ attribute }) => attribute === name)) ? [SCREEN_CALLBACKS_SINCE] : [];
+  }
+  const type = element.name === 'bind' ? element.attributes.find((attribute) => attribute.name === 'type')?.value : undefined;
+  if (type !== undefined) return [subjectSince(type)];
+  const manifest = manifests.get(element.name);
+  if (manifest === undefined) return [];
+  const written = manifest.api.props.flatMap((prop) =>
+    element.attributes.filter((attribute) => attribute.name === prop.name).map(({ value }) => attributeSince(prop, value)),
+  );
+  return [elementSince(manifest, manifests), ...written];
+}
+
 // newestIn
 // The latest schema any element or attribute written in a document needs, or
 // undefined when all of them are as old as schema 1.0.
@@ -54,10 +81,7 @@ export class UndoGroup {
 function newestIn(text: string, file: string, manifests: ManifestRegistry): string | undefined {
   let newest: { readonly text: string; readonly version: SchemaVersion } | undefined;
   const visit = (element: CstElement): void => {
-    const manifest = manifests.get(element.name);
-    const written = (manifest?.api.props ?? [])
-      .flatMap((prop) => element.attributes.filter((attribute) => attribute.name === prop.name).map(({ value }) => attributeSince(prop, value)));
-    for (const since of [manifest === undefined ? undefined : elementSince(manifest, manifests), ...written]) {
+    for (const since of wordsOf(element, file, manifests)) {
       if (since === undefined) continue;
       const version = parseSchemaVersion(since);
       if (version.ok && (newest === undefined || compareSchemaVersions(version.value, newest.version) > 0)) {
@@ -93,15 +117,17 @@ export function schemaRaise(
   manifests: ManifestRegistry,
 ): readonly TextEdit[] {
   // --- Step 1: Only a change that writes a newer word can need it ---
-  const newer = new Set(
-    manifests.tags.flatMap((tag) => {
+  const newer = new Set([
+    ...PROJECT_VOCABULARY.filter((known) => known.since !== undefined).map((known) => known.tag),
+    ...SCREEN_CALLBACK_ATTRIBUTES.map(({ attribute }) => attribute),
+    ...manifests.tags.flatMap((tag) => {
       const manifest = manifests.get(tag);
       if (manifest === undefined) return [];
       const props = manifest.api.props.filter((prop) => prop.since !== undefined).map((prop) => prop.name);
       const values = manifest.api.props.flatMap((prop) => Object.keys(prop.valuesSince ?? {}));
       return [...(elementSince(manifest, manifests) === undefined ? [] : [tag]), ...props, ...values];
     }),
-  );
+  ]);
   if (!edits.some((edit) => [...newer].some((name) => edit.text.includes(name)))) return [];
 
   // --- Step 2: What the document needs after it, against what is declared ---

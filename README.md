@@ -67,6 +67,7 @@ your own machine.
 | [2. A departures board](docs/tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
 | [3. A settings menu](docs/tutorials/03-settings-menu.md) | Screens, buttons and a focus ring |
 | [4. A layout + C++ widget](docs/tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
+| [5. Ask a question](docs/tutorials/05-ask-a-question.md) | A question on a screen of its own, and your sketch acting on a yes |
 
 Each one's finished project is in [`examples/`](examples/README.md), ready to open
 in the Arduino IDE or PlatformIO. Four more there show sliders, menus, an alarm clock

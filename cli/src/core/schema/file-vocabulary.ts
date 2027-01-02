@@ -35,6 +35,7 @@
  * - retiredValue():      What to write for a value an attribute no longer takes
  */
 
+import { SCREEN_CALLBACK_ATTRIBUTES } from './screen.js';
 import { ACTION_TAGS, FLAG_CONDITION_PREFIX } from './widget-node.js';
 import { PROJECT_VOCABULARY, vocabularyChildren } from './project-vocabulary.js';
 import { PALETTE_METADATA_KEYS } from './widget-manifest.js';
@@ -61,7 +62,7 @@ const PROJECT_RULES: readonly TagRule[] = PROJECT_VOCABULARY.map((element) => ({
 
 /** A screen file's own tags. Its `<styles>` is the one `globals.xml` has. */
 const SCREEN_RULES: readonly TagRule[] = [
-  { id: 'screen', tag: 'screen', attributes: ['name'], children: ['styles', 'view'] },
+  { id: 'screen', tag: 'screen', attributes: ['name', ...SCREEN_CALLBACK_ATTRIBUTES.map(({ attribute }) => attribute)], children: ['styles', 'view'] },
   { id: 'view', tag: 'view', attributes: [], children: ['focus_ring'], holdsElements: true },
   { id: 'focus_ring', tag: 'focus_ring', attributes: ['wrap'], children: ['focus'] },
   { id: 'focus', tag: 'focus', attributes: ['name'], children: [] },
@@ -98,17 +99,21 @@ const MANIFEST_RULES: readonly TagRule[] = [
   { id: 'buffer', tag: 'buffer', attributes: ['name', 'bytes', 'help'], children: [] },
   // A framework manifest's only: the check refuses them in a project's.
   { id: 'variant', tag: 'variant', attributes: ['class', 'when', 'values', 'props'], children: [] },
-  { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows'], children: [] },
+  { id: 'choice', tag: 'choice', attributes: ['options', 'value', 'bind', 'rows', 'icons'], children: [] },
   { id: 'range', tag: 'range', attributes: ['setter', 'min', 'max', 'step', 'value'], children: [] },
   { id: 'constant', tag: 'constant', attributes: ['setter', 'type', 'draw', 'props'], children: [] },
 ];
 
 /**
  * The `<prop>` attributes only a framework manifest may write, so they are no
- * part of the schema: `overlaps`, `since`,
- * `values_since`, `multiline` and `number_format`. See PropDef.
+ * part of the schema. See PropDef.
  */
-export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set(['overlaps', 'since', 'values_since', 'multiline', 'number_format']);
+export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set([
+  'overlaps', 'since', 'values_since', 'multiline', 'number_format', 'used_when', 'needs', 'drawn_in',
+]);
+
+/** The `<bind>` attributes only a framework manifest may write: `column_each`. See BindDef. */
+export const FRAMEWORK_BIND_ATTRIBUTES: ReadonlySet<string> = new Set(['column_each']);
 
 /** The `<api>` attributes only a framework manifest may write: `since` and the starting size. See ApiBlock. */
 export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since', 'start_width', 'start_height']);
@@ -164,7 +169,10 @@ function respelt(on: readonly string[], name: string, instead: string): RetiredW
   return { on, name, instead, remedy: `write '${instead}'` };
 }
 
-const SUBJECT_IDS: readonly string[] = PROJECT_VOCABULARY.filter((element) => element.parent === 'subjects').map((element) => element.id);
+/** The subjects with a `value`: all but a series, which starts empty. */
+const SUBJECT_IDS: readonly string[] = PROJECT_VOCABULARY.filter(
+  (element) => element.parent === 'subjects' && element.attributes.some((attribute) => attribute.name === 'value'),
+).map((element) => element.id);
 
 /** For a size written on a `<view>`: never read, but often tried. */
 const VIEW_SIZE = "a view has no size of its own: a screen's is the display, and a widget's is the element it is placed as";

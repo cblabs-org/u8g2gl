@@ -7,7 +7,7 @@
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
- *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `hybrid-data-project` and
+ *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `series-project`, `chart-project`, `status-project`, `menu-project`, `hybrid-data-project` and
  *          `hybrid-static-project`, `container-move-project`, `bound-container-project`
  *          and `arc-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
@@ -107,6 +107,35 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/enum-project'),
     expected: resolve(here, 'fixtures/enum-project/expected'),
     editor: resolve(here, 'fixtures/enum-project/expected_editor'),
+  },
+  // Series (§8.1): each one's storage and three functions, compiled, filled and
+  // drawn by the C++ suite (test_series_fixture.cpp), and the editor target the
+  // canvas fills from a sample set.
+  {
+    project: resolve(here, 'fixtures/series-project'),
+    expected: resolve(here, 'fixtures/series-project/expected'),
+    editor: resolve(here, 'fixtures/series-project/expected_editor'),
+  },
+  // The chart: every kind, with and without what each can have, compiled and
+  // filled by the C++ suite (test_chart_fixture.cpp), and the editor target.
+  {
+    project: resolve(here, 'fixtures/chart-project'),
+    expected: resolve(here, 'fixtures/chart-project/expected'),
+    editor: resolve(here, 'fixtures/chart-project/expected_editor'),
+  },
+  // The battery and the signal: each look and each binding, compiled and read
+  // by the C++ suite (test_status_fixture.cpp), and the editor target.
+  {
+    project: resolve(here, 'fixtures/status-project'),
+    expected: resolve(here, 'fixtures/status-project/expected'),
+    editor: resolve(here, 'fixtures/status-project/expected_editor'),
+  },
+  // The icon menu and the page dots: icons from images and from a font, compiled
+  // and moved through by the C++ suite (test_menu_fixture.cpp), and the editor target.
+  {
+    project: resolve(here, 'fixtures/menu-project'),
+    expected: resolve(here, 'fixtures/menu-project/expected'),
+    editor: resolve(here, 'fixtures/menu-project/expected_editor'),
   },
   // Run-time data on a layout + C++ widget (§6.5): its storage, facade,
   // attach_rows() and fill entry, compiled and filled by the C++ suite

@@ -59,6 +59,9 @@
  *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
  *   u8g2gl_editor_flag_clear_fn, u8g2gl_editor_range_fn, u8g2gl_editor_dial_fn: The generated thunks' signatures, one per table
  *
+ * Exported Constants:
+ * - U8G2GL_EDITOR_SUBJECT_SERIES: What a binding that takes a series is keyed by
+ *
  * Exported Functions:
  *
  *     Values:
@@ -109,6 +112,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_series.h"
 #include "core/u8g2gl_range.h"
 #include "style/u8g2gl_style.h"
 #include "widgets/gauge/u8g2gl_gauge.h"
@@ -116,6 +120,16 @@
 #include "core/u8g2gl_types.h"
 
 class U8G2;
+
+/**
+ * What a binding that takes a series is keyed by, where any other is keyed by
+ * its subject's type. The `void* subject` beside it is a u8g2gl_series_base.
+ *
+ * The runtime's enum has no such type on purpose: a widget observes a series
+ * through changes(), an int subject, and one that passed the series itself to
+ * add_value_binding() with a type of its own would compile and then crash.
+ */
+constexpr u8g2gl_subject_type_t U8G2GL_EDITOR_SUBJECT_SERIES = static_cast<u8g2gl_subject_type_t>(255);
 
 /**
  * @brief The §13.2 type of an editor value — one per manifest `type`, plus
@@ -135,6 +149,7 @@ enum u8g2gl_editor_type_t : uint8_t {
     U8G2GL_EDITOR_SUBJECT,   ///< `pointer`: a subject; not settable as a property today
     U8G2GL_EDITOR_STYLE,     ///< `pointer`: a u8g2gl_style
     U8G2GL_EDITOR_COLOR,     ///< `text`: "0", "1" or "xor" (§10)
+    U8G2GL_EDITOR_IMAGES,    ///< `pointer`: a u8g2gl_images
     U8G2GL_EDITOR_POINTS,    ///< `pointer`: `u8g2gl_point` corners; `integer`: how many
 };
 
@@ -152,7 +167,7 @@ enum u8g2gl_editor_type_t : uint8_t {
  */
 struct u8g2gl_editor_value {
     const char* text = nullptr;      ///< STRING, ENUM, COLOR
-    const void* pointer = nullptr;   ///< FONT, IMAGE, SUBJECT, STYLE, POINTS
+    const void* pointer = nullptr;   ///< FONT, IMAGE, IMAGES, SUBJECT, STYLE, POINTS
     int32_t integer = 0;             ///< INT; POINTS: how many
     u8g2gl_editor_type_t type = U8G2GL_EDITOR_NONE;
     bool boolean = false;            ///< BOOL
@@ -169,8 +184,8 @@ u8g2gl_editor_value u8g2gl_editor_bool(bool v);
  */
 u8g2gl_editor_value u8g2gl_editor_text(u8g2gl_editor_type_t type, const char* text);
 /**
- * @brief A FONT, IMAGE, SUBJECT or STYLE value.
- * @param type    One of U8G2GL_EDITOR_FONT, _IMAGE, _SUBJECT, _STYLE.
+ * @brief A FONT, IMAGE, IMAGES, SUBJECT or STYLE value.
+ * @param type    One of U8G2GL_EDITOR_FONT, _IMAGE, _IMAGES, _SUBJECT, _STYLE.
  * @param pointer Borrowed; must outlive any object it is set on.
  */
 u8g2gl_editor_value u8g2gl_editor_pointer(u8g2gl_editor_type_t type, const void* pointer);
@@ -302,7 +317,7 @@ struct u8g2gl_editor_element {
  * written value when the element sets it, else `value`.
  */
 struct u8g2gl_editor_count {
-    const char* prop;  ///< The prop it names, e.g. "max_rows"; nullptr for a literal
+    const char* prop;  ///< The prop it names, e.g. "max_rows" or, in a buffer's factor, a bool prop (1 or 0) or a series binding (its length); nullptr for a literal
     int32_t value;     ///< The literal, or the prop's default; -1 when there is none
 };
 

@@ -83,6 +83,7 @@
  * - PanelView:        What the panel shows: nothing, a screen, or elements
  * - ElementInput:     One element's events, focus style and ring position (§12)
  * - RingPanel:        The screen's ring, with each member's problems (§12.2)
+ * - ScreenCallbackPanel: The functions it names for opening and closing, with theirs (§12.4)
  * - WidgetNote:       A widget's C++ sources, in widget context
  * - ApiView:          A widget's props table and the frame's values and rows, in widget context
  * - RowsTarget:       Where an edit to a frame's rows goes
@@ -94,6 +95,7 @@
  *     - staticChildren: The selected element's static child tables, observable
  *     - input:         The selected element's events, focus style and ring position, observable
  *     - ring:          The screen's focus ring, observable
+ *     - screenCallbacks: The functions the screen names, observable
  *     - widgetNote:    The widget's C++, in widget context, observable
  *     - api:           The widget's props table, in widget context, observable
  *     - editApi():     Add, remove, reorder or set a prop, as one undo stop
@@ -107,6 +109,7 @@
  *     - editEvents():  Add, remove, reorder or change an event, as one undo stop
  *     - flags:         The selected element's flag conditions (§8.4), observable
  *     - editFlags():   Add, remove or change a flag condition, as one undo stop
+ *     - editScreenCallback(): Name a screen's function, or remove it, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
  *     - setInRing():   Put the selected element in the ring, or take it out
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
@@ -131,6 +134,7 @@ import { panelLayout, sharedLayout, type FieldSpec, type PanelLayout } from './p
 import { staticChildEdits, staticChildTables, type StaticChildAction, type StaticChildTable } from './static-children';
 import { elementEventEdits, elementEvents, type ElementEvent, type ElementEventEdit } from './element-events';
 import { flagConditionEdits, flagConditions, type FlagCondition, type FlagConditionEdit } from './flag-conditions';
+import { screenCallbackEdits, screenCallbacksOf, type ScreenCallbackRow } from './screen-callbacks';
 import { focusRingEdits, focusRingOf, isControl, type FocusRingEdit, type FocusRingView } from './focus-ring';
 import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
@@ -243,6 +247,9 @@ export interface ElementFlags {
   /** A drawing element has no object, so no `disabled` flag ([D-18]). */
   readonly drawing: boolean;
 }
+
+/** A screen's functions as the panel shows them, each with its problems. */
+export type ScreenCallbackPanel = readonly (ScreenCallbackRow & { readonly problems: readonly FieldProblem[] })[];
 
 /** The screen's ring as the panel shows it, each member with its problems. */
 export interface RingPanel extends FocusRingView {
@@ -360,6 +367,7 @@ export class PanelController {
   /** The selected element's flag conditions, in screen and widget context alike. */
   readonly flags = new Observable<ElementFlags | undefined>(undefined, sameJson);
   /** The shown screen's focus ring (§12.2); undefined while elements are selected. */
+  readonly screenCallbacks = new Observable<ScreenCallbackPanel | undefined>(undefined, sameJson);
   readonly ring = new Observable<RingPanel | undefined>(undefined, sameJson);
   /**
    * The one selected element's static children, a table per `<element>` its
@@ -411,15 +419,17 @@ export class PanelController {
    * @param key   The field's attribute.
    * @param value The decoded value to write, or undefined to remove the
    *              attribute and fall back to the manifest's default (reset).
+   * @param beside Other attributes to write in the same stop, such as the icons
+   *              of options that moved.
    * @return True if the text changed now.
    */
-  commit(key: string, value: string | undefined): boolean {
+  commit(key: string, value: string | undefined, beside: Readonly<Record<string, string | undefined>> = {}): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
     const along = this.settledBy(key, value);
     const write = (): boolean => {
       const model = this.workspace.documents.open(view.file);
-      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along));
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along, beside));
     };
     const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
     if (asked === undefined) return write();
@@ -445,6 +455,9 @@ export class PanelController {
       const size = project.imageSizes?.get(value);
       return size === undefined ? {} : { width: String(size.width), height: String(size.height) };
     }
+    // Characters that go take the font they were in.
+    const characters = value === undefined ? api.props.find((prop) => prop.name === key)?.drawnIn : undefined;
+    if (characters !== undefined) return { [characters]: undefined };
     const formats = api.bindings.flatMap((binding) => (binding.name === key && binding.fmt !== undefined ? [binding.fmt] : []));
     const formatted = value !== undefined && project.globals.subjects.find((subject) => subject.name === value)?.type !== 'string';
     return formatted ? {} : Object.fromEntries(formats.map((format) => [format, undefined]));
@@ -513,6 +526,22 @@ export class PanelController {
     const model = this.workspace.documents.open(view.file);
     if (model === undefined) return false;
     return this.apply(view.file, focusRingEdits(model.getValue(), view.file, action));
+  }
+
+  /**
+   * @brief Names the function the shown screen calls when it opens or closes
+   *        (§12.4), or removes it, as one undo stop.
+   *
+   * @param attribute `on_open` or `on_close`.
+   * @param name      The function's name; empty for none.
+   * @return True if the text changed.
+   */
+  editScreenCallback(attribute: string, name: string): boolean {
+    const view = this.view.get();
+    if (view.kind !== 'screen' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
+    const model = this.workspace.documents.open(view.file);
+    if (model === undefined) return false;
+    return this.apply(view.file, screenCallbackEdits(model.getValue(), view.file, attribute, name));
   }
 
   /**
@@ -938,6 +967,7 @@ export class PanelController {
 
     // --- Step 6: Its input, for one element (§12); none in widget context (ui_spec §7.2) ---
     this.ring.set(undefined);
+    this.screenCallbacks.set(undefined);
     if (element === undefined || cst === undefined || only === undefined || run.result.widget !== undefined) {
       this.input.set(undefined);
     } else {
@@ -969,6 +999,9 @@ export class PanelController {
     // The screen's focus ring (§12.2), each member with its problems.
     const ring = focusRingOf(cst, (tag) => run.result.model.manifests.has(tag));
     this.ring.set({ ...ring, problems: ring.ranges.map((range) => problemsWithin(cst, run.result.diagnostics, range)) });
+    this.screenCallbacks.set(
+      screenCallbacksOf(cst).map((row) => ({ ...row, problems: row.range === undefined ? [] : problemsWithin(cst, run.result.diagnostics, row.range) })),
+    );
     const layout: PanelLayout = {
       tag: cst.root.name,
       origin: undefined,
@@ -1010,6 +1043,7 @@ export class PanelController {
     this.input.set(undefined);
     this.flags.set(undefined);
     this.ring.set(undefined);
+    this.screenCallbacks.set(undefined);
     const cst = widget === undefined ? undefined : this.cstOf(widget.file);
     if (widget === undefined || cst?.root === undefined) {
       this.publish('no-widget', { kind: 'empty', message: 'The widget is not in the text.' });
@@ -1112,6 +1146,7 @@ export class PanelController {
     this.input.set(undefined);
     this.flags.set(undefined);
     this.ring.set(undefined);
+    this.screenCallbacks.set(undefined);
     if (key === this.viewKey) return;
     this.viewKey = key;
     this.view.set(view);

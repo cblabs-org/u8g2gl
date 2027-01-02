@@ -40,6 +40,7 @@
 
 import u8g2FontData from '../../data/u8g2-fonts.json' with { type: 'json' };
 import u8g2SourceData from '../../data/catalogue-source.json' with { type: 'json' };
+import { splitImages } from '../schema/choice-options.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { STYLE_PROPERTIES, type Globals, type StyleDecl } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
@@ -96,6 +97,42 @@ function referenceScope(globals: Globals, screen: Screen, manifests: ValidateInp
 // Where a `<style>` writes its font, for a report about that font.
 function fontLoc(style: StyleDecl): SourceLocation | undefined {
   return style.written?.find((property) => property.attribute === 'font')?.loc ?? style.loc;
+}
+
+// checkTypedReferences
+// The references checkValueReferences() does not know by name: every other prop
+// a manifest types as a font, such as an icon's, and each name in an `images`
+// list. A layout widget's own props are not looked at: what they give is checked
+// where its template uses it.
+//   node      — the element
+//   manifests — the registry, for its props' types
+//   scope     — the declared fonts and images
+//   where     — prose for the message: "referenced on <u8g2gl_icon_menu>"
+//   only      — when given, only these attributes are checked
+function checkTypedReferences(
+  node: WidgetNode,
+  manifests: ValidateInput['manifests'],
+  scope: Pick<ReferenceScope, 'declaredFonts' | 'fontSet' | 'declaredImages' | 'imageSet'>,
+  where: string,
+  only?: ReadonlySet<string>,
+): Diagnostic[] {
+  const manifest = manifests.get(node.tag);
+  if (manifest?.view !== undefined) return [];
+  return (manifest?.api.props ?? []).flatMap((prop) => {
+    const value = node.attributes[prop.name];
+    if (typeof value !== 'string' || value.startsWith('$') || only?.has(prop.name) === false) return [];
+    const loc = node.attributeLocs?.[prop.name] ?? node.loc;
+    if (prop.type === 'font' && prop.name !== 'font' && !scope.fontSet.has(value)) {
+      const message = `Unknown font '${value}' ${where}.`;
+      return [createRefDiagnostic(DIAGNOSTIC_CODES.UNKNOWN_FONT, message, loc, value, findClosest(value, scope.declaredFonts))];
+    }
+    if (prop.type !== 'images') return [];
+    return splitImages(value)
+      .filter((name) => !scope.imageSet.has(name))
+      .map((name) =>
+        createRefDiagnostic(DIAGNOSTIC_CODES.UNKNOWN_IMAGE, `Unknown image '${name}' ${where}.`, loc, name, findClosest(name, scope.declaredImages)),
+      );
+  });
 }
 
 // checkValueReferences
@@ -164,6 +201,8 @@ function checkValueReferences(node: WidgetNode, scope: ReferenceScope, only?: Re
       );
     }
   }
+
+  diagnostics.push(...checkTypedReferences(node, manifests, scope, `referenced on <${node.tag}>`, only));
 
   // --- Step 3: Style and focus-style references ---
   const styleAttr = node.attributes.style;
@@ -296,7 +335,8 @@ const PLACEHOLDER_CHECKED_ELSEWHERE: ReadonlySet<string> = new Set(['name', 'rig
 /**
  * Prop types whose `$prop`, written in a screen, another pass refuses: an
  * `int` cannot resolve (Pass 6), a `bool` or `enum` is not one of its values
- * (Pass 4), and a font, image or style is screenLevelPlaceholders' own.
+ * (Pass 4), and a font, image or style is screenLevelPlaceholders' own, unless
+ * it is a font by another name, such as an icon's.
  */
 const PLACEHOLDER_CHECKED_TYPES: ReadonlySet<string> = new Set(['int', 'time', 'bool', 'enum', 'font', 'image', 'style']);
 
@@ -329,7 +369,7 @@ function remainingScreenPlaceholders(node: WidgetNode, manifest: EffectiveManife
       continue;
     }
     const prop = manifest?.api.props.find((candidate) => candidate.name === attribute);
-    if (prop === undefined || VALUE_ATTRIBUTES.includes(attribute) || PLACEHOLDER_CHECKED_TYPES.has(prop.type)) {
+    if (prop === undefined || VALUE_ATTRIBUTES.includes(attribute) || (PLACEHOLDER_CHECKED_TYPES.has(prop.type) && prop.type !== 'font')) {
       continue;
     }
     report(reference, `'${attribute}' on <${node.tag}>`, node.attributeLocs?.[attribute] ?? node.loc);
@@ -743,6 +783,10 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
           );
         }
       }
+
+      diagnostics.push(
+        ...checkTypedReferences(node, manifests, { declaredFonts, fontSet, declaredImages, imageSet }, `referenced in composite '${component.name}'`),
+      );
 
       // A literal `<style>` child inside the template (PR-04 WO9, closing WO8a
       // finding 4). The screen walk has always checked these; this walk never

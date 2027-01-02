@@ -229,6 +229,18 @@ describe('fonts and images', () => {
     expect(logo.declarations).toHaveLength(1);
     expect(logo.uses.map(where)).toEqual(['screens/screen_home.xml mark.src prop']);
   });
+
+  it('finds each name of an image list on its own, and an icon font', () => {
+    const menu =
+      '<screen name="home"><view><u8g2gl_icon_menu name="menu" images="logo|logo_big|logo" icon_font="small" /></view></screen>';
+    const project = input(new Map([...DOCUMENTS, ['screens/screen_home.xml', menu]]));
+    const logo = findReferences(project, 'image', 'logo').uses;
+    expect(logo.map((r) => [r.range.start, menu.slice(r.range.start, r.range.end)])).toEqual([
+      [menu.indexOf('logo|'), 'logo'],
+      [menu.indexOf('logo"'), 'logo'],
+    ]);
+    expect(findReferences(project, 'font', 'small').uses.map(where)).toContain('screens/screen_home.xml menu.icon_font prop');
+  });
 });
 
 describe('the file scope', () => {

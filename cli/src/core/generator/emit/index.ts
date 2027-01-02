@@ -268,6 +268,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
       realised,
       resolved,
       manifests: input.manifests,
+      images: input.images,
       looks,
       collections: input.capacities.collections.filter((storage) => realised.objects.includes(storage.element)),
       buffers: input.capacities.buffers.filter((storage) => realised.objects.includes(storage.element)),

@@ -136,7 +136,10 @@ static void read_inputs() {
 // Made-up networks. With Wi-Fi, list what WiFi.scanNetworks() found instead.
 static const char* const NETWORKS[] = {"Home", "Guest", "Workshop", "Next door", "Cafe upstairs", "Printer", "Garage"};
 
-static void list_networks() {
+// The networks screen is opening: fill its list, so it is right in the first picture.
+// WiFi.scanNetworks() takes seconds: start it here with (true), and fill the list
+// from loop() when it finishes.
+void list_networks(u8g2gl_screen&) {
     ui_networks_found_items.begin();
     for (const char* network : NETWORKS) {
         ui_networks_found_items.add_row(network);
@@ -164,7 +167,6 @@ void setup() {
     ui_init();
     u8g2gl_set_active_screen(&ui_screen_main);
     begin_inputs();
-    list_networks();
 }
 
 // ui_handler() draws the whole screen if anything changed, and returns the ms it can wait.

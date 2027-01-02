@@ -225,6 +225,8 @@ Scalar subjects are `int`, `string`, `bool`, `time`. Structured/tabular data use
 
 *Rationale:* v0.1 §6.3's example took the address of a caller stack local and stored it in the widget — a use-after-free. The cell pointers had no defined lifetime either. It also failed to decouple anything: the controller still had to include the widget's private header and know its struct layout, which is *tighter* coupling than the imperative API it replaced. And it made `globals.xml` depend on a widget folder's C header, inverting the dependency.
 
+*Changed (3.1, runtime 1.3.0, the owner's decision of 2026-12-31): a list of plain numbers is a subject.* `<series>` (§8.1) is a subject whose value is a list of readings of one whole-number type. None of the reasons above applies to it. Readings are copied in, so nothing outlives its owner; the type is one of four that `globals.xml` names itself, so it depends on no widget; and the storage is the framework's, sized from the XML. What it buys is one copy in RAM however many elements show the readings, where a collection belongs to one widget and two charts would need two. Anything with fields, a name or text stays a collection: [D-8] holds for rows, and a series gets no second number, no time and no text for each reading.
+
 ### [D-9] The preview renders via WebAssembly, not a reimplementation
 
 The browser preview compiles the actual U8G2GL runtime and U8G2 to Wasm via Emscripten.
@@ -818,6 +820,11 @@ C++.
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
 | `<u8g2gl_progress_bar>` | Animated progress indicator, as a percentage or in a range (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `fill_style`, `border`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_gauge>` | A value on a dial: a needle over ticks, or an arc that fills (schema 1.1) | `gauge_style`, `value`, `bind_value`, `min_value`, `max_value`, `start_angle`, `end_angle`, `ticks`, `major_every`, `arc_width`, `track` |
+| `<u8g2gl_chart>` | A series as a line, bars, or a trace that overwrites itself, on a fixed or an automatic scale (schema 1.2) | `type`, `bind_series`, `scale`, `min_value`, `max_value`, `smallest_range`, `show_range`, `decimals`, `font`, `grid_lines`, `bar_gap`, `peaks`, `peak_fall_px_per_sec` |
+| `<u8g2gl_battery>` | A battery that fills pixel by pixel, lying or standing, with a mark when it is low, charging or not known (schema 1.2) | `value`, `bind_value`, `charging`, `bind_charging`, `low_value`, `orientation` |
+| `<u8g2gl_signal>` | A signal's strength in four steps, as a fan or as bars. A bound one changes its step only a quarter of a step past the line; with a range below zero, 0 or more is not known (schema 1.2) | `type`, `value`, `bind_value`, `min_value`, `max_value` |
+| `<u8g2gl_page_dots>` | A dot for each page, with the current one filled. It takes no input (schema 1.2) | `count`, `value`, `bind_value` |
+| `<u8g2gl_spinner>` | Turns while something is happening, as a ring of dots or an arc, in eight steps taken from the clock. It stops by itself while it cannot be seen, in a hidden container too (schema 1.2) | `type`, `turn_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -826,6 +833,7 @@ C++.
 | `<u8g2gl_radio>` | One of several choices, a round mark and a caption; those bound to one subject are a group (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
 | `<u8g2gl_selector>` | One of several options at a time, between two arrows (schema 1.1) | `options`, `value`, `bind_value`, `cycle`, `font` |
 | `<u8g2gl_list>` | Options in rows that scroll, written or filled by the application (schema 1.1) | `options`, `rows`, `max_len`, `value`, `bind_value`, `cycle`, `font` |
+| `<u8g2gl_icon_menu>` | Options as a row of icons, images or characters of an icon font, the current one in the middle with its caption under it (schema 1.2) | `options`, `images`, `glyphs`, `icon_font`, `font`, `value`, `bind_value`, `cycle`, `dots`, `icon_gap`, `animate_duration_ms` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
@@ -1782,6 +1790,7 @@ Together with `#screen_width` / `#screen_height`, the above means **one screen f
 | `string` | `<string name="station" max_len="48" />` | `ui_set_station("Euston")` | Framework-owned buffer, see §8.2 |
 | `bool` | `<bool name="wifi" value="true" />` | `ui_set_wifi(false)` | |
 | `time` | `<time name="system_time" />` | `ui_set_system_time(epoch_secs)` | Unix seconds in local time, since the clock applies no time zone; consumed by `<u8g2gl_clock>`. The value `U8G2GL_TIME_UNKNOWN` means the time is not known, and a clock draws it as `--:--`; a `u8g2gl_wall_clock` (§11.1) keeps the subject current from the host's time function, and sets it to `U8G2GL_TIME_UNKNOWN` while that function reports no time |
+| `series` | `<series name="outside" type="int16" length="96" />` | `ui_add_outside(205)`, and two more | A list of readings, schema 1.2; see below |
 
 The `time` type is new in 0.2. v0.1 used `bind_time="system_time"` in examples without ever declaring the type it referred to.
 
@@ -1826,6 +1835,38 @@ The type is `ui_<name>_t`, as a collection facade's is (§9.2), and each enumera
 **In a sample set** (ui_spec §11) an enum subject's value is its value's name, `"weather_condition": "rain"`; a number or a name it lacks is a problem naming the allowed values. The designer sets the canvas by index, and a test run sets the firmware through the typed setter, `ui_set_weather_condition(UI_WEATHER_CONDITION_RAIN)`.
 
 Reordering `values` changes what each index means: an application that stores or transmits the index, rather than the enumerator, must be rebuilt with the new order.
+
+#### Series
+
+A `<series>` is the newest readings of one thing: a day of temperatures, or the bands of an equalizer (schema 1.2, runtime and CLI 1.3.0, [D-8]):
+
+```xml
+<subjects>
+    <series name="outside" type="int16" length="96" />
+</subjects>
+```
+
+```cpp
+void ui_add_outside(int32_t reading);                           // the newest; when full, the oldest drops off
+void ui_set_outside(const int16_t* readings, size_t count);     // replace them all, oldest first
+void ui_clear_outside();
+```
+
+- **`type`** is how each reading is stored: `int8`, `uint8`, `int16` or `int32`. A decimal is a whole number of a smaller unit: 20.5 °C is 205 tenths.
+- **`length`** is how many readings it holds, 2 to 16383. A series boots empty, so it takes no `value`.
+- **A missing reading** is added as `U8G2GL_NO_READING`, and read back as it. It is stored as the lowest value the type holds, so an `int16` reading runs from -32767. A `uint8` series has no value to spare: it holds 0 to 255, and adding a missing reading to it does nothing.
+- **A reading the type cannot hold** is stored as the nearest it can, by `ui_add_<name>()`. `ui_set_<name>()` takes an array of the series's own type, copies it as it is, and keeps the last `length` of a longer one.
+- **Only a binding declared `type="series"` takes one** (§6.5). Every binding of one value, a condition included, refuses it with `U8G2GL_TYPE_MISMATCH` and says to declare an `<int>` for the latest reading.
+- **It costs** `length` readings, and 24 bytes with one observer, on a 32-bit device. The report gives the readings of each series a line of its own (§18).
+
+| Rule | Diagnostic |
+|---|---|
+| `type` and `length` are written | `U8G2GL_MISSING_REQUIRED` |
+| `type` one of the four | `U8G2GL_INVALID_ENUM_VALUE`, at `type` |
+| `length` from 2 to 16383 | `U8G2GL_VALUE_OUT_OF_RANGE`, at `length` |
+| `schema` 1.2 or later | `U8G2GL_NEWER_SCHEMA_REQUIRED` |
+
+**How it is stored.** `u8g2gl_series_n<T, Length, N>` keeps its readings in a ring. It is privately an int subject whose value is the ring's position and count, so observing it uses the binding code every int uses, and a program with no series gains nothing.
 
 ### 8.2 String Subject Storage
 
@@ -1907,7 +1948,7 @@ The generator emits an `extern` declaration; the user provides the definition. A
 
 ## 9. Collection Data
 
-Per **[D-8]**, collections are not subjects. This is the most substantially redesigned section.
+Per **[D-8]**, collections are not subjects. A list of plain numbers is not a collection: it is a series (§8.1). This is the most substantially redesigned section.
 
 ### 9.1 The Problem With v0.1
 
@@ -2168,7 +2209,11 @@ the CLI or the editor host names a widget that uses one.
   instance's attribute or, unwritten, the prop's default. An unknown factor, one
   naming a prop that is not `int`, or an empty one is a manifest error
   (`U8G2GL_INVALID_DATA_DECLARATION`). Any bounds on the factors are the props'
-  own to state.
+  own to state. **A framework manifest may also name** a `bool` prop, which is 1
+  or 0, or a `series` binding, which is how many readings the series an instance
+  is given holds, 0 with none (*3.2*): the chart's peak marks are
+  `bytes="peaks*bind_series"`. Nothing is declared or reported for a prop that is
+  off. In a project's widget those are refused as any other unknown factor is.
 - **`help`** is the reference page's description.
 - Only a widget with a C++ class of its own may declare one. The
   schema version is unchanged.
@@ -2589,6 +2634,16 @@ uint32_t ui_screen_home_tick(uint32_t ms);   // returns next deadline ([D-15])
 void ui_screen_home_render(U8G2& d);
 ```
 
+*2027-01-02, schema 1.2, runtime 1.3.0.* **`on_open` and `on_close` on `<screen>`** name functions the application defines, `void name(u8g2gl_screen& screen)`, which the generated activate and deactivate call. Neither is registered: a screen that names none has the empty bodies it had, and a project that names none links nothing for it.
+
+- **Order, on a change of screen:** the old screen gives up focus; no screen is active; its `on_close` runs; the new one is made active and its `on_open` runs; the new one takes focus. So every opening has one closing, before the next opening, and a value set while opening is in the first frame.
+- **A change of screen from `on_open`** takes effect at once, and the screen it left is not given focus afterwards. **From `on_close`**, the change already under way wins: the screen asked for is opened and then closed again. Because no screen is active meanwhile, nothing is closed twice and it cannot recur.
+- **Loading the active screen** does nothing (§12.3), so it calls neither.
+- The names follow `<event_cb>`'s rules (§12.3). One may serve many screens and both moments; one that is an `<event_cb>`'s too is refused (`U8G2GL_INVALID_CALLBACK`), since the arguments differ.
+- **In the designer** the input preview lists the calls and runs none of them, as for callbacks.
+
+**Getters** (*2027-01-02*). Each single-valued subject has `ui_get_<name>()` beside its setter, an enum's returning its own type. It is defined inline in `ui.hpp`, so one never called adds nothing to the firmware. A series has none: it has many values. The name cannot collide, since `get` is a reserved screen name (§13.4).
+
 No transition animations. A full-screen transition on a monochrome SPI panel is slow enough to look worse than an instant cut.
 
 ### 12.5 Adjusting
@@ -2626,7 +2681,9 @@ No transition animations. A full-screen transition on a monochrome SPI panel is 
 - **An enum subject's names** serve as the options when none are written, and may be written for `value`. Expansion replaces both (§13.6), so the passes after it, the firmware and the canvas see numbers and options.
 - **A list the application fills** has `rows` above 0. Its rows are the collection `items` (§9.2), one string of `max_len`, stored and filled as any widget's. It compiles to `u8g2gl_row_list`, so a list with written options links none of that. When it is filled again with fewer rows, a highlight past the last moves to it and the value stays. Rows belong to `<u8g2gl_list>` itself: `<data>` is not inherited, so a widget extending it cannot have them.
 
-**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it.
+- **An icon menu** (*3.4*) is a list with an icon for each option. The current icon is always in the middle and the row moves under it, so nothing scrolls. `dots` show the highlight, not the value, and are drawn only when some icon can be out of sight, whichever is the current one: a menu that always shows them all needs none. With `animate_duration_ms` the icons slide to their new places while the caption changes at once, and a turn during a slide carries on from where the icons are. Going round with `cycle`, each icon is drawn once, on whichever side is nearer, so a few small icons can leave a space at one end. What draws an image, a character or the dots is linked only by the setter that asks for it.
+
+**How each looks.** A selector is drawn as the number stepper is, with its arrows. A list draws whole rows, each two pixels taller than the font, and scrolls only as far as brings the current one into view; when there are more than fit, a thin bar at the right shows where it is. The current row has a frame, and is filled while the list is adjusted. Then the rest of the list is not inverted, which is the one exception to §12.2: a list alone on its screen is always being adjusted, and would otherwise be a lit panel. A style's `invert` still inverts it. An icon menu marks its current icon in the same way, and is the same exception.
 
 The checks are `U8G2GL_CHOICE_OPTIONS`, `U8G2GL_CHOICE_UNBOUND` and, for a `value` outside the options, `U8G2GL_OUT_OF_BOUNDS`.
 
@@ -2878,6 +2935,38 @@ written beside it, because only one of the two could be drawn (`glyph` and
 `glyphs`): both written is `U8G2GL_OVERCONSTRAINED`. A name in either that is not
 a property of the element is `U8G2GL_UNKNOWN_ATTRIBUTE`.
 
+**The size it starts at.** `start_width="16"` and `start_height="9"` on a framework
+manifest's `<api>` are the size the designer gives the element when it is added.
+
+**What depends on another attribute** (*3.2*). Three more marks, in a framework
+manifest only:
+
+- `used_when="type=bar"` on a `<prop>`: it does nothing unless that prop has that
+  value, written or by default. Writing it otherwise is
+  `U8G2GL_INERT_ATTRIBUTE`, and the designer offers it only when it holds.
+- `needs="font"` on a `bool` prop: `true` needs that other prop to have a value,
+  its own or a style's, or it is `U8G2GL_MISSING_REQUIRED`.
+- `column_each="type=bar"` on a series `<bind>`: while it holds, each place in the
+  series needs a column of pixels, and a width with fewer is
+  `U8G2GL_SERIES_TOO_LONG`, a warning.
+
+**Icons for a choice** (*3.4*). Three more, in a framework manifest only:
+
+- `type="images"` on a `<prop>`: names of images with a bar between them,
+  `alarm|sound`. Each is a reference of its own, checked, found and renamed as an
+  `image` prop's is. The images have to be one size, or it is
+  `U8G2GL_IMAGE_SIZE_MISMATCH`. The setter takes one constant,
+  `u8g2gl_images_of<16, 16, ui_image_alarm, ui_image_sound>::value`, so the same
+  list in two menus is in flash once.
+- `drawn_in="icon_font"` on a `string` prop: its characters are drawn in the font
+  that prop names, not in `font`. Characters without it are
+  `U8G2GL_MISSING_REQUIRED`, and it without characters is
+  `U8G2GL_INERT_ATTRIBUTE`.
+- `icons="images,glyphs"` on `<choice>`: the props that may hold an icon for each
+  option. None written, or a number that is not the options', is
+  `U8G2GL_CHOICE_OPTIONS`, and the designer's options editor moves, adds and
+  removes an icon with its option.
+
 ### 13.2 Type mapping
 
 | `<prop>` type | XML value | Emitted C++ | Validation |
@@ -2941,7 +3030,7 @@ XML names are author-facing; C++ identifiers are generated. The mapping is total
 | Screen-level object | `name="title"` | `ui_obj_title` (static, screen's TU) |
 | Composite child | `title` inside instance `statusbar` | `ui_obj_statusbar_title` |
 | Nested composite | instance `bar` → instance `clk` → `digits` | `ui_obj_bar_clk_digits` |
-| Subject | `<int name="temperature">` | `ui_subject_temperature`, `ui_set_temperature()` |
+| Subject | `<int name="temperature">` | `ui_subject_temperature`, `ui_get_temperature()`, `ui_set_temperature()` |
 | Font | `<bdf name="small_9">` | `ui_font_small_9` |
 | Image | `<xbm name="icon_wifi">` | `ui_image_icon_wifi` |
 | Style | `<style name="header">` | `ui_style_header` |

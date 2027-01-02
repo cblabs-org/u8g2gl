@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- Turned by the sketch. Alone in its ring, so it turns at once. -->
+        <u8g2gl_icon_menu name="turned" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tf"
+                          options="Light|Heating|Timer|Status" images="light|heating|timer|status"
+                          cycle="true" dots="true" bind_value="chosen" />
+        <!-- These two follow what was chosen, and never what is only highlighted. -->
+        <u8g2gl_icon_menu name="follows" x="140" y="0" width="116" height="34" font="u8g2_font_5x7_tf"
+                          options="Light|Heating|Timer|Status" glyphs="MCOP" icon_font="u8g2_font_open_iconic_embedded_2x_t"
+                          bind_value="chosen" />
+        <u8g2gl_page_dots name="dots" x="140" y="40" width="116" height="7" count="4" bind_value="chosen" />
+        <u8g2gl_label name="phase" x="140" y="54" width="116" height="10" font="u8g2_font_6x10_tf" align="center" bind_text="phase" />
+        <focus_ring>
+            <focus name="turned" />
+        </focus_ring>
+    </view>
+</screen>

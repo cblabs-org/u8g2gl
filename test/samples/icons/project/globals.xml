@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <bool name="light_on" value="true" />
+        <int name="brightness" value="60" />
+        <int name="heating" value="200" />
+        <enum name="timer" values="off,ten,thirty,hour" />
+        <!-- The page the status screen shows, from 0. The sketch turns it. -->
+        <int name="page" value="0" />
+        <!-- While this is true a spinner turns in place of the signal. -->
+        <bool name="connecting" value="true" />
+        <int name="wifi_strength" value="0" />
+        <int name="battery_percent" value="-1" />
+        <string name="indoor" value="--" max_len="12" />
+    </subjects>
+    <images>
+        <xbm name="light" src="images/light.xbm" />
+        <xbm name="heating" src="images/heating.xbm" />
+        <xbm name="timer" src="images/timer.xbm" />
+        <xbm name="status" src="images/status.xbm" />
+    </images>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+        <builtin name="u8g2_font_helvB10_tf" />
+        <builtin name="u8g2_font_helvB18_tf" />
+    </fonts>
+</globals>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_progress_bar" extends="u8g2gl_obj">
-  <api label="Progress bar" category="Indicators" description="A bar filled in proportion to a value, optionally animated and labelled with a percentage." icon="battery-medium" unused="padding,align,valign,bitmap_mode">
+  <api label="Progress bar" category="Indicators" description="A bar filled in proportion to a value, optionally animated and labelled with a percentage." icon="percent" unused="padding,align,valign,bitmap_mode">
     <prop name="min_value" type="int" setter="set_range" default="0" since="1.1"
           help="The value at which the bar is empty." />
     <prop name="max_value" type="int" setter="set_range" default="100" since="1.1"

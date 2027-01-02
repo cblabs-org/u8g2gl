@@ -169,13 +169,13 @@ describe('the input fixture (§12)', () => {
     expect(file(firmware.files, 'u8g2gl_generated_config.h')).toContain('#define U8G2GL_UI_HAS_INPUT 1\n');
   });
 
-  it('carries the ring and events in the scene, version 8', async () => {
+  it('carries the ring and events in the scene, version 9', async () => {
     const { editor } = await regenerate(FIXTURE);
     const scene = JSON.parse(file(editor, 'ui_scene.json')) as {
       version: number;
       screens: Array<{ name: string; ring?: unknown; elements: Array<{ name: string; events?: unknown }> }>;
     };
-    expect(scene.version).toBe(8);
+    expect(scene.version).toBe(9);
     const settings = scene.screens.find((screen) => screen.name === 'settings')!;
     expect(settings.ring).toEqual({
       wrap: true,

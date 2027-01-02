@@ -37,7 +37,7 @@
 
 import type { ProjectModel } from '../generator/check-project.js';
 import { unusedPropsOf } from '../manifest/class-variant.js';
-import type { Globals, SubjectType } from '../schema/globals.js';
+import { seriesStorage, type Globals, type SeriesReading, type SubjectType } from '../schema/globals.js';
 import { dataCountOf, type PropType, type WidgetData, type WidgetDataField } from '../schema/widget-manifest.js';
 import type { WidgetNode, WidgetNodeChild } from '../schema/widget-node.js';
 
@@ -49,6 +49,8 @@ export interface SampleSubject {
   readonly initial: string | undefined;
   /** A string subject's capacity in characters, when declared. */
   readonly maxLen: number | undefined;
+  /** How a series stores its readings, and how many; undefined for any other subject. */
+  readonly series?: SeriesReading & { readonly length: number };
   /**
    * An enum subject's value names, in index order (§8.1); undefined for any
    * other subject. A set gives an enum subject one of these names, never its
@@ -171,7 +173,18 @@ export function sampleShapeOf(model: ProjectModel): SampleShape {
   }
   // --- Step 2: The subjects, each with the fonts that draw it ---
   const subjects = (model.globals.subjects ?? []).map(
-    (s): SampleSubject => ({ name: s.name, type: s.type, initial: s.default, maxLen: s.maxLen, values: s.values, fonts: drawnIn.get(s.name) ?? [] }),
+    (s): SampleSubject => {
+      const series = seriesStorage(s);
+      return {
+        name: s.name,
+        type: s.type,
+        initial: s.default,
+        maxLen: s.maxLen,
+        ...(series !== undefined ? { series } : {}),
+        values: s.values,
+        fonts: drawnIn.get(s.name) ?? [],
+      };
+    },
   );
   return { subjects, collections, screenFiles, elements };
 }

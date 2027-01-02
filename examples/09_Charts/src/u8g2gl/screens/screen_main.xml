@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <!-- A trace stands still, and each new reading overwrites the oldest. -->
+        <u8g2gl_label name="cap_heart" x="0" y="0" width="120" height="8" font="u8g2_font_5x7_tf" text="Heart" />
+        <u8g2gl_chart name="heart" x="0" y="9" width="120" height="21" type="trace" max_value="255" bind_series="heart" />
+
+        <!-- A line moves along, here with a scale that follows the readings. -->
+        <u8g2gl_label name="cap_outside" x="0" y="33" width="120" height="8" font="u8g2_font_5x7_tf" text="Outside °C" />
+        <u8g2gl_chart name="outside" x="0" y="42" width="120" height="22" type="line" scale="auto" smallest_range="20"
+                      show_range="true" decimals="1" grid_lines="1" font="u8g2_font_4x6_tr" bind_series="outside" />
+
+        <!-- Bars, with a mark that stays at each one's peak for a moment. -->
+        <u8g2gl_label name="cap_music" x="129" y="0" width="127" height="8" font="u8g2_font_5x7_tf" text="Music" />
+        <u8g2gl_chart name="music" x="129" y="9" width="127" height="55" type="bar" max_value="255" peaks="true" bind_series="bands" />
+    </view>
+</screen>

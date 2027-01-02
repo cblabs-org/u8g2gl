@@ -134,7 +134,9 @@ export type OptionalFeatureId =
   | 'inverted_curves'
   | 'input'
   | 'timers'
-  | 'printf_formats';
+  | 'printf_formats'
+  | 'series'
+  | 'peak_marks';
 
 /** One thing in the design that links an optional feature. */
 export interface FeatureCause {

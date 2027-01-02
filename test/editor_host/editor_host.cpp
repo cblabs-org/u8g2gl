@@ -82,8 +82,8 @@ bool editor_host::load(const std::string& scene_path) {
     if (!parse_error.empty()) {
         return fail(parse_error);
     }
-    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 8) {
-        return fail("not a version 8 u8g2gl scene description");
+    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 9) {
+        return fail("not a version 9 u8g2gl scene description");
     }
     for (const scene_json& described : scene_.get("subjects").items()) {
         if (described.has("value")) {
@@ -374,8 +374,9 @@ bool editor_host::attach_buffers(size_t index, const scene_json& element) {
             int64_t value = factor.value;
             if (factor.prop != nullptr) {
                 for (const scene_json& property : element.get("properties").items()) {
-                    if (property.get("name").as_string() == factor.prop && property.get("value").is_number()) {
-                        value = property.get("value").as_int();
+                    if (property.get("name").as_string() == factor.prop) {
+                        const scene_json& written = property.get("value");
+                        value = written.is_number() ? written.as_int() : written.is_bool() ? (written.as_bool() ? 1 : 0) : value;
                     }
                 }
             }
