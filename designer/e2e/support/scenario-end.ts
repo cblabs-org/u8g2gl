@@ -44,7 +44,6 @@ import { expect, test, type Page } from '@playwright/test';
 import { REPO } from './design-session';
 import { frameIsStale, fromPbm, ONLINE, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
 import { BUILD_TIMEOUT, freezeCanvas, openScreen, type Scenario } from './scenario-steps';
-import { downloadFrom } from './demo-bar';
 
 /** The environment variable that rewrites a scenario's fixture and frame instead of comparing. */
 export const UPDATE_FLAG = 'U8G2GL_SCENARIO_UPDATE';
@@ -225,7 +224,8 @@ async function downloadProject(page: Page): Promise<string> {
   const dir = test.info().outputPath('online');
   mkdirSync(dir, { recursive: true });
   const started = page.waitForEvent('download');
-  await downloadFrom(page);
+  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download' }).click();
+  await page.getByRole('menu', { name: 'Download' }).getByRole('menuitem', { name: 'Project and C++ (.zip)', exact: true }).click();
   const download = await started;
   const file = join(dir, download.suggestedFilename());
   await download.saveAs(file);
