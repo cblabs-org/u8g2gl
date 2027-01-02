@@ -39,6 +39,8 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
   tree. The deploy points them at the newest stable release, or on dev at the commit deployed
   (`scripts/hosting/document-links.mjs`). It stops if that release lacks one of them: put the link
   between the same two markers, with the release that has it.
+- **Markers don't nest.** To hold something inside a held part, end that part, write the new one, and
+  start the first again, as "What you can build" does.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
   final frames (`test/scenarios/`), the samples in "What you can build" and in the README's
   gallery (`GALLERY` in that script) and the link-preview image. Run it when a frame changes, and

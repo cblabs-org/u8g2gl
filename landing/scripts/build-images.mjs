@@ -52,7 +52,7 @@ const SCREENS = {
  * The samples in the gallery, by folder in test/samples/, and how wide the
  * README shows each: a large one fills the column, and two small ones share it.
  */
-const GALLERY = { gauges: 'large', sliders: 'small', alarm: 'small' };
+const GALLERY = { charts: 'large', gauges: 'small', icons: 'small', sliders: 'small', alarm: 'small' };
 
 /** A README picture's bezel, in image pixels: twice its size in the README, or four times for a small one. */
 const README_BEZEL = { large: { padding: 64, radius: 24 }, small: { padding: 52, radius: 48 } };
