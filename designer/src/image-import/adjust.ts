@@ -121,7 +121,7 @@ async function save(workspace: Workspace, src: string, read: Adjustable, { image
     if (opened.files.length > 0) {
       const go = await imageImport.ask({
         title: 'These elements change size too',
-        lines: [`The image is now ${image.width}×${image.height}. Save these files to match the image.`],
+        lines: [`The image will be ${image.width}×${image.height}. Save these files to match the image.`],
         files: opened.files,
         confirm: 'Change them',
       });

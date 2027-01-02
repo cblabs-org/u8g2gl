@@ -40,6 +40,9 @@ test('a new image is read back to be adjusted, and its settings name the kept pi
   const fs = new InMemoryProjectFileSystem();
   expect(await writeNewImage(fs, 'logo_2', IMAGE, ORIGINAL)).toEqual({ ok: true, src: 'images/logo_2.xbm' });
   expect(settingsPathOf('images/logo_2.xbm')).toBe('images/originals/logo_2.json');
+  // Another folder's file of the same name is not the imported one.
+  expect(settingsPathOf('icons/logo_2.xbm')).toBeUndefined();
+  expect(settingsPathOf('images/icons/logo_2.xbm')).toBeUndefined();
   const read = await readAdjustable(fs, 'images/logo_2.xbm');
   expect(read).toMatchObject({ settings: { original: 'logo_2.png' }, image: IMAGE });
 });

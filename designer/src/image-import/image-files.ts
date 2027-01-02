@@ -34,9 +34,16 @@ function pathsOf(stem: string): { readonly xbm: string; readonly png: string; re
   return { xbm: `images/${stem}.xbm`, png: `${ORIGINALS}/${stem}.png`, settings: `${ORIGINALS}/${stem}.json` };
 }
 
-/** @brief Where the settings of the image in `src` are, if it has any. */
-export function settingsPathOf(src: string): string {
-  return `${ORIGINALS}/${src.slice(src.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '')}.json`;
+/**
+ * @brief Where the settings of the image in `src` are, if it has any.
+ *
+ * @return The path, or undefined for a file an import cannot have written: an
+ *         `.xbm` in another folder may share its name with an imported one, whose
+ *         settings are not its own.
+ */
+export function settingsPathOf(src: string): string | undefined {
+  const stem = /^images\/([^/]+)\.xbm$/.exec(src)?.[1];
+  return stem === undefined ? undefined : pathsOf(stem).settings;
 }
 
 /**
@@ -126,6 +133,7 @@ export interface Adjustable {
 export async function readAdjustable(fs: ProjectFileSystem, src: string): Promise<Adjustable | { readonly reason: string }> {
   // --- Step 1: The settings ---
   const settingsPath = settingsPathOf(src);
+  if (settingsPath === undefined) return { reason: `${src} was not made by an import, so it has no settings.` };
   const text = await fs.read(settingsPath);
   if (!text.ok) return { reason: `${settingsPath} could not be read: ${text.message}` };
   const settings = readSettings(text.text);

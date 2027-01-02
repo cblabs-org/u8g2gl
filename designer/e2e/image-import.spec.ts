@@ -902,7 +902,7 @@ test('adjusting a changed size lists the elements, then changes two screens and 
   await openAdjust(page);
   await setWidth(page, 32);
   await press(page, 'Save');
-  await expect(question(page)).toContainText('The image is now 32×16. Save these files to match the image.');
+  await expect(question(page)).toContainText('The image will be 32×16. Save these files to match the image.');
   await expect(question(page).locator('li')).toHaveText([`${OTHER}: one`, `${THIRD}: two`, `${BADGE}: three`]);
   await page.screenshot({ path: test.info().outputPath('size-list.png') });
   // Nothing is written until it is confirmed.

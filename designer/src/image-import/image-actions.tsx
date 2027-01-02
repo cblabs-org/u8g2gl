@@ -65,7 +65,8 @@ export function ImportPictureButton({ added, disabled }: { readonly added?: (nam
 export function AdjustImageButton({ name, src }: { readonly name: string; readonly src: string }): React.JSX.Element | null {
   const workspace = useWorkspace();
   const files = useObservable(workspace.documents.files);
-  if (!files.includes(settingsPathOf(src))) return null;
+  const settings = settingsPathOf(src);
+  if (settings === undefined || !files.includes(settings)) return null;
   return (
     <button type="button" className="action" data-action="adjust-image" onClick={() => void adjustImage(workspace, name)}>
       Adjust image…
