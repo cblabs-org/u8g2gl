@@ -24,7 +24,7 @@ one at -72, as the canvas draws it.
 | 2 | Over about 15 seconds | The batteries fill from 0 to 100, with an exclamation mark up to 20. The number below them agrees |
 | 3 | The next time round | The same with a bolt in each. **Is it clearly a bolt at each size?** |
 | 4 | Over about 20 seconds | The signals at the top go from nothing to full, then show a cross at 0 dBm |
-| 5 | For a few minutes | The two at the bottom follow a real network. **Do they stay still while you do?** The monitor prints each strength, and the step shown |
+| 5 | For a few minutes | The two at the bottom follow a real network. **Do they stay still while you do?** The monitor prints what each scan heard (0 when it missed the network), what is shown, and how often the step has changed |
 | 6 | Walking away with the board | They fall a step at a time |
 
 Write down how often the step changed while the board lay still, from the monitor. The

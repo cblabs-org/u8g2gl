@@ -21,6 +21,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { parseCst } from '@u8g2gl/core/cst/index.js';
+import type { SubjectDecl } from '@u8g2gl/core/schema/globals.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { buildManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { ProjectModelCache } from '../../src/project/project-model';
@@ -72,7 +73,7 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
     // Declared order: text, font, align, valign, long_mode...; font and align
     // override u8g2gl_obj's, so they are the label's own. bind_text is
     // redeclared too. The Style field comes first: no manifest declares it.
-    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['line_spacing'], ['max_lines'], ['rotation'], ['scale'], ['bind_text']],
+    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['line_spacing'], ['max_lines'], ['rotation'], ['scale'], ['bind_text'], ['bind_text_fmt']],
     inherited: [
       ['hidden'],
       ['disabled'],
@@ -132,6 +133,29 @@ test('field specs carry what the editors need: enum members, draw colours, a bin
   expect(fields.get('font')).toMatchObject({ type: 'font', required: true, source: 'u8g2gl_label' });
   expect(fields.get('bind_text')).toMatchObject({ kind: 'binding', type: 'subject', subjectTypes: ['string', 'int'] });
   expect(fields.get('bind_x')).toMatchObject({ kind: 'binding', subjectTypes: ['int'], source: 'u8g2gl_obj' });
+});
+
+test('a binding’s format has a field of its own after it, offered only while every element shown binds a number', () => {
+  for (const tag of ['u8g2gl_label', 'u8g2gl_button', 'u8g2gl_checkbox', 'u8g2gl_radio']) {
+    const order = layoutOf(tag).sections.flatMap((s) => s.rows.flat()).map((spec) => spec.key);
+    expect(order[order.indexOf('bind_text') + 1], tag).toBe('bind_text_fmt');
+  }
+  const spec = layoutOf('u8g2gl_label').sections.flatMap((s) => s.rows.flat()).find((field) => field.key === 'bind_text_fmt');
+  if (spec === undefined) throw new Error('no bind_text_fmt');
+  const subjects = [{ name: 'level', type: 'int' }, { name: 'title', type: 'string' }] as unknown as readonly SubjectDecl[];
+  const state = (...labels: readonly string[]): ReturnType<typeof fieldState> => {
+    const view = labels.map((attributes, i) => `<u8g2gl_label name="l${i}" ${attributes} />`).join('');
+    const facts = elementFacts(parseCst(`<screen name="s"><view>${view}</view></screen>`, 's.xml').cst, labels.map((_, i) => `l${i}`), [], new Map());
+    return fieldState(spec, facts, { wellFormed: true, box: undefined, subjects, props: [{ name: 'heading', type: 'subject', values: [], value: 'title' }] });
+  };
+  expect(state('bind_text="level"')).toMatchObject({ formatted: { name: 'level', type: 'int' } });
+  expect(state('bind_text="level"').unused).toBeUndefined();
+  // A string is drawn as it is, no binding formats nothing, and a selection needs all of them to.
+  for (const labels of [['text="Hi"'], ['bind_text="title"'], ['bind_text="$heading"'], ['bind_text="level"', 'text="Hi"']]) expect(state(...labels).unused, labels.join()).toBe(true);
+  // A widget's prop nothing in the frame gives a value may yet be a number.
+  expect(state('bind_text="$other"').unused).toBeUndefined();
+  // One already written still counts as written, so the panel shows it to be removed.
+  expect(state('bind_text="title" bind_text_fmt="%d"')).toMatchObject({ unused: true, written: true });
 });
 
 test('an image’s size is its image’s: width and height are read-only once one is chosen, and neither can be bound', () => {

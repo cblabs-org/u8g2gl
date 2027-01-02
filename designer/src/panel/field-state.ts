@@ -30,7 +30,8 @@
  *              it supplied, as `validate` accepts (§10). Any unwritten prop a
  *              style sets carries that value (`inherited`), for the controls
  *              that would otherwise show the manifest's default as if it were
- *              drawn. These are generic
+ *              drawn. A binding's format is offered only while every element
+ *              shown binds a number (§8.4). These are generic
  *              rules over attribute names that every element shares, never a
  *              rule about one widget ([UD-5]).
  *              `sameFieldState()` is the equality the field's observable uses,
@@ -50,6 +51,7 @@
 import { INT32_MAX, INT32_MIN } from '@u8g2gl/core/resolver/expression.js';
 import { boundEnum, joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import type { SubjectDecl } from '@u8g2gl/core/schema/globals.js';
+import type { FormattedSubject } from '@u8g2gl/core/schema/text-format.js';
 import { conditionHolds, propConditionOf, type ChoiceDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
@@ -119,6 +121,8 @@ export interface FieldState {
    * not what it needs (`FieldSpec.usedWhen`): not offered, unless written.
    */
   readonly unused?: true;
+  /** On a binding's format (`FieldSpec.formats`), the subject it writes, for the check as it is typed. */
+  readonly formatted?: FormattedSubject | undefined;
   /** The text may have line breaks: every selected element draws more than one line, or one is written already. */
   readonly multiline?: true | undefined;
 }
@@ -284,7 +288,10 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     const wanted = propConditionOf(usedWhen)?.prop ?? '';
     return element.attributes.has(wanted) ? conditionHolds(usedWhen, (name) => element.attributes.get(name), []) : spec.usedByDefault === true;
   };
-  const unused = !elements.some(usedBy);
+  // A format is offered only when every element shows a number: writing one
+  // beside a string subject, or no binding, is an error.
+  const formatted = spec.formats === undefined ? undefined : elements.map((element) => formattedSubject(element.attributes.get(spec.formats ?? ''), context));
+  const unused = formatted === undefined ? !elements.some(usedBy) : formatted.includes(undefined);
 
   // --- Step 9: Whether the text takes line breaks ---
   // A one-line field would drop the breaks of a text that has some.
@@ -307,6 +314,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
     ...(icons === undefined ? {} : { icons }),
     ...(drawnIn === undefined ? {} : { drawnIn }),
     ...(unused ? { unused: true as const } : {}),
+    ...(formatted?.[0] === undefined ? {} : { formatted: formatted[0] }),
     ...(multiline ? { multiline: true as const } : {}),
   };
 }
@@ -331,6 +339,8 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.fromStyle?.value === b.fromStyle?.value &&
     sameInherited(a.inherited, b.inherited) &&
     a.multiline === b.multiline &&
+    a.formatted?.name === b.formatted?.name &&
+    a.formatted?.type === b.formatted?.type &&
     a.choices?.subject === b.choices?.subject &&
     a.icons?.key === b.icons?.key &&
     a.icons?.text === b.icons?.text &&
@@ -341,6 +351,21 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.problems.length === b.problems.length &&
     a.problems.every((p, i) => p.message === b.problems[i]?.message && p.severity === b.problems[i]?.severity)
   );
+}
+
+// formattedSubject
+// The subject a binding's format writes, or undefined when the binding takes
+// none: it is not written, or its subject is a string, which is drawn as it is.
+// One bound through a widget's own prop takes one unless the prop's value in
+// the frame is a string subject.
+//   bound   — the binding's value
+//   context — the project's subjects, and the widget's props
+function formattedSubject(bound: string | undefined, context: FieldContext): FormattedSubject | undefined {
+  if (bound === undefined || bound === '') return undefined;
+  const prop = propReference(bound);
+  const name = (prop === undefined ? undefined : context.props?.find((candidate) => candidate.name === prop)?.value) ?? bound;
+  const type = context.subjects?.find((subject) => subject.name === name)?.type ?? 'int';
+  return type === 'string' ? undefined : { name, type };
 }
 
 // choicesFor

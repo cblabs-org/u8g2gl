@@ -95,6 +95,11 @@ export interface FieldSpec {
   readonly drawnIn?: string;
   /** The other prop's value under which the text takes line breaks (`multiline`). */
   readonly multiline?: NonNullable<PropDef['multiline']>;
+  /**
+   * On the format of a binding (`<bind fmt>`): that binding's attribute. The
+   * field is offered only while the binding names a subject that takes one.
+   */
+  readonly formats?: string;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -321,29 +326,56 @@ function optionsOf(type: PropType, values: string | undefined): readonly string[
 // type it accepts (§8.4); the panel offers one dropdown for it, filtered to
 // any of those types. The field's source is the nearest manifest in the
 // `extends` chain that declared any of its overloads, so a widget that
-// redeclares one owns it.
+// redeclares one owns it. The format a binding declares follows it, as a
+// field of its own.
 //   manifest — the effective manifest
 function bindingSpecs(manifest: EffectiveManifest): FieldSpec[] {
-  const specs = new Map<string, { types: string[]; sources: string[]; helps: string[] }>();
+  const specs = new Map<string, { types: string[]; sources: string[]; helps: string[]; formats: string[] }>();
   manifest.api.bindings.forEach((binding, i) => {
-    const entry = specs.get(binding.name) ?? { types: [], sources: [], helps: [] };
+    const entry = specs.get(binding.name) ?? { types: [], sources: [], helps: [], formats: [] };
     if (!entry.types.includes(binding.type)) entry.types.push(binding.type);
     if (binding.help !== undefined && !entry.helps.includes(binding.help)) entry.helps.push(binding.help);
+    if (binding.fmt !== undefined && !entry.formats.includes(binding.fmt)) entry.formats.push(binding.fmt);
     entry.sources.push(manifest.bindingSources[i] ?? manifest.name);
     specs.set(binding.name, entry);
   });
-  return [...specs].map(([name, { types, sources, helps }]) => ({
-    key: name,
-    kind: 'binding',
-    type: 'subject',
-    subjectTypes: types,
+  return [...specs].flatMap(([name, { types, sources, helps, formats }]): FieldSpec[] => {
+    const source = nearest(manifest.chain, sources) ?? manifest.name;
+    const binding: FieldSpec = {
+      key: name,
+      kind: 'binding',
+      type: 'subject',
+      subjectTypes: types,
+      options: [],
+      default: undefined,
+      required: false,
+      // What the binding does, from each `<bind help>`, then what binding means.
+      help: [...helps, `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound.`].join(' '),
+      source,
+    };
+    return [binding, ...formats.map((format) => formatSpec(format, name, source))];
+  });
+}
+
+// formatSpec
+// The field for the format a binding's number is written with (§8.4).
+//   format  — the attribute that holds it
+//   binding — the binding's attribute
+//   source  — the tag that declared the binding
+function formatSpec(format: string, binding: string, source: string): FieldSpec {
+  return {
+    key: format,
+    kind: 'prop',
+    type: 'string',
+    subjectTypes: [],
     options: [],
-    default: undefined,
+    formats: binding,
+    // What an int is drawn as with none written.
+    default: '%d',
     required: false,
-    // What the binding does, from each `<bind help>`, then what binding means.
-    help: [...helps, `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound.`].join(' '),
-    source: nearest(manifest.chain, sources) ?? manifest.name,
-  }));
+    help: `How the number in ${binding} is written: text with one %d where the number goes, such as "%d C". %03d pads it with zeros to three digits, %x writes it in hexadecimal, and %% is a percent sign.`,
+    source,
+  };
 }
 
 // nearest

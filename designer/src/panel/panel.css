@@ -63,6 +63,9 @@
 .field-problem.info { color: var(--info); }
 
 .field-controls { display: flex; align-items: center; gap: 4px; margin-top: 2px; }
+/* Why a draft is refused goes below the control, which would otherwise shrink to make room for it. */
+.field-controls:has(> .field-problem) { flex-wrap: wrap; }
+.field-controls > .field-problem { flex-basis: 100%; }
 .field-controls input[type='text'],
 .field-controls textarea,
 .field-controls select {

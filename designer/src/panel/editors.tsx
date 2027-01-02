@@ -30,6 +30,7 @@
  *              A prop of the manifest's `<choice>` has its own: the options
  *              are a list to edit, the value is chosen from them, and each has
  *              an icon to choose by its picture (`icon-list.tsx`).
+ *              The format of a bound number is text, checked as it is typed.
  *              A draft being typed lives in the control's own state — it is
  *              not document state, and nothing reads it but the control.
  *
@@ -43,6 +44,7 @@ import { useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import { joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import { cornersOf, MAX_CORNERS, MIN_CORNERS, pointsProblem, type Corner } from '@u8g2gl/core/schema/points.js';
+import { textFormatProblem } from '@u8g2gl/core/schema/text-format.js';
 import type { Observable } from '../state/observable';
 import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
@@ -53,6 +55,7 @@ import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.j
 import { checkDeclaration, declarableTypes, declaredNames, SERIES_SEED, seriesCostText, stringCostText, suggestSubjectName } from './declare-subject';
 import { SERIES_READING_TYPES } from '@u8g2gl/core/schema/globals.js';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
+import { propReference } from './from-prop';
 import { editCorners, type CornerAction } from '../editing/corners';
 import { IconListEditor } from './icon-list';
 import { editIcons, editOptions, optionProblem, valueChoices, type OptionAction } from './option-edits';
@@ -86,6 +89,7 @@ interface EditorProps {
 export function FieldEditor(props: EditorProps & { readonly options: Observable<PanelOptions> }): React.JSX.Element {
   const { spec, field } = props;
   const { choice } = spec;
+  if (spec.formats !== undefined) return <FormatEditor {...props} />;
   if (choice?.options === spec.key && !(field.value ?? '').startsWith('$') && !field.mixed) return <OptionsEditor {...props} />;
   if (choice?.value === spec.key && field.choices !== undefined) {
     const choices = valueChoices(field.choices, field.value);
@@ -168,6 +172,18 @@ function TextEditor({ spec, field, commit, disabled, check, steppers }: EditorPr
       {error !== undefined && <p className="field-problem error draft">{error}</p>}
     </div>
   );
+}
+
+/**
+ * @brief The format a bound number is written with: checked as it is typed, in
+ *        the validator's own words (§8.4). Emptied, it is removed, which an
+ *        empty format could only be an error for.
+ */
+function FormatEditor(props: EditorProps): React.JSX.Element {
+  const { spec, field, commit } = props;
+  const check = (draft: string): string | undefined =>
+    draft === '' || field.formatted === undefined || propReference(draft) !== undefined ? undefined : textFormatProblem(spec.key, draft, field.formatted);
+  return <TextEditor {...props} commit={(value) => commit(value === '' ? undefined : value)} check={check} />;
 }
 
 /** @brief An int or a time: the typed field, with ±1 steppers that each commit. */

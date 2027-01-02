@@ -190,6 +190,7 @@ This is a **panel generation rule**, and `[UD-5]` has none — it says the panel
    - `text` is disabled with an explanation — the manifest's own `help` says *"Overridden when bind_text is active"*, so the panel already has the words.
    - A format field appears **only if the subject type needs one.** A string subject bound to `bind_text` needs no format; an int does.
 4. **Set the format.** `bind_text_fmt="%d°C"`. Validated as typed against the subject's type — [design_spec.md §8.4](design_spec.md) type-checks conversions at build time, and the panel must apply the same check immediately, because a build-time-only check means the guidance arrives after the user has moved on.
+   *2027-01-02, built in CLI 1.3.0.* `bind_text_fmt` is a field of its own under `bind_text`, there while every selected element binds a number, or while one is written and so can be removed. A bad format is refused before it is written, in `validate`'s own words (`core/schema/text-format.ts`). Emptying the field removes the attribute.
 5. **Observe.** The canvas re-renders against the active sample set. If no sample value exists, `ui_spec.md` §11's visible placeholder appears — and the user is now in F6.
 
 ### 3.6 `[FD-8]` Conditional bindings are a repeated-child group, not a property

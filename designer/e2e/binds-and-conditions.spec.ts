@@ -4,12 +4,13 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/binds-and-conditions.spec.ts
- * Purpose: The two tables that close the last XML-only gaps in binding
+ * Purpose: The controls that close the last XML-only gaps in binding
  *          (design_spec §8.4, §13.1), end to end from the panels: a layout +
  *          C++ widget gains a `<bind prop=…>` from its Binds table, with its
  *          validation shown in the row; and an element gains a flag
  *          condition on an enum subject by the value's name, which the canvas
- *          follows as the sample set changes. Each edit writes the
+ *          follows as the sample set changes; and a bound number's format is
+ *          checked as it is typed. Each edit writes the
  *          hand-written XML, undoes and redoes, and is read back after a save
  *          and a reload.
  * Description: The bind test uses the generator's hybrid fixture (`wd_meter`,
@@ -165,4 +166,56 @@ test('an element gains a flag condition on an enum subject by value name, the ca
   await openFile(page, SCREEN);
   await clickCanvas(page, 10, 50);
   await expect(page.locator('.property-panel .element-flags .flag-row').first().getByLabel('Condition 1 ref_value')).toHaveValue('rain');
+});
+
+test('a bound number’s format is typed beneath its binding, refused in the validator’s words, drawn, emptied away, and survives a reload', async ({ page }) => {
+  session = await startDesign({ fixture: ENUM_FIXTURE, files: { [SCREEN]: HOME, 'samples/wet.json': set('rain') } });
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  await clickCanvas(page, 10, 50);
+  expect((await selectedNames(page)).names).toEqual(['note']);
+  const field = page.locator('.property-panel .field[data-field="bind_text_fmt"]');
+  const format = field.getByRole('textbox', { name: 'bind_text_fmt' });
+  await expect(format).toHaveValue('%d');
+  await expect.poll(() => litIn(page, NOTE)).toBeGreaterThan(0);
+  const plain = await litIn(page, NOTE);
+
+  // --- Refused as typed, and nothing written: the reason is below the text, which keeps its width ---
+  const width = (await format.boundingBox())?.width;
+  await format.fill('%s');
+  await expect(field.locator('.field-problem.draft')).toContainText("'%s' in 'bind_text_fmt' expects string");
+  expect((await format.boundingBox())?.width).toBe(width);
+  await format.press('Enter');
+  expect(await bufferText(page, SCREEN)).toContain('bind_text_fmt="%d"');
+  await format.fill('mm');
+  await expect(field.locator('.field-problem.draft')).toContainText('has no conversion');
+
+  // --- Accepted: written, and the canvas draws it ---
+  await format.fill('%d mm');
+  await expect(field.locator('.field-problem')).toHaveCount(0);
+  await format.press('Enter');
+  await expect.poll(() => bufferText(page, SCREEN)).toContain('bind_text="weather" bind_text_fmt="%d mm"');
+  await expect.poll(() => litIn(page, NOTE)).toBeGreaterThan(plain);
+
+  // --- Emptied: the attribute goes, and the number is drawn plain ---
+  await format.fill('');
+  await format.press('Enter');
+  await expect.poll(() => bufferText(page, SCREEN)).not.toContain('bind_text_fmt');
+  await expect.poll(() => litIn(page, NOTE)).toBe(plain);
+  await model(page, SCREEN, 'undo');
+  await expect(format).toHaveValue('%d mm');
+
+  // --- Unbound: the format goes with the binding, and its field with it ---
+  await page.locator('.property-panel .field[data-field="bind_text"] select').selectOption('');
+  await expect.poll(() => bufferText(page, SCREEN)).not.toContain('bind_text');
+  await expect(field).toHaveCount(0);
+  await model(page, SCREEN, 'undo');
+
+  // --- Saved and reloaded ---
+  await save(page, SCREEN);
+  await page.reload();
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  await clickCanvas(page, 10, 50);
+  await expect(format).toHaveValue('%d mm');
 });
