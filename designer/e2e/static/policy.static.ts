@@ -31,6 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen } from '../support/scenario-steps';
 import { viewButton } from '../support/side-bar';
+import { downloadFrom } from '../support/demo-bar';
 
 /** The script that writes firebase.json, whose header rules are under test. */
 const FIREBASE_JSON_SCRIPT = join(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), 'scripts', 'hosting', 'generate-firebase-json.mjs');
@@ -147,9 +148,8 @@ test('under the §11.1 policy the Fonts view, the XML editor and generate-and-do
   }
 
   // --- The generator and bdfconv, in the page ---
-  await page.getByRole('button', { name: 'Keep this project' }).click();
   const download = page.waitForEvent('download');
-  await page.getByRole('dialog', { name: 'Keep this project' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   expect((await download).suggestedFilename()).toMatch(/\.zip$/);
 
   expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
@@ -172,7 +172,7 @@ test('under the §11.1 policy bdfconv compiles a <bdf> font in the page, and the
   await page.goto('./?sample=assets');
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
   const download = page.waitForEvent('download');
-  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   expect((await download).suggestedFilename()).toMatch(/\.zip$/);
   expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
 });

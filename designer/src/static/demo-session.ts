@@ -53,7 +53,7 @@ export interface DemoSample {
 }
 
 /** What the visitor pressed that opened the box, which chooses its words. */
-export type DemoBoxKind = 'keep' | 'generate' | 'save';
+export type DemoBoxKind = 'generate' | 'save';
 
 /** A download made, with its file name, or why there is none. */
 export type DownloadOutcome =

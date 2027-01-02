@@ -129,6 +129,7 @@ function harness(
     placeholders: () => [],
     buildHash: () => 'h',
     designHiding: true,
+    setDesignFocused: () => true,
     setDesignHidden: () => {
       designHiddenCalls += 1;
       return true;

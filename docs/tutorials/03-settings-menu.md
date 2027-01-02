@@ -39,8 +39,8 @@ step uses, outlined; click one to see it full size.
 [the designer on an empty project](https://design.u8g2gl.com/?sample=empty&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-3),
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
-it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…**, in the **File** menu, when you
+it, so to stop and carry on later, press **Download** and choose
+**Project and C++ (.zip)**, and open that file with **Open a zip…**, in the **File** menu, when you
 come back. Saving there opens a box that offers the same zip: press **Escape** to
 carry on. Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
@@ -211,33 +211,31 @@ defines; `ui.hpp` declares it for you. See [Events](../reference/attributes.md#e
 
 **Gotchas:**
 
-- **A press needs focus.** These events can't fire yet: a press goes to the
-  element with focus, and nothing on this screen can take focus until the
-  next step puts the buttons in a ring. Until then **Problems** lists warnings
-  saying that the events can never fire and the focus styles can never apply.
-  They clear in the next step.
+- **A press needs focus.** A press goes to the element with focus, and only the
+  members of the screen's **focus ring** ever take it. The buttons joined it when
+  you dropped them, as the next step shows.
 
 <!-- step: settings/focus-ring -->
 ## 5. The focus ring
 
 ![The screen's Focus ring: button_1, button_2 and button_3, wrapping](img/settings/05-focus-ring.png)
 
-**What:** put the three buttons in `main`'s **focus ring**, in order.
+**What:** look at `main`'s **focus ring**, which the three buttons joined, in
+order, when you dropped them.
 
 **How:**
 
 1. Click the dark area around the display, so nothing is selected.
    **Properties** shows the screen, with its **Focus ring** section.
-2. Choose `button_1` in the dropdown beside **Add to ring**, and press **Add
-   to ring**. Do the same for `button_2`, then `button_3`.
+2. Check that `button_1`, `button_2` and `button_3` are listed in that order. **↑**
+   and **↓** move one, and **Add to ring** adds an element that isn't there.
 3. Save with **⌘⌥S**.
 
 <p>
-<a href="img/settings/focus-ring.v1.png"><img src="img/settings/focus-ring.v1.png" width="240" alt="1. The ring member dropdown, button_1 chosen, outlined"></a>
-<a href="img/settings/focus-ring.v2.png"><img src="img/settings/focus-ring.v2.png" width="240" alt="2. The Add to ring button, outlined"></a>
+<a href="img/settings/focus-ring.v1.png"><img src="img/settings/focus-ring.v1.png" width="240" alt="1. The last of the three members in the Focus ring, outlined"></a>
 </p>
 
-The Project panel numbers each ring member 1, 2 and 3, and the screen gains:
+The Project panel numbers each ring member 1, 2 and 3, and the screen has:
 
 ```xml
 <focus_ring wrap="true">
@@ -249,8 +247,9 @@ The Project panel numbers each ring member 1, 2 and 3, and the screen gains:
 
 **Why:** a small device has no pointer. The user moves **focus** along the
 ring with a next and a previous button (or an encoder), and presses whichever
-element has it. The ring is explicit and ordered: nothing joins on its own,
-and a screen with no ring ignores input. With **wrap**, next on the last item
+element has it. The ring is a list in the file, in the order focus moves. In the
+designer a control you drop joins it, and **In the focus ring**, in the control's
+own **Input** section, takes it out again. A screen with no ring ignores input. With **wrap**, next on the last item
 goes back to the first. Each item's `focus_style` applies while it has focus,
 so the focused item draws inverted. See [Focus ring](../reference/attributes.md#focus-ring).
 
@@ -258,9 +257,8 @@ so the focused item draws inverted. See [Focus ring](../reference/attributes.md#
 
 - **Esc in a field doesn't clear the selection.** Esc in a field of the panel
   belongs to the field. Click the dark area around the display instead.
-- **Elements added after a ring are written after it.** The labels you add in
-  step 7 land below `</focus_ring>` in the file. That's fine: the ring's place
-  in the `<view>` doesn't matter.
+- **Only controls join by themselves:** what the Add panel lists under
+  *Controls*. Any other element, such as a label, has to be added.
 
 <!-- step: settings/enum -->
 ## 6. An enum subject
@@ -377,14 +375,15 @@ the ring.
    `hidden`.
 5. Drag a **Button** to y 51: 40 by 12, text `Back`, **x** `#margin`,
    **focus_style** `selected`, and an event: **Back**, then **Add event**.
-6. With nothing selected, add `switch_1`, then `button_4`, to the focus ring.
+6. With nothing selected, check that the focus ring has `switch_1`, then
+   `button_4`. Both joined it when you dropped them.
 7. Save with **⌘⌥S**.
 
 <p>
 <a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Add panel, outlined"></a>
 <a href="img/settings/brightness.v22.png"><img src="img/settings/brightness.v22.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
 <a href="img/settings/brightness.v28.png"><img src="img/settings/brightness.v28.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
-<a href="img/settings/brightness.v59.png"><img src="img/settings/brightness.v59.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
+<a href="img/settings/brightness.v59.png"><img src="img/settings/brightness.v59.png" width="240" alt="4. The Back button, last in the Focus ring, outlined"></a>
 </p>
 
 **Why:**
@@ -402,8 +401,6 @@ See [the switch](../reference/elements/u8g2gl_switch.md) and
 
 **Gotchas:**
 
-- **Problems warns again** about focus styles and events until item 6 makes this
-  screen's ring.
 - **The bar is empty** until `brightness` has a value: an int subject starts at
   0. The sample sets in step 11 fill it.
 - **A switch in the ring needs no event.** Its press is its own: it toggles.
@@ -479,7 +476,7 @@ panel that scrolls round, and a Back button in the ring.
 3. Add a label at y 28, 128 by 10, text
    `Brightwater WS-2, made by an invented team of weather watchers`, and set its
    **long_mode** to `scroll_circular`.
-4. Add a **Back** button as in step 8, and put it in the screen's ring.
+4. Add a **Back** button as in step 8. It joins the screen's ring.
 5. Save with **⌘⌥S**.
 
 <p>
@@ -594,8 +591,8 @@ and Back returns to it, focus included.
 
 **What:** check the project and write its C++.
 
-**How, in your browser:** check that Problems is empty, and press **Download
-.zip with generated code**.
+**How, in your browser:** check that Problems is empty, and press **Download**,
+then **Project and C++ (.zip)**.
 
 **How, on your own machine:** press **Generate** in the side bar, or run these from
 the folder that holds `settings`. They also print the report:
@@ -834,7 +831,7 @@ Make the same four changes in `src/main.cpp`. Then build with `pio run`, and upl
 
 - A project has as many **screens** as it needs; `<screen_load_event>` and
   `<screen_back_event>` move between them, and Back remembers the focus.
-- A **focus ring** is the explicit, ordered list input moves along. A screen
+- A **focus ring** is the ordered list input moves along. A screen
   without one ignores input. A **focus_style** draws the focused element.
 - An **arc** is drawn clockwise from its start angle to its end angle, in
   degrees from 3 o'clock.

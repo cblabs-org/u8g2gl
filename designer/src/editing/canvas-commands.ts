@@ -90,6 +90,7 @@ import { runAgain } from './added-errors';
 import type { CanvasEditor } from './canvas-editor';
 import type { ClipboardCommands } from './clipboard-events';
 import type { EditKey } from './edit-keys';
+import { ringMembers, withControlsJoined, withoutRingMembers } from '../panel/focus-ring';
 import { minimalEdit } from './element-blocks';
 import { planGroup, planMoveInto, planUngroup, type Restructure, type RestructureInput } from './group';
 import { orderText, placeText, type OrderCommand } from './order';
@@ -162,6 +163,8 @@ interface Clip extends Copied {
   /** The file it was copied from. */
   readonly file: string;
   /** The names of each set of these elements put in each file: the original's, then each paste's. */
+  /** The focus ring of the screen it was copied from: a cut takes its elements out, and a paste there puts them back. */
+  readonly inRing: readonly string[];
   readonly landed: Map<string, (readonly string[])[]>;
 }
 
@@ -225,7 +228,7 @@ export class CanvasCommands implements ClipboardCommands {
     const copied = copyElements(parseCst(text, file).cst, names);
     if (copied.names.length === 0) return undefined;
     this.note.set(undefined);
-    this.clip = { ...copied, file, landed: new Map([[file, [copied.names]]]) };
+    this.clip = { ...copied, file, inRing: ringMembers(text, file), landed: new Map([[file, [copied.names]]]) };
     return copied.xml;
   }
 
@@ -245,8 +248,8 @@ export class CanvasCommands implements ClipboardCommands {
 
   /**
    * @brief Deletes the selected elements, as one undo stop, and clears the
-   *        selection. A referenced element is deleted all the same; what then
-   *        fails to resolve shows in Problems. A delete that takes a member a
+   *        selection. It leaves the focus ring too; anything else that refers to
+   *        it then fails to resolve, which shows in Problems. A delete that takes a member a
    *        layout + C++ widget's class uses waits for the author's answer first
    *        (ui_spec §7.2); it is then made from the text as it is by that time,
    *        by name, so typing in the meantime does not misplace it.
@@ -261,7 +264,12 @@ export class CanvasCommands implements ClipboardCommands {
       return;
     }
     const doRemove = (): void => {
-      this.host.editor.apply(file, (now) => deleteEdits(parseCst(now, file).cst, names));
+      // Out of the focus ring first: the delete takes their `<focus>` entries
+      // too, as elements of those names, but would leave an empty ring.
+      this.host.editor.apply(file, (now) => {
+        const ringed = withoutRingMembers(now, file, deletedNames(parseCst(now, file).cst, names));
+        return minimalEdit(now, applyEdits(ringed, deleteEdits(parseCst(ringed, file).cst, names)));
+      });
       this.host.selection.clear();
       this.tellLeft(reasons);
     };
@@ -320,7 +328,8 @@ export class CanvasCommands implements ClipboardCommands {
       this.say(`Not pasted: ${plan.reason}`);
       return true;
     }
-    this.host.editor.apply(file, (text) => (text === plan.text ? plan.edits : []));
+    const edits = withControlsJoined(plan.text, file, plan.edits, run.result.model.manifests, clip?.file === file ? clip.inRing : []);
+    this.host.editor.apply(file, (text) => (text === plan.text ? edits : []));
     clip?.landed.set(file, [...landed, plan.names]);
 
     // --- Step 3: It is the selection, and its problems are said ---
@@ -365,7 +374,7 @@ export class CanvasCommands implements ClipboardCommands {
     gesture?.update((text) => {
       const duplication = duplicateEdits(parseCst(text, file).cst, names, projectNames(model));
       copies = duplication.copies;
-      return duplication.edits;
+      return withControlsJoined(text, file, duplication.edits, model.manifests);
     });
     gesture?.update((text) => {
       const cst = parseCst(text, file).cst;

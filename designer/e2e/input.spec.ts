@@ -123,7 +123,7 @@ test('a focus ring and events authored from the forms alone, previewed on the ca
 
   // --- go loads the detail screen ---
   await select(page, 'go', 10, 7);
-  await expect(panel(page).locator('[data-section="input"] .panel-note')).toHaveText('Focus ring stop 1.');
+  await expect(panel(page).locator('[data-section="input"] .panel-note')).toContainText('Stop 1.');
   await addEvent(page, 'Load screen');
   await panel(page).getByRole('combobox', { name: 'Event 1 screen' }).selectOption('detail');
   await expect(ring).toHaveCount(0);  // an element is selected: the screen's ring is not shown

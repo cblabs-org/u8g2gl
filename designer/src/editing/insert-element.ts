@@ -47,6 +47,8 @@
  *                live pipeline (`added-errors.ts`); an error the current text
  *                does not already have refuses the drop, with that error's
  *                message as the reason.
+ *              - **Focus:** a control dropped on a screen joins the end of its
+ *                focus ring, in the same edit, so one undo takes back both.
  *              The element goes in as its container's last child, so it is
  *              drawn on top, through the CST's `insertElement`, which copies
  *              the siblings' indentation.
@@ -71,6 +73,7 @@ import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { addedErrors, runAgain } from './added-errors';
 import { nextElementName, projectNames } from '../documents/element-names';
 import { fontHeight } from '../fonts/font-height';
+import { withControlsJoined } from '../panel/focus-ring';
 import { GLOBALS_PATH, withBuiltinFont } from '../forms/globals-file';
 import type { CompiledAssets, Rect, TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
@@ -363,7 +366,10 @@ export function planInsert(request: InsertRequest): InsertPlan {
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
   const attributes = attributesFor(manifest, name, x, y, base.model.globals, startSize(tag, base), request.assets, base.model.imageSizes);
-  const index = container.children.filter((child) => child.kind === 'element').length;
+  // Last, so that it is drawn on top, but before the view's focus ring, which is no element.
+  const children = container.children.filter((child): child is CstElement => child.kind === 'element');
+  const ringAt = children.findIndex((child) => child.name === 'focus_ring');
+  const index = ringAt < 0 ? children.length : ringAt;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);
   // A font prop given the default, in a project that declares no font,
@@ -379,7 +385,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
   // The active target: the one the base run, and so the canvas, was resolved against.
   const targetName = base.target?.name;
   if (required.length > 0) seedExtras(textsWith(editsFor()), targetName, name, x, y, required);
-  const edits = editsFor();
+  const edits = withControlsJoined(text, file, editsFor(), registry);
 
   // --- Step 4: Refused if the project with it has an error it does not have now ---
   const [added] = addedErrors(base, runAgain(base, request.assets, file, textsWith(edits)));

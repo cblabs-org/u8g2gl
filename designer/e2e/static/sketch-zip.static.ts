@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { chooseFrom } from '../support/menu-bar';
 import { generateButton } from '../support/side-bar';
+import { downloadFrom, SKETCH } from '../support/demo-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -124,7 +125,7 @@ async function download(page: Page, click: () => Promise<void>, as: string): Pro
 // download's files under src/u8g2gl/, a starter, a README and nothing else.
 async function sketchOf(page: Page, name: string): Promise<{ readonly files: Record<string, string>; readonly ino: string; readonly zip: string }> {
   await generateButton(page).click();
-  const sketch = await download(page, () => box(page).getByRole('button', { name: 'Download Arduino sketch' }).click(), 'sketch');
+  const sketch = await download(page, () => box(page).getByRole('button', { name: SKETCH }).click(), 'sketch');
   // What to install, said once the sketch is made; Got it has the focus.
   const install = page.getByRole('dialog', { name: 'Before you compile' });
   await expect(install.getByRole('listitem')).toHaveText([/^U8g2, by oliver/, new RegExp(`^U8G2GL, version ${RUNTIME.major}\\.${RUNTIME.minor}\\.${RUNTIME.patch} or a later`)]);
@@ -138,7 +139,7 @@ async function sketchOf(page: Page, name: string): Promise<{ readonly files: Rec
   expect(sketch.zip).toMatch(new RegExp(`/${name}-arduino\\.zip$`));
   expect(sketch.folder).toBe(name);
 
-  const project = await download(page, () => bar(page).getByRole('button', { name: 'Download .zip with generated code' }).click(), 'project');
+  const project = await download(page, () => downloadFrom(page), 'project');
   const { [`${name}.ino`]: ino, 'README.md': readme, ...rest } = sketch.files;
   expect(rest).toEqual(Object.fromEntries(Object.entries(project.files).map(([path, text]) => [`src/u8g2gl/${path}`, text])));
   expect(readme).toContain(`${RUNTIME.major}.${RUNTIME.minor}.${RUNTIME.patch}`);
