@@ -251,7 +251,7 @@ test('the input controls fit the panel, one event per two lines, and each has it
   await addToRing(page, 'back');
   const ring = panel(page).locator('[data-section="focus-ring"]');
   await ring.getByRole('button', { name: 'About members' }).hover();
-  await expect(tooltip.locator('.field-tooltip-help')).toHaveText(/Membership is opt-in/);
+  await expect(tooltip.locator('.field-tooltip-help')).toHaveText(/A control dropped on the screen is added at the end/);
   await ring.getByRole('button', { name: 'About wrap' }).hover();
   await expect(tooltip.locator('.field-tooltip-help')).toHaveText(/focus stops at either end/);
   await expect(ring.getByRole('button', { name: 'Remove back from the ring' })).toHaveAttribute('title', 'Remove back from the ring');

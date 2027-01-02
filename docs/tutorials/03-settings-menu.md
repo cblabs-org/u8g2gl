@@ -190,9 +190,9 @@ Project panel.
 
 <p>
 <a href="img/settings/events.v18.png"><img src="img/settings/events.v18.png" width="240" alt="1. The x field, #margin typed, outlined"></a>
-<a href="img/settings/events.v41.png"><img src="img/settings/events.v41.png" width="240" alt="2. The New event dropdown, Load screen chosen, outlined"></a>
-<a href="img/settings/events.v42.png"><img src="img/settings/events.v42.png" width="240" alt="3. The Add event button, outlined"></a>
-<a href="img/settings/events.v38.png"><img src="img/settings/events.v38.png" width="240" alt="4. The New event dropdown, Callback chosen, outlined"></a>
+<a href="img/settings/events.v39.png"><img src="img/settings/events.v39.png" width="240" alt="2. The New event dropdown, Load screen chosen, outlined"></a>
+<a href="img/settings/events.v40.png"><img src="img/settings/events.v40.png" width="240" alt="3. The Add event button, outlined"></a>
+<a href="img/settings/events.v43.png"><img src="img/settings/events.v43.png" width="240" alt="4. The New event dropdown, Callback chosen, outlined"></a>
 </p>
 
 **Why:** an **event** is a child of an element that does something on a
@@ -382,8 +382,8 @@ the ring.
 <p>
 <a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Add panel, outlined"></a>
 <a href="img/settings/brightness.v22.png"><img src="img/settings/brightness.v22.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
-<a href="img/settings/brightness.v28.png"><img src="img/settings/brightness.v28.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
-<a href="img/settings/brightness.v59.png"><img src="img/settings/brightness.v59.png" width="240" alt="4. The Back button, last in the Focus ring, outlined"></a>
+<a href="img/settings/brightness.v29.png"><img src="img/settings/brightness.v29.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
+<a href="img/settings/brightness.v57.png"><img src="img/settings/brightness.v57.png" width="240" alt="4. The Back button, last in the Focus ring, outlined"></a>
 </p>
 
 **Why:**
@@ -506,10 +506,10 @@ set `night` (imperial, 20, automatic on).
 3. Save with **⌘⌥S**.
 
 <p>
-<a href="img/settings/sample-sets.v13.png"><img src="img/settings/sample-sets.v13.png" width="240" alt="1. The New… button in the Data panel, outlined"></a>
-<a href="img/settings/sample-sets.v14.png"><img src="img/settings/sample-sets.v14.png" width="240" alt="2. The new set name field, defaults typed, outlined"></a>
-<a href="img/settings/sample-sets.v16.png"><img src="img/settings/sample-sets.v16.png" width="240" alt="3. units' defaults value, metric chosen, outlined"></a>
-<a href="img/settings/sample-sets.v17.png"><img src="img/settings/sample-sets.v17.png" width="240" alt="4. brightness' defaults value, 70, outlined"></a>
+<a href="img/settings/sample-sets.v14.png"><img src="img/settings/sample-sets.v14.png" width="240" alt="1. The New… button in the Data panel, outlined"></a>
+<a href="img/settings/sample-sets.v15.png"><img src="img/settings/sample-sets.v15.png" width="240" alt="2. The new set name field, defaults typed, outlined"></a>
+<a href="img/settings/sample-sets.v17.png"><img src="img/settings/sample-sets.v17.png" width="240" alt="3. units' defaults value, metric chosen, outlined"></a>
+<a href="img/settings/sample-sets.v18.png"><img src="img/settings/sample-sets.v18.png" width="240" alt="4. brightness' defaults value, 70, outlined"></a>
 </p>
 
 **Why:** each screen has something to judge only with values: the bar's fill,
