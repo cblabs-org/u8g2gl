@@ -29,14 +29,4 @@ Planned in detail: [3.4](3.4-icon-menu/PROJECT.md).
 
 ## 3.6 Pop-up study
 
-A report of a page or two, and nothing built. It answers:
-
-1. What the runtime would need to draw a message or a yes/no question over a screen that
-   keeps running, and what that costs in RAM.
-2. Where the focus goes, how it comes back, and what a long press does.
-3. What happens to a pop-up when the screen beneath changes.
-4. How far today's parts go: a hidden container, shown by a condition, with its own
-   buttons. The likely gap is focus, which has one ring for each screen.
-5. How LVGL does it, and what the surveyed projects do.
-
-It ends with one recommendation and its cost, for the owner to accept or drop.
+Reported: [3.6](3.6-popup-study/REPORT.md).
