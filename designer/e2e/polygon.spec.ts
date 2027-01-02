@@ -129,6 +129,8 @@ test('a star is drawn from the Palette’s starting shape with the mouse alone @
   const box = await canvas.boundingBox();
   if (box === null) throw new Error('the frame canvas is not laid out');
   const scale = box.width / (await canvas.evaluate((element: HTMLCanvasElement) => element.width));
+  // A click on the shape first: Playwright's WebKit loses the press after any drag and drop.
+  await page.mouse.click(box.x + 58 * scale, box.y + 28 * scale);
   const first = await corners();
   const right = Math.max(...first.map(([x]) => x));
   const bottom = Math.max(...first.map(([, y]) => y));
