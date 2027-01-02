@@ -210,7 +210,7 @@ u8g2gl_discover_tests(test_label_classes)
 # A plain label refuses a scrolling mode at compile time, naming the fix. Built
 # by CTest as the version guard's cases are (below): plain_scroll must fail with
 # that message, scroll_label, the fix, must compile.
-foreach(_guard_case plain_scroll scroll_label)
+foreach(_guard_case plain_scroll plain_wrap scroll_label)
     add_library(label_guard_${_guard_case} OBJECT EXCLUDE_FROM_ALL
         label_guard/${_guard_case}.cpp
     )
@@ -228,6 +228,12 @@ add_test(NAME LabelGuard.ScrollingAPlainLabelFailsNamingTheFix
 )
 set_tests_properties(LabelGuard.ScrollingAPlainLabelFailsNamingTheFix PROPERTIES
     PASS_REGULAR_EXPRESSION "a u8g2gl_label cannot scroll\\. Set long_mode=.*on this label in the design, or declare a u8g2gl_scroll_label"
+)
+add_test(NAME LabelGuard.WrappingAPlainLabelFailsNamingTheFix
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target label_guard_plain_wrap
+)
+set_tests_properties(LabelGuard.WrappingAPlainLabelFailsNamingTheFix PROPERTIES
+    PASS_REGULAR_EXPRESSION "this label cannot wrap\\. Set long_mode=.*on it in the design, or declare a u8g2gl_wrap_label"
 )
 add_test(NAME LabelGuard.ScrollingAScrollLabelCompiles
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target label_guard_scroll_label
@@ -3049,3 +3055,25 @@ target_compile_options(test_turned_text PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_turned_text)
+
+# --- Real U8G2: text on several lines, against a label for each ---
+add_executable(test_wrapped_text
+    test_wrapped_text.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_wrapped_text PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_wrapped_text SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_wrapped_text PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_wrapped_text PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_wrapped_text)

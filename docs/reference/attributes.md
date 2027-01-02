@@ -266,6 +266,31 @@ the button, so the button itself is drawn that much smaller. It follows `radius`
 It needs `schema="1.1"` too, and
 [only buttons with one pay for it](optional-features.md#button-shadows).
 
+### Text on several lines
+
+`long_mode="wrap"` on a `<u8g2gl_label>` fills the label's width and carries on below.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="notice" x="0" y="0" width="128" height="40" font="u8g2_font_6x10_tr"
+              text="The heating is on until ten.&#10;Press to stop." long_mode="wrap"
+              valign="top" line_spacing="1" />
+```
+
+- **A line ends at a space.** A word wider than the label is cut between two letters,
+  with no hyphen.
+- **A line break in the text starts a new line.** Write it `&#10;` in XML, or press
+  Shift+Enter in the designer. In C++ it is `\n`.
+- **Only whole lines are drawn**, as many as fit the height, or `max_lines` if that is
+  fewer. Where text is left over, the last line ends in dots, and the
+  `overflow_changed` event says so.
+- **`align` places each line, and `valign` all of them together.**
+- **`line_spacing` adds pixels between lines**, or takes them away when it is below 0.
+
+These need `schema="1.1"`. They do not work with `rotation` or `scale`, and a label
+that wraps cannot be made to scroll.
+[Only text that uses them pays for them](optional-features.md#text-on-several-lines).
+
 ### Turned and double-size text
 
 `rotation` on a `<u8g2gl_label>` or a `<u8g2gl_glyph>` turns it clockwise, by 90, 180

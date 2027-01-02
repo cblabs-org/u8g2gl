@@ -131,6 +131,14 @@ describe('a word a later schema added', () => {
     expect(newer[0]?.message).toContain('<u8g2gl_checkbox> was added in schema 1.1, and this project declares 1.0.');
   });
 
+  it('is an error for one value of a prop that earlier schemas have', async () => {
+    const label = (mode: string): string => `<u8g2gl_label name="t" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr" long_mode="${mode}" />`;
+    const newer = async (mode: string): Promise<string[]> =>
+      (await generated(label(mode), '1.0')).result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED).map((d) => d.message);
+    expect(await newer('dots')).toEqual([]);
+    expect(await newer('wrap')).toEqual([expect.stringContaining('long_mode="wrap" on <u8g2gl_label> was added in schema 1.1')]);
+  });
+
   it('left out, leaves such a project as it was', async () => {
     const { result } = await generated(`<u8g2gl_box ${BOX} />`, '1.0');
     expect(result.diagnostics).toEqual([]);

@@ -198,6 +198,8 @@ export function parseWidgetManifest(
         const max = getAttributeValue(child, 'max');
         const fixedWidth = getBooleanAttribute(child, 'fixed_width', filename, diagnostics);
         const exactSize = getBooleanAttribute(child, 'exact_size', filename, diagnostics);
+        const multiline = getAttributeValue(child, 'multiline')?.split(':');
+        const valuesSince = versionsOf(getAttributeValue(child, 'values_since'));
 
         props.push({
           name: propName,
@@ -219,6 +221,8 @@ export function parseWidgetManifest(
                 ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
                 ...withValue('since', getAttributeValue(child, 'since')),
                 ...withValue('numberFormat', getAttributeValue(child, 'number_format')),
+                ...(valuesSince === undefined ? {} : { valuesSince }),
+                ...(multiline === undefined ? {} : { multiline: { when: multiline[0] ?? '', value: multiline[1] ?? '' } }),
               }
             : {}),
           loc: child.loc,
@@ -555,6 +559,14 @@ function parseBuffer(el: RawXmlElement, filename: string, diagnostics: Diagnosti
     loc: el.loc,
     attributeLocs: attributeLocations(el, tagRule('buffer').attributes),
   };
+}
+
+// versionsOf
+// A `values_since` list, "wrap:1.1,other:1.2", as each value's version.
+//   list — the attribute, or undefined when it was not written
+function versionsOf(list: string | undefined): Readonly<Record<string, string>> | undefined {
+  if (list === undefined) return undefined;
+  return Object.fromEntries(list.split(',').map((entry) => entry.split(':').map((part) => part.trim()) as [string, string]));
 }
 
 // withValue

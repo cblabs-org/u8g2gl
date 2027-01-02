@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import { exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -85,6 +85,8 @@ export interface FieldSpec {
   readonly fixedWidth?: true;
   /** The element's `<choice>`, on the prop that holds its options and the one that holds its value. */
   readonly choice?: ChoiceDef;
+  /** The other prop's value under which the text takes line breaks (`multiline`). */
+  readonly multiline?: NonNullable<PropDef['multiline']>;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -203,6 +205,7 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     required: prop.required === true,
     help: prop.help,
     ...(prop.fixedWidth === true ? { fixedWidth: true as const } : {}),
+    ...(prop.multiline === undefined ? {} : { multiline: prop.multiline }),
     source: manifest.propSources[i] ?? manifest.name,
   }));
   const bindings = bindingSpecs(manifest).filter((spec) => image === undefined || !isSize(spec.key.replace(/^bind_/, '')));

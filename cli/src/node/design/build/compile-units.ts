@@ -73,16 +73,20 @@ const HOME = '~/';
 export interface FrameworkBuildSetup {
   /** The U8G2 C objects. */
   readonly u8g2Dir: string;
-  /** The runtime library's and the memory display's objects. */
+  /** The runtime library's and the memory display's objects, for the editor Wasm. */
   readonly runtimeDir: string;
+  /** The same units' objects as the device's build compiles them, for the test run. */
+  readonly firmwareRuntimeDir: string;
   /** The bridge's and scene parser's objects: the editor Wasm's only. */
   readonly editorHostDir: string;
   /** The test-run harness's objects: the test run's only. */
   readonly harnessDir: string;
   /** U8G2's C sources' flags. */
   readonly cFlags: readonly string[];
-  /** Every framework C++ unit's flags. */
+  /** Every framework C++ unit's flags in the editor Wasm. */
   readonly runtimeFlags: readonly string[];
+  /** Every framework C++ unit's flags in the test run: no `U8G2GL_EDITOR`. */
+  readonly firmwareRuntimeFlags: readonly string[];
   /**
    * @brief A project unit's flags.
    *
@@ -145,15 +149,18 @@ export function frameworkBuildSetup(
   //   none of the departures fixture's, warns without it (checked with em++
   //   5.0.3). It costs a widget author the warning, so it is a candidate to
   //   drop from every build together.
-  // The framework's units define U8G2GL_EDITOR, which adds the editor API's
-  // declarations and src/editor/u8g2gl_editor.cpp's definitions and changes nothing
-  // else: no other runtime header tests it, so the runtime objects the editor
-  // links are the ones a firmware build would compile, plus that unit.
+  // - U8G2GL_EDITOR is the editor Wasm's alone. It adds the editor API, and it
+  //   makes the label classes one chain, so that any label can become any other
+  //   (§6.3): a label's layout differs between the two builds, and objects of
+  //   one must never be linked with the other's;
+  // - U8G2GL_HOST_TEST, where U8G2GL_EDITOR is not, says ARDUINO is the stub
+  //   above and not a device's core, as the same harness has it in
+  //   wasm/CMakeLists.txt (u8g2gl_log.h).
   const cxxBase = (config: string, editor: boolean): string[] => [
     '-std=c++17',
     '-O3',
     '-DARDUINO=10819',
-    ...(editor ? ['-DU8G2GL_EDITOR'] : []),
+    editor ? '-DU8G2GL_EDITOR' : '-DU8G2GL_HOST_TEST',
     `-DU8G2GL_GENERATED_CONFIG="${config}"`,
     '-Wall',
     '-Wextra',
@@ -176,10 +183,12 @@ export function frameworkBuildSetup(
   return {
     u8g2Dir: join(cacheRoot, 'u8g2', toolchainKey),
     runtimeDir,
+    firmwareRuntimeDir: join(cacheRoot, 'runtime-firmware', configKey),
     editorHostDir: join(cacheRoot, 'editor-host', configKey),
     harnessDir: join(cacheRoot, 'harness', configKey),
     cFlags,
     runtimeFlags: cxxBase(runtimeConfig, true),
+    firmwareRuntimeFlags: cxxBase(runtimeConfig, false),
     projectFlags: (editor) => cxxBase(configFile, editor),
   };
 }

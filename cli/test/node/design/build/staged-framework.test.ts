@@ -96,6 +96,6 @@ describe.skipIf(toolchain === undefined)('a build from the staged framework alon
     const harness = await buildTestRunHarness({ projectRoot: project, cacheRoot: cache, frameworkRoot: staged, toolchain: toolchain!, host });
     expect(harness.status, JSON.stringify(harness.diagnostics)).toBe('built');
     if (harness.status === 'failed') return;
-    expect(harness.compiled).toEqual(expect.arrayContaining(units(sources.harness)));
+    expect(harness.compiled).toEqual(expect.arrayContaining(units([...sources.runtime, ...sources.display, ...sources.harness])));
   }, 600_000);
 });

@@ -67,6 +67,7 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/label/u8g2gl_turned_label.h"
 #include "widgets/label/u8g2gl_turned_scroll_label.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 #include "widgets/list/u8g2gl_list.h"
 #include "widgets/list/u8g2gl_row_list.h"
 #include "widgets/log/u8g2gl_log.h"

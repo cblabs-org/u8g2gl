@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 7bbe8a896ebe1262-336e9
+// fingerprint: 8d081a82dc98be0d-34464
 
 // The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.
@@ -29,6 +29,7 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/label/u8g2gl_turned_label.h"
 #include "widgets/label/u8g2gl_turned_scroll_label.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 #include "widgets/list/u8g2gl_row_list.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_range_bar.h"
@@ -1151,6 +1152,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { self->set_long_mode(U8G2GL_LONG_SCROLL); return true; }
             if (u8g2gl_editor_is(value, "scroll_circular")) { self->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); return true; }
+            if (u8g2gl_editor_is(value, "wrap")) { self->set_long_mode(U8G2GL_LONG_WRAP); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -1172,6 +1174,20 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             static_cast<u8g2gl_turned_scroll_label*>(obj)->set_static_dwell_ms(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_turned_scroll_label*>(obj)->set_line_spacing(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_turned_scroll_label*>(obj)->set_max_lines(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
@@ -3093,6 +3109,7 @@ static const u8g2gl_editor_property ui_editor_wd_news_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { self->set_long_mode(U8G2GL_LONG_SCROLL); return true; }
             if (u8g2gl_editor_is(value, "scroll_circular")) { self->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); return true; }
+            if (u8g2gl_editor_is(value, "wrap")) { self->set_long_mode(U8G2GL_LONG_WRAP); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -3114,6 +3131,20 @@ static const u8g2gl_editor_property ui_editor_wd_news_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             static_cast<wd_news*>(obj)->set_static_dwell_ms(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_news*>(obj)->set_line_spacing(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_news*>(obj)->set_max_lines(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
@@ -3307,6 +3338,7 @@ static const u8g2gl_editor_property ui_editor_wd_plate_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_SCROLL); }); }
             if (u8g2gl_editor_is(value, "scroll_circular")) { return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); }); }
+            if (u8g2gl_editor_is(value, "wrap")) { return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_WRAP); }); }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -3326,6 +3358,18 @@ static const u8g2gl_editor_property ui_editor_wd_plate_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(static_cast<wd_plate*>(obj), [&value](auto* s) { s->set_static_dwell_ms(value.integer); });
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(static_cast<wd_plate*>(obj), [&value](auto* s) { s->set_line_spacing(value.integer); });
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(static_cast<wd_plate*>(obj), [&value](auto* s) { s->set_max_lines(value.integer); });
         },
         U8G2GL_EDITOR_INT},
     // rotation (enum)
@@ -3518,6 +3562,7 @@ static const u8g2gl_editor_property ui_editor_wd_still_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { self->set_long_mode(U8G2GL_LONG_SCROLL); return true; }
             if (u8g2gl_editor_is(value, "scroll_circular")) { self->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); return true; }
+            if (u8g2gl_editor_is(value, "wrap")) { self->set_long_mode(U8G2GL_LONG_WRAP); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -3539,6 +3584,20 @@ static const u8g2gl_editor_property ui_editor_wd_still_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             static_cast<wd_still*>(obj)->set_static_dwell_ms(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_still*>(obj)->set_line_spacing(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_still*>(obj)->set_max_lines(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
@@ -3736,6 +3795,7 @@ static const u8g2gl_editor_property ui_editor_wd_tape_properties[] = {
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_SCROLL); }); }
             if (u8g2gl_editor_is(value, "scroll_circular")) { return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR); }); }
+            if (u8g2gl_editor_is(value, "wrap")) { return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(self, [](auto* s) { s->set_long_mode(U8G2GL_LONG_WRAP); }); }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -3755,6 +3815,18 @@ static const u8g2gl_editor_property ui_editor_wd_tape_properties[] = {
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
             return u8g2gl_editor_call_if_a<u8g2gl_scroll_label>(static_cast<wd_tape*>(obj), [&value](auto* s) { s->set_static_dwell_ms(value.integer); });
+        },
+        U8G2GL_EDITOR_INT},
+    // line_spacing (int)
+    {"line_spacing",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(static_cast<wd_tape*>(obj), [&value](auto* s) { s->set_line_spacing(value.integer); });
+        },
+        U8G2GL_EDITOR_INT},
+    // max_lines (int)
+    {"max_lines",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            return u8g2gl_editor_call_if_a<u8g2gl_wrap_label>(static_cast<wd_tape*>(obj), [&value](auto* s) { s->set_max_lines(value.integer); });
         },
         U8G2GL_EDITOR_INT},
     // rotation (enum)
@@ -3980,7 +4052,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_label_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_turned_scroll_label), alignof(u8g2gl_turned_scroll_label), 20, 6, 0, 0},
+        sizeof(u8g2gl_turned_scroll_label), alignof(u8g2gl_turned_scroll_label), 22, 6, 0, 0},
     // u8g2gl_list
     {"u8g2gl_list",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_row_list(); },
@@ -4081,7 +4153,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_news_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_news), alignof(wd_news), 20, 6, 0, 0,
+        sizeof(wd_news), alignof(wd_news), 22, 6, 0, 0,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             (void)members;
             static_cast<wd_news*>(obj)->u8g2gl_attach_view();
@@ -4095,7 +4167,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_plate_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_plate), alignof(wd_plate), 20, 6, 0, 0},
+        sizeof(wd_plate), alignof(wd_plate), 22, 6, 0, 0},
     // wd_still
     {"wd_still",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) wd_still(); },
@@ -4104,7 +4176,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_still_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_still), alignof(wd_still), 20, 6, 0, 0,
+        sizeof(wd_still), alignof(wd_still), 22, 6, 0, 0,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             static_cast<wd_still*>(obj)->u8g2gl_attach_view(static_cast<u8g2gl_turned_label*>(members[0]));
         },
@@ -4117,7 +4189,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_tape_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_tape), alignof(wd_tape), 20, 6, 0, 0},
+        sizeof(wd_tape), alignof(wd_tape), 22, 6, 0, 0},
 };
 
 static const u8g2gl_editor_drawing ui_editor_drawings[] = {
