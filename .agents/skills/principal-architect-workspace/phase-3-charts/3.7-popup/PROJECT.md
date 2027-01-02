@@ -1,7 +1,7 @@
 # 3.7: pop-up screens
 
-**Status: planned, 2027-01-02. For the owner's review. Nothing is built.** The owner has accepted the
-design in [3.6's report](../3.6-popup-study/REPORT.md).
+**Status: approved to build, 2027-01-02, once 1.3 has shipped. Nothing is built.** It follows the design
+in [3.6's report](../3.6-popup-study/REPORT.md).
 **Roadmap:** not in it yet. 3.7 is a working number, for the roadmap session to settle.
 **Branch:** `project/3.7-popup`. It starts from `phase-3`, or from `next` if 1.3 has shipped.
 **Ships:** decision 28.
@@ -141,3 +141,4 @@ pop-up was not tried, and no canvas work was tried.
 |---|---|
 | 2027-01-02 | The owner accepted the design in 3.6's report, and asked for this plan |
 | 2027-01-02 | Drafted for the owner's review |
+| 2027-01-02 | The owner merged this plan, then **approved it in the phase 3 session** ("approved."), with decisions 26 to 28 as recommended: `popup="true"`, a pop-up may open over another, and it ships after 1.3. Its release and schema numbers are still the owner's to choose |

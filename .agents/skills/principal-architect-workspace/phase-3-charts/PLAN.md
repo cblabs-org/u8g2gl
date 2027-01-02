@@ -161,3 +161,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-02 | The owner merged 3.5, and asked for library 1.3.0 to be installed to test 3.3, 3.4 and 3.5 on the board |
 | 2027-01-02 | [3.6](3.6-popup-study/REPORT.md) reported. The owner accepted its design ("approved on the design"): a pop-up is a screen drawn over the one it was opened from. It is to be planned as a project of its own, after 1.3 |
 | 2027-01-02 | The owner merged 3.6 and asked for pop-ups to be planned now. [3.7](3.7-popup/PROJECT.md) planned, with decisions 26 to 28 added, for the owner's review |
+| 2027-01-02 | The owner approved [3.7](3.7-popup/PROJECT.md), with decisions 26 to 28 as recommended. It is built after 1.3 ships |
