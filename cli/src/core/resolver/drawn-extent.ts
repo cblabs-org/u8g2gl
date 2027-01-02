@@ -27,7 +27,9 @@
  *                known at build time — a bound or unresolved angle or
  *                thickness — is measured as the whole circle;
  *              - a start with neither is one pixel (a pixel, or an hline's `y`);
- *              - every point on the axis (`x1`, `x2`, …) is included.
+ *              - every point on the axis (`x1`, `x2`, …) is included;
+ *              - a list of corners (`type="points"`) reaches from the start to
+ *                its furthest corner each way.
  *              An axis with anything written but not resolved to a literal has no
  *              extent: it is not known at build time, and whatever made it so is
  *              already a diagnostic (or a binding, known only at run time).
@@ -47,6 +49,7 @@
  */
 
 import type { EffectiveManifest } from '../manifest/manifest-registry.js';
+import { cornersOf } from '../schema/points.js';
 import { ARC_SWEEP_ATTRIBUTES, arcPixelBox, type ArcBox } from './arc-extent.js';
 import type { ResolvedCoordinate, ResolvedElement } from './resolve.js';
 
@@ -59,6 +62,8 @@ export interface ExtentEdge {
    * for a circle's reach, `[x2]` for a line's endpoint, `[x, width]` for a span.
    */
   readonly from: readonly ResolvedCoordinate[];
+  /** For an edge a listed corner makes: the list's attribute, and the corner's distance from the start. */
+  readonly corner?: { readonly attribute: string; readonly distance: number };
 }
 
 /** The first and last pixel an element draws along one axis, inclusive. */
@@ -190,6 +195,7 @@ function arcSweepOf(element: ResolvedElement, manifest: EffectiveManifest | unde
 export function drawnExtent(element: ResolvedElement, manifest: EffectiveManifest | undefined): DrawnExtent {
   const result: { horizontal?: AxisExtent; vertical?: AxisExtent } = {};
   const arc = arcSweepOf(element, manifest);
+  const lists = (manifest?.api.props ?? []).filter((prop) => prop.type === 'points');
   // One box per radius, shared by both axes: the port walks every ring once.
   const arcBoxes = new Map<number, ArcBox | undefined>();
   const arcBoxFor = (radius: number, sweep: Extract<ArcSweep, { kind: 'sweep' }>): ArcBox | undefined => {
@@ -257,6 +263,17 @@ export function drawnExtent(element: ResolvedElement, manifest: EffectiveManifes
             edge(start.value - before * radius.value, before ? [start, radius] : [start]),
             edge(start.value + after * radius.value, after ? [start, radius] : [start]),
           );
+        }
+      } else if (lists.length > 0) {
+        // Corners are measured from the start, which is not itself drawn.
+        for (const list of lists) {
+          const written = element.node.attributes[list.name] ?? list.default;
+          const corners = typeof written === 'string' ? cornersOf(written) : undefined; // one that cannot be drawn has its own error
+          for (const corner of corners ?? []) {
+            const distance = corner[axis.start];
+            const at: ExtentEdge = { ...edge(start.value + distance, [start]), corner: { attribute: list.name, distance } };
+            extent = widen(extent, at, at);
+          }
         }
       } else {
         extent = widen(extent, edge(start.value, [start]), edge(start.value, [start]));

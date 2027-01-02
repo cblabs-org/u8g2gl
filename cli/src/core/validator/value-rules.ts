@@ -25,11 +25,13 @@
  * - booleanValueError():   The diagnostic for a value that is not one of them
  * - enumValueError():      The diagnostic for a value outside a declared set
  * - numberBoundsError():   The diagnostic for a number outside its prop's bounds
+ * - pointsError():         The diagnostic for a corner list that cannot be drawn
  */
 
 import { findClosest } from '../catalogue/edit-distance.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
+import { pointsProblem } from '../schema/points.js';
 import { propBoundsOf, propBoundsText, type PropDef } from '../schema/widget-manifest.js';
 
 /** The only values a boolean attribute or property may take (§7.2). */
@@ -138,5 +140,27 @@ export function numberBoundsError(
     column: loc?.column ?? 1,
     message: `${subject} is ${number}, outside its bounds, ${propBoundsText(prop)}.`,
     offendingText: String(number),
+  };
+}
+
+/**
+ * @brief The diagnostic for a `type="points"` value that cannot be drawn.
+ *
+ * @param value   The value as written; empty or a `$`-reference is not yet a value.
+ * @param subject Prose naming it: `'points' on <u8g2gl_polygon> 'arrow'`.
+ * @param loc     Where it is written.
+ * @return The diagnostic, or undefined when the corners can be drawn.
+ */
+export function pointsError(value: string, subject: string, loc: SourceLocation | undefined): Diagnostic | undefined {
+  const problem = value === '' || value.startsWith('$') ? undefined : pointsProblem(value);
+  if (problem === undefined) return undefined;
+  return {
+    code: DIAGNOSTIC_CODES.TYPE_MISMATCH,
+    severity: 'error',
+    file: loc?.file ?? '',
+    line: loc?.line ?? 1,
+    column: loc?.column ?? 1,
+    message: `${subject} ${problem}.`,
+    offendingText: value,
   };
 }

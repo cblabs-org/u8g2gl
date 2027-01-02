@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_radio" extends="u8g2gl_obj">
-  <api label="Radio button" category="Controls" description="One of several choices that are all in view: a circle with a dot in the chosen one, and a caption." icon="circle-dot" unused="align,valign,bitmap_mode" since="1.1">
+  <api label="Radio button" category="Controls" description="One of several choices that are all in view: a circle with a dot in the chosen one, and a caption." icon="circle-dot" unused="align,valign,bitmap_mode" since="1.1" start_width="60">
     <prop name="text" type="string" setter="set_text" default=""
           help="The caption, to the right of the circle. One too long for the element is cut off at its edge." />
     <prop name="font" type="font" setter="set_font" required="true"

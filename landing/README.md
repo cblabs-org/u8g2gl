@@ -40,7 +40,8 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
   (`scripts/hosting/document-links.mjs`). It stops if that release lacks one of them: put the link
   between the same two markers, with the release that has it.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
-  final frames (`test/scenarios/`) and the link-preview image. Run it when a frame changes, and
+  final frames (`test/scenarios/`), the samples in "What you can build" and in the README's
+  gallery (`GALLERY` in that script) and the link-preview image. Run it when a frame changes, and
   commit the result.
 - **The departures board and `img/designer.png`** come from the designer itself. Copy
   `test/scenarios/departures/project`, cut the `message` sample to "Platform 3 is closed this

@@ -146,6 +146,11 @@ export interface DrawCall {
    * `U8G2& display`.
    */
   readonly args: readonly string[];
+  /**
+   * Constants the call names, each a whole statement to write before it: a
+   * list of corners, kept in flash. Empty for every other call.
+   */
+  readonly constants: readonly string[];
 }
 
 /** A drawing element's free function and its argument props, in order. */
@@ -452,6 +457,14 @@ export function drawCallFor(input: DrawCallInput): DrawCall {
     return `${objectIdentifier(container.identifier)}.get_${axis}()`;
   };
 
+  const constants: string[] = [];
+  // A literal as the call spells it: a list of corners as the constant that holds it.
+  const literal = (prop: PropDef, value: string): string => {
+    if (prop.type !== 'points') return cppValue(prop, value);
+    constants.push(`static constexpr u8g2gl_point ${prop.name}[] = ${cppValue(prop, value)};`);
+    return prop.name;
+  };
+
   // Each argument from its source: bound, then written, then the declared default.
   const args = drawArgumentSources(input).map((source) => {
     switch (source.kind) {
@@ -473,7 +486,7 @@ export function drawCallFor(input: DrawCallInput): DrawCall {
         // A position inside a container goes through the same clamp a bound
         // one does, so the two realisations agree at the edge of int16_t.
         return source.axis === undefined
-          ? cppValue(source.prop, source.literal)
+          ? literal(source.prop, source.literal)
           : `${BOUND_INTEGER_HELPER}(${corner(source.axis)}, ${cppValue(source.prop, source.literal)})`;
       case 'none':
         throw argumentError(
@@ -485,7 +498,7 @@ export function drawCallFor(input: DrawCallInput): DrawCall {
     }
   });
 
-  return { fn, args };
+  return { fn, args, constants };
 }
 
 /**

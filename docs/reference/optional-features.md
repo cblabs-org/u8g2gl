@@ -149,7 +149,7 @@ Shapes with a curve or a closed outline, drawn with `draw_color="xor"`. U8g2
 draws some of their pixels twice, which would put them back as they were. This
 code flips each one once.
 
-- **In a design:** `draw_color="xor"` on a circle, an ellipse, an arc, a triangle
+- **In a design:** `draw_color="xor"` on a circle, an ellipse, an arc, a polygon, a triangle
   outline, or a box with a `radius` above 0 or one that is not a plain number.
   Square boxes, lines, pixels and filled triangles invert without it, and no
   shape needs it for colours 0 and 1.

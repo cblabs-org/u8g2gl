@@ -173,6 +173,7 @@
 #include "scene_json.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
 #include "input/u8g2gl_input.h"
 #include "widgets/label/u8g2gl_label.h"
@@ -496,6 +497,8 @@ std::vector<std::vector<uint8_t>> s_retired_assets;
 // Fonts the active screen names that are not loaded, each drawn in the
 // fallback; renderFrame() warns of the first, so every frame says so.
 std::vector<std::string> s_missing_fonts;
+// The corner lists of the element being drawn, which its draw call borrows.
+std::vector<std::vector<u8g2gl_point>> s_corners;
 
 // fail
 // Records an error and returns false. Only the first is kept, because the
@@ -714,6 +717,19 @@ bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::str
                 return fail(what + ": no image '" + json.as_string() + "' is loaded");
             }
             *out = u8g2gl_editor_pointer(type, data);
+            return true;
+        }
+        case U8G2GL_EDITOR_POINTS: {
+            // Kept until the next element is drawn: the draw call only borrows them.
+            const std::vector<scene_json>& numbers = json.items();
+            if (numbers.empty() || numbers.size() % 2 != 0) break;
+            std::vector<u8g2gl_point> corners;
+            for (size_t i = 0; i < numbers.size(); i += 2) {
+                corners.push_back({static_cast<int16_t>(numbers[i].as_int()), static_cast<int16_t>(numbers[i + 1].as_int())});
+            }
+            s_corners.push_back(std::move(corners));
+            *out = u8g2gl_editor_pointer(type, s_corners.back().data());
+            out->integer = static_cast<int32_t>(s_corners.back().size());
             return true;
         }
         default:
@@ -1570,6 +1586,7 @@ bool render_draw_call(U8G2& display, const scene_json& element, bool* guarded) {
         return true;
     }
 
+    s_corners.clear();
     std::vector<u8g2gl_editor_value> args(drawing->param_count);
     for (const scene_json& argument : element.get("arguments").items()) {
         const std::string& param = argument.get("name").as_string();

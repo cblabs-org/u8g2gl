@@ -40,6 +40,7 @@
  */
 
 import type { DrawColor } from '../../schema/globals.js';
+import { cornersOf } from '../../schema/points.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import {
   fontIdentifier,
@@ -179,6 +180,7 @@ function unspellable(prop: PropDef, value: string, why: string): Error {
  * | `subject` | `&ui_subject_<name>`                       |
  * | `style`   | `ui_style_<name>`                          |
  * | `color`   | `U8G2GL_COLOR_*`                           |
+ * | `points`  | the initialiser of a constant array        |
  *
  * The identifier rows go through `mangle.ts`'s own spelling helpers, so a
  * generated symbol is spelled by the module that owns §13.4 rather than by a
@@ -247,6 +249,13 @@ export function cppValue(prop: PropDef, value: string): string {
         throw unspellable(prop, value, `a colour is one of ${Object.keys(COLOR_ENUMERATORS).join(', ')}`);
       }
       return enumerator;
+    }
+    case 'points': {
+      const corners = cornersOf(value);
+      if (corners === undefined) {
+        throw unspellable(prop, value, 'it is not a list of 3 to 64 corners');
+      }
+      return `{${corners.map(({ x, y }) => `{${x}, ${y}}`).join(', ')}}`;
     }
   }
 }

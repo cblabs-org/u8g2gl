@@ -50,7 +50,7 @@
 
 #define U8G2GL_VERSION_MAJOR 1  ///< Runtime major version
 #define U8G2GL_VERSION_MINOR 2  ///< Runtime minor version
-#define U8G2GL_VERSION_PATCH 1  ///< Runtime patch version
+#define U8G2GL_VERSION_PATCH 2  ///< Runtime patch version
 
 // The schema the generator writes for in the same tree. Generated code compiles
 // here when its schema major is this one: see U8G2GL_REQUIRE_SCHEMA_VERSION().

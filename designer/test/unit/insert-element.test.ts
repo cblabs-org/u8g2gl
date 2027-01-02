@@ -75,6 +75,20 @@ for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list'
   });
 }
 
+test('a control or a gauge lands big enough to use, with nothing said about its size', () => {
+  const texts = project(BOX);
+  const sizes: Record<string, string> = { gauge: '40x40', slider: '60x8', spinbox: '60x10', checkbox: '60x10', radio: '60x10', selector: '60x10', list: '60x36' };
+  for (const [kind, size] of Object.entries(sizes)) {
+    const { plan } = drop(texts, `u8g2gl_${kind}`, 4, 4);
+    const landed = after(texts, plan);
+    const line = addedLines(texts.get(SCREEN) ?? '', landed)[0] ?? '';
+    expect(/ width="(\d+)" height="(\d+)"/.exec(line)?.slice(1).join('x'), kind).toBe(size);
+    const files = new Map([...texts, ['u8g2gl.xml', PROJECT.replace('schema="1.0"', 'schema="1.1"')], [SCREEN, landed]]);
+    const { diagnostics } = runTextPipeline({ texts: files, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN });
+    expect(diagnostics.filter((found) => /TOO_(WIDE|NARROW|SMALL)/.test(found.code)), kind).toEqual([]);
+  }
+});
+
 test('a selector and a list start with options to change, and room for them', () => {
   const texts = project(BOX);
   const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
@@ -150,6 +164,10 @@ test('endpoints and radii are seeded from the drop point, spanning the insert si
   ]);
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_triangle', 50, 30).plan))).toEqual([
     '    <u8g2gl_triangle name="triangle_1" x0="50" y0="30" x1="65" y1="37" x2="50" y2="37" />',
+  ]);
+  // A shape that lists its corners starts as a five-sided one, its box at the drop.
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_polygon', 50, 30).plan))).toEqual([
+    '    <u8g2gl_polygon name="polygon_1" x="50" y="30" points="8,0 16,6 13,15 3,15 0,6" />',
   ]);
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_circle', 50, 30).plan))).toEqual([
     '    <u8g2gl_circle name="circle_1" x="50" y="30" radius="4" />',

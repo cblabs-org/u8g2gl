@@ -227,6 +227,16 @@ export interface ApiBlock {
    * free text.
    */
   readonly icon?: string;
+  /**
+   * The size, in pixels, the designer gives the element when it is dropped on
+   * the canvas: big enough to recognise and use (`start_width="40"`). Framework
+   * manifests only, as `since` is; a project widget starts at its content's
+   * size. Each is absent when the element has none of its own, and a font's
+   * height wins over `startHeight`. Neither is inherited through `extends`, and
+   * neither reaches generated code.
+   */
+  readonly startWidth?: number;
+  readonly startHeight?: number;
   /** Where `icon` was written, present exactly when `icon` is. */
   readonly iconLoc?: AttributeLocation;
   /**
@@ -268,7 +278,8 @@ export type PropType =
   | 'image'
   | 'subject'
   | 'style'
-  | 'color';
+  | 'color'
+  | 'points';
 
 /**
  * Widget property definition mapping an XML attribute to its emission target (§13.1).

@@ -240,8 +240,8 @@ pixels belong to the wordmark and to screens.
 - Use a real frame from the runtime. Never mock one up in an image editor or set
   it in a pixel font. `screens/` holds four at one image pixel per display pixel,
   drawn by the runtime with U8g2. (`mock-boot.png` is the exception: it was drawn
-  for the mock-up and must not ship. `readme-board.png` is the board at 6× in its
-  bezel, for GitHub, where `pixelated` isn't available.)
+  for the mock-up and must not ship. The `readme-` pictures are screens at 6× in
+  the bezel, for GitHub, where `pixelated` isn't available.)
 - **No clipped letters.** Check the tails of *g*, *j*, *p*, *q*, *y* and the comma.
   A label must be **at least as tall as its font**, as one dropped in the
   designer is. Check again after choosing a bigger font.

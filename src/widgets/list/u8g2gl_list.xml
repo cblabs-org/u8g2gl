@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_list" extends="u8g2gl_obj">
-  <api label="List" category="Controls" description="Options in rows that scroll, for a menu, or for choices the sketch finds while it runs." icon="list" unused="align,valign,bitmap_mode" since="1.1">
+  <api label="List" category="Controls" description="Options in rows that scroll, for a menu, or for choices the sketch finds while it runs." icon="list" unused="align,valign,bitmap_mode" since="1.1" start_width="60">
     <prop name="font" type="font" setter="set_font" required="true"
           help="The font the rows are drawn in. A row is two pixels taller than the font." />
     <prop name="options" type="string" setter="set_options" default=""

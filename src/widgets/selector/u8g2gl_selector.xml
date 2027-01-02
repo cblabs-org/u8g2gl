@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_selector" extends="u8g2gl_obj">
-  <api label="Selector" category="Controls" description="One of several options at a time, between two arrows, for a choice that has only one line." icon="arrow-left-right" unused="align,valign,bitmap_mode" since="1.1">
+  <api label="Selector" category="Controls" description="One of several options at a time, between two arrows, for a choice that has only one line." icon="arrow-left-right" unused="align,valign,bitmap_mode" since="1.1" start_width="60">
     <prop name="font" type="font" setter="set_font" required="true"
           help="The font the option is drawn in. The arrows are as tall as its capital letters." />
     <prop name="options" type="string" setter="set_options" default=""

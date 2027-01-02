@@ -162,6 +162,7 @@ const RUNTIME_READS: Readonly<Partial<Record<PropType, { readonly type: string; 
     string: { type: 'const char*', read: (v) => `${v}.text` },
     font: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
     image: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
+    points: { type: 'u8g2gl_points', read: (v) => `u8g2gl_points(static_cast<const u8g2gl_point*>(${v}.pointer), static_cast<uint8_t>(${v}.integer))` },
     style: { type: 'const u8g2gl_style&', read: (v) => `*static_cast<const u8g2gl_style*>(${v}.pointer)` },
   };
 
@@ -882,9 +883,9 @@ function drawArgument(prop: PropDef, index: number): string[] {
   const absent = `${arg}.type == U8G2GL_EDITOR_NONE`;
   // A default naming a generated symbol (a font, image or style) would reach for
   // a project's `ui_*` identifier the editor build does not link, so such a prop
-  // is treated as required instead.
+  // is treated as required instead. So is a corner list, which the scene always sends.
   const spelledDefault =
-    prop.default !== undefined && !['font', 'image', 'style', 'subject'].includes(prop.type)
+    prop.default !== undefined && !['font', 'image', 'style', 'subject', 'points'].includes(prop.type)
       ? cppValue(prop, prop.default)
       : undefined;
   const required = spelledDefault === undefined ? [`if (${absent}) { return false; }`] : [];

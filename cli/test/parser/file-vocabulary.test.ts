@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
-import { FILE_VOCABULARY, elementChildRule, type TagRule, FRAMEWORK_PROP_ATTRIBUTES } from '../../src/core/schema/file-vocabulary.js';
+import { FILE_VOCABULARY, elementChildRule, type TagRule, FRAMEWORK_API_ATTRIBUTES, FRAMEWORK_PROP_ATTRIBUTES } from '../../src/core/schema/file-vocabulary.js';
 import { problemsOf } from '../helpers/small-project.js';
 
 /** Each file's root rule and parser. A manifest is parsed as the framework's, which may hold a `<variant>`. */
@@ -95,6 +95,11 @@ describe('every tag of every file refuses what the CLI does not read', () => {
     ]);
   });
 
+  it.each([...FRAMEWORK_API_ATTRIBUTES])('refuses %s on the <api> of a project’s own widget', (attribute) => {
+    const text = `<widget name="wd_x" extends="u8g2gl_obj"><api ${attribute}="1" /></widget>`;
+    expect(parseWidgetManifestFile(text, 'f.xml').diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(`'${attribute}'`)]);
+  });
+
   it('refuses a <variant> in a project’s own widget', () => {
     const found = parseWidgetManifestFile('<widget name="wd_x" extends="u8g2gl_obj"><api><variant class="c" /></api></widget>', 'f.xml');
     expect(found.diagnostics.map((d) => d.message)).toEqual(["Unknown element '<variant>' in <api>"]);
@@ -114,7 +119,7 @@ describe('the table has every word the parsers read', () => {
 
   it('every attribute', () => {
     const read = names('getAttribute|getAttributeValue|getNumberAttribute|getBooleanAttribute|requireAttribute|getAttributeLocation');
-    const known = new Set([...RULES.flatMap((rule) => rule.attributes), ...FRAMEWORK_PROP_ATTRIBUTES]);
+    const known = new Set([...RULES.flatMap((rule) => rule.attributes), ...FRAMEWORK_API_ATTRIBUTES, ...FRAMEWORK_PROP_ATTRIBUTES]);
     expect(read.length).toBeGreaterThan(40);
     expect(read.filter((name) => !known.has(name))).toEqual([]);
   });
