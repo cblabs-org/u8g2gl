@@ -81,17 +81,23 @@ test('a spinner is dropped, turns on the canvas, and is set through its fields',
   session = await startDesign({ files: { [SCREEN]: SCREEN_TEXT } });
   await openShell(page, session.url);
   await openFile(page, SCREEN);
-  await page.getByRole('button', { name: /live/ }).click();
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   await page.getByRole('button', { name: 'Add', exact: true }).click();
 
   // --- Dropped, it turns: the top half is now the heavier, now the lighter ---
+  // Looked at faster than it steps: once a second would always find the same step.
   await dropTag(page, 'u8g2gl_spinner', SPINNER.x, SPINNER.y);
   await expect(page.locator('.panel-subtitle')).toHaveText('spinner_1');
   expect(await bufferText(page, SCREEN)).toContain('type="dots"');
   const top = { ...SPINNER, height: 8 };
-  await expect.poll(() => litIn(page, top)).toBeGreaterThan(25);
-  await expect.poll(() => litIn(page, top)).toBeLessThan(15);
+  await expect.poll(() => litIn(page, top), { intervals: [90] }).toBeGreaterThan(25);
+  await expect.poll(() => litIn(page, top), { intervals: [90] }).toBeLessThan(15);
+
+  // --- Frozen, it stands at its first step ---
+  await page.getByRole('button', { name: /live/ }).click();
+  await expect.poll(() => litIn(page, top)).toBe(28);
+  await page.waitForTimeout(300);
+  expect(await litIn(page, top)).toBe(28);
 
   // --- An arc, and slower, with no XML typed ---
   await field(page, 'type').getByRole('button', { name: 'arc', exact: true }).click();
