@@ -73,6 +73,10 @@ u8g2gl_screen_load(&ui_screen_confirm);   // the same screen on its own, as toda
    close it, load a screen or call the sketch, so whoever opened it is stuck; or nothing in it clears
    any space, so it would be drawn through what is behind.
 8. **Input preview works as on the device:** open it, answer it, and go back.
+9. **The screen behind stays open.** From 3.8, a screen can name a function for opening and one for
+   closing. Opening a pop-up calls the pop-up's `on_open` and not the `on_close` of the screen behind,
+   which is still running; closing it calls the pop-up's `on_close` and not the other's `on_open`. So a
+   scan carries on behind a question. A screen loaded from the pop-up does close both.
 
 ## What it costs
 
@@ -95,7 +99,7 @@ decision record. Costs are measured first.
 
 **Done when** tests on real U8g2 cover opening and closing with the focus returning; a value and a
 spinner changing behind; a pop-up over a pop-up (decision 27); a pop-up with nothing behind; one
-screen opened both ways; a screen loaded over a pop-up, and back; the sleep time when only the screen behind has work; and a project with
+screen opened both ways; each screen's functions called as ruling 9 says; a screen loaded over a pop-up, and back; the sleep time when only the screen behind has work; and a project with
 no pop-up generates what it did before, apart from version numbers.
 
 ### WO2: the canvas and `u8g2gl render`
@@ -160,3 +164,4 @@ work was tried.
 | 2027-01-02 | Drafted for the owner's review |
 | 2027-01-02 | The owner merged this plan, then **approved it in the phase 3 session** ("approved."), with decisions 26 to 28 as recommended: `popup="true"`, a pop-up may open over another, and it ships after 1.3. Its release and schema numbers are still the owner's to choose |
 | 2027-01-02 | **Changed by the owner:** a screen is opened as a pop-up, rather than being one, so that one screen can be used both ways. Decision 26 is replaced. 27 and 28 stand |
+| 2027-01-02 | Ruling 9 added with 3.8's approval, whose plan asked for it |
