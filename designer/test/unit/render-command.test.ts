@@ -239,10 +239,16 @@ test("the project's own <bdf> fonts and images are drawn", () => {
 });
 
 // The pictures in the hosted designer's chooser (test/samples/README.md says how to draw one again).
-for (const [sample, focus] of [['alarm', 'hour'], ['sliders', 'heating'], ['menu', 'menu'], ['gauges', undefined]] as const) {
+for (const [sample, ...chosen] of [
+  ['alarm', '--focus', 'hour'],
+  ['sliders', '--focus', 'heating'],
+  ['menu', '--focus', 'menu'],
+  ['gauges'],
+  ['pictures', '--screen', 'main'],
+] as const) {
   test(`the ${sample} sample's picture is what render draws now`, () => {
     const samples = join(REPOSITORY, 'test/samples', sample);
-    expect(render(join(samples, 'project'), '--scale', '1', ...(focus === undefined ? [] : ['--focus', focus]), '--out', 'picture.png').status).toBe(0);
+    expect(render(join(samples, 'project'), '--scale', '1', ...chosen, '--out', 'picture.png').status).toBe(0);
     expect(image('picture.png').equals(readFileSync(join(samples, 'picture.png')))).toBe(true);
   });
 }

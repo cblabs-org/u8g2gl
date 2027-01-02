@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "original": "atkinson.png",
+  "fingerprint": "52x52-0e57b0ed42b2ca03",
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 320
+  },
+  "width": 52,
+  "height": 52,
+  "brightness": 0,
+  "contrast": 0,
+  "threshold": 128,
+  "method": "atkinson",
+  "invert": false
+}

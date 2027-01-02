@@ -439,6 +439,8 @@ Unreleased	tests only, no component version	U8G2GL
     GIFs give their first frame; SVG and WebP are not read; an image is at most
     1024 by 1024; undo does not delete files; Edit > Paste takes a C array but
     not a picture. The runtime and the schema do not change.
+    A sample, Imported pictures, in the online designer and as the example
+    11_ImportedPictures, holds images made this way, with their originals.
 
 2026-12-31	cli v1.2.xx	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0

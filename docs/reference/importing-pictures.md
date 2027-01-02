@@ -7,6 +7,10 @@ It works in `u8g2gl design` and in the online designer.
 You need a project with a display and a screen, open in the designer. If you have
 none, start with the [quickstart](../quickstart.md).
 
+To see imported images first, open the sample **Imported pictures** in the online
+designer, or the example `11_ImportedPictures`, and try **Adjust image…** on its
+logo or a landscape.
+
 ## A logo
 
 1. Drag the file from your computer onto the display on the canvas. **Import a

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "original": "threshold.png",
+  "fingerprint": "52x52-9ea118f86ce792fd",
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 320
+  },
+  "width": 52,
+  "height": 52,
+  "brightness": 0,
+  "contrast": 0,
+  "threshold": 128,
+  "method": "threshold",
+  "invert": false
+}

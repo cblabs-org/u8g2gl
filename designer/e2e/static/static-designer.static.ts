@@ -86,14 +86,14 @@ function projectFiles(root: string): Record<string, string> {
 
 test('every bundled sample opens, takes an edit, and the canvas redraws @cross-browser', async ({ page, request }) => {
   const index = (await (await request.get('./samples/index.json')).json()) as SampleIndex;
-  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'departures', 'settings', 'alarm', 'sliders', 'menu', 'gauges']);
-  expect(index.samples.map((sample) => sample.name)).toEqual(['First screen', 'Departures board', 'Settings menu', 'Alarm clock', 'Sliders', 'Menu and lists', 'Gauges']);
+  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'departures', 'settings', 'alarm', 'sliders', 'menu', 'gauges', 'pictures']);
+  expect(index.samples.map((sample) => sample.name)).toEqual(['First screen', 'Departures board', 'Settings menu', 'Alarm clock', 'Sliders', 'Menu and lists', 'Gauges', 'Imported pictures']);
   for (const sample of index.samples) {
     await test.step(sample.id, async () => {
       await openStatic(page, sample.id);
       await expect(page.locator('.status-item.wasm')).toHaveText(/built-in renderer/);
       // A label of its main screen, which is not at y 2.
-      const label = { alarm: 'title', sliders: 'cap_volume', menu: 'cap_fan', gauges: 'cap_fuel' }[sample.id] ?? 'label_1';
+      const label = { alarm: 'title', sliders: 'cap_volume', menu: 'cap_fan', gauges: 'cap_fuel', pictures: 'smile_label' }[sample.id] ?? 'label_1';
       await openScreen(page, 'main');
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
       const before = await canvasPixels(page);

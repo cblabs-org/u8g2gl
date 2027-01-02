@@ -75,4 +75,40 @@ scratchpad.
 
 ## Completion Report
 
-*Filled in by the worker.*
+**Done, 2027-01-02.** Nothing was pushed.
+
+**Built**
+
+- `test/samples/pictures/` (project, `board.md`, `picture.png`). The first screen's three things are now spaced
+  evenly; it shows what the board test showed. The landscape image is called `landscape` there, not `photo`.
+- `pictures.mts`, rewritten: draws the two 320x320 sources and brings every image in through the designer's own
+  windows in headless Chromium (`u8g2gl design` on a scratch project), then replaces the sample's `images/`.
+- The chooser entry `pictures`, `examples/11_ImportedPictures`, the events list, tests, documents and ChangeLog.
+- The trap: a sample's JSON now has a `binary` map (base64) beside `files`, for whatever is not UTF-8.
+- An example's number is now read from its folder's name, not counted.
+
+**Weights**
+
+- Originals: `logo.png` 3,846 bytes; the landscape 14,504 bytes, kept five times (each image keeps its own);
+  settings about 300 bytes each. About 78 KB in all.
+- `samples/pictures.json`: 123,843 bytes, 23,515 gzipped, fetched only when the sample opens.
+- First visit: 1,297,611 bytes Brotli, limit 1,300,000.
+- Compiled for `esp32:esp32:nano_nora`: 401,978 bytes of flash, 59,268 bytes of global RAM.
+
+**Checks**
+
+- `npm run typecheck`: clean.
+- Unit (`sample-pictures`, `demo-generate`, `render-command`): all passed; each original and its settings give
+  its `.xbm` byte for byte.
+- `node --test scripts/*.test.mjs`: 267 of 267. `examples.mjs --check`: current, 9 examples.
+- Events service: 127 of 127 (after `npm run build`, with `node_modules` copied from the main checkout and
+  removed afterwards: this worktree had none).
+- `check-host-seam`: clean.
+- Static (`sample-pictures`, `image-import`, `bundle-size`, `static-designer`, `policy`, `demo-download`), one
+  browser at a time: Chromium 36 passed; Firefox 34 passed, 2 skipped; WebKit 34 passed, 2 skipped (the folder
+  test and the size measurement are Chromium's alone).
+- The example compiled with the Arduino IDE's `arduino-cli`. It has not been run on a board.
+
+**Not covered.** The designer has no way to save an opened sample into a folder, so the routes are opening, the
+ZIP downloads and a reload. The ZIP compared was *Download .zip with generated code*; *Download Arduino sketch*
+takes its files from the same `projectFiles()` but was not unpacked.
