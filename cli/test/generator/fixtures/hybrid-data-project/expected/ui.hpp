@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: f479b9bc0c358f36-1385
+// fingerprint: 1b645fe8b37755c0-13a9
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -95,7 +95,9 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_headlines>
 extern wd_headlines& ui_home_news;
+// <wd_headlines>
 extern wd_headlines& ui_home_alerts;
 // news <data name="headlines">: begin(), add_row() per row (the widget's add_headline()), commit()
 struct ui_home_news_headlines_t {

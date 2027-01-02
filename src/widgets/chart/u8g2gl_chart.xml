@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_chart" extends="u8g2gl_obj">
+  <api label="Chart" category="Indicators" description="A series of readings as a line, bars, or a trace that overwrites itself like an oscilloscope's." icon="chart-line" unused="align,valign,font_mode,bitmap_mode" since="1.2" start_width="60" start_height="30">
+    <prop name="type" type="enum" setter="set_type" required="true"
+          values="line,bar,trace"
+          emit="u8g2gl_chart_{VALUE}"
+          help="How the readings are drawn: line has the newest at the right; bar has one bar for each place in the series; trace stays still, and each new reading overwrites the oldest." />
+    <prop name="scale" type="enum" setter="set_scale"
+          values="fixed,auto" default="fixed"
+          emit="u8g2gl_chart_scale_{VALUE}"
+          help="Where the values at the bottom and top come from: fixed uses min_value and max_value; auto uses the nearest round numbers that hold every reading, and zero too for bars." />
+    <prop name="min_value" type="int" setter="set_range" default="0"
+          help="The value at the bottom. With scale=&quot;auto&quot;, only until there is a reading." />
+    <prop name="max_value" type="int" setter="set_range" default="100"
+          help="The value at the top. With scale=&quot;auto&quot;, only until there is a reading." />
+    <prop name="smallest_range" type="int" setter="set_range" default="10" min="1" used_when="scale=auto"
+          help="The least an automatic scale covers from bottom to top, so that small changes in a steady reading do not fill the chart." />
+    <range setter="set_range" min="min_value" max="max_value" step="smallest_range" />
+    <prop name="show_range" type="bool" setter="set_show_range" default="false" needs="font"
+          help="true writes the values at the top and bottom of the scale at the left of the chart, in its font." />
+    <prop name="decimals" type="int" setter="set_decimals" default="0" min="0" max="9" used_when="show_range=true"
+          help="How many digits of those numbers follow a decimal point: with 1, 215 is written 21.5." />
+    <prop name="grid_lines" type="int" setter="set_grid_lines" default="0" min="0" max="255"
+          help="How many dotted lines cross the chart, evenly spaced between its top and bottom." />
+    <prop name="bar_gap" type="int" setter="set_bar_gap" default="1" min="0" max="255" used_when="type=bar"
+          help="Space in pixels between two bars." />
+    <prop name="peaks" type="bool" setter="set_peaks" default="false" used_when="type=bar"
+          help="true keeps a mark above each bar at its latest peak, which then falls back to the bar. It takes one more byte of RAM for each bar." />
+    <prop name="peak_fall_px_per_sec" type="int" setter="set_peak_fall_px_per_sec" default="20" min="1" max="255" used_when="peaks=true"
+          help="How fast the peak marks fall, in pixels a second." />
+    <bind name="bind_series" type="series" setter="bind_series" column_each="type=bar"
+          help="The series it draws, again whenever a reading is added." />
+    <buffer name="peaks" bytes="peaks*bind_series" help="Where each peak mark is." />
+    <!-- Peak marks need memory and movement, so a chart without them is a smaller class. -->
+    <variant class="u8g2gl_peak_chart" when="peaks" props="peaks,peak_fall_px_per_sec" />
+  </api>
+</widget>

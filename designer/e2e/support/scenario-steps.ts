@@ -763,6 +763,19 @@ export async function checkFocusRing(page: Page, names: readonly string[]): Prom
   await vignette(ring.locator(`[data-member="${names.at(-1) ?? ''}"]`), properties(page));
 }
 
+/**
+ * @brief Names the function the shown screen calls when it opens or closes,
+ *        in the screen's own properties: nothing is selected first.
+ *
+ * @param moment   The field, as the panel names it.
+ * @param callback The function's name.
+ */
+export async function setScreenCallback(page: Page, moment: 'When it opens' | 'When it closes', callback: string): Promise<void> {
+  await selectNothing(page);
+  const section = properties(page).locator('[data-section="screen-callbacks"]');
+  await typeInto(section.getByRole('textbox', { name: moment, exact: true }), callback, properties(page));
+}
+
 /** What an event does, as the Input section's New event dropdown names it. */
 export type EventAction = 'Load screen' | 'Back' | 'Callback';
 

@@ -14,7 +14,10 @@
  * Exports:
  * - Globals: Container for all declarations in globals.xml
  * - ConstDecl: Named compile-time constant integer or string
- * - SubjectType: Scalar subject data type ('int' | 'string' | 'bool' | 'time')
+ * - SubjectType: Subject data type ('int' | 'string' | 'bool' | 'time' | 'series')
+ * - SeriesReading, SeriesReadingType, SERIES_READINGS, SERIES_READING_TYPES: What a series may store, the one table
+ * - SERIES_MIN_LENGTH, SERIES_MAX_LENGTH: How many readings it may hold
+ * - seriesStorage(): How a series stores its readings, and how many
  * - SubjectDecl: Reactive observable subject declaration
  * - SubjectAttributeLocations: Where an enum subject's `values` and `value` were written
  * - TIME_MAX: The latest time a `<time>` subject or a `time` prop holds
@@ -89,7 +92,53 @@ export function utf8ByteLength(text: string): number {
 /**
  * Primitive scalar data type supported by reactive subjects (§8.1).
  */
-export type SubjectType = 'int' | 'string' | 'bool' | 'time';
+export type SubjectType = 'int' | 'string' | 'bool' | 'time' | 'series';
+
+/** What one of a series's reading types holds, and what it costs. */
+export interface SeriesReading {
+  /** RAM for each reading. */
+  readonly bytes: number;
+  /** The C++ type of the array `ui_set_<name>()` takes. */
+  readonly cppType: string;
+  /** The lowest reading it stores. */
+  readonly min: number;
+  /** The highest. */
+  readonly max: number;
+  /** Whether it can hold a missing one: the runtime keeps a signed type's lowest value for that. */
+  readonly canMiss: boolean;
+}
+
+/** How a series may store each reading (§8.1), as `type` spells it. */
+export type SeriesReadingType = 'int8' | 'uint8' | 'int16' | 'int32';
+
+/** Each reading type, in the order a form offers them. Matches u8g2gl_series.h. */
+export const SERIES_READINGS: Readonly<Record<SeriesReadingType, SeriesReading>> = {
+  int8: { bytes: 1, cppType: 'int8_t', min: -127, max: 127, canMiss: true },
+  uint8: { bytes: 1, cppType: 'uint8_t', min: 0, max: 255, canMiss: false },
+  int16: { bytes: 2, cppType: 'int16_t', min: -32767, max: 32767, canMiss: true },
+  int32: { bytes: 4, cppType: 'int32_t', min: -2147483647, max: 2147483647, canMiss: true },
+};
+
+/** The reading types' names, for an attribute's values. */
+export const SERIES_READING_TYPES = Object.keys(SERIES_READINGS) as readonly SeriesReadingType[];
+
+/** The shortest a series may be: one reading is an int subject. */
+export const SERIES_MIN_LENGTH = 2;
+
+/** The longest: the runtime's `U8G2GL_SERIES_MAX_LENGTH`. */
+export const SERIES_MAX_LENGTH = 16383;
+
+/**
+ * @brief How a series stores its readings, and how many.
+ * @param subject Any subject.
+ * @return Undefined for one that is not a series, or whose type or length is
+ *         missing or wrong, which Pass 1 reports.
+ */
+export function seriesStorage(subject: SubjectDecl): (SeriesReading & { readonly length: number }) | undefined {
+  if (subject.type !== 'series' || subject.length === undefined) return undefined;
+  const reading = SERIES_READING_TYPES.find((type) => type === subject.readingType);
+  return reading === undefined ? undefined : { ...SERIES_READINGS[reading], length: subject.length };
+}
 
 /** The latest time, in Unix seconds, that a `<time>` subject or a `time` prop holds: `uint32_t`'s largest. */
 export const TIME_MAX = 4294967295;
@@ -120,14 +169,25 @@ export interface SubjectDecl {
    * the value's *name* as written; {@link enumInitialIndex} reads it.
    */
   readonly values?: readonly string[];
-  /** Where `values` and `value` were written, for those that were. */
+  /**
+   * How a series stores each reading, as written (§8.1):
+   * `<series name="outside" type="int16" length="96"/>`. A string and not
+   * {@link SeriesReadingType}, so a wrong one reaches the validator. Present
+   * only for a series; empty when it writes none, which the parser reports.
+   */
+  readonly readingType?: string;
+  /** How many readings a series holds; absent when it writes none. */
+  readonly length?: number;
+  /** Where each attribute checked by its text was written, for those that were. */
   readonly attributeLocs?: SubjectAttributeLocations;
   /** Source location where the subject was declared. */
   readonly loc?: SourceLocation;
 }
 
-/** The written locations of an enum subject's `values` and `value`. */
+/** The written locations of an enum subject's `values` and `value`, and a series's `type` and `length`. */
 export interface SubjectAttributeLocations {
+  readonly type?: AttributeLocation;
+  readonly length?: AttributeLocation;
   readonly values?: AttributeLocation;
   readonly value?: AttributeLocation;
 }

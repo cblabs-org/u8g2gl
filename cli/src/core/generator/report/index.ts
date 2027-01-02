@@ -46,5 +46,5 @@ export {
   type RealisationReport,
   type GenerateReport,
 } from './model.js';
-export { buildGenerateReport, BUFFER_STORAGE_ITEM, COLLECTION_STORAGE_ITEM, type ReportInput } from './budget.js';
+export { buildGenerateReport, BUFFER_STORAGE_ITEM, COLLECTION_STORAGE_ITEM, SERIES_STORAGE_ITEM, type ReportInput } from './budget.js';
 export { CLASS_FEATURES, VARIANT_FEATURES } from './features.js';

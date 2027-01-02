@@ -207,7 +207,7 @@ function readme(core, url) {
     '  does not install its dependencies.',
     '- Boards: ESP32, RP2040 and SAMD, with Arduino\'s own packages or others. AVR boards are not supported.',
     '- Include it with `#include <u8g2gl.h>`.',
-    '- Start from File > Examples > U8G2GL: one finished project per tutorial, and four more that show the controls and the gauges.',
+    '- Start from File > Examples > U8G2GL: one finished project per tutorial, and six more that show the controls, the gauges, the charts and an icon menu.',
     '',
     `Documentation, tutorials and the designer: ${url}`,
     `Installing this library: https://u8g2gl.com/docs/reference/arduino-library.md`,

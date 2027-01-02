@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: d8d71ca6ceca99cc-14bf
+// fingerprint: 6b2f3e83d290a209-183e
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,22 +65,27 @@ bool ui_display_matches(U8G2& display);
 
 // hour (int)
 extern u8g2gl_subject_int_n<1> ui_subject_hour;
+inline int32_t ui_get_hour() { return ui_subject_hour.get(); }
 void ui_set_hour(int32_t value);
 
 // minute (int)
 extern u8g2gl_subject_int_n<1> ui_subject_minute;
+inline int32_t ui_get_minute() { return ui_subject_minute.get(); }
 void ui_set_minute(int32_t value);
 
 // alarm_on (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_alarm_on;
+inline bool ui_get_alarm_on() { return ui_subject_alarm_on.get(); }
 void ui_set_alarm_on(bool value);
 
 // weekends (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_weekends;
+inline bool ui_get_weekends() { return ui_subject_weekends.get(); }
 void ui_set_weekends(bool value);
 
-// hint (string)
+// hint (string): at most 20 bytes, copied when set
 extern u8g2gl_subject_string_n<20, 1> ui_subject_hint;
+inline const char* ui_get_hint() { return ui_subject_hint.get(); }
 void ui_set_hint(const char* value);
 
 // --- Styles ---
@@ -117,14 +122,28 @@ uint32_t ui_screen_main_tick(uint32_t now_ms);
 void ui_screen_main_render(U8G2& display);
 extern u8g2gl_screen ui_screen_main;
 // Its named objects, each bound to its static in ui_screen_main.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_title;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_hour;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_hour()
 extern u8g2gl_spinbox& ui_main_hour;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_main_cap_minute;
+// <u8g2gl_spinbox>. Set these through their values, not here:
+//   value: ui_set_minute()
 extern u8g2gl_spinbox& ui_main_minute;
+// <u8g2gl_checkbox>. Set these through their values, not here:
+//   value: ui_set_alarm_on()
 extern u8g2gl_checkbox& ui_main_alarm_on;
+// <u8g2gl_checkbox>. Set these through their values, not here:
+//   value: ui_set_weekends()
 extern u8g2gl_checkbox& ui_main_weekends;
+// <u8g2gl_button>
 extern u8g2gl_button& ui_main_save;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_hint()
 extern u8g2gl_label& ui_main_lbl_hint;
 
 // --- Input ---

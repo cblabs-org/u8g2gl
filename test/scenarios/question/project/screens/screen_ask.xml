@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="ask" on_open="write_question">
+    <view>
+        <u8g2gl_label name="label_3" x="4" y="10" width="120" height="10" font="u8g2_font_6x10_tr" bind_text="question" />
+        <u8g2gl_button name="button_2" x="4" y="40" width="50" height="14" font="u8g2_font_6x10_tr" text="Yes" focus_style="selected">
+            <event_cb trigger="press" callback="on_yes" />
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+
+        <u8g2gl_button name="button_3" x="74" y="40" width="50" height="14" font="u8g2_font_6x10_tr" text="No" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="button_2" />
+            <focus name="button_3" />
+        </focus_ring>
+    </view>
+</screen>

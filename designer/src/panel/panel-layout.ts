@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import { exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { conditionHolds, exactImageProp, isNumberProp, propBoundsOf, type ChoiceDef, type PropDef, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -81,10 +81,18 @@ export interface FieldSpec {
   readonly unused?: true;
   /** The props that cannot be written beside this one (`excludes`, either way round). */
   readonly excludes?: readonly string[];
+  /** What another prop must be for this one to do anything (`used_when`): offered only then, or while written. */
+  readonly usedWhen?: string;
+  /** Whether what `usedWhen` names is that by default. */
+  readonly usedByDefault?: true;
   /** A font whose element lays text out in columns (`fixed_width`). */
   readonly fixedWidth?: true;
-  /** The element's `<choice>`, on the prop that holds its options and the one that holds its value. */
+  /** The element's `<choice>`, on the props that hold its options, its value and its icons. */
   readonly choice?: ChoiceDef;
+  /** The types of its props of icons, by name, where its `<choice>` has any. */
+  readonly iconTypes?: ReadonlyMap<string, PropType>;
+  /** The prop naming the font this one's characters are drawn in (`drawn_in`). */
+  readonly drawnIn?: string;
   /** The other prop's value under which the text takes line breaks (`multiline`). */
   readonly multiline?: NonNullable<PropDef['multiline']>;
   /** The manifest's default, shown greyed while the attribute is not written. */
@@ -200,10 +208,15 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
     ...(unused.has(prop.name) ? { unused: true as const } : {}),
     ...(excludesOf(prop.name).length > 0 ? { excludes: excludesOf(prop.name) } : {}),
-    ...(choice !== undefined && [choice.options, choice.value].includes(prop.name) ? { choice } : {}),
+    ...(choice !== undefined && [choice.options, choice.value, ...(choice.icons ?? [])].includes(prop.name) ? { choice } : {}),
+    ...(choice?.icons !== undefined && choice.options === prop.name ? { iconTypes: new Map(manifest.api.props.flatMap(({ name, type }) => (choice.icons?.includes(name) === true ? [[name, type]] : []))) } : {}),
+    ...(prop.drawnIn === undefined ? {} : { drawnIn: prop.drawnIn }),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
+    ...(prop.usedWhen === undefined
+      ? {}
+      : { usedWhen: prop.usedWhen, ...(conditionHolds(prop.usedWhen, () => undefined, manifest.api.props) ? { usedByDefault: true as const } : {}) }),
     ...(prop.fixedWidth === true ? { fixedWidth: true as const } : {}),
     ...(prop.multiline === undefined ? {} : { multiline: prop.multiline }),
     source: manifest.propSources[i] ?? manifest.name,

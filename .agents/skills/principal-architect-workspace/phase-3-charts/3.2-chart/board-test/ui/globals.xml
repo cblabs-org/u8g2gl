@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <series name="heart" type="uint8" length="120" />
+        <series name="outside" type="int16" length="96" />
+        <series name="bands" type="uint8" length="16" />
+        <series name="years" type="int16" length="16383" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_4x6_tr" />
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+</globals>

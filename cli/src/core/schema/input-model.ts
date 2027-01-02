@@ -78,9 +78,9 @@ export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_checkbox', 'u8g2g
 /**
  * The runtime classes that are adjusted (§12.5): a press starts it, and next
  * and previous then change the value, so `value_changed` fires for them too.
- * Those overriding `u8g2gl_obj::on_adjust_input()`; a list for the same reason.
+ * Those overriding `u8g2gl_obj::on_adjust_input()`; a list and an icon menu for the same reason.
  */
-export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_list', 'u8g2gl_selector', 'u8g2gl_slider', 'u8g2gl_spinbox'];
+export const ADJUSTED_CLASSES: readonly string[] = ['u8g2gl_icon_menu', 'u8g2gl_list', 'u8g2gl_selector', 'u8g2gl_slider', 'u8g2gl_spinbox'];
 
 /**
  * Every event an element can fire, by the name a manifest's `<event name>`
@@ -190,7 +190,7 @@ export function eventsOf(node: WidgetNode): readonly EventChild[] {
  */
 export function callbackIdentifierProblem(name: string | undefined): string | undefined {
   if (name === undefined || name === '') {
-    return 'is missing: <event_cb> needs a callback naming the C++ function to call';
+    return 'is missing: write the name of the C++ function to call';
   }
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) {
     return 'is not a C identifier: it must match [A-Za-z_][A-Za-z0-9_]*';

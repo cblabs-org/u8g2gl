@@ -22,6 +22,8 @@
  * Implements:
  * - main(): Set the design up and draw one frame
  * - on_units_pressed(): The settings scenario's callback
+ * - on_yes():           The question scenario's callback
+ * - write_question():   The function its screen names for opening
  */
 #include <U8g2lib.h>
 #include "ui.hpp"
@@ -39,6 +41,17 @@ static_assert(std::is_same<decltype(ui_dispatch(U8G2GL_EVENT_ENCODER_CW)), bool>
 void on_units_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     (void)target;
     (void)trigger;
+}
+
+/** @brief The question scenario's <event_cb>, likewise. */
+void on_yes(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
+    (void)target;
+    (void)trigger;
+}
+
+/** @brief The question scenario's `on_open`, likewise. */
+void write_question(u8g2gl_screen& screen) {
+    (void)screen;
 }
 
 // main

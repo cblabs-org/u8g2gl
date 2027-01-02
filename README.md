@@ -29,12 +29,14 @@ with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
 
 <div align="center">
 
-<a href="https://design.u8g2gl.com/?sample=gauges&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-gauges"><img src="docs/brand/screens/readme-gauges.png" alt="A dashboard of four gauges: a speed dial reading 88, an outside temperature of 18 degrees C, fuel at 65 percent and 1800 metres to the next stop" width="832"></a>
+<a href="https://design.u8g2gl.com/?sample=charts&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-charts"><img src="docs/brand/screens/readme-charts.png" alt="Three charts: a heartbeat trace, the temperature outside as a curve between 0 and 20 degrees C, and music as bars of falling height" width="832"></a>
 
+<a href="https://design.u8g2gl.com/?sample=gauges&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-gauges"><img src="docs/brand/screens/readme-gauges.png" alt="A dashboard of four gauges: a speed dial reading 88, an outside temperature of 18 degrees C, fuel at 65 percent and 1800 metres to the next stop" width="410"></a>
+<a href="https://design.u8g2gl.com/?sample=icons&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-icons"><img src="docs/brand/screens/readme-icons.png" alt="A menu of icons in a row: a heartbeat, a light bulb selected and named Light, and a thermometer, over four dots" width="410"></a>
 <a href="https://design.u8g2gl.com/?sample=sliders&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-sliders"><img src="docs/brand/screens/readme-sliders.png" alt="Settings for volume, at 6, heating, selected at 21.5 degrees C, and balance, at zero, beside an upright slider for the screen" width="410"></a>
 <a href="https://design.u8g2gl.com/?sample=alarm&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-alarm"><img src="docs/brand/screens/readme-alarm.png" alt="An alarm set for 07:30, its hour selected, with Alarm on ticked, Weekends too not ticked, and a Save button" width="410"></a>
 
-Gauges, sliders and an alarm clock, exactly as they look on the display. **Select one to open it in the designer.**
+Charts, gauges, an icon menu, sliders and an alarm clock, exactly as they look on the display. **Select one to open it in the designer.**
 
 </div>
 
@@ -67,6 +69,7 @@ your own machine.
 | [2. A departures board](docs/tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
 | [3. A settings menu](docs/tutorials/03-settings-menu.md) | Screens, buttons and a focus ring |
 | [4. A layout + C++ widget](docs/tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
+| [5. Ask a question](docs/tutorials/05-ask-a-question.md) | A question on a screen of its own, and your sketch acting on a yes |
 
 Each one's finished project is in [`examples/`](examples/README.md), ready to open
 in the Arduino IDE or PlatformIO. Four more there show sliders, menus, an alarm clock

@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 32a170598c6e033e-11ad
+// fingerprint: f13fa729901bb06c-148d
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -71,6 +71,7 @@ enum ui_weather_t : int32_t {
     UI_WEATHER_RAIN = 3,
 };
 extern u8g2gl_subject_int_n<5> ui_subject_weather;
+inline ui_weather_t ui_get_weather() { return static_cast<ui_weather_t>(ui_subject_weather.get()); }
 void ui_set_weather(ui_weather_t value);
 
 // mode (enum, held as an int: the index of its value)
@@ -79,6 +80,7 @@ enum ui_mode_t : int32_t {
     UI_MODE_ON = 1,
 };
 extern u8g2gl_subject_int_n<1> ui_subject_mode;
+inline ui_mode_t ui_get_mode() { return static_cast<ui_mode_t>(ui_subject_mode.get()); }
 void ui_set_mode(ui_mode_t value);
 
 // --- Styles ---
@@ -114,11 +116,23 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_weather()
 extern u8g2gl_label& ui_home_rain_note;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_mode()
 extern u8g2gl_label& ui_home_mode_note;
+// <u8g2gl_label>. Set these through their values, not here:
+//   hidden: ui_set_weather()
 extern u8g2gl_label& ui_home_dry_note;
+// <u8g2gl_progress_bar>. Set these through their values, not here:
+//   value: ui_set_weather()
 extern u8g2gl_progress_bar& ui_home_level;
+// <u8g2gl_label>. Set these through their values, not here:
+//   text: ui_set_weather()
 extern u8g2gl_label& ui_home_index_text;
+// <u8g2gl_glyph>. Set these through their values, not here:
+//   index: ui_set_weather()
 extern u8g2gl_glyph& ui_home_sky;
 
 // --- Project ---

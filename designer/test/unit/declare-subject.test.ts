@@ -95,7 +95,7 @@ test('the types offered are the binding’s own, as the vocabulary declares subj
   expect(declarableTypes(['string', 'int'])).toEqual(['string', 'int']);
   expect(declarableTypes(['bool'])).toEqual(['bool']);
   // A subject prop that names no type takes any of them.
-  expect(declarableTypes([])).toEqual(ALL);
+  expect(declarableTypes([])).toEqual([...ALL, 'series']);
   // A type the vocabulary has no subject for is not offered.
   expect(declarableTypes(['enum', 'int'])).toEqual(['int']);
 });

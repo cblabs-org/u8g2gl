@@ -60,6 +60,7 @@
  *     Checking:
  *     - checkSampleSet():   A set's text against the project
  *     - subjectValueProblem(): Why a value cannot be a subject's, if it cannot
+ *     - seriesValueProblem(): Why readings cannot be a series's, and which one
  *     - fieldValueProblem(): Why a value cannot be a field's, if it cannot
  *     - jsonPath():         A JSON path as a problem names it
  *     - checkRows():        One collection's rows against its <data> block
@@ -78,7 +79,7 @@
  */
 
 import type { Diagnostic, Severity } from '../schema/diagnostic.js';
-import { TIME_MAX, utf8ByteLength } from '../schema/globals.js';
+import { TIME_MAX, utf8ByteLength, type SeriesReading } from '../schema/globals.js';
 import { SAMPLE_CODES } from '../schema/problem-codes.js';
 import { stringCapacity } from '../schema/project-vocabulary.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json.js';
@@ -95,6 +96,10 @@ export { SAMPLE_CODES };
 
 /** A subject's value, or a single field's. */
 export type SampleScalar = string | number | boolean;
+/** A series's readings, the oldest first; null is a missing one. */
+export type SampleReadings = readonly (number | null)[];
+/** What a set gives a subject: one value, or a series's readings. */
+export type SampleValue = SampleScalar | SampleReadings;
 /** A field's value in a row: a scalar, or a repeated field's array of strings. */
 export type SampleCell = SampleScalar | readonly string[];
 /** One row, keyed by field name. */
@@ -116,7 +121,7 @@ export interface SampleSetDocument {
 /** What of a set checks clean: the values, and each screen file's rows as the bridge takes them. */
 export interface AppliedSampleSet {
   /** Subject values, by name. */
-  readonly values: Readonly<Record<string, SampleScalar>>;
+  readonly values: Readonly<Record<string, SampleValue>>;
   /** By screen file, then element, then data name: the rows. */
   readonly rows: ReadonlyMap<string, Readonly<Record<string, Readonly<Record<string, readonly SampleRow[]>>>>>;
 }
@@ -137,6 +142,12 @@ export const NO_SAMPLES: AppliedSampleSet = { values: {}, rows: new Map() };
  * Declared here, where "which files are sets" is decided.
  */
 export const WIDGET_PREVIEWS_PATH = `${SAMPLES_DIRECTORY}/widget-previews.json`;
+
+/**
+ * An array of only numbers and nulls, one to a line, as JSON.stringify() writes
+ * it. It cannot match inside a string, which has no line ends of its own.
+ */
+const READING_LINES = /\[\n(?:\s*(?:null|-?\d[\d.eE+-]*),?\n)+\s*\]/g;
 
 /** `samples/<name>.json`, one level deep. */
 const SET_PATH = /^samples\/([^/]+)\.json$/;
@@ -205,11 +216,13 @@ export function readSampleSetDocument(text: string): SampleSetDocument | undefin
  *        then `values` and `rows`, and a final newline.
  *
  * Deterministic: member order is the document's, which keeps the author's,
- * so an edit to one value changes one line of the diff.
+ * so an edit to one value changes one line of the diff. A series's readings are
+ * one line, since a line for each would make a day of them 96.
  */
 export function serialiseSampleSet(document: SampleSetDocument): string {
   const { u8g2gl_samples: version, values, rows, ...rest } = document;
-  return `${JSON.stringify({ u8g2gl_samples: version, values, rows, ...rest }, null, 2)}\n`;
+  const text = JSON.stringify({ u8g2gl_samples: version, values, rows, ...rest }, null, 2);
+  return `${text.replace(READING_LINES, (list) => list.replace(/\n\s*/g, ' ').replace('[ ', '[').replace(' ]', ']'))}\n`;
 }
 
 /**
@@ -312,7 +325,7 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
   }
 
   // --- Step 2: The subject values ---
-  const values: Record<string, SampleScalar> = {};
+  const values: Record<string, SampleValue> = {};
   const valuesMember = member(root, 'values');
   if (valuesMember !== undefined) {
     if (valuesMember.value.kind !== 'object') {
@@ -325,6 +338,17 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
           continue;
         }
         const value = plainValue(entry.value);
+        if (subject.type === 'series') {
+          const wrong = seriesValueProblem(subject, value);
+          if (wrong === undefined) {
+            values[entry.key] = value as SampleReadings;
+          } else {
+            const item = wrong.index !== undefined && entry.value.kind === 'array' ? entry.value.items[wrong.index] : undefined;
+            const path = ['values', entry.key, ...(wrong.index === undefined ? [] : [wrong.index])];
+            report('warning', SAMPLE_CODES.VALUE, item?.offset ?? entry.value.offset, path, `${wrong.reason}; ignored, so the series is drawn empty`);
+          }
+          continue;
+        }
         const problem = subjectValueProblem(subject, value);
         if (problem !== undefined) {
           report('warning', SAMPLE_CODES.VALUE, entry.value.offset, ['values', entry.key], `${problem}; ignored, so the value declared in globals.xml is drawn`);
@@ -375,6 +399,7 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
  * @brief Why a value cannot be a subject's, or undefined when it can.
  *
  * int: an integer in `int32_t`; time: 0 to `TIME_MAX`; bool: true or false;
+ * series: an array of readings (seriesValueProblem());
  * string: a string no longer than the subject's `max_len`, or the default
  * without one, counted in UTF-8 bytes; enum: the name of one of its values, never a number (§8.1).
  */
@@ -395,6 +420,10 @@ export function subjectValueProblem(subject: SampleSubject, value: unknown): str
       return value > TIME_MAX ? `${value} does not fit a time subject, which holds up to ${TIME_MAX}` : undefined;
     case 'bool':
       return typeof value === 'boolean' ? undefined : `must be true or false: ${subject.name} is a bool subject`;
+    case 'series': {
+      const problem = seriesValueProblem(subject, value);
+      return problem?.index === undefined ? problem?.reason : `reading ${problem.index + 1}: ${problem.reason}`;
+    }
     case 'string': {
       if (typeof value !== 'string') return `must be a string: ${subject.name} is a string subject`;
       const length = utf8ByteLength(value);
@@ -405,6 +434,37 @@ export function subjectValueProblem(subject: SampleSubject, value: unknown): str
         : `${length} bytes, over the subject's max_len of ${capacity}`;
     }
   }
+}
+
+/**
+ * @brief Why a value cannot be a series's readings, or undefined when it can.
+ *
+ * An array of whole numbers the series's type holds, no more than its length;
+ * null is a missing reading, which `uint8` cannot hold.
+ *
+ * @return The reason, and the index of the reading at fault when it is one's.
+ */
+export function seriesValueProblem(subject: SampleSubject, value: unknown): { readonly index?: number; readonly reason: string } | undefined {
+  const { name, series } = subject;
+  if (!Array.isArray(value)) return { reason: `must be an array of readings, such as [201, 204, 215]: ${name} is a series` };
+  // One whose own type or length is wrong is an error in globals.xml already.
+  if (series === undefined) return { reason: `${name} has no type or length yet` };
+  if (value.length > series.length) {
+    return { index: series.length, reason: `${value.length} readings, more than the ${series.length} ${name} holds` };
+  }
+  const index = value.findIndex((reading) => readingProblem(series, reading) !== undefined);
+  return index < 0 ? undefined : { index, reason: readingProblem(series, value[index]) ?? '' };
+}
+
+// readingProblem
+// Why a value cannot be one reading of a series.
+//   series  — how the series stores its readings
+//   reading — the value
+function readingProblem(series: SeriesReading, reading: unknown): string | undefined {
+  const holds = `whole numbers from ${series.min} to ${series.max}`;
+  if (reading === null) return series.canMiss ? undefined : `null is a missing reading, which this series cannot hold: it holds ${holds}`;
+  if (typeof reading === 'number' && Number.isInteger(reading) && reading >= series.min && reading <= series.max) return undefined;
+  return `${JSON.stringify(reading)} cannot be a reading: this series holds ${holds}`;
 }
 
 /**

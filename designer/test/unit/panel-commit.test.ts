@@ -130,3 +130,12 @@ test('a progress bar’s border is committed as one attribute and reset away', (
   ]);
   expect(commit(['bar'], 'border', undefined, unframed)).toBe(withBar);
 });
+
+test('what goes beside a value is written in the same stop, whether the element had it or not', () => {
+  const text = '<screen name="s"><view><u8g2gl_icon_menu name="a" options="A|B" images="x|y" /></view></screen>';
+  const write = (from: string, key: string, value: string, beside: Record<string, string | undefined>): string =>
+    applyEdits(from, attributeEdits(from, 's.xml', ['a'], key, value, {}, beside));
+  expect(write(text, 'options', 'B|A', { images: 'y|x' })).toContain('options="B|A" images="y|x"');
+  expect(write(text.replace(' images="x|y"', ''), 'glyphs', 'DB', { icon_font: 'icons' })).toContain('options="A|B" glyphs="DB" icon_font="icons"');
+  expect(write(text, 'options', 'C', { images: undefined })).toContain('options="C" />');
+});

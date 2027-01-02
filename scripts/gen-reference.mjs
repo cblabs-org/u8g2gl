@@ -77,6 +77,7 @@ const PROP_TYPES = {
   enum: 'One of the values listed for the property.',
   font: 'The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`.',
   image: 'The name of an image declared in `globals.xml` `<images>`.',
+  images: 'The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`.',
   color: 'A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath.',
   points: 'The corners of a shape, each as `x,y` in whole pixels from its own `x` and `y`, with spaces between: `0,0 20,5 8,30`. From 3 to 64 of them.',
   subject: 'The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins.',
@@ -347,6 +348,70 @@ export const ELEMENT_EXAMPLES = {
       '<u8g2gl_progress_bar name="progress" x="0" y="0" width="80" height="12"',
       '                     bind_value="download" animate_duration_ms="250"',
       '                     show_percent_text="true" font="u8g2_font_6x10_tr" />',
+    ],
+  },
+  u8g2gl_chart: {
+    globals: [
+      '<subjects>',
+      '    <series name="outside" type="int16" length="96" />',
+      '    <series name="bands" type="uint8" length="16" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_4x6_tr" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_chart name="day" x="0" y="0" width="128" height="40" type="line" scale="auto"',
+      '              show_range="true" decimals="1" font="u8g2_font_4x6_tr" bind_series="outside" />',
+      '<u8g2gl_chart name="music" x="0" y="42" width="128" height="22" type="bar" max_value="255"',
+      '              peaks="true" bind_series="bands" />',
+    ],
+  },
+  u8g2gl_battery: {
+    globals: ['<subjects>', '    <int name="battery_percent" value="-1" />', '    <bool name="plugged_in" value="false" />', '</subjects>'],
+    view: [
+      '<u8g2gl_battery name="battery" x="111" y="0" width="16" height="9"',
+      '                bind_value="battery_percent" bind_charging="plugged_in" />',
+    ],
+  },
+  u8g2gl_signal: {
+    globals: ['<subjects>', '    <int name="wifi_strength" value="0" />', '    <int name="mobile_bars" value="0" />', '</subjects>'],
+    view: [
+      '<u8g2gl_signal name="wifi" x="93" y="0" width="12" height="9" type="wifi" bind_value="wifi_strength" />',
+      '<u8g2gl_signal name="mobile" x="76" y="1" width="12" height="8" type="bars"',
+      '               min_value="1" max_value="4" bind_value="mobile_bars" />',
+    ],
+  },
+  u8g2gl_icon_menu: {
+    globals: [
+      '<subjects>',
+      '    <int name="page" value="0" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_6x10_tr" />',
+      '    <builtin name="u8g2_font_open_iconic_embedded_4x_t" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_icon_menu name="menu" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tr"',
+      '                  options="Home|Settings|Alerts" glyphs="DBA"',
+      '                  icon_font="u8g2_font_open_iconic_embedded_4x_t" bind_value="page"',
+      '                  cycle="true" dots="true" animate_duration_ms="150" />',
+      '<focus_ring>',
+      '    <focus name="menu" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_page_dots: {
+    globals: ['<subjects>', '    <int name="page" value="0" />', '</subjects>'],
+    view: ['<u8g2gl_page_dots name="pages" x="44" y="59" width="40" height="5" count="4" bind_value="page" />'],
+  },
+  u8g2gl_spinner: {
+    globals: ['<subjects>', '    <bool name="busy" value="true" />', '</subjects>'],
+    view: [
+      '<u8g2gl_spinner name="waiting" x="56" y="24" width="16" height="16" type="dots">',
+      '    <bind_flag_if_eq subject="busy" ref_value="false" flag="hidden" />',
+      '</u8g2gl_spinner>',
     ],
   },
   u8g2gl_switch: {

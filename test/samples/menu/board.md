@@ -14,7 +14,10 @@ U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, DISPLAY_CS, 
 // Made-up networks. With Wi-Fi, list what WiFi.scanNetworks() found instead.
 static const char* const NETWORKS[] = {"Home", "Guest", "Workshop", "Next door", "Cafe upstairs", "Printer", "Garage"};
 
-static void list_networks() {
+// The networks screen is opening: fill its list, so it is right in the first picture.
+// WiFi.scanNetworks() takes seconds: start it here with (true), and fill the list
+// from loop() when it finishes.
+void list_networks(u8g2gl_screen&) {
     ui_networks_found_items.begin();
     for (const char* network : NETWORKS) {
         ui_networks_found_items.add_row(network);
@@ -37,7 +40,6 @@ void on_join(u8g2gl_obj&, u8g2gl_trigger_t) {
 <!-- board: end-of-setup -->
 ```cpp
     begin_inputs();
-    list_networks();
 ```
 
 <!-- board: loop -->

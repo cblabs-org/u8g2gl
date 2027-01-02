@@ -120,7 +120,7 @@ test('the policy is the shipped one, and it forbids eval', () => {
 
 test('under the §11.1 policy every sample draws, and nothing is refused @cross-browser', async ({ page, baseURL, browserName }) => {
   await servedUnderPolicy(page, baseURL ?? '', browserName);
-  for (const sample of ['smoke', 'settings', 'departures', 'alarm', 'sliders', 'menu', 'gauges', 'empty']) {
+  for (const sample of ['smoke', 'settings', 'departures', 'alarm', 'sliders', 'menu', 'gauges', 'charts', 'icons', 'empty']) {
     await test.step(sample, async () => {
       await page.goto(`./?sample=${sample}`);
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });

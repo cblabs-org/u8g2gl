@@ -81,7 +81,7 @@ describe.skipIf(toolchain === undefined)('the test-run harness build (needs Emsc
     );
     expect(result.compiled).not.toContain('bridge.cpp');
     expect(result.compiled).not.toContain('scene_json.cpp');
-    expect(result.layout).toEqual({ display: { width: 256, height: 64 }, screens: ['departures'], callbacks: [], objects: [expect.any(Array)] });
+    expect(result.layout).toEqual({ display: { width: 256, height: 64 }, screens: ['departures'], callbacks: [], screenCallbacks: [], objects: [expect.any(Array)] });
 
     const harness = await loadHarness(result.harnessDir);
     expect(harness.screens).toEqual(['departures']);

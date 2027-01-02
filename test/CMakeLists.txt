@@ -95,6 +95,22 @@ target_compile_options(test_obj PRIVATE
 
 u8g2gl_discover_tests(test_obj)
 
+# --- Series (design_spec §8.1): the ring, its types and who it tells ---
+add_executable(test_series
+    test_series.cpp
+)
+target_include_directories(test_series PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_series PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_series PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_series)
+
 # --- Collection storage (design_spec §9.2): the row view's layout and checks ---
 add_executable(test_rows
     test_rows.cpp
@@ -1582,6 +1598,111 @@ target_compile_options(test_checkbox PRIVATE
 )
 u8g2gl_discover_tests(test_checkbox)
 
+# --- Real U8G2: the battery and the signal ---
+# Every look at every recommended size, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_status_icons
+    test_status_icons.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_status_icons PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_status_icons SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_status_icons PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_status_icons PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+target_compile_definitions(test_status_icons PRIVATE
+    U8G2GL_STATUS_ICON_PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/status_icons/pictures.txt"
+)
+u8g2gl_discover_tests(test_status_icons)
+
+# --- Real U8G2: the icon menu and the page dots ---
+# Every look, the slide and the limits, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_icon_menu
+    test_icon_menu.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_icon_menu PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_icon_menu SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_icon_menu PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_icon_menu PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+target_compile_definitions(test_icon_menu PRIVATE
+    U8G2GL_ICON_MENU_PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/icon_menu/pictures.txt"
+)
+u8g2gl_discover_tests(test_icon_menu)
+
+# --- Real U8G2: the spinner ---
+# Both kinds at every step, and when it stops, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_spinner
+    test_spinner.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_spinner PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_spinner SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_spinner PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_spinner PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+target_compile_definitions(test_spinner PRIVATE
+    U8G2GL_SPINNER_PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/spinner/pictures.txt"
+)
+u8g2gl_discover_tests(test_spinner)
+
+# --- Real U8G2: the chart ---
+# Its three kinds, scale, numbers and peak marks, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_chart
+    test_chart.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_chart PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_chart SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_chart PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_chart PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_chart)
+
 # --- Real U8G2: the slider and the number stepper ---
 # Their range, steps and binding, and what they draw, pixel for pixel, through the runtime compiled against real U8G2.
 add_executable(test_range_controls
@@ -2439,6 +2560,162 @@ target_compile_options(test_enum_subjects PRIVATE
 )
 u8g2gl_discover_tests(test_enum_subjects)
 
+# --- Series: lists of readings and a widget that draws them (design_spec §8.1) ---
+# The CLI's series-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2, so a frame shows each reading.
+# cli/test/generator/series-golden.test.ts fails if regenerating the fixture
+# changes a committed byte.
+set(U8G2GL_SERIES_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/series-project)
+u8g2gl_stage_project(series
+    GENERATED ${U8G2GL_SERIES_DIR}/expected
+    EDITOR ${U8G2GL_SERIES_DIR}/expected_editor
+    WIDGETS ${U8G2GL_SERIES_DIR}/widgets/wd_trace
+)
+
+add_executable(test_series_fixture
+    test_series_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${series_STAGED}/generated/ui.cpp
+    ${series_STAGED}/generated/ui_fonts.cpp
+    ${series_STAGED}/generated/ui_images.cpp
+    ${series_STAGED}/generated/ui_screen_home.cpp
+    ${series_STAGED}/generated/ui_styles.cpp
+    ${series_STAGED}/generated/ui_subjects.cpp
+    ${series_STAGED}/widgets/wd_trace/wd_trace.cpp
+)
+u8g2gl_driver_includes(test_series_fixture.cpp ${series_STAGED} wd_trace)
+target_include_directories(test_series_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_series_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_series_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_series_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_series_fixture)
+
+# --- The chart, from its XML (design_spec §6.3) ---
+# The CLI's chart-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/chart-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_CHART_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/chart-project)
+u8g2gl_stage_project(chart
+    GENERATED ${U8G2GL_CHART_DIR}/expected
+    EDITOR ${U8G2GL_CHART_DIR}/expected_editor
+)
+
+add_executable(test_chart_fixture
+    test_chart_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${chart_STAGED}/generated/ui.cpp
+    ${chart_STAGED}/generated/ui_fonts.cpp
+    ${chart_STAGED}/generated/ui_images.cpp
+    ${chart_STAGED}/generated/ui_screen_home.cpp
+    ${chart_STAGED}/generated/ui_styles.cpp
+    ${chart_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_chart_fixture.cpp ${chart_STAGED})
+target_include_directories(test_chart_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_chart_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_chart_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_chart_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_chart_fixture)
+
+# --- The battery and the signal, from their XML (design_spec §6.3) ---
+# The CLI's status-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/status-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_STATUS_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/status-project)
+u8g2gl_stage_project(status
+    GENERATED ${U8G2GL_STATUS_DIR}/expected
+    EDITOR ${U8G2GL_STATUS_DIR}/expected_editor
+)
+
+add_executable(test_status_fixture
+    test_status_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${status_STAGED}/generated/ui.cpp
+    ${status_STAGED}/generated/ui_fonts.cpp
+    ${status_STAGED}/generated/ui_images.cpp
+    ${status_STAGED}/generated/ui_screen_home.cpp
+    ${status_STAGED}/generated/ui_styles.cpp
+    ${status_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_status_fixture.cpp ${status_STAGED})
+target_include_directories(test_status_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_status_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_status_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_status_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_status_fixture)
+
+# --- The icon menu and the page dots, from their XML (design_spec §6.3) ---
+# The CLI's menu-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2. cli/test/generator/menu-golden.test.ts
+# fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_MENU_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/menu-project)
+u8g2gl_stage_project(menu
+    GENERATED ${U8G2GL_MENU_DIR}/expected
+    EDITOR ${U8G2GL_MENU_DIR}/expected_editor
+)
+
+add_executable(test_menu_fixture
+    test_menu_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${menu_STAGED}/generated/ui.cpp
+    ${menu_STAGED}/generated/ui_fonts.cpp
+    ${menu_STAGED}/generated/ui_images.cpp
+    ${menu_STAGED}/generated/ui_screen_glyphs.cpp
+    ${menu_STAGED}/generated/ui_screen_images.cpp
+    ${menu_STAGED}/generated/ui_styles.cpp
+    ${menu_STAGED}/generated/ui_subjects.cpp
+)
+u8g2gl_driver_includes(test_menu_fixture.cpp ${menu_STAGED})
+target_include_directories(test_menu_fixture PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_menu_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_menu_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_menu_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_menu_fixture)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are
@@ -2800,14 +3077,16 @@ u8g2gl_discover_tests(test_cpp_guide)
 # --- Everything that ships to a board, in every standard a core may use ---
 # Arduino's cores compile C++11 (its own ESP32 package, SAMD, Due), C++14 (Mbed)
 # and C++17; Espressif's and Arduino-Pico go to C++20 and past it. So the
-# runtime, the examples, the C++ guide's widget classes and a generated project
-# with every control are compiled as the oldest, the one between and the newest
+# runtime, the examples, the C++ guide's widget classes and the generated projects
+# with every control, chart and status icon are compiled as the oldest, the one between and the newest
 # CMake 3.16 knows, each strict, with no warning. Compiled only: the tests run
 # the runtime itself.
 file(GLOB U8G2GL_FLOOR_SOURCES CONFIGURE_DEPENDS
     ${PROJECT_SOURCE_DIR}/examples/*/src/u8g2gl/generated/*.cpp
     ${PROJECT_SOURCE_DIR}/examples/*/src/u8g2gl/widgets/*/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/input_menu/generated/*.cpp
+    ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/chart-project/expected/*.cpp
+    ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/status-project/expected/*.cpp
 )
 foreach(standard 11 14 20)
   add_library(u8g2gl_floor_${standard} OBJECT

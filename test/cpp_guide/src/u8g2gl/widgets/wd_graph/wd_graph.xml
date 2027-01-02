@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_graph" extends="u8g2gl_obj">
+    <api label="Graph" description="A line through the newest readings.">
+        <prop name="highest" type="int" default="100" min="1" setter="set_highest" help="The reading at the top. The bottom is 0." />
+        <bind name="bind_readings" type="series" setter="bind_readings" help="The readings to draw." />
+    </api>
+</widget>

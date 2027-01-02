@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="home">
+    <view>
+        <u8g2gl_chart name="day" x="0" y="0" width="64" height="32" type="line" scale="auto" smallest_range="20"
+                      show_range="true" decimals="1" font="u8g2_font_4x6_tr" grid_lines="1" bind_series="outside" />
+        <u8g2gl_chart name="pulse" x="64" y="0" width="64" height="32" type="trace" min_value="-100" bind_series="heartbeat" />
+        <u8g2gl_chart name="levels" x="0" y="32" width="64" height="32" type="bar" max_value="255" bar_gap="2"
+                      peaks="true" peak_fall_px_per_sec="40" bind_series="bands" />
+        <u8g2gl_chart name="columns" x="64" y="32" width="32" height="32" type="bar" scale="auto" bind_series="outside" />
+        <!-- Bound to nothing yet, so only its numbers are drawn. -->
+        <u8g2gl_chart name="later" x="96" y="32" width="32" height="32" type="line" show_range="true" font="u8g2_font_4x6_tr" />
+    </view>
+</screen>

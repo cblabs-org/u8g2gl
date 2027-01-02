@@ -24,7 +24,7 @@ npm install -g u8g2gl
 u8g2gl --version
 ```
 
-It prints the CLI's version, such as `1.2.0`. To update later, run the
+It prints the CLI's version, such as `1.3.0`. To update later, run the
 first command again.
 
 If npm answers `EACCES`, it isn't allowed to write to its global folder. Skip the
@@ -126,8 +126,9 @@ shows the rest, for the Arduino IDE and for PlatformIO.
   step is for and what trips people up. Then
   [tutorial 2](tutorials/02-departures-board.md), a departures board with a
   widget of your own; [tutorial 3](tutorials/03-settings-menu.md), a menu of
-  screens driven by buttons; and [tutorial 4](tutorials/04-layout-cpp-widget.md),
-  a widget with a C++ class of your own.
+  screens driven by buttons; [tutorial 4](tutorials/04-layout-cpp-widget.md),
+  a widget with a C++ class of your own; and
+  [tutorial 5](tutorials/05-ask-a-question.md), a question your sketch acts on.
 - [Customise with C++](reference/customising-with-cpp.md): changing the screen from
   your sketch, with recipes to paste.
 - [The CLI reference](reference/cli.md): every command and option.

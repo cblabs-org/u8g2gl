@@ -126,8 +126,8 @@ export function staticTexts(screens: readonly Screen[], globals: Globals, manife
       const manifest = manifests.get(node.tag);
       if (manifest === undefined) return;
       const font = elementFont(node, screen, globals);
-      const add = (attribute: string, text: string): void => {
-        if (text !== '') texts.push({ element: node, screen, attribute, text, loc: node.attributeLocs?.[attribute], font });
+      const add = (attribute: string, text: string, drawnIn = font): void => {
+        if (text !== '') texts.push({ element: node, screen, attribute, text, loc: node.attributeLocs?.[attribute], font: drawnIn });
       };
       const { choice } = manifest.api;
       // Options left out are an enum subject's names.
@@ -138,7 +138,12 @@ export function staticTexts(screens: readonly Screen[], globals: Globals, manife
         if (prop.type !== 'string') continue;
         const value = literal(node.attributes[prop.name]);
         // The bars between options are not drawn.
-        if (value !== undefined) add(prop.name, prop.name === choice?.options ? splitOptions(value).join('') : value);
+        if (value === undefined) continue;
+        if (prop.drawnIn !== undefined) {
+          const named = literal(node.attributes[prop.drawnIn]);
+          // In the font it names, and until it does in none: never the element's own.
+          if (named !== undefined) add(prop.name, value, named);
+        } else add(prop.name, prop.name === choice?.options ? splitOptions(value).join('') : value);
       }
       for (const binding of manifest.api.bindings) {
         if (binding.fmt === undefined) continue;

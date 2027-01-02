@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(u8g2gl VERSION 1.2.3 LANGUAGES CXX)
+project(u8g2gl VERSION 1.3.0 LANGUAGES CXX)
 
 # --- Runtime version agreement (§16, .agents/rules/03-versioning.md) ---
 # The runtime version is stated three times: here, for CMake packaging; in
@@ -86,6 +86,21 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/selector/u8g2gl_selector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_list.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/list/u8g2gl_row_list.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/icon_menu/u8g2gl_icon_menu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/page_dots/u8g2gl_page_dots.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/battery/u8g2gl_battery.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_line.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_bar.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_scale.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_chart_numbers.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/chart/u8g2gl_peak_chart.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_bars.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_wifi.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner_dots.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner_arc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
@@ -93,6 +108,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_shadow_button.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/log/u8g2gl_log.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_tree.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_series.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_subject.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/style/u8g2gl_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_core.cpp

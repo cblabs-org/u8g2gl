@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 2a172766e4fe6282-f3e
+// fingerprint: a687a989e94a1cb1-1054
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,10 +65,12 @@ bool ui_display_matches(U8G2& display);
 
 // reading (int)
 extern u8g2gl_subject_int_n<1> ui_subject_reading;
+inline int32_t ui_get_reading() { return ui_subject_reading.get(); }
 void ui_set_reading(int32_t value);
 
 // link_up (bool)
 extern u8g2gl_subject_bool_n<1> ui_subject_link_up;
+inline bool ui_get_link_up() { return ui_subject_link_up.get(); }
 void ui_set_link_up(bool value);
 
 // --- Styles ---
@@ -101,8 +103,13 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_meter>
 extern wd_meter& ui_home_left;
+// <wd_meter>. Set these through their values, not here:
+//   level: ui_set_reading()
+//   online: ui_set_link_up()
 extern wd_meter& ui_home_right;
+// <wd_pair>
 extern wd_pair& ui_home_pair;
 
 // --- Project ---

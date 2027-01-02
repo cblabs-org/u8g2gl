@@ -158,6 +158,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <new>
@@ -176,9 +177,11 @@
 #include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
 #include "input/u8g2gl_input.h"
+#include "widgets/icon_menu/u8g2gl_icon_menu.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_series.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_types.h"
@@ -270,6 +273,52 @@ public:
     }
 };
 
+/** One of the four types a series stores its readings as. */
+struct reading_format {
+    const char* name;
+    u8g2gl_series_type_t type;
+    size_t bytes;
+    int32_t missing;  ///< The type's lowest value, which is how set() is given a missing reading
+};
+constexpr reading_format kReadingFormats[] = {
+    {"int8", U8G2GL_SERIES_INT8, sizeof(int8_t), INT8_MIN},
+    {"uint8", U8G2GL_SERIES_UINT8, sizeof(uint8_t), 0},
+    {"int16", U8G2GL_SERIES_INT16, sizeof(int16_t), INT16_MIN},
+    {"int32", U8G2GL_SERIES_INT32, sizeof(int32_t), INT32_MIN},
+};
+
+/** Observer slots plus room for a series's readings, aligned for the widest type. */
+struct readings_storage : observer_storage {
+    readings_storage(uint16_t length, uint8_t count) : observer_storage(count), readings(length, 0) {}
+    std::vector<int32_t> readings;
+};
+
+class host_series : private readings_storage, public u8g2gl_series_base {
+public:
+    host_series(const reading_format& format, uint16_t length, uint8_t observers)
+        : readings_storage(length, observers),
+          u8g2gl_series_base(readings.data(), length, format.type, slots.data(), observers),
+          format_(format) {}
+
+    /**
+     * @brief Replace every reading, as the generated `ui_set_<name>()` does.
+     * @param items JSON numbers, the oldest first; anything else is a missing reading.
+     */
+    void set_sample(const std::vector<scene_json>& items) {
+        // The low bytes of an int32_t are the narrower integer: Wasm, like
+        // every host this builds for, is little-endian.
+        std::vector<uint8_t> packed(items.size() * format_.bytes);
+        for (size_t i = 0; i < items.size(); ++i) {
+            const int32_t reading = items[i].is_number() ? items[i].as_int() : format_.missing;
+            std::memcpy(packed.data() + i * format_.bytes, &reading, format_.bytes);
+        }
+        set_values(packed.data(), items.size());
+    }
+
+private:
+    const reading_format& format_;
+};
+
 // --- Placeholder: an element whose class the loaded Wasm does not have ---
 // A plain object at the element's rectangle, so its children, clip and flag
 // directives behave exactly as they would around the real widget, and so it is
@@ -340,7 +389,7 @@ private:
 
 // The scene description version this bridge reads: `version` in ui_scene.json,
 // written by the CLI's scene emitter (emit/scene.ts). Bump both together.
-constexpr int32_t kSceneVersion = 8;
+constexpr int32_t kSceneVersion = 9;
 
 // Virtual display, sized for each scene (memory_display.h, shared with the
 // test-run harness so both hosts hold their frames the same way)
@@ -368,6 +417,7 @@ struct subject_slot {
     std::unique_ptr<host_bool_subject> bool_subject;
     std::unique_ptr<host_string_subject> string_subject;
     std::unique_ptr<host_time_subject> time_subject;
+    std::unique_ptr<host_series> series;  // type U8G2GL_EDITOR_SUBJECT_SERIES, and base a u8g2gl_series_base
 };
 
 /** One element built as a placeholder, for getPlaceholders(). */
@@ -497,6 +547,13 @@ std::unordered_map<std::string, injected_asset> s_injected_images;
 // objects may still hold pointers into them, so they are freed only when the
 // objects are (destroy_objects()). Moving a vector keeps its buffer.
 std::vector<std::vector<uint8_t>> s_retired_assets;
+/** The images of one list, and what the element's setter was given of them. */
+struct image_list {
+    std::vector<const uint8_t*> bits;
+    u8g2gl_images images{};
+};
+// The lists the active screen's objects point at.
+std::vector<std::unique_ptr<image_list>> s_image_lists;
 // Fonts the active screen names that are not loaded, each drawn in the
 // fallback; renderFrame() warns of the first, so every frame says so.
 std::vector<std::string> s_missing_fonts;
@@ -674,10 +731,46 @@ bool subject_type_of(const scene_json& json, u8g2gl_subject_type_t* out) {
         *out = U8G2GL_SUBJECT_STRING;
     } else if (type == "time") {
         *out = U8G2GL_SUBJECT_TIME;
+    } else if (type == "series") {
+        *out = U8G2GL_EDITOR_SUBJECT_SERIES;
     } else {
         return false;
     }
     return true;
+}
+
+// images_for
+// The images of a list, `home|clock`, as the setter takes them, kept for as long
+// as the active screen's objects, which point at them.
+//   names — the scene's names for them, with a bar between two
+//   what  — the element and property, for the error
+// Returns nullptr, with the error set, when one is not loaded or is of another size.
+const u8g2gl_images* images_for(const std::string& names, const std::string& what) {
+    std::unique_ptr<image_list> list(new image_list());
+    size_t start = 0;
+    while (start <= names.size()) {
+        const size_t bar = std::min(names.find('|', start), names.size());
+        const std::string name = names.substr(start, bar - start);
+        const auto found = s_injected_images.find(name);
+        if (found == s_injected_images.end()) {
+            fail(what + ": no image '" + name + "' is loaded");
+            return nullptr;
+        }
+        const injected_asset& image = found->second;
+        if (list->bits.empty()) {
+            list->images.width = static_cast<uint16_t>(image.width);
+            list->images.height = static_cast<uint16_t>(image.height);
+        } else if (image.width != list->images.width || image.height != list->images.height) {
+            fail(what + ": image '" + name + "' is not the size of the others");
+            return nullptr;
+        }
+        list->bits.push_back(image.bytes.data());
+        start = bar + 1;
+    }
+    list->images.bits = list->bits.data();
+    list->images.count = static_cast<uint16_t>(list->bits.size());
+    s_image_lists.push_back(std::move(list));
+    return &s_image_lists.back()->images;
 }
 
 bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::string& what,
@@ -720,6 +813,13 @@ bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::str
                 return fail(what + ": no image '" + json.as_string() + "' is loaded");
             }
             *out = u8g2gl_editor_pointer(type, data);
+            return true;
+        }
+        case U8G2GL_EDITOR_IMAGES: {
+            if (!json.is_string()) break;
+            const u8g2gl_images* images = images_for(json.as_string(), what);
+            if (images == nullptr) return false;
+            *out = u8g2gl_editor_pointer(type, images);
             return true;
         }
         case U8G2GL_EDITOR_POINTS: {
@@ -772,6 +872,7 @@ void destroy_objects() {
     // No object points into a retired asset any more, and the next screen
     // records its own missing fonts.
     s_retired_assets.clear();
+    s_image_lists.clear();
     s_missing_fonts.clear();
 }
 
@@ -978,19 +1079,43 @@ bool attach_buffers(size_t index, const char* only_prop) {
     return true;
 }
 
+// restart_series_buffers
+// Hands every object its buffers that are as long as a series once more, empty.
+// What such a buffer holds was worked out from readings that have just been
+// replaced, such as a chart's peak marks, and firmware would start with none.
+void restart_series_buffers() {
+    for (size_t index = 0; index < s_objects.size(); ++index) {
+        const u8g2gl_editor_class* cls = s_classes[index];
+        for (uint8_t b = 0; cls != nullptr && b < cls->buffer_count && b < s_buffers[index].blocks.size(); ++b) {
+            uint8_t* const block = s_buffers[index].blocks[b].get();
+            const u8g2gl_editor_buffer& buffer = cls->buffers[b];
+            const bool by_series = std::any_of(buffer.factors, buffer.factors + buffer.factor_count, [&](const u8g2gl_editor_count& factor) {
+                return std::any_of(cls->bindings, cls->bindings + cls->binding_count, [&](const u8g2gl_editor_binding& binding) {
+                    return factor.prop != nullptr && binding.subject_type == U8G2GL_EDITOR_SUBJECT_SERIES &&
+                           std::strcmp(binding.name, factor.prop) == 0;
+                });
+            });
+            if (by_series && block != nullptr) {
+                std::memset(block, 0, s_buffers[index].sizes[b]);
+                s_objects[index]->attach_buffer(b, block, s_buffers[index].sizes[b]);
+            }
+        }
+    }
+}
+
 // note_property
-// Records an int property the object was just set to, for its buffers'
+// Records an int property the object was just set to, a bool one as 1 or 0, for its buffers'
 // factors, and re-sizes the buffers that name it once the first attach has
 // happened (§9.7). Before that, the first attach reads the recorded value.
 //   index — the object's index in s_objects
 //   prop  — the property's name
 //   value — the value it was set to
 bool note_property(size_t index, const std::string& prop, const u8g2gl_editor_value& value) {
-    if (value.type != U8G2GL_EDITOR_INT) {
+    if (value.type != U8G2GL_EDITOR_INT && value.type != U8G2GL_EDITOR_BOOL) {
         return true;
     }
     object_buffers& state = s_buffers[index];
-    state.ints[prop] = value.integer;
+    state.ints[prop] = value.type == U8G2GL_EDITOR_BOOL ? (value.boolean ? 1 : 0) : value.integer;
     return !state.attached || attach_buffers(index, prop.c_str());
 }
 
@@ -1208,6 +1333,12 @@ bool bind_object(size_t index, const scene_json& element) {
                                 type, fmt, origin)) {
             return fail(name + ": binding '" + binding.get("name").as_string() + "' refused");
         }
+        // A buffer may be as long as the series bound (§9.7).
+        if (type == U8G2GL_EDITOR_SUBJECT_SERIES &&
+            !note_property(index, binding.get("name").as_string(),
+                           u8g2gl_editor_int(static_cast<u8g2gl_series_base*>(slot->base)->get_length()))) {
+            return false;
+        }
     }
     for (const scene_json& flag : element.get("flags").items()) {
         subject_slot* slot = find_subject(flag.get("subject").as_string());
@@ -1418,6 +1549,23 @@ void record_callback(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     }
 }
 
+// record_screen_callback
+// Records the function the built screen names for opening or closing, as a
+// callback of the screen's own: shown, never run (§12.4).
+//   attribute — "on_open" or "on_close"
+//   when      — "open" or "close"
+void record_screen_callback(const char* attribute, const char* when) {
+    if (s_active_screen != nullptr && s_active_screen->has(attribute)) {
+        s_callbacks.push_back({s_active_screen->get(attribute).as_string(), s_active_screen->get("name").as_string(), when});
+    }
+}
+
+// on_screen_deactivated
+// Every descriptor's deactivate_fn: the built screen is still the one left.
+void on_screen_deactivated() {
+    record_screen_callback("on_close", "close");
+}
+
 // on_screen_activated
 // Every descriptor's activate_fn. The runtime has already made the descriptor
 // active and taken focus from the screen it left; this builds the screen's
@@ -1430,13 +1578,15 @@ void on_screen_activated() {
     }
     const size_t index = static_cast<size_t>(active - s_screens.data());
     const std::string& name = s_scene.get("screens").items()[index].get("name").as_string();
-    if (s_active_screen != nullptr && s_active_screen->get("name").as_string() == name) {
-        return;  // already built: the preview started on it
+    // Already built when the preview started on it.
+    if (s_active_screen == nullptr || s_active_screen->get("name").as_string() != name) {
+        destroy_objects();
+        if (!build_screen(name)) {
+            s_rebuild_failed = true;
+            return;
+        }
     }
-    destroy_objects();
-    if (!build_screen(name)) {
-        s_rebuild_failed = true;
-    }
+    record_screen_callback("on_open", "open");
 }
 
 // build_descriptors
@@ -1503,6 +1653,7 @@ bool build_descriptors() {
         // --- Step 3: The descriptor, as the generator emits one ---
         u8g2gl_screen_desc& descriptor = s_descriptors[i];
         descriptor.activate_fn = on_screen_activated;
+        descriptor.deactivate_fn = on_screen_deactivated;
         if (!input.ring.empty()) {
             input.tables = std::make_unique<u8g2gl_screen_input>(
                 input.ring.data(), static_cast<uint8_t>(input.ring.size()), screen.get("ring").get("wrap").as_bool(),
@@ -2008,6 +2159,18 @@ int applyScene(const char* json_str) {
             slot->type = U8G2GL_SUBJECT_TIME;
             slot->time_subject = std::make_unique<host_time_subject>(observers);
             slot->base = static_cast<u8g2gl_subject_time_base*>(slot->time_subject.get());
+        } else if (type == "series") {
+            slot->type = U8G2GL_EDITOR_SUBJECT_SERIES;
+            const std::string& stored = described.get("reading_type").as_string();
+            const auto* format = std::find_if(std::begin(kReadingFormats), std::end(kReadingFormats),
+                                              [&](const reading_format& each) { return stored == each.name; });
+            const int32_t length = described.get("length").as_int();
+            if (format == std::end(kReadingFormats) || length < 2 || length > U8G2GL_SERIES_MAX_LENGTH) {
+                set_error("series '" + slot->name + "' has an invalid type or length");
+                return 0;
+            }
+            slot->series = std::make_unique<host_series>(*format, static_cast<uint16_t>(length), observers);
+            slot->base = static_cast<u8g2gl_series_base*>(slot->series.get());
         } else {
             set_error("subject '" + slot->name + "' has unknown type '" + type + "'");
             return 0;
@@ -2086,6 +2249,13 @@ int applySampleData(const char* sample_data_json) {
             continue;  // Ignored or lenient for unspecified keys
         }
         const scene_json& val = pair.second;
+        if (slot->series) {
+            if (val.is_array()) {
+                slot->series->set_sample(val.items());
+                restart_series_buffers();
+            }
+            continue;
+        }
         switch (slot->type) {
             case U8G2GL_SUBJECT_INT:
                 if (val.is_number()) {

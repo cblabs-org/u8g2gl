@@ -17,6 +17,7 @@ import { frameworkRegistry } from '../../../cli/test/helpers/manifest-registry';
 import { CanvasEditor } from '../../src/editing/canvas-editor';
 import { schemaRaise } from '../../src/editing/schema-raise';
 import { attributeEdits } from '../../src/panel/commit-edits';
+import { screenCallbackEdits } from '../../src/panel/screen-callbacks';
 import { FakeModel } from './support/fake-model';
 
 const FILE = 'screens/screen_home.xml';
@@ -50,6 +51,10 @@ test('so does a value schema 1.1 added to an older attribute, and its other valu
     applyEdits(project('1.0'), schemaRaise(FILE, screen, attributeEdits(screen, FILE, ['a'], 'long_mode', mode), project('1.0'), manifests));
   expect(raised('wrap')).toBe(project('1.1'));
   expect(raised('scroll')).toBe(project('1.0'));
+});
+
+test("a function a screen names makes it a 1.2 one", () => {
+  expect(after(screenCallbackEdits(SCREEN, FILE, 'on_open', 'start_scan'))).toBe(project('1.2'));
 });
 
 test('an attribute schema 1.0 has does not, nor the new word in a text', () => {

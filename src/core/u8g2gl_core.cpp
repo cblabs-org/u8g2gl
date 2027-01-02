@@ -168,6 +168,11 @@ static void mark_screen_dirty(u8g2gl_screen* screen) {
 // and enters the incoming one last, after its activate hook, so a hook that
 // shows or hides members decides what can take focus. Focus is reached only
 // through the screen's input tables, so a firmware with no ring links none of it.
+//
+// Either hook may ask for another screen. While the outgoing one's runs no
+// screen is active, so the request cannot leave it a second time, for ever; the
+// change already under way then wins. One asked for by the incoming screen's
+// wins over this one, which must not take focus after it.
 //   screen    — the screen to make active, or nullptr to leave none active
 //   focus_pos — ring position to restore, or U8G2GL_NO_FOCUS for the first
 void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos) {
@@ -176,6 +181,7 @@ void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos) {
         if (leaving.input != nullptr) {
             leaving.input->leave_fn(*s_active_screen);
         }
+        s_active_screen = nullptr;
         if (leaving.deactivate_fn) {
             leaving.deactivate_fn();
         }
@@ -190,7 +196,7 @@ void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos) {
         if (screen->desc->activate_fn) {
             screen->desc->activate_fn();
         }
-        if (screen->desc->input != nullptr) {
+        if (s_active_screen == screen && screen->desc->input != nullptr) {
             screen->desc->input->enter_fn(*screen, focus_pos);
         }
     }

@@ -88,7 +88,7 @@ test('the palette groups framework, project and drawing tags, each once, in regi
   expect(tagsOf(framework)).not.toContain('u8g2gl_line');
 });
 
-test('within a group, entries are filed by category in registry first-appearance order, the uncategorised last under no heading', () => {
+test('within a group, entries are filed by category, the framework’s in a fixed order, then a project’s own, the uncategorised last under no heading', () => {
   const registry = run('', {
     // Loaded in path order: wd_a declares a category the framework never uses,
     // wd_b one it does, and wd_c none.
@@ -98,22 +98,18 @@ test('within a group, entries are filed by category in registry first-appearance
   }).model.manifests;
   const groups = paletteGroups(registry);
 
-  // The order each category first appears in across the whole registry.
-  const firstSeen: string[] = [];
-  for (const tag of registry.tags) {
-    const category = registry.get(tag)?.declared.api.category;
-    if (category !== undefined && !firstSeen.includes(category)) firstSeen.push(category);
-  }
+  // Fixed, so that a new element never moves a heading people know the place of.
+  const ranked = ['Drawing', 'Controls', 'Text', 'Images', 'Layout', 'Indicators', 'Gauges'];
   for (const group of groups) {
     const categories = group.sections.map((section) => section.category);
     const named = categories.filter((category): category is string => category !== undefined);
-    expect(named, group.title).toEqual(firstSeen.filter((category) => named.includes(category)));
+    expect(named, group.title).toEqual(ranked.filter((category) => named.includes(category)));
     // The uncategorised section, if any, is last.
     expect([-1, categories.length - 1], group.title).toContain(categories.indexOf(undefined));
   }
 
   const project = groups.find((group) => group.title === 'Project');
-  // 'Text' is the framework's before it is wd_b's, so it heads wd_a's 'Gauges'.
+  // 'Text' is the framework's, so it heads wd_a's own 'Gauges'.
   expect(project?.sections.map((section) => [section.category, section.entries.map((entry) => entry.tag)])).toEqual([
     ['Text', ['wd_b']],
     ['Gauges', ['wd_a']],

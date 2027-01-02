@@ -1,7 +1,7 @@
 # Examples
 
-One finished project per [tutorial](../docs/tutorials/), and four that show the
-controls and gauges, to run, read or change.
+One finished project per [tutorial](../docs/tutorials/), and six more that show the
+controls, the gauges, the charts and an icon menu, to run, read or change.
 
 | Example | What it shows | Display | Tutorial |
 |---|---|---|---|
@@ -13,6 +13,9 @@ controls and gauges, to run, read or change.
 | [`06_Sliders`](06_Sliders/) | Sliders and number steppers | SSD1322 256×64, SPI | None |
 | [`07_MenuAndLists`](07_MenuAndLists/) | A menu of three screens, with radio buttons, a selector and a list the sketch fills | SSD1322 256×64, SPI | None |
 | [`08_Gauges`](08_Gauges/) | A gauge in each of its three styles, and a bar with a range | SSD1322 256×64, SPI | None |
+| [`09_Charts`](09_Charts/) | A heartbeat, a temperature and a music equalizer, with readings the sketch makes up | SSD1322 256×64, SPI | None |
+| [`10_IconMenu`](10_IconMenu/) | A menu of icons that slide, and the four screens it opens, one with page dots | SSD1322 256×64, SPI | None |
+| [`11_AskAQuestion`](11_AskAQuestion/) | A question on a screen of its own, and a function that acts on a yes | SSD1306 128×64, I²C | [5: ask a question](../docs/tutorials/05-ask-a-question.md) |
 
 Each folder holds the sketch (`.ino`), the U8G2GL project in `src/u8g2gl/`, and
 the C++ generated from it in `src/u8g2gl/generated/`. The comment at the top of

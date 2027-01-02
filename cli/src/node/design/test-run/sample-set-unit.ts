@@ -53,8 +53,8 @@
 
 import type { ManifestRegistry } from '../../../core/manifest/manifest-registry.js';
 import { collectionFacadeIdentifiers } from '../../../core/realise/index.js';
-import { subjectEnumeratorIdentifier, subjectIdentifier, subjectSetterIdentifier } from '../../../core/resolver/index.js';
-import type { SubjectType } from '../../../core/schema/globals.js';
+import { seriesClearerIdentifier, subjectEnumeratorIdentifier, subjectIdentifier, subjectSetterIdentifier } from '../../../core/resolver/index.js';
+import { seriesStorage, type SeriesReading, type SubjectType } from '../../../core/schema/globals.js';
 import { loadProject } from '../../load-project.js';
 
 /** The unit's file name, beside the screen table. */
@@ -69,12 +69,15 @@ export const MAX_SAMPLE_SETS = 32;
 /** A scalar a set gives a subject or a single field. */
 type Scalar = string | number | boolean;
 
+/** What a set gives a subject: one value, or a series's readings, null a missing one. */
+type Value = Scalar | readonly (number | null)[];
+
 /** One set, as the designer applies it to the canvas, keyed for the firmware. */
 export interface TestRunSampleSet {
   /** The set's name, for the report. */
   readonly name: string;
   /** Checked subject values, by subject name. */
-  readonly values: Readonly<Record<string, Scalar>>;
+  readonly values: Readonly<Record<string, Value>>;
   /** Checked rows: by screen name, element name, then data name. */
   readonly rows: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, readonly Readonly<Record<string, Scalar | readonly string[]>>[]>>>>>>;
   /**
@@ -99,6 +102,8 @@ export interface SampleStage {
    * enum subject a value's name, which its typed setter takes as the enumerator.
    */
   readonly enumValues: ReadonlyMap<string, readonly string[]>;
+  /** How each series stores its readings, and how many, by its name (§8.1). */
+  readonly series: ReadonlyMap<string, SeriesReading & { readonly length: number }>;
   /** The manifests: a class's `<data>`. */
   readonly manifests: ManifestRegistry;
   /** Each screen's objects in the scene, by screen name. */
@@ -124,7 +129,9 @@ export function parseTestRunSampleSets(sets: unknown): readonly TestRunSampleSet
       return `sample set '${set.name}': screens must be a list of screen names`;
     }
     names.add(set.name);
-    if (!Object.values(set.values).every(isScalar)) return `sample set '${set.name}': a value must be a string, number or boolean`;
+    if (!Object.values(set.values).every((value) => isScalar(value) || isReadings(value))) {
+      return `sample set '${set.name}': a value must be a string, number, boolean or a list of readings`;
+    }
     for (const elements of Object.values(set.rows)) {
       if (!isRecord(elements)) return `sample set '${set.name}': rows must be keyed by screen, element and data name`;
       for (const blocks of Object.values(elements)) {
@@ -151,6 +158,12 @@ export function readSampleStage(projectRoot: string, sceneJson: string): SampleS
   const loaded = loadProject(projectRoot);
   const subjects = new Map((loaded.model.globals.subjects ?? []).map((s) => [s.name, s.type] as const));
   const enumValues = new Map((loaded.model.globals.subjects ?? []).flatMap((s) => (s.values === undefined ? [] : [[s.name, s.values] as const])));
+  const series = new Map(
+    (loaded.model.globals.subjects ?? []).flatMap((s) => {
+      const storage = seriesStorage(s);
+      return storage === undefined ? [] : [[s.name, storage] as const];
+    }),
+  );
   const scene = JSON.parse(sceneJson) as { screens?: Array<{ name?: string; elements?: Array<Record<string, unknown>> }> };
   const objects = new Map<string, SceneObject[]>();
   for (const screen of scene.screens ?? []) {
@@ -164,7 +177,7 @@ export function readSampleStage(projectRoot: string, sceneJson: string): SampleS
       ),
     );
   }
-  return { subjects, enumValues, manifests: loaded.model.manifests, objects };
+  return { subjects, enumValues, series, manifests: loaded.model.manifests, objects };
 }
 
 /**
@@ -196,7 +209,13 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
         body.push(`    ${subjectSetterIdentifier(subject)}(${subjectEnumeratorIdentifier(subject, value)});`);
         continue;
       }
-      const literal = subjectLiteral(type, value);
+      if (type === 'series') {
+        const lines = seriesLines(subject, stage.series.get(subject), value);
+        if (lines === undefined) return refuse(set, `'${subject}' is a series, so ${JSON.stringify(value)} cannot be its readings`);
+        body.push(...lines);
+        continue;
+      }
+      const literal = isReadings(value) ? undefined : subjectLiteral(type, value);
       if (literal === undefined) return refuse(set, `'${subject}' is ${article(type)} ${type} subject, so ${JSON.stringify(value)} cannot be its value`);
       body.push(`    ${subjectSetterIdentifier(subject)}(${literal});`);
     }
@@ -309,9 +328,32 @@ function refuse(set: TestRunSampleSet, why: string): { readonly ok: false; reado
   return { ok: false, message: `sample set '${set.name}': ${why}` };
 }
 
+// seriesLines
+// The statements that give a series its readings, through its public setter: an
+// array of its own type, a missing reading written as that type's lowest value,
+// which is how the setter takes one. Undefined for readings it cannot hold.
+//   name   — the series
+//   series — how it stores them, and how many
+//   value  — the set's readings
+function seriesLines(name: string, series: (SeriesReading & { readonly length: number }) | undefined, value: Value): string[] | undefined {
+  if (series === undefined || !isReadings(value) || value.length > series.length) return undefined;
+  const fits = value.every((reading) =>
+    reading === null ? series.canMiss : Number.isInteger(reading) && reading >= series.min && reading <= series.max,
+  );
+  if (!fits) return undefined;
+  if (value.length === 0) return [`    ${seriesClearerIdentifier(name)}();`];
+  const missing = `${series.cppType.replace('_t', '').toUpperCase()}_MIN`;
+  return [
+    '    {',
+    `        static const ${series.cppType} readings[] = {${value.map((reading) => reading ?? missing).join(', ')}};`,
+    `        ${subjectSetterIdentifier(name)}(readings, size_t{${value.length}});`,
+    '    }',
+  ];
+}
+
 // subjectLiteral
 // A subject value as its setter's argument, or undefined for the wrong type.
-function subjectLiteral(type: SubjectType, value: Scalar): string | undefined {
+function subjectLiteral(type: Exclude<SubjectType, 'series'>, value: Scalar): string | undefined {
   switch (type) {
     case 'int':
       return typeof value === 'number' && Number.isInteger(value) && value >= -2147483648 && value <= 2147483647 ? `int32_t{${value}}` : undefined;
@@ -355,11 +397,14 @@ function article(word: string): string {
   return /^[aeiou]/.test(word) ? 'an' : 'a';
 }
 
-// isRecord, isScalar
+// isRecord, isScalar, isReadings
 // JSON shapes.
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 function isScalar(value: unknown): value is Scalar {
   return typeof value === 'string' || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value));
+}
+function isReadings(value: unknown): value is readonly (number | null)[] {
+  return Array.isArray(value) && value.every((reading) => reading === null || typeof reading === 'number');
 }

@@ -26,6 +26,7 @@ import type { EffectiveManifest, ManifestRegistry } from '../manifest/manifest-r
 import { unusedPropsOf, variantSourceOf } from '../manifest/class-variant.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { isStyleAttribute } from '../schema/globals.js';
+import { conditionHolds, propConditionOf } from '../schema/widget-manifest.js';
 import { flagAlwaysSet, type WidgetNode } from '../schema/widget-node.js';
 
 // located
@@ -98,7 +99,8 @@ export function inertAttributes(
   // A chooser, written as the default, is what the author means by none.
   const variants = variantSourceOf(manifest, manifests)?.declared.api.variants ?? [];
   const conditions = variants.flatMap((variant) => variant.conditions);
-  const unused = new Set(unusedPropsOf(manifest, manifests, node.attributes));
+  const chosenLater = conditions.some((condition) => /^[$#]/.test(String(node.attributes[condition.when] ?? '')));
+  const unused = new Set(chosenLater ? [] : unusedPropsOf(manifest, manifests, node.attributes));
   for (const condition of conditions) unused.delete(condition.when);
   for (const condition of conditions) {
     for (const name of condition.props) {
@@ -107,6 +109,24 @@ export function inertAttributes(
         const when = condition.values.length === 0 ? 'set' : condition.values.join(' or ');
         found.push(...inert(name, `it is used only when ${condition.when} is ${when}`));
       }
+    }
+  }
+
+  // --- Step 3: What needs another attribute to have another value ---
+  const reported = new Set(found.map((diagnostic) => diagnostic.offendingText));
+  for (const prop of manifest.api.props) {
+    if (prop.usedWhen === undefined || reported.has(prop.name)) continue;
+    const isDefault = node.attributes[prop.name] === prop.default && prop.type === 'bool';
+    if (isDefault || conditionHolds(prop.usedWhen, (name) => node.attributes[name], manifest.api.props)) continue;
+    const { prop: other, value } = propConditionOf(prop.usedWhen)!;
+    found.push(...inert(prop.name, `it is used only when ${other} is ${value}`));
+  }
+
+  // --- Step 4: A font for characters that are not written ---
+  for (const prop of manifest.api.props) {
+    const characters = node.attributes[prop.name];
+    if (prop.drawnIn !== undefined && (characters === undefined || characters === '')) {
+      found.push(...inert(prop.drawnIn, `it is the font of ${prop.name}, which is not written`));
     }
   }
   return found;

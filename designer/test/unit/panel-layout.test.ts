@@ -232,6 +232,22 @@ test('a property the element does nothing with is marked, unless another selecte
   expect(unused(layoutOf('wd_service_list'))).toEqual([]);
 });
 
+test('a property that depends on another is unused until that one has its value, by default or as written', () => {
+  const specs = new Map(layoutOf('u8g2gl_chart').sections.flatMap((section) => section.rows.flat()).map((spec) => [spec.key, spec]));
+  const offered = (attributes: string): string[] => {
+    const facts = elementFacts(parseCst(`<screen name="s"><view><u8g2gl_chart name="a" ${attributes} /></view></screen>`, 's.xml').cst, ['a'], [], new Map());
+    return ['min_value', 'smallest_range', 'decimals', 'bar_gap', 'peaks', 'peak_fall_px_per_sec'].filter((key) => {
+      const spec = specs.get(key);
+      if (spec === undefined) throw new Error(`no ${key}`);
+      return fieldState(spec, facts, { wellFormed: true, box: undefined }).unused !== true;
+    });
+  };
+  expect(offered('type="line"')).toEqual(['min_value']);
+  expect(offered('type="trace" scale="auto" show_range="true"')).toEqual(['min_value', 'smallest_range', 'decimals']);
+  expect(offered('type="bar"')).toEqual(['min_value', 'bar_gap', 'peaks']);
+  expect(offered('type="bar" peaks="true"')).toEqual(['min_value', 'bar_gap', 'peaks', 'peak_fall_px_per_sec']);
+});
+
 test('glyph and glyphs each name the other', () => {
   const specs = new Map(layoutOf('u8g2gl_glyph').sections.flatMap((section) => section.rows.flat()).map((spec) => [spec.key, spec]));
   expect(specs.get('glyph')?.excludes).toEqual(['glyphs']);

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_spinner" extends="u8g2gl_obj">
+  <api label="Spinner" category="Indicators" description="Turns while something is happening, when there is no percentage to show." icon="loader" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_width="16" start_height="16">
+    <prop name="type" type="enum" setter="set_type" required="true"
+          values="dots,arc"
+          emit="u8g2gl_spinner_{VALUE}"
+          help="How it is drawn: dots is a ring of eight dots, the largest leading; arc is three quarters of a ring. Either is as large as the shorter side, and best from 9 pixels. Below 8 it draws nothing." />
+    <prop name="turn_duration_ms" type="int" setter="set_turn_duration_ms" default="1000" min="400" max="10000"
+          help="How long one turn takes, in milliseconds. A turn is eight steps, and each redraws the whole display. It turns only while your sketch calls ui_handler(), and costs nothing while it is hidden." />
+  </api>
+</widget>

@@ -47,7 +47,7 @@ interface StaticSample {
 
 /**
  * The bundled samples, the finished projects of tutorials 1 to 3 in their order,
- * then the samples of the controls (test/samples/), in the order the demo lists
+ * then the samples with no tutorial (test/samples/), in the order the demo lists
  * them. Each must use built-in elements only. The tutorials' pictures are the
  * landing page's, drawn from the runtime's own frames
  * (`landing/scripts/build-images.mjs`); the others are what `u8g2gl render`
@@ -102,6 +102,20 @@ export const STATIC_SAMPLES: readonly StaticSample[] = [
     folder: 'test/samples/gauges/project',
     picture: 'test/samples/gauges/picture.png',
     description: 'A dashboard with a needle, a thin line, an arc and a bar',
+  },
+  {
+    id: 'charts',
+    name: 'Charts',
+    folder: 'test/samples/charts/project',
+    picture: 'test/samples/charts/picture.png',
+    description: 'A heartbeat, a temperature and a music equalizer',
+  },
+  {
+    id: 'icons',
+    name: 'Icon menu',
+    folder: 'test/samples/icons/project',
+    picture: 'test/samples/icons/picture.png',
+    description: 'A menu of icons that opens four screens, one with page dots',
   },
 ];
 

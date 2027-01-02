@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 63095b1ec1df8850-ce9
+// fingerprint: 7a6d1da0d1aa5039-d36
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -65,6 +65,7 @@ bool ui_display_matches(U8G2& display);
 
 // level_angle (int)
 extern u8g2gl_subject_int_n<1> ui_subject_level_angle;
+inline int32_t ui_get_level_angle() { return ui_subject_level_angle.get(); }
 void ui_set_level_angle(int32_t value);
 
 // --- Styles ---

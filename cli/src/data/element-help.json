@@ -304,6 +304,90 @@
         "                     show_percent_text=\"true\" font=\"u8g2_font_6x10_tr\" />"
       ]
     },
+    "u8g2gl_chart": {
+      "globals": [
+        "<subjects>",
+        "    <series name=\"outside\" type=\"int16\" length=\"96\" />",
+        "    <series name=\"bands\" type=\"uint8\" length=\"16\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_4x6_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_chart name=\"day\" x=\"0\" y=\"0\" width=\"128\" height=\"40\" type=\"line\" scale=\"auto\"",
+        "              show_range=\"true\" decimals=\"1\" font=\"u8g2_font_4x6_tr\" bind_series=\"outside\" />",
+        "<u8g2gl_chart name=\"music\" x=\"0\" y=\"42\" width=\"128\" height=\"22\" type=\"bar\" max_value=\"255\"",
+        "              peaks=\"true\" bind_series=\"bands\" />"
+      ]
+    },
+    "u8g2gl_battery": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"battery_percent\" value=\"-1\" />",
+        "    <bool name=\"plugged_in\" value=\"false\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_battery name=\"battery\" x=\"111\" y=\"0\" width=\"16\" height=\"9\"",
+        "                bind_value=\"battery_percent\" bind_charging=\"plugged_in\" />"
+      ]
+    },
+    "u8g2gl_signal": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"wifi_strength\" value=\"0\" />",
+        "    <int name=\"mobile_bars\" value=\"0\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_signal name=\"wifi\" x=\"93\" y=\"0\" width=\"12\" height=\"9\" type=\"wifi\" bind_value=\"wifi_strength\" />",
+        "<u8g2gl_signal name=\"mobile\" x=\"76\" y=\"1\" width=\"12\" height=\"8\" type=\"bars\"",
+        "               min_value=\"1\" max_value=\"4\" bind_value=\"mobile_bars\" />"
+      ]
+    },
+    "u8g2gl_icon_menu": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"page\" value=\"0\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "    <builtin name=\"u8g2_font_open_iconic_embedded_4x_t\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_icon_menu name=\"menu\" x=\"0\" y=\"0\" width=\"128\" height=\"64\" font=\"u8g2_font_6x10_tr\"",
+        "                  options=\"Home|Settings|Alerts\" glyphs=\"DBA\"",
+        "                  icon_font=\"u8g2_font_open_iconic_embedded_4x_t\" bind_value=\"page\"",
+        "                  cycle=\"true\" dots=\"true\" animate_duration_ms=\"150\" />",
+        "<focus_ring>",
+        "    <focus name=\"menu\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_page_dots": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"page\" value=\"0\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_page_dots name=\"pages\" x=\"44\" y=\"59\" width=\"40\" height=\"5\" count=\"4\" bind_value=\"page\" />"
+      ]
+    },
+    "u8g2gl_spinner": {
+      "globals": [
+        "<subjects>",
+        "    <bool name=\"busy\" value=\"true\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_spinner name=\"waiting\" x=\"56\" y=\"24\" width=\"16\" height=\"16\" type=\"dots\">",
+        "    <bind_flag_if_eq subject=\"busy\" ref_value=\"false\" flag=\"hidden\" />",
+        "</u8g2gl_spinner>"
+      ]
+    },
     "u8g2gl_switch": {
       "globals": [
         "<subjects>",
@@ -347,7 +431,7 @@
     {
       "name": "events",
       "file": "screen",
-      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_checkbox`, `u8g2gl_radio`, `u8g2gl_switch`, `u8g2gl_icon_menu`, `u8g2gl_list`, `u8g2gl_selector`, `u8g2gl_slider`, `u8g2gl_spinbox`, elements extending them, and a widget whose own class declares the event.",
       "tags": [
         {
           "name": "screen_load_event",
@@ -477,7 +561,7 @@
         },
         {
           "name": "bind",
-          "help": "One binding: `type` is the subject type it takes. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. Attributes: `name`, `type`, `setter`, `prop`, `fmt`."
+          "help": "One binding: `type` is the subject type it takes; `series` needs `schema=\"1.2\"` and a `setter`. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. Attributes: `name`, `type`, `setter`, `prop`, `fmt`."
         },
         {
           "name": "element",
@@ -531,6 +615,10 @@
           {
             "name": "image",
             "help": "The name of an image declared in `globals.xml` `<images>`."
+          },
+          {
+            "name": "images",
+            "help": "The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`."
           },
           {
             "name": "color",
@@ -604,7 +692,7 @@
           },
           {
             "name": "values",
-            "help": "By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied."
+            "help": "By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A series takes an array of whole numbers, the oldest first, with `null` for a missing reading. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied."
           },
           {
             "name": "rows",
@@ -616,7 +704,8 @@
         "{",
         "  \"u8g2gl_samples\": 1,",
         "  \"screens\": [\"screens/screen_home.xml\"],",
-        "  \"values\": { \"station\": \"Kingsbury Junction\", \"temperature\": -3, \"online\": false, \"weather\": \"rain\" },",
+        "  \"values\": { \"station\": \"Kingsbury Junction\", \"temperature\": -3, \"online\": false, \"weather\": \"rain\",",
+        "              \"outside\": [201, 204, null, 215] },",
         "  \"rows\": {",
         "    \"screens/screen_home.xml\": {",
         "      \"meter\": [ { \"value\": 40, \"note\": \"steady\" } ]",
@@ -653,6 +742,7 @@
       "    <bool name=\"online\" value=\"true\" />",
       "    <time name=\"now\" />",
       "    <enum name=\"weather\" values=\"clear,cloud,rain\" value=\"clear\" />",
+      "    <series name=\"outside\" type=\"int16\" length=\"96\" />",
       "</subjects>"
     ],
     "styles": [

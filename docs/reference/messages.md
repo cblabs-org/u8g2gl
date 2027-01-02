@@ -225,6 +225,8 @@ The project uses an element or an attribute that its declared schema version doe
 not have. Schema `1.1` added the checkbox, slider, number stepper, radio button,
 selector, list, gauge and polygon, `draw_color` on shapes, `shadow` on a button,
 `rotation`, `scale` and `long_mode="wrap"` on text, and a range for the progress bar.
+Schema `1.2` added `<series>`, `<bind type="series">` for a widget that takes one,
+the chart, battery, signal, icon menu, page dots and spinner.
 
 **Common cause:** XML typed by hand or copied from a newer project. The designer
 changes the number itself when you add such an element or set such an attribute.
@@ -323,7 +325,7 @@ for it.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
@@ -507,7 +509,7 @@ message names a widget's prop, correct the value where the widget is placed.
               font="u8g2_font_6x10_tr" bind_text="station" />
 ```
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum) and
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series) and
 [bindings](attributes.md#bindings).
 
 ### UNKNOWN_STYLE
@@ -627,7 +629,7 @@ it to `<display>`**, or choose any display.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="1.1" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.2" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
@@ -697,7 +699,8 @@ A value, or the subject it is bound to, is of the wrong type.
 
 **Common cause:** a string subject bound where an int is needed, a decimal or a
 word where a whole number is needed, or a condition the subject's type does not
-have: a bool subject takes only `eq` and `not_eq`. `border="true"` is one: a border
+have: a bool subject takes only `eq` and `not_eq`. A series is a list, so a label
+or a condition cannot use it: declare an `<int>` for the latest reading as well. `border="true"` is one: a border
 is a width in pixels, so write `border="1"`. An `<xbm>` whose file is not an XBM
 image is reported here too.
 
@@ -724,7 +727,7 @@ The value is not one of those allowed there.
 **Common cause:** a near miss, such as `align="middle"` for `align="center"`, or
 `flag="visible"`: a condition sets only `hidden` or `disabled`. An enum
 subject's `value`, and a condition's `ref_value` for one, must be among its own
-`values`.
+`values`. A series's `type` is one of `int8`, `uint8`, `int16` and `int32`.
 
 **Fix:** use one of the values the message lists.
 
@@ -749,7 +752,7 @@ manifest.
 <string name="station" value="Kingsbury Junction" max_len="24" />
 ```
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 ### FORMAT_MISMATCH
 
@@ -1240,13 +1243,16 @@ More: [events](attributes.md#events).
 
 `U8G2GL_INVALID_CALLBACK`, an error.
 
-A `callback` cannot be the name of a C++ function.
+A `callback`, or a screen's `on_open` or `on_close`, cannot be the name of a C++
+function, or one name is used for both kinds.
 
 **Common cause:** a hyphen or a space (`on-press`), brackets after the name
 (`on_press()`), a C++ keyword, a start of `u8g2gl_`, or an empty name.
 
 **Fix:** use letters, digits and `_`, not starting with a digit:
-`callback="on_press"`. Your firmware defines the function under that name.
+`callback="on_press"`. Your firmware defines the function under that name. An
+event's function and a screen's take different arguments, so give them
+different names.
 
 More: [events](attributes.md#events).
 
@@ -1368,12 +1374,31 @@ with a proportional font leave a little more. A `<bdf>` font is not measured.
 
 More: [choosing from options](attributes.md#choosing-from-options).
 
+### SERIES_TOO_LONG
+
+`U8G2GL_SERIES_TOO_LONG`, a warning.
+
+A bar chart has more bars than it is pixels wide, so some of them cover others.
+Each place in the series is one bar.
+
+**Common cause:** `type="bar"` on a series that is long enough for a line.
+
+**Fix:** make the chart wider, give it a shorter series, or use `type="line"`,
+where many readings can share a column and none is lost.
+
+<!-- check: view -->
+```xml
+<u8g2gl_chart name="music" x="0" y="0" width="128" height="30" type="bar" />
+```
+
+More: [`<u8g2gl_chart>`](elements/u8g2gl_chart.md).
+
 ### CHOICE_OPTIONS
 
 `U8G2GL_CHOICE_OPTIONS`, an error, or a warning when it only does less than you
 meant.
 
-The options of a selector or a list do not work:
+The options of a selector, a list or an icon menu do not work:
 
 - **There are none** (a warning), so there is nothing to choose from.
 - **There are `options` and `rows`.** A list has rows you write or rows your
@@ -1383,6 +1408,7 @@ The options of a selector or a list do not work:
 - **One is longer than 63 bytes**, so its end would not be drawn.
 - **`rows` on a widget that extends the list.** Only `<u8g2gl_list>` itself can
   hold rows.
+- **An icon menu has no icons** (a warning), or not one for each option.
 
 **Common cause:** a selector just added and not filled in, or a value added to an
 enum subject and not to the options.
@@ -1448,11 +1474,14 @@ An image element is not the size of its image, or its `width` or `height` is
 bound to a subject. An image is drawn at its own size, never cropped or scaled,
 and any other size would draw it garbled.
 
+Or the `images` of an icon menu are not all one size. The message names two that
+differ.
+
 **Common cause:** a `width` and `height` left over from another image, or an
 image file that was replaced by one of another size.
 
 **Fix:** give the element the size the message names. In the designer, choose the
-image again in `src`: it sets both.
+image again in `src`: it sets both. For an icon menu, use images of one size.
 
 <!-- check: none (needs a project with a 16x16 image) -->
 ```xml
@@ -2059,7 +2088,7 @@ More: [sample sets](project-files.md#sample-sets).
 
 **Fix:** correct the name, or delete the value.
 
-More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
+More: [subjects](project-files.md#subjects-int-string-bool-time-enum-and-series).
 
 ### SAMPLE_UNKNOWN_SCREEN
 

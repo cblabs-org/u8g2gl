@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 22abfcae8e355465-f98
+// fingerprint: d1e92e21b8027e35-1028
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -94,13 +94,21 @@ uint32_t ui_screen_valign_tick(uint32_t now_ms);
 void ui_screen_valign_render(U8G2& display);
 extern u8g2gl_screen ui_screen_valign;
 // Its named objects, each bound to its static in ui_screen_valign.cpp:
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_top;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_middle;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_bottom;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_unset;
+// <u8g2gl_label>
 extern u8g2gl_scroll_label& ui_valign_marquee;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_styled;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_own;
+// <u8g2gl_label>
 extern u8g2gl_label& ui_valign_overridden;
 
 // --- Project ---

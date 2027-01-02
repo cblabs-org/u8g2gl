@@ -210,6 +210,16 @@ export function generatedNames(realised: readonly RealisedScreen[], manifests: M
         });
       }
     }
+    for (const { attribute, name, loc } of screen.screen.callbacks ?? []) {
+      if (callbackIdentifierProblem(name) !== undefined || callbacks.has(name)) continue;
+      callbacks.add(name);
+      names.push({
+        identifier: name,
+        scope: { kind: 'global' },
+        description: `the ${attribute} function '${name}' of screen '${screenName}'`,
+        ...(loc !== undefined ? { loc } : {}),
+      });
+    }
     for (const element of handledElements(screen)) {
       const loc = elementLoc(element);
       names.push({

@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 51da7ac2e77df57c-117d
+// fingerprint: 8922c9fce03c8530-1192
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -95,6 +95,7 @@ uint32_t ui_screen_board_tick(uint32_t now_ms);
 void ui_screen_board_render(U8G2& display);
 extern u8g2gl_screen ui_screen_board;
 // Its named objects, each bound to its static in ui_screen_board.cpp:
+// <wd_service_list>
 extern wd_service_list& ui_board_board;
 // board <data name="rows">: begin(), add_row() per row (the widget's add_row()), commit()
 struct ui_board_board_rows_t {

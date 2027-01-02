@@ -3,7 +3,7 @@
 // schema: 1.0
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 1b60abe1728d79ba-f67
+// fingerprint: c95872934bbdaa12-f75
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -90,6 +90,7 @@ uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects, each bound to its static in ui_screen_home.cpp:
+// <wd_tally>
 extern wd_tally& ui_home_tally;
 // tally <data name="marks">: begin(), add_row() per row (the widget's add_mark()), commit()
 struct ui_home_tally_marks_t {

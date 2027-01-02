@@ -28,7 +28,8 @@
  *              - `style`: a dropdown of the styles in scope;
  *              - `points`: a list of corners, each with its x and its y.
  *              A prop of the manifest's `<choice>` has its own: the options
- *              are a list to edit, and the value is chosen from them.
+ *              are a list to edit, the value is chosen from them, and each has
+ *              an icon to choose by its picture (`icon-list.tsx`).
  *              A draft being typed lives in the control's own state — it is
  *              not document state, and nothing reads it but the control.
  *
@@ -38,7 +39,7 @@
  * - FieldEditor:    The control for a field's type
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import { joinOptions, splitOptions } from '@u8g2gl/core/schema/choice-options.js';
 import { cornersOf, MAX_CORNERS, MIN_CORNERS, pointsProblem, type Corner } from '@u8g2gl/core/schema/points.js';
@@ -49,12 +50,15 @@ import { useWorkspace } from '../ui/workspace-context';
 import { declareSubject } from '../forms/form-controller';
 import { GLOBALS_PATH } from '../forms/globals-file';
 import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.js';
-import { checkDeclaration, declarableTypes, declaredNames, stringCostText, suggestSubjectName } from './declare-subject';
+import { checkDeclaration, declarableTypes, declaredNames, SERIES_SEED, seriesCostText, stringCostText, suggestSubjectName } from './declare-subject';
+import { SERIES_READING_TYPES } from '@u8g2gl/core/schema/globals.js';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
 import { editCorners, type CornerAction } from '../editing/corners';
-import { editOptions, optionProblem, valueChoices, type OptionAction } from './option-edits';
+import { IconListEditor } from './icon-list';
+import { editIcons, editOptions, optionProblem, valueChoices, type OptionAction } from './option-edits';
 import type { FieldSpec } from './panel-layout';
-import type { ImageOption, PanelOptions } from './panel-controller';
+import type { PanelOptions } from './panel-controller';
+import { PixelThumbnail } from './pixel-thumbnail';
 
 /** The most options a segmented control shows before a dropdown is used instead (ui_spec §9.1). */
 export const SEGMENTED_MAX = 3;
@@ -62,8 +66,12 @@ export const SEGMENTED_MAX = 3;
 /** The furthest a corner can be from the shape's x and y: what its 16-bit number holds. */
 const CORNER_LIMIT = 32767;
 
-/** Writes the field's value, or removes the attribute for undefined; true if the text changed. */
-export type CommitField = (value: string | undefined) => boolean;
+/**
+ * Writes the field's value, or removes the attribute for undefined; true if the
+ * text changed. `beside` is written with it, as one undo stop: what the value
+ * settles, such as the icons of options that moved.
+ */
+export type CommitField = (value: string | undefined, beside?: Readonly<Record<string, string | undefined>>) => boolean;
 
 /** What every control is given. */
 interface EditorProps {
@@ -83,6 +91,7 @@ export function FieldEditor(props: EditorProps & { readonly options: Observable<
     const choices = valueChoices(field.choices, field.value);
     if (choices !== undefined) return <ChoiceEditor {...props} field={{ ...field, value: choices.chosen }} choices={choices.entries} />;
   }
+  if (choice?.icons?.includes(spec.key) === true && !(field.value ?? '').startsWith('$') && !field.mixed) return <IconListEditor {...props} />;
   switch (spec.type) {
     case 'int':
     case 'time':
@@ -102,6 +111,7 @@ export function FieldEditor(props: EditorProps & { readonly options: Observable<
       return <ImageEditor {...props} />;
     case 'points':
       return <PointsEditor {...props} />;
+    case 'images':
     case 'string':
       return <TextEditor {...props} check={() => undefined} />;
   }
@@ -196,7 +206,10 @@ function OptionsEditor({ spec, field, commit, disabled }: EditorProps): React.JS
   const text = field.value ?? '';
   const options = splitOptions(text);
   const names = field.choices;
-  const act = (action: OptionAction): void => void commit(editOptions(text, action));
+  // An option's icon moves, goes and comes with it.
+  const { icons } = field;
+  const act = (action: OptionAction): void =>
+    void commit(editOptions(text, action), icons === undefined ? {} : { [icons.key]: editIcons(icons.text, icons.type, options.length, action) });
   return (
     <div className="options-editor">
       {options.length > 0 && (
@@ -615,9 +628,11 @@ function DeclareSubjectForm({
   });
   const [type, setType] = useState(types[0] ?? '');
   const [maxLen, setMaxLen] = useState(MAX_STRING_LEN_DEFAULT);
+  const [readingType, setReadingType] = useState(SERIES_SEED.readingType);
+  const [length, setLength] = useState(SERIES_SEED.length);
   const [failed, setFailed] = useState(false);
-  const check = checkDeclaration({ name, type, maxLen }, types, taken);
-  const cost = type === 'string' ? stringCostText(maxLen) : undefined;
+  const check = checkDeclaration({ name, type, maxLen, readingType, length }, types, taken);
+  const cost = type === 'string' ? stringCostText(maxLen) : type === 'series' ? seriesCostText(readingType, length) : undefined;
 
   const declare = async (): Promise<void> => {
     if (!check.ok) return;
@@ -662,7 +677,25 @@ function DeclareSubjectForm({
           {cost !== undefined && <span className="subject-cost declare-subject-cost">{cost}</span>}
         </label>
       )}
-      <p className="field-reason">Written to globals.xml; set its initial value there. Each file is undone on its own.</p>
+      {type === 'series' && (
+        <>
+          <label>
+            Reading type{' '}
+            <select aria-label="Reading type" value={readingType} onChange={(event) => setReadingType(event.target.value)}>
+              {SERIES_READING_TYPES.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Length <input type="text" aria-label="Length" inputMode="numeric" value={length} spellCheck={false} onChange={(event) => setLength(event.target.value)} />
+            {cost !== undefined && <span className="subject-cost declare-subject-cost">{cost}</span>}
+          </label>
+        </>
+      )}
+      <p className="field-reason">Written to globals.xml; {type === 'series' ? 'give it sample readings there.' : 'set its initial value there.'} Each file is undone on its own.</p>
       {!check.ok && (
         <p className="field-problem error" role="alert">
           {check.reason}
@@ -698,39 +731,11 @@ function ImageEditor({ spec, field, commit, disabled, options }: EditorProps & {
     <div className="image-picker" role="group" aria-label={spec.key}>
       {images.map((image) => (
         <button key={image.name} type="button" aria-pressed={field.value === image.name} disabled={disabled} title={`${image.name}, ${image.width}×${image.height}`} onClick={() => commit(image.name)}>
-          <Thumbnail image={image} />
+          <PixelThumbnail picture={image} name={image.name} />
           <span>{image.name}</span>
         </button>
       ))}
       {images.length === 0 && <span className="field-value default">The project declares no images.</span>}
     </div>
   );
-}
-
-/**
- * A thumbnail's lit and unlit pixels, RGBA: light on near-black, as the canvas
- * presents a monochrome panel (ui_spec §8), so an image reads as it will look.
- */
-const LIT_PIXEL = [230, 230, 230, 255];
-const UNLIT_PIXEL = [5, 5, 5, 255];
-
-/** @brief An XBM image drawn 1:1, one canvas pixel per image pixel (ui_spec §9.1). */
-function Thumbnail({ image }: { readonly image: ImageOption }): React.JSX.Element {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const context = canvas.current?.getContext('2d');
-    if (context == null || image.width === 0 || image.height === 0) return;
-    // XBM rows are ceil(width / 8) bytes, least-significant bit leftmost.
-    const pixels = context.createImageData(image.width, image.height);
-    const stride = Math.ceil(image.width / 8);
-    for (let y = 0; y < image.height; y++) {
-      for (let x = 0; x < image.width; x++) {
-        const lit = ((image.bytes[y * stride + (x >> 3)] ?? 0) >> (x & 7)) & 1;
-        const i = (y * image.width + x) * 4;
-        pixels.data.set(lit ? LIT_PIXEL : UNLIT_PIXEL, i);
-      }
-    }
-    context.putImageData(pixels, 0, 0);
-  }, [image]);
-  return <canvas ref={canvas} width={Math.max(1, image.width)} height={Math.max(1, image.height)} data-image={image.name} />;
 }

@@ -38,7 +38,7 @@ describe('the screen table', () => {
   });
 
   it('names each screen by the generated descriptor and records the panel', () => {
-    const unit = screenTableUnit({ display: { width: 256, height: 64 }, screens: ['home', 'settings'], callbacks: [], objects: [] });
+    const unit = screenTableUnit({ display: { width: 256, height: 64 }, screens: ['home', 'settings'], callbacks: [], screenCallbacks: [], objects: [] });
     expect(unit).toContain('#include "ui.hpp"');
     expect(unit).toContain('#include "harness.h"');
     expect(unit).toContain('    {"home", &ui_screen_home},\n    {"settings", &ui_screen_settings},');
@@ -48,13 +48,13 @@ describe('the screen table', () => {
   });
 
   it('is deterministic, so the table\'s object is reused until a screen or the display changes', () => {
-    const layout = { display: { width: 128, height: 64 }, screens: ['a', 'b'], callbacks: [], objects: [] };
+    const layout = { display: { width: 128, height: 64 }, screens: ['a', 'b'], callbacks: [], screenCallbacks: [], objects: [] };
     expect(screenTableUnit(layout)).toBe(screenTableUnit({ ...layout, screens: [...layout.screens] }));
     expect(screenTableUnit(layout)).not.toBe(screenTableUnit({ ...layout, screens: ['b', 'a'] }));
   });
 
   it('still links for a project with no screens: one null row the count excludes', () => {
-    const unit = screenTableUnit({ display: { width: 128, height: 64 }, screens: [], callbacks: [], objects: [] });
+    const unit = screenTableUnit({ display: { width: 128, height: 64 }, screens: [], callbacks: [], screenCallbacks: [], objects: [] });
     expect(unit).toContain('    {nullptr, nullptr},');
     expect(unit).toContain('u8g2gl_harness_screen_count = 0;');
   });
@@ -123,6 +123,8 @@ describe('the caches and flags the harness shares with the editor Wasm', () => {
       screens: [
         {
           name: 'a',
+          on_open: 'note',
+          on_close: 'note',
           elements: [
             { name: 'go', realisation: 'object', object: 0, events: [{ trigger: 'press', action: 'callback', callback: 'on_go' }] },
             { name: 'line', realisation: 'draw_calls' },
@@ -136,13 +138,19 @@ describe('the caches and flags the harness shares with the editor Wasm', () => {
       display: { width: 128, height: 64 },
       screens: ['a', 'b'],
       callbacks: ['on_go', 'on_hold'],
+      screenCallbacks: ['note'],
       objects: [['go', 'sw'], ['back']],
     });
   });
 
   it('defines each callback, recording itself with the harness in place of the application', () => {
-    const unit = screenTableUnit({ display: { width: 128, height: 64 }, screens: ['a'], callbacks: ['on_go'], objects: [] });
+    const unit = screenTableUnit({ display: { width: 128, height: 64 }, screens: ['a'], callbacks: ['on_go'], screenCallbacks: [], objects: [] });
     expect(unit).toContain('void on_go(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {');
     expect(unit).toContain('    u8g2gl_harness_record_callback("on_go", target, trigger);');
+  });
+
+  it("defines each screen's own function the same way", () => {
+    const unit = screenTableUnit({ display: { width: 128, height: 64 }, screens: ['a'], callbacks: [], screenCallbacks: ['note'], objects: [] });
+    expect(unit).toContain('void note(u8g2gl_screen& screen) {\n    u8g2gl_harness_record_screen_callback("note", screen);\n}');
   });
 });

@@ -46,6 +46,7 @@
  * - VariantCondition: A `<variant>` — what makes an instance need that class
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
+ * - PropCondition, propConditionOf(), conditionHolds(): `name=value`, read and judged
  * - exactImageProp(): The prop naming the image an element's box must match
  * - isNumberProp():   Whether a prop's value is a whole number
  * - propBoundsOf():   A number prop's `min` / `max` as numbers
@@ -231,8 +232,8 @@ export interface ApiBlock {
    * The size, in pixels, the designer gives the element when it is dropped on
    * the canvas: big enough to recognise and use (`start_width="40"`). Framework
    * manifests only, as `since` is; a project widget starts at its content's
-   * size. Each is absent when the element has none of its own, and a font's
-   * height wins over `startHeight`. Neither is inherited through `extends`, and
+   * size. Each is absent when the element has none of its own, and `startHeight`
+   * wins over the height of the element's font. Neither is inherited through `extends`, and
    * neither reaches generated code.
    */
   readonly startWidth?: number;
@@ -276,6 +277,8 @@ export type PropType =
   | 'enum'
   | 'font'
   | 'image'
+  /** Names of images of one size, with a bar between them (`splitImages()`). A framework manifest's only. */
+  | 'images'
   | 'subject'
   | 'style'
   | 'color'
@@ -376,6 +379,26 @@ export interface PropDef {
    * point (`number_format="decimals"`). A framework manifest's only.
    */
   readonly numberFormat?: string;
+  /**
+   * The prop does something only while another has a value
+   * (`used_when="type=bar"`, a {@link PropCondition}). Written otherwise it is
+   * `U8G2GL_INERT_ATTRIBUTE`, a warning, and the designer does not offer it. A
+   * framework manifest's only.
+   */
+  readonly usedWhen?: string;
+  /**
+   * On a bool prop: `true` needs this other prop to have a value, its own or a
+   * style's (`needs="font"`), or it is `U8G2GL_MISSING_REQUIRED`. A framework
+   * manifest's only.
+   */
+  readonly needs?: string;
+  /**
+   * On a string prop: its characters are drawn in the font this other prop
+   * names, and not in the element's `font` (`drawn_in="icon_font"`). The two
+   * are written together: the first alone is `U8G2GL_MISSING_REQUIRED`, and the
+   * font alone `U8G2GL_INERT_ATTRIBUTE`. A framework manifest's only.
+   */
+  readonly drawnIn?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -399,6 +422,11 @@ export interface ChoiceDef {
   readonly options?: string;
   /** The prop that reserves rows for the sketch to fill, instead of options. */
   readonly rows?: string;
+  /**
+   * The props that may hold an icon for each option, of which one is written:
+   * an `images` prop's names, or a string prop's characters.
+   */
+  readonly icons?: readonly string[];
 }
 
 /**
@@ -461,6 +489,12 @@ export interface BindDef {
    * neither. Absent for a binding whose method is written by hand (`setter=`).
    */
   readonly prop?: string;
+  /**
+   * On a series binding: while this {@link PropCondition} holds, each place in
+   * the series needs a column of pixels of its own
+   * (`column_each="type=bar"`). A framework manifest's only.
+   */
+  readonly columnEach?: string;
   /** Optional format string setter method name (e.g. "bind_text_fmt"). */
   readonly fmt?: string;
   /**
@@ -676,7 +710,9 @@ export interface WidgetBuffer {
   /**
    * Its size: one or more `*`-separated factors, each a non-negative int
    * literal or the name of an int `<prop>` of the same widget
-   * (`columns*rows`). Empty when the manifest does not write it.
+   * (`columns*rows`). Empty when the manifest does not write it. A framework
+   * manifest may also name a bool prop, which is 1 or 0, or a series binding,
+   * which is how many readings the series it is given holds.
    */
   readonly bytes: string;
   /** Plain-words description, for the element reference. */
@@ -687,33 +723,92 @@ export interface WidgetBuffer {
   readonly attributeLocs?: Readonly<Record<string, AttributeLocation>>;
 }
 
-/** One factor of a `<buffer>`'s `bytes`: a literal, or a prop as a {@link DataCount} names one. */
-export type BufferFactor = DataCount & { readonly text: string };
+/**
+ * One factor of a `<buffer>`'s `bytes`: a literal, or a prop as a
+ * {@link DataCount} names one. In a framework manifest also a bool prop
+ * (`switch`: 1 or 0, `value` being the default's), or a series binding
+ * (`series`: the length of the series the instance binds, 0 when it binds none).
+ */
+export type BufferFactor = (
+  | DataCount
+  | { readonly kind: 'switch'; readonly prop: PropDef; readonly value: number }
+  | { readonly kind: 'series'; readonly binding: BindDef; readonly value: 0 }
+) & { readonly text: string };
 
 /**
  * @brief Splits a `<buffer>`'s `bytes` into its factors and resolves each
  *        against the widget's props, as {@link dataCountOf} resolves a count.
  *
- * @param bytes The attribute as written, e.g. "columns*rows".
- * @param props The widget's own props.
- * @return Every factor, in order, or the first factor's text that is neither a
- *         non-negative int literal nor an int prop (`''` for an empty factor,
- *         as in `columns**rows`).
+ * @param bytes    The attribute as written, e.g. "columns*rows".
+ * @param props    The widget's own props.
+ * @param bindings Its own bindings, where a bool prop and a series binding may
+ *                 be factors. Left out, neither may.
+ * @return Every factor, in order, or the first factor's text that is none of
+ *         those (`''` for an empty factor, as in `columns**rows`).
  */
 export function bufferFactorsOf(
   bytes: string,
   props: readonly PropDef[],
+  bindings?: readonly BindDef[],
 ): { readonly factors: readonly BufferFactor[] } | { readonly bad: string } {
   const factors: BufferFactor[] = [];
   for (const part of bytes.split('*')) {
     const text = part.trim();
-    const count = text === '' ? undefined : dataCountOf(text, props);
+    const count = text === '' ? undefined : (dataCountOf(text, props) ?? frameworkFactor(text, props, bindings));
     if (count === undefined) {
       return { bad: text };
     }
     factors.push({ ...count, text });
   }
   return { factors };
+}
+
+// frameworkFactor
+// A factor only a framework manifest may write: a bool prop or a series binding.
+//   text     — the factor
+//   props    — the widget's own props
+//   bindings — its own bindings; undefined for a project's widget
+function frameworkFactor(text: string, props: readonly PropDef[], bindings: readonly BindDef[] | undefined) {
+  if (bindings === undefined) return undefined;
+  const prop = props.find((candidate) => candidate.name === text && candidate.type === 'bool');
+  if (prop !== undefined) return { kind: 'switch' as const, prop, value: prop.default === 'true' ? 1 : 0 };
+  const binding = bindings.find((candidate) => candidate.name === text && candidate.type === 'series');
+  return binding === undefined ? undefined : { kind: 'series' as const, binding, value: 0 as const };
+}
+
+/** `name=value`: a prop of the element, and the value it must have. */
+export interface PropCondition {
+  readonly prop: string;
+  readonly value: string;
+}
+
+/**
+ * @brief Reads a condition such as `type=bar`.
+ * @return Undefined when it is not one.
+ */
+export function propConditionOf(text: string): PropCondition | undefined {
+  const match = /^(\w+)=(\w+)$/.exec(text.trim());
+  return match === null ? undefined : { prop: match[1]!, value: match[2]! };
+}
+
+/**
+ * @brief Whether an element meets a condition its manifest states.
+ *
+ * @param condition As the manifest writes it, e.g. `type=bar`.
+ * @param written   The element's value for an attribute, or undefined.
+ * @param props     Its props, for the default of one left out.
+ * @return False only when it is known not to: a `$prop` or a `#constant` may
+ *         turn out to be any value.
+ */
+export function conditionHolds(
+  condition: string,
+  written: (attribute: string) => unknown,
+  props: readonly Pick<PropDef, 'name' | 'default'>[],
+): boolean {
+  const wanted = propConditionOf(condition);
+  if (wanted === undefined) return true;
+  const value = written(wanted.prop) ?? props.find((prop) => prop.name === wanted.prop)?.default;
+  return value === undefined || String(value) === wanted.value || /^[$#]/.test(String(value));
 }
 
 /**

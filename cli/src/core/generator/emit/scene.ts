@@ -28,7 +28,8 @@
  *              everything else the text the author wrote, which the host maps
  *              through the registry entry's declared type.
  *
- *              Format, version 8 (version 8 let a position binding take its
+ *              Format, version 9 (version 9 added a screen's `on_open` and
+ *              `on_close`; version 8 let a position binding take its
  *              origin from a container's current corner, with `container` and
  *              `axis`; version 7 made a draw call's positions
  *              inside a container relative to it, with `container` and each
@@ -44,7 +45,8 @@
  *              - `display`: the target's width and height
  *              - `init`: the order objects are configured in after construction
  *                (`styles`, `properties`, `bindings`), as the firmware init does
- *              - `subjects`: `{ name, type, max_len? }` — never a value
+ *              - `subjects`: `{ name, type, max_len? }` — never a value;
+ *                a series has `reading_type` and `length`
  *              - `styles`: `{ name, properties: [{ name, value }] }` in applied order
  *              - `fonts`, `images`: the names the host must resolve to data
  *              - `screens[]`: `{ name, objects, parents, elements }`, where
@@ -138,7 +140,7 @@
  * - emitSceneFile():       The description as `ui_scene.json`
  */
 
-import { styleProperties } from '../../schema/globals.js';
+import { seriesStorage, styleProperties } from '../../schema/globals.js';
 import { cornersOf } from '../../schema/points.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import { namedStyles, type EventChild } from '../../schema/widget-node.js';
@@ -184,7 +186,7 @@ export const SCENE_FILE = 'ui_scene.json';
  * The format version. A host checks it before reading anything else; bump it
  * for any change a host would read differently.
  */
-export const SCENE_FORMAT_VERSION = 8;
+export const SCENE_FORMAT_VERSION = 9;
 
 /** Everything describing the scenes needs. */
 export interface SceneInput {
@@ -577,6 +579,7 @@ function screenJson(
     name: realised.screen.name,
     objects: realised.objects.length,
     parents: realised.parents.map((parent) => (parent === U8G2GL_NO_PARENT ? null : parent)),
+    ...Object.fromEntries((realised.screen.callbacks ?? []).map(({ attribute, name }) => [attribute, name])),
     ...ringJson(realised, looks),
     elements: realised.drawOrder.map((step) =>
       step.kind === 'object'
@@ -614,6 +617,7 @@ export function describeScenes(input: SceneInput): { readonly [key: string]: Jso
     name: subject.name,
     type: subject.type,
     ...(subject.type === 'string' && subject.maxLen !== undefined ? { max_len: subject.maxLen } : {}),
+    ...(seriesStorage(subject) !== undefined ? { reading_type: subject.readingType ?? '', length: subject.length ?? 0 } : {}),
   }));
 
   // --- Step 2: Styles, fonts and images the host must supply ---

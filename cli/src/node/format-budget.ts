@@ -38,6 +38,7 @@
 import {
   BUFFER_STORAGE_ITEM,
   COLLECTION_STORAGE_ITEM,
+  SERIES_STORAGE_ITEM,
   MEASURED_KIND,
   type BudgetLine,
   type CapacityEntry,
@@ -63,6 +64,9 @@ const ANSI = {
 /** Column the cost figures are right-aligned to end at. */
 const FIGURE_COLUMN = 52;
 
+/** The items of which a report may have several lines, told apart by name. */
+const STORAGE_ITEMS: ReadonlySet<string> = new Set([COLLECTION_STORAGE_ITEM, BUFFER_STORAGE_ITEM, SERIES_STORAGE_ITEM]);
+
 /** The word an unmeasured figure prints, in one place. */
 const UNMEASURED_WORD = 'unmeasured';
 
@@ -73,10 +77,9 @@ const UNMEASURED_WORD = 'unmeasured';
 //   line — the budget line
 function label(line: BudgetLine): string {
   const count = line.count === undefined ? '' : ` (${line.count})`;
-  // A storage line is one of several alike, one per instance per <data>, so
-  // its name is what tells it from the next (§9.2).
-  const named =
-    (line.item === COLLECTION_STORAGE_ITEM || line.item === BUFFER_STORAGE_ITEM) && line.names !== undefined
+  // A storage line is one of several alike, one per instance per <data> or one
+  // per series, so its name is what tells it from the next (§9.2).
+  const named = STORAGE_ITEMS.has(line.item) && line.names !== undefined
       ? ` ${line.names.join(', ')}`
       : '';
   return `${line.item}${count}${named}`;
@@ -144,6 +147,12 @@ function costTable(title: string, lines: readonly BudgetLine[], useColor: boolea
       continue;
     }
     out.push(...wrapReason(`buffer — ${(line.names ?? []).join(', ')}: ${line.figure.derivation}`, '    '));
+  }
+  for (const line of lines) {
+    if (line.item !== SERIES_STORAGE_ITEM || line.figure.kind !== MEASURED_KIND) {
+      continue;
+    }
+    out.push(...wrapReason(`series — ${(line.names ?? []).join(', ')}: ${line.figure.derivation}`, '    '));
   }
   return out;
 }

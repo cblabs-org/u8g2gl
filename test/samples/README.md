@@ -1,7 +1,7 @@
 # Samples
 
-Four finished projects: three that show the controls (an alarm clock, a panel of sliders and a
-menu) and a dashboard of gauges.
+Six finished projects: three that show the controls (an alarm clock, a panel of sliders and a
+menu), a dashboard of gauges, a screen of charts, and a menu of icons.
 The hosted designer lists them under **File › Open a sample**, and the Arduino library under
 **File › Examples › U8G2GL**. No tutorial builds them.
 
@@ -21,4 +21,6 @@ node cli/dist/node/cli.js render test/samples/alarm/project --scale 1 --focus ho
 node cli/dist/node/cli.js render test/samples/sliders/project --scale 1 --focus heating --out test/samples/sliders/picture.png
 node cli/dist/node/cli.js render test/samples/menu/project --scale 1 --focus menu --out test/samples/menu/picture.png
 node cli/dist/node/cli.js render test/samples/gauges/project --scale 1 --out test/samples/gauges/picture.png
+node cli/dist/node/cli.js render test/samples/charts/project --scale 1 --samples playing --out test/samples/charts/picture.png
+node cli/dist/node/cli.js render test/samples/icons/project --scale 1 --focus menu --out test/samples/icons/picture.png
 ```

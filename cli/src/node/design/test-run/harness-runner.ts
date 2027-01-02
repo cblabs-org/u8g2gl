@@ -43,6 +43,8 @@ export interface HarnessCallback {
   readonly callback: string;
   /** The target's index in the then-active screen's object array. */
   readonly object: number;
+  /** For a function a screen names: that screen, and no object. */
+  readonly screen?: string;
   readonly trigger: string;
 }
 
@@ -79,10 +81,11 @@ export interface LoadedHarness {
    *        event, keeping a frame after the boot and after each (§12).
    *
    * @param screen A name from `screens`.
-   * @param events u8g2gl_event_t values (INPUT_EVENTS).
+   * @param events u8g2gl_event_t values (INPUT_EVENTS); 0 is none, a frame without one.
+   * @param everyMs The time from one frame to the next; 0, the default, when only the events matter.
    * @throws Error naming the harness's reason, for an unknown screen.
    */
-  runEvents(screen: string, events: readonly number[]): Promise<HarnessInputRun>;
+  runEvents(screen: string, events: readonly number[], everyMs?: number): Promise<HarnessInputRun>;
 }
 
 /** The harness's exports, as this module uses them. */
@@ -97,7 +100,7 @@ interface HarnessModule {
   _getDisplayWidth(): number;
   _getDisplayHeight(): number;
   _runScreen(index: number, times: number, count: number): number;
-  _runEvents(index: number, events: number, count: number): number;
+  _runEvents(index: number, events: number, count: number, everyMs: number): number;
   _getStepScreen(index: number): number;
   _getStepCallbacks(index: number): number;
   _getFrameCount(): number;
@@ -161,7 +164,7 @@ export async function loadHarness(harnessDir: string): Promise<LoadedHarness> {
       });
       return { screen, set, times: [...times], frames };
     },
-    async runEvents(screen, events) {
+    async runEvents(screen, events, everyMs = 0) {
       const index = screens.indexOf(screen);
       if (index < 0) {
         throw new Error(`the harness has no screen '${screen}'`);
@@ -171,7 +174,7 @@ export async function loadHarness(harnessDir: string): Promise<LoadedHarness> {
       const eventsPtr = module._malloc(Math.max(1, events.length) * 4);
       try {
         module.HEAPU32.set(events, eventsPtr >>> 2);
-        if (module._runEvents(index, eventsPtr, events.length) !== 1) {
+        if (module._runEvents(index, eventsPtr, events.length, everyMs) !== 1) {
           throw new Error(`the harness refused the run: ${module.UTF8ToString(module._getLastError())}`);
         }
       } finally {

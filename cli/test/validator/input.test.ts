@@ -177,7 +177,7 @@ describe('Pass 11: focus rings and events (§12)', () => {
     // `a` has an event, so it is not an inert stop, though that event cannot fire.
     expect(summary(project)).toEqual(['warning U8G2GL_VALUE_CHANGED_UNREACHABLE value_changed']);
     expect(inputDiagnostics(project)[0]?.message).toContain("<u8g2gl_button> 'a'");
-    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox>, <u8g2gl_list>, <u8g2gl_radio>, <u8g2gl_selector>, <u8g2gl_slider>, <u8g2gl_spinbox> and <u8g2gl_switch>.');
+    expect(inputDiagnostics(project)[0]?.message).toContain('It changes the value of <u8g2gl_checkbox>, <u8g2gl_icon_menu>, <u8g2gl_list>, <u8g2gl_radio>, <u8g2gl_selector>, <u8g2gl_slider>, <u8g2gl_spinbox> and <u8g2gl_switch>.');
   });
 
   it('counts a checkbox as a switch: a press changes its value', () => {
@@ -331,5 +331,38 @@ describe('Pass 11: focus rings and events (§12)', () => {
   it('refuses a callback named ui_dispatch, which the generator declares itself', () => {
     const project = inputWith([['s', [button('a', 0, '<event_cb trigger="press" callback="ui_dispatch" />'), ring(['a'])].join('\n')]]);
     expect(summary(project, 'error').some((line) => line.includes('ui_dispatch'))).toBe(true);
+  });
+});
+
+describe("Pass 11: a screen's own functions (§12.4)", () => {
+  /** A project on `schema` with one screen whose root has `attributes`. */
+  const withScreen = (attributes: string, schema = '1.2', body = OTHER_OK): ValidateInput => ({
+    ...inputWith([]),
+    project: parseProjectFile(PROJECT_XML.replace('schema="1.0"', `schema="${schema}"`), 'u8g2gl.xml').value!,
+    screens: [parseScreenFile(screenXml('home', body).replace('name="home"', `name="home" ${attributes}`), 'screens/screen_home.xml').value!],
+  });
+  const reported = (project: ValidateInput): string[] =>
+    validate({ ...project, refusalPolicy: 'warning' }).diagnostics.map((d) => `${d.code} ${d.offendingText ?? ''} ${d.line}:${d.column}`);
+
+  it('takes either or both, and one function for both', () => {
+    expect(reported(withScreen('on_open="start" on_close="stop"'))).toEqual([]);
+    expect(reported(withScreen('on_open="both" on_close="both"'))).toEqual([]);
+  });
+
+  it('refuses a name that is not one, where it is written', () => {
+    expect(reported(withScreen('on_open="start-scan"'))).toEqual(['U8G2GL_INVALID_CALLBACK start-scan 1:30']);
+    expect(reported(withScreen('on_close=""'))).toEqual(['U8G2GL_INVALID_CALLBACK on_close 1:31']);
+    expect(reported(withScreen('on_open="u8g2gl_tick"'))).toHaveLength(1);
+  });
+
+  it("refuses one that is an event's too, which takes other arguments", () => {
+    const body = [button('go', 0, '<event_cb callback="start" />'), ring(['go'])].join('\n');
+    const [found, ...rest] = validate({ ...withScreen('on_open="start"', '1.2', body), refusalPolicy: 'warning' }).diagnostics;
+    expect(rest).toEqual([]);
+    expect(found?.message).toContain("is an <event_cb>'s too");
+  });
+
+  it('is new in schema 1.2', () => {
+    expect(reported(withScreen('on_open="start"', '1.1'))).toEqual([expect.stringContaining('NEWER_SCHEMA_REQUIRED on_open')]);
   });
 });

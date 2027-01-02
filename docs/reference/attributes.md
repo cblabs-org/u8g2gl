@@ -25,6 +25,13 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <bool name="online" value="true" />
         <string name="station" value="Ashby Road" max_len="24" />
         <enum name="weather" values="clear,cloud,rain" value="clear" />
+        <series name="outside" type="int16" length="96" />
+        <series name="bands" type="uint8" length="16" />
+        <int name="wifi_strength" value="0" />
+        <int name="battery_percent" value="-1" />
+        <bool name="plugged_in" value="false" />
+        <bool name="busy" value="true" />
+        <int name="page" value="0" />
     </subjects>
     <styles>
         <style name="body" font="u8g2_font_6x10_tr" />
@@ -32,6 +39,7 @@ that shows a mistake says which diagnostic it gets. The examples share this
     </styles>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />
+        <builtin name="u8g2_font_4x6_tr" />
     </fonts>
 </globals>
 ```
@@ -733,7 +741,7 @@ while it is.
 
 ## Choosing from options
 
-Three controls choose one of several things. All of them write the bound subject,
+Four controls choose one of several things. All of them write the bound subject,
 and `value_changed` fires when the choice is a new one:
 
 | Control | Shows | Good for |
@@ -741,14 +749,15 @@ and `value_changed` fires when the choice is a new one:
 | [Radio buttons](elements/u8g2gl_radio.md) | Every choice, with a dot in the chosen one | Two to four choices, with room for them |
 | [Selector](elements/u8g2gl_selector.md) | The chosen one, between two arrows | A line in a settings screen |
 | [List](elements/u8g2gl_list.md) | Rows that scroll | A menu, or choices your sketch finds |
+| [Icon menu](elements/u8g2gl_icon_menu.md) | Icons that move, the current one in the middle | A menu of a few things, [chosen by picture](#a-menu-of-icons) |
 
 **The value is a position**, counted from 0: with `options="Off|Low|High"`, 1 is
 `Low`. A radio button's `value` is any number you like, and each in a group has
 its own. **Radio buttons on the same subject are a group**; there is nothing else
 to declare.
 
-**An enum subject** goes well with all three. A radio button's `value` can be one
-of its names. A selector or a list bound to one shows its names when you leave
+**An enum subject** goes well with all four. A radio button's `value` can be one
+of its names. A selector, a list or an icon menu bound to one shows its names when you leave
 `options` out. Here `weather` has the values `clear`, `cloud` and `rain`:
 
 <!-- check: view -->
@@ -759,7 +768,7 @@ of its names. A selector or a list bound to one shows its names when you leave
                  cycle="true" bind_value="weather" />
 ```
 
-**A selector and a list choose on the press that finishes.** Until then next and
+**A selector, a list and an icon menu choose on the press that finishes.** Until then next and
 previous only move the highlight, so nothing happens to a device on the way past.
 A long press puts the highlight back. At the ends it stops, or goes round with
 `cycle="true"`.
@@ -815,6 +824,241 @@ ui_wifi_networks_items.commit();
 If there are fewer rows than before, a highlight past the end moves to the last
 one. The value stays as it was until someone chooses.
 
+### A menu of icons
+
+An [icon menu](elements/u8g2gl_icon_menu.md) is a list whose rows are icons: the
+current one stays in the middle with its caption under it, and the others move. It
+opens screens just as the list above does.
+
+<!-- check: none (needs a project with three 32x32 images) -->
+```xml
+<u8g2gl_icon_menu name="menu" x="0" y="0" width="128" height="64" font="u8g2_font_6x10_tf"
+                  options="Alarm|Sound|Setup" images="alarm|sound|setup" dots="true">
+    <event_cb trigger="press" callback="on_menu" />
+</u8g2gl_icon_menu>
+```
+
+**Icons are images or characters,** one for each option, in the same order.
+
+- `images` names images declared in `globals.xml`, all the same size. A 32x32 one
+  takes 128 bytes of flash.
+- `glyphs` and `icon_font` take them from an icon font, which is quick to try:
+  `glyphs="DBA" icon_font="u8g2_font_open_iconic_embedded_4x_t"`. The whole font is in
+  your firmware: that one takes 906 bytes, and U8g2's largest at that size 11,460.
+
+In the designer you choose each icon by its picture, either way.
+
+**`dots="true"`** shows how many icons there are, in a row along the bottom, when they
+don't all fit. While every icon can be seen wherever the menu is turned to, no dots are
+drawn.
+
+**They jump, or slide.** `animate_duration_ms="150"` slides. Your sketch waits while
+each step is drawn and sent, an estimated 25 ms for 128x64 over I²C, so leave it
+at 0 if something else has to run often.
+
+**What fits:** 32-pixel icons, a 6x10 caption and `dots` on 128x64, or 16-pixel icons and
+a 5x8 caption on 128x32.
+
+**Page dots** on their own are [`<u8g2gl_page_dots>`](elements/u8g2gl_page_dots.md): one
+dot for each of `count` pages, with the one its subject says filled. They take no input.
+For pages in one screen, hide each with a [condition](#conditions) on the same subject.
+
+<!-- check: view -->
+```xml
+<u8g2gl_page_dots name="pages" x="44" y="58" width="40" height="5" count="3" bind_value="page" />
+```
+
+Bytes added to a program that already has a focus ring and the subject:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First icon menu, from an icon font | 88 to 96 | 3972 | 4450 | 2764 |
+| From images instead | 0 | 164 | 124 | 156 |
+| Its `dots` | 0 | 652 | 664 | 432 |
+| `animate_duration_ms` | 0 | 24 | 38 | 16 |
+| Each further icon menu | 80 to 88 | 124 | 144 | 84 |
+| First page dots, on their own | 48 | 1592 | 1870 | 1048 |
+
+Icons and fonts are extra. Of the RAM, 68 bytes are the menu, or 28 the dots, and the
+rest is the binding. For comparison, a first list takes 1960 to
+3352 bytes of flash. Measured on 2027-01-01 with runtime and CLI 1.3.0.
+
+## Charts
+
+A [`<u8g2gl_chart>`](elements/u8g2gl_chart.md) draws a
+[series](project-files.md#subjects-int-string-bool-time-enum-and-series), the list
+of readings your sketch adds to. `type` says how:
+
+| `type` | Draws | Good for |
+|---|---|---|
+| `line` | The newest reading at the right, the oldest at the left | A day of temperatures |
+| `bar` | One bar for each place in the series, standing on zero | An equalizer, rain for each day |
+| `trace` | A line that stays still, where each new reading overwrites the oldest, with a small gap ahead of it | A heartbeat, a sensor read many times a second |
+
+This one shows a day of temperatures, a reading every 15 minutes, above an
+equalizer with 16 bands. `outside` counts in tenths of a degree, so 205 is 20.5:
+
+<!-- check: view -->
+```xml
+<u8g2gl_chart name="day" x="0" y="0" width="128" height="40" type="line" scale="auto"
+              show_range="true" decimals="1" font="u8g2_font_4x6_tr" bind_series="outside" />
+<u8g2gl_chart name="music" x="0" y="42" width="128" height="22" type="bar" max_value="255"
+              peaks="true" bind_series="bands" />
+```
+
+```cpp
+ui_add_outside(205);         // every 15 minutes
+ui_set_bands(levels, 16);    // many times a second, from a uint8_t levels[16]
+```
+
+**A line takes a series of any length.** When it has more readings than the chart
+has columns, several share one, which is drawn from the lowest to the highest, so
+a single spike still shows. With fewer, they are joined. A missing reading,
+`U8G2GL_NO_READING`, leaves a gap. Bars need a pixel each, so keep their series
+shorter than the chart is wide.
+
+**The scale** is `min_value` to `max_value`, 0 to 100 when left out. A reading off
+the scale is drawn at its edge. With `scale="auto"` the chart finds the nearest round
+numbers that hold every reading, steps of 1, 2 or 5 times a power of ten, so it
+changes only now and then. `smallest_range` stops small changes in a steady
+reading from filling the chart. Write it in the series's own units: 20 is two
+degrees here.
+
+**`show_range`** writes the top and bottom of the scale at the left, which takes
+about 18 columns with a 4x6 font. **`grid_lines`** adds dotted lines across.
+
+**Two lines on one chart:** put two charts in the same place, with the same fixed
+scale, each on its own series.
+
+**A trace is as smooth as the display is fast.** Every new reading sends the whole
+display again, so add several readings at a time if yours come faster than that.
+
+### What a chart costs
+
+Bytes added to a program that already has the series:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First chart, `line` or `trace` | 64 to 72 | 2384 | 2914 | 1852 |
+| First chart, `bar` | 64 to 72 | 1712 | 2122 | 1236 |
+| `bar` beside a `line` or `trace` | 0 | 344 | 474 | 288 |
+| `scale="auto"` | 0 | 332 | 436 | 300 |
+| `show_range="true"`, without its font | 0 | 805 | 857 | 517 |
+| `peaks="true"` | 8, and 1 for each bar | 944 | 1092 | 708 |
+| Each further chart | 64 to 80 | 60 | 146 | 84 |
+
+Each part is in your firmware only if some chart uses it. Of the RAM, 48 bytes are the
+chart (56 with peak marks) and the rest is its binding. The [series](optional-features.md#series)
+adds its own. Measured on 2027-01-01 as
+[the optional features were](optional-features.md#what-each-one-costs), with runtime
+and CLI 1.3.0.
+
+## Battery and signal
+
+The icons of a status bar. Bind each to a number and do no arithmetic for it:
+
+<!-- check: view -->
+```xml
+<u8g2gl_signal name="wifi" x="93" y="0" width="12" height="9" type="wifi" bind_value="wifi_strength" />
+<u8g2gl_battery name="battery" x="111" y="0" width="16" height="9"
+                bind_value="battery_percent" bind_charging="plugged_in" />
+```
+
+```cpp
+ui_set_wifi_strength(WiFi.RSSI());
+ui_set_battery_percent(percent);              // -1 when you cannot tell
+ui_set_plugged_in(digitalRead(USB_PIN));
+```
+
+**A [`<u8g2gl_signal>`](elements/u8g2gl_signal.md)** has four steps. `type="wifi"` is a
+dot with up to three arcs, and `type="bars"` is four bars, for a mobile network.
+`min_value` lights the first step and `max_value` all four. The defaults, -90 and
+-50, suit Wi-Fi. For a modem that reports 0 to 4 bars write `min_value="1"
+max_value="4"`; for one that reports 0 to 31, `min_value="2" max_value="20"` is a
+start.
+
+**A cross means not known.** `WiFi.RSSI()` gives 0 while there is no connection, so
+when the whole range is below zero, 0 and above show the cross. For any range,
+`U8G2GL_NO_READING` does.
+
+**A bound signal does not flicker.** It changes step only when the strength is a
+quarter of a step past the line. `set_value()` from C++ shows exactly what it is
+given, so bind it if your readings wander.
+
+**A [`<u8g2gl_battery>`](elements/u8g2gl_battery.md)** fills pixel by pixel from 0 to
+100. At `low_value` and below, 20 unless you say otherwise, it shows an exclamation
+mark; while charging, a bolt; below 0, a question mark. Start its subject at `-1`, or
+it looks empty until the first reading. `orientation="vertical"` stands it up.
+
+**The percentage is yours to work out,** because it depends on the battery. For one
+lithium cell this is rough, but a start:
+
+```cpp
+int percent = constrain(map(millivolts, 3300, 4200, 0, 100), 0, 100);
+```
+
+**Sizes:** from 16x9 for a battery, 12x9 for `wifi` and 12x8 for `bars`. Smaller ones
+work, but some levels look the same.
+
+### What they cost
+
+Bytes added to a program that already has the subjects:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First battery | 48 | 2276 | 2618 | 1596 |
+| `bind_charging` | 16 to 24 | 212 | 218 | 88 |
+| Each further battery | 48 | 52 | 104 | 60 |
+| First signal, `wifi` | 56 to 64 | 2008 | 2498 | 1472 |
+| First signal, `bars` | 56 to 64 | 1692 | 2200 | 1176 |
+| `wifi` beside `bars` | 0 | 516 | 558 | 416 |
+| Each further signal | 48 to 56 | 64 to 72 | 128 to 130 | 68 |
+
+Each kind of signal is in your firmware only if some element uses it. Measured on
+2027-01-01 with runtime and CLI 1.3.0.
+
+## Showing that something is happening
+
+A [`<u8g2gl_spinner>`](elements/u8g2gl_spinner.md) turns when there is no percentage to
+show. Hide it with a [condition](#conditions) until it is wanted:
+
+<!-- check: view -->
+```xml
+<u8g2gl_spinner name="waiting" x="56" y="24" width="16" height="16" type="dots">
+    <bind_flag_if_eq subject="busy" ref_value="false" flag="hidden" />
+</u8g2gl_spinner>
+```
+
+```cpp
+ui_set_busy(true);   // it appears and turns
+ui_set_busy(false);  // it goes
+```
+
+**It turns only while your sketch calls `ui_handler()`.** During one long call, such as a
+download that doesn't return until it is done, it stands still. Do the job in parts and
+[keep drawing between them](customising-with-cpp.md#keep-drawing-during-a-long-job).
+
+**Two looks.** `type="dots"` is a ring of eight dots, the largest leading. `type="arc"` is
+three quarters of a ring. Either fills the shorter side of its box. Make it at least 9
+pixels; below 8 it draws nothing.
+
+**Each step sends the whole display.** A turn is eight steps, so at the default
+`turn_duration_ms` of 1000 that is 8 frames a second. Steps come from the clock: a slow
+loop skips some, and the spinner doesn't slow down. It costs no frames while it is hidden,
+inside something hidden, or outside its container.
+
+Bytes added to a program that has a label and a button:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First spinner, `dots` | 32 | 1008 | 1242 | 748 |
+| First spinner, `arc` | 32 | 980 | 1126 | 668 |
+| Each further one | 32 | 80 | 100 | 60 |
+| The other kind as well | 32 | 416 | 456 | 280 |
+
+Each kind is in your firmware only if some element uses it. Measured on 2027-01-02 with
+runtime and CLI 1.3.0.
+
 ## Events
 
 An event is a child of a class-backed element that does something on a trigger
@@ -851,6 +1095,23 @@ void on_wifi(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 One function may serve several elements and triggers; the arguments say which.
 A missing definition is a link error naming it. The name is a C identifier, not
 a C++ keyword, and not starting `u8g2gl_` (`U8G2GL_INVALID_CALLBACK`).
+
+**A screen's own functions.** `on_open` and `on_close` on `<screen>` name
+functions your application defines, which `ui.hpp` declares as
+`void start_scan(u8g2gl_screen& screen);`. In the designer they are **When it
+opens** and **When it closes**, shown with nothing selected. Schema 1.2.
+
+- `on_open` runs each time the screen becomes the one shown, before it is first
+  drawn: the first screen from `setup()`, a load, and coming back.
+- `on_close` runs as another screen is about to replace it. No screen is active
+  while it runs.
+- Neither may wait: the old picture stays until it returns.
+- Loading the screen already shown calls neither.
+- A change of screen inside `on_open` takes effect, as in a redirect. Use
+  `u8g2gl_set_active_screen()` for it, since `u8g2gl_screen_load()` remembers the
+  screen it leaves. In `on_close`, the change already under way wins.
+- One function may serve several screens, and both moments. It cannot also be an
+  `<event_cb>`'s, which takes other arguments (`U8G2GL_INVALID_CALLBACK`).
 
 Two screens: `settings` goes back, and `home` opens `settings` on a press and
 calls `on_reset` on a long press.
