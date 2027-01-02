@@ -42,7 +42,8 @@
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
  * - WidgetDataField: One `<field>` of a `<data>` row
  * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
- * - ClassVariant: A `<variant>` — a second class a framework element compiles to
+ * - ClassVariant: A second class a framework element compiles to
+ * - VariantCondition: A `<variant>` — what makes an instance need that class
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
  * - exactImageProp(): The prop naming the image an element's box must match
@@ -95,19 +96,25 @@ export interface WidgetManifest {
 }
 
 /**
- * A `<variant>` of a framework element: a class derived from the element's own,
- * which an instance compiles to when `when` has one of `values` ([D-19]), or,
- * when none are named, any value but its default: a button's `shadow`. Its
- * header sits beside the manifest, as every framework class's does ([D-23]).
+ * A class derived from a framework element's own, which an instance compiles to
+ * when it needs what the class adds ([D-19]). Its header sits beside the
+ * manifest, as every framework class's does ([D-23]). Each `<variant>` of the
+ * manifest is one condition; those naming one class are gathered here.
  */
 export interface ClassVariant {
   /** The C++ class, e.g. `u8g2gl_scroll_label`. */
   readonly className: string;
-  /** The prop that chooses it, e.g. `long_mode`: an enum when `values` names some. */
+  /** Everything an instance may ask of it; an instance needs a class that has all it asks. */
+  readonly conditions: readonly VariantCondition[];
+}
+
+/** One `<variant>`: a prop that asks for the class, and what it then may set. */
+export interface VariantCondition {
+  /** The prop that asks, e.g. `long_mode`: an enum when `values` names some. */
   readonly when: string;
-  /** The values of that prop only this class has. Empty: every value but the default. */
+  /** The values that do, e.g. `scroll`. Empty: every value but the default, as a button's `shadow`. */
   readonly values: readonly string[];
-  /** The props whose setters only this class has. */
+  /** The props whose setters come with it. */
   readonly props: readonly string[];
 }
 
@@ -165,6 +172,12 @@ export interface ApiBlock {
    * inherited through `extends`, because an extending widget has the setter too.
    */
   readonly range?: RangeDef;
+  /**
+   * The props that are settled in the design and make up one constant in flash
+   * (`<constant>`), set by one call. A framework manifest's only, and inherited
+   * through `extends`, both as `range` is.
+   */
+  readonly constant?: ConstantDef;
   /**
    * What makes the element a choice between several things (`<choice>`): the
    * prop whose value may be an enum subject's name, and where its options come
@@ -335,6 +348,18 @@ export interface PropDef {
    */
   readonly since?: string;
   /**
+   * On an enum prop: the values a later schema version added, each with that
+   * version (`values_since="wrap:1.1"`), held to the project as `since` is. A
+   * framework manifest's only.
+   */
+  readonly valuesSince?: Readonly<Record<string, string>>;
+  /**
+   * On a string prop: the other prop, and its value, under which the text may
+   * have more than one line (`multiline="long_mode:wrap"`), so the designer's
+   * field takes line breaks. A framework manifest's only.
+   */
+  readonly multiline?: { readonly when: string; readonly value: string };
+  /**
    * On a string prop: the value is a format with one `%d`, for the element's
    * own number, and this names the prop that says how many digits follow its
    * point (`number_format="decimals"`). A framework manifest's only.
@@ -381,6 +406,26 @@ export interface RangeDef {
   readonly step?: string;
   /** The prop that says where in the range the element starts. */
   readonly value?: string;
+}
+
+/**
+ * Settings that do not change while the sketch runs (`<constant>`), kept in
+ * flash as one struct and not in the object. They share one setter, which takes
+ * the constant `<type>_of<draw, …>::value`, so equal ones are one constant.
+ */
+export interface ConstantDef {
+  /** The setter, e.g. `set_dial`, which each of the props names too. */
+  readonly setter: string;
+  /** The C++ struct, e.g. `u8g2gl_dial`. */
+  readonly type: string;
+  /**
+   * The enum prop whose value is spelled as the function that draws it, the
+   * struct's `draw`. The object draws nothing without one, and naming it in the
+   * constant is what links it, so the call is made even when nothing is written.
+   */
+  readonly draw: string;
+  /** The other props, in the template's order. Each is the member it is named for. */
+  readonly props: readonly string[];
 }
 
 /**

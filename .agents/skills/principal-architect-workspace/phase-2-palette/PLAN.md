@@ -17,7 +17,7 @@ and the owner says so.
 | 2 | [2.4 Checkbox, and adjusting](2.4-checkbox-adjusting/PROJECT.md) | Every control that follows is adjusted by its rules | 2.1 |
 | 3 | [2.5 Slider and stepper](2.5-slider-stepper/PROJECT.md) | First real use of adjusting. Builds the range that 2.8 shares | 2.4 |
 | 4 | [2.6 Choosing from a list](2.6-choosing/PROJECT.md) | Proves adjusting with a choice as well as a number | 2.4, 2.5 |
-| 5 | [2.8 Progress arc, gauge, bar range](2.8-progress-arc-gauge/PROJECT.md) | Uses the range from 2.5 | 2.1, 2.5 |
+| 5 | [2.8 Gauge, bar range](2.8-progress-arc-gauge/PROJECT.md) | Uses the range from 2.5 | 2.1, 2.5 |
 | 6 | [2.2 Turned and double-size text](2.2-turned-text/PROJECT.md) | Changes the label. Best done after phase 1 has settled the canvas | 2.1 |
 | 7 | [2.7 Multi-line text](2.7-wrapped-text/PROJECT.md) | Changes the same label code as 2.2 | 2.2 |
 | 8 | [2.3 Polygon](2.3-polygon/PROJECT.md) | Largest canvas change, so it gains most from waiting for phase 1 | 2.1 |
@@ -89,7 +89,7 @@ gains RAM without using something new.
 | Slider / number stepper | 36 / 40 | 700 to 1000 each | switch, progress bar |
 | Radio / selector / list | 36 / 32 / 40 | 600 / 700 / 1200 | switch, button, log |
 | Wrapped label | 4 more than a label | 500 to 800 | label is 1199 |
-| Progress arc / gauge | 36 / 40 | 600 / 900, plus the arc drawing | progress bar is 1147 |
+| Gauge, any of its three styles | 36 | see [2.8](2.8-progress-arc-gauge/PROJECT.md) | progress bar is 1147 |
 
 Any control bound to a value also takes the usual 20-byte binding. Compared sizes
 are object files compiled for ESP32 with `-Os`, before linking. Each project
@@ -174,3 +174,5 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-31 | Owner: start 2.6. Built; pull request into `phase-2` |
 | 2027-01-01 | Owner merged 2.6, and asked to test what is built so far on the board, with an Arduino build |
 | 2027-01-01 | Owner ran all five board test sketches from the Arduino IDE: all worked perfectly |
+| 2027-01-01 | Owner merged 2.8 and the selector warning into `next`, and gave the go-ahead for 2.2, 2.7 and 2.3. 2.2 built; pull request into `next` |
+| 2027-01-01 | Owner merged 2.2 into `next`. 2.7 built; pull request into `next` |

@@ -44,6 +44,14 @@ test('so does an element that schema 1.1 added', () => {
   expect(after([{ start: at, end: at, text: checkbox }])).toBe(project('1.1'));
 });
 
+test('so does a value schema 1.1 added to an older attribute, and its other values do not', () => {
+  const screen = SCREEN.replace('<u8g2gl_box name="a"', '<u8g2gl_label name="a" font="u8g2_font_6x10_tr"');
+  const raised = (mode: string): string =>
+    applyEdits(project('1.0'), schemaRaise(FILE, screen, attributeEdits(screen, FILE, ['a'], 'long_mode', mode), project('1.0'), manifests));
+  expect(raised('wrap')).toBe(project('1.1'));
+  expect(raised('scroll')).toBe(project('1.0'));
+});
+
 test('an attribute schema 1.0 has does not, nor the new word in a text', () => {
   expect(after(attributeEdits(SCREEN, FILE, ['a'], 'x', '5'))).toBe(project('1.0'));
   const at = SCREEN.indexOf('  </view>');

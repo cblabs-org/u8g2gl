@@ -24,7 +24,7 @@ const TEXT = `${AT} font="u8g2_font_6x10_tr"`;
 
 /** What is said of a view, each as "severity CODE offending". */
 function said(view: string, widgets: readonly string[] = [], globals = FONT): string[] {
-  return checkSmall({ view, widgets, globals }).map((d) => `${d.severity} ${d.code.replace('U8G2GL_', '')} ${d.offendingText ?? ''}`);
+  return checkSmall({ schema: '1.1', view, widgets, globals }).map((d) => `${d.severity} ${d.code.replace('U8G2GL_', '')} ${d.offendingText ?? ''}`);
 }
 
 describe('an attribute with no effect on its element', () => {
@@ -37,6 +37,8 @@ describe('an attribute with no effect on its element', () => {
     ['invert on a log', `<u8g2gl_log ${TEXT.replace('6x10_tr', '5x7_mf')} invert="true" />`, 'invert'],
     ['a style override', `<u8g2gl_label ${TEXT} style_padding="2" />`, 'style_padding'],
     ['a scroll speed on a label that clips', `<u8g2gl_label ${TEXT} scroll_px_per_sec="40" />`, 'scroll_px_per_sec'],
+    ['line spacing on a label that scrolls', `<u8g2gl_label ${TEXT} long_mode="scroll" line_spacing="2" />`, 'line_spacing'],
+    ['a scroll speed on a turned label that clips', `<u8g2gl_label ${TEXT} rotation="90" scroll_px_per_sec="40" />`, 'scroll_px_per_sec'],
     ['a scroll delay under dots', `<u8g2gl_label ${TEXT} long_mode="dots" initial_delay_ms="9" />`, 'initial_delay_ms'],
   ])('%s is a warning', (_, view, attribute) => {
     const fonts = '<fonts><builtin name="u8g2_font_6x10_tr" /><builtin name="u8g2_font_5x7_mf" /></fonts>';
@@ -54,6 +56,7 @@ describe('an attribute with no effect on its element', () => {
     ['padding on a button', `<u8g2gl_button ${TEXT} align="left" padding="2" />`],
     ['a border on a label', `<u8g2gl_label ${TEXT} border="1" radius="2" />`],
     ['a scroll speed on a scrolling label', `<u8g2gl_label ${TEXT} long_mode="scroll" scroll_px_per_sec="40" />`],
+    ['a level rotation at the font\'s own size', `<u8g2gl_label ${TEXT} rotation="0" scale="1" />`],
     ['a style that sets a property its element does not use', `<u8g2gl_label ${TEXT} style="roomy" />`],
   ])('%s is not', (_, view) => {
     expect(said(view, [], `${FONT}<styles><style name="roomy" padding="2" /></styles>`)).toEqual([]);

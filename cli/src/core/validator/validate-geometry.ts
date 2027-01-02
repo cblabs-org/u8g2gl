@@ -864,8 +864,10 @@ function checkArcSweep(element: ResolvedElement, context: ResolverContext, emit:
   }
 
   // --- Step 2: A literal thickness from 1 to the radius ---
+  // One with bounds of its own in the manifest, as a gauge's is, where 0 follows
+  // the dial's size, is held to those with every other number.
   const width = literal(ARC_SWEEP_ATTRIBUTES.width);
-  if (width === undefined) {
+  if (width === undefined || props.find((prop) => prop.name === ARC_SWEEP_ATTRIBUTES.width)?.min !== undefined) {
     return;
   }
   const radius = element.extras.find((extra) => extra.attribute === 'radius')?.coordinate;
@@ -1100,7 +1102,7 @@ function checkElements(
     checkImageSize(element, context, rules.images, emit);
     for (const diagnostic of [
       ...rangeDiagnostics(element, manifest, rules.styles(element), describeNode(element.node)),
-      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, describeNode(element.node))),
+      ...(rules.subjects === undefined ? [] : choiceDiagnostics(element, manifest, rules.subjects, rules.styles(element), describeNode(element.node))),
     ]) {
       emit(element.node, diagnostic);
     }

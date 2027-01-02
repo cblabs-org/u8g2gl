@@ -430,7 +430,7 @@
     },
     {
       "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-      "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
+      "sha256": "867dfec1b2fe7d96b49e5eca6b4e353d9aae8fa3c959748de19ce6fbf2afb6d8",
       "diagnostics": []
     },
     {
@@ -440,7 +440,7 @@
     },
     {
       "file": "src/widgets/label/u8g2gl_label.xml",
-      "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
+      "sha256": "a33d8f8282cc566e805ac07a219c44e80877ce4098d881ebbb9a82a22ac39a9f",
       "diagnostics": []
     },
     {
@@ -460,7 +460,7 @@
     },
     {
       "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-      "sha256": "7411c45940a19bfa270a2d305ef7cb95383c23e0ce3f6f6eb19d1470b44fdaa6",
+      "sha256": "c518f54674541dd1f12e157bc863e202dccf37f212a0acf9001bf68371666843",
       "diagnostics": []
     },
     {

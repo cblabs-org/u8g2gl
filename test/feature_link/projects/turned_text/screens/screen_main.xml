@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="side" x="0" y="0" width="12" height="60" font="u8g2_font_6x10_tr" text="Side" rotation="270" />
+    </view>
+</screen>

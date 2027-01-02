@@ -6,7 +6,7 @@
  * File: src/core/validator/choice-rules.ts
  * Purpose: Holds an element that makes a choice (its manifest's `<choice>`) to
  *          one that can be made: something to choose from, from one place, and
- *          a value among it.
+ *          a value among it, with room to show it.
  * Description: Judges resolved values, so an expression or a `$prop` is judged
  *              by what it comes to, and an enum's names are already numbers and
  *              options (resolver/expand.ts). Names no element: the manifest
@@ -21,6 +21,8 @@ import type { ResolvedElement } from '../resolver/index.js';
 import { boundEnum, OPTION_MAX_BYTES, splitOptions } from '../schema/choice-options.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SubjectDecl } from '../schema/globals.js';
+import { tooWideForArrows } from './beside-arrows.js';
+import type { StyleScope } from './validate-widget-props.js';
 
 /**
  * @brief Everything wrong with one element's choice.
@@ -28,6 +30,7 @@ import type { SubjectDecl } from '../schema/globals.js';
  * @param element  The resolved element.
  * @param manifest Its effective manifest.
  * @param subjects The project's subjects.
+ * @param styles   The named styles in scope, which may give its font.
  * @param name     Prose naming the element, for messages.
  * @return The diagnostics; none for an element that makes no choice.
  */
@@ -35,6 +38,7 @@ export function choiceDiagnostics(
   element: ResolvedElement,
   manifest: EffectiveManifest | undefined,
   subjects: readonly SubjectDecl[],
+  styles: StyleScope,
   name: string,
 ): Diagnostic[] {
   const choice = manifest?.api.choice;
@@ -147,6 +151,21 @@ export function choiceDiagnostics(
       'error',
       choice.value,
       `'${choice.value}' on ${name} is ${value}, but it has ${count} ${rows > 0 ? 'rows' : 'options'}, counted from 0.`,
+    );
+  }
+
+  // --- Step 6: The widest option, in the element's box ---
+  // A choice that takes no rows shows one option at a time, between arrows.
+  // One option alone has nothing beside it, and one that would be cut has to be
+  // shortened first, so neither is judged.
+  const wide = choice.rows === undefined && options.length > 1 && long === undefined ? tooWideForArrows(element, styles, options) : undefined;
+  if (wide !== undefined) {
+    report(
+      DIAGNOSTIC_CODES.OPTION_TOO_WIDE,
+      'warning',
+      'width',
+      `${name} is ${wide.width} pixels wide, but '${wide.text}' and the arrows beside it need at least ${wide.needed} in ` +
+        `${wide.font}. Make it wider, shorten the option, or use a narrower font.`,
     );
   }
   return diagnostics;

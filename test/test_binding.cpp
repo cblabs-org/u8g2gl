@@ -38,6 +38,8 @@
 #include "widgets/list/u8g2gl_list.h"
 #include "widgets/radio/u8g2gl_radio.h"
 #include "widgets/selector/u8g2gl_selector.h"
+#include "widgets/gauge/u8g2gl_gauge.h"
+#include "widgets/progress_bar/u8g2gl_range_bar.h"
 #include "widgets/slider/u8g2gl_slider.h"
 #include "widgets/spinbox/u8g2gl_spinbox.h"
 #include "widgets/switch/u8g2gl_switch.h"
@@ -264,6 +266,13 @@ TEST(BindingInvariant, SliderAndSpinboxBindValue) {
         [](u8g2gl_slider& o, int_subject& s) { return o.bind_value(&s); });
     expect_one_slot_one_observer<u8g2gl_spinbox, int_subject>(
         [](u8g2gl_spinbox& o, int_subject& s) { return o.bind_value(&s); });
+}
+
+TEST(BindingInvariant, GaugeAndRangeBarBindValue) {
+    expect_one_slot_one_observer<u8g2gl_gauge, int_subject>(
+        [](u8g2gl_gauge& o, int_subject& s) { return o.bind_value(&s); });
+    expect_one_slot_one_observer<u8g2gl_range_bar, int_subject>(
+        [](u8g2gl_range_bar& o, int_subject& s) { return o.bind_value(&s); });
 }
 
 TEST(BindingInvariant, NullSubjectConsumesNothing) {

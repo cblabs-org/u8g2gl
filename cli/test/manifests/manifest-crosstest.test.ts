@@ -221,23 +221,63 @@ describe('Widget Manifests', () => {
 
         // The class choice is only as good as this declaration: a scrolling
         // value it omitted would put a mode on a class that cannot compile it.
-        it('every <variant> names a class derived from the element, a prop with its values, and exactly the props it alone sets', () => {
+        it('every <variant> names a class derived from the element, props with their values, and exactly the props it adds, and the last has them all', () => {
           const own = new Set([...manifest.chain, runtimeBase(tag) ?? tag].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
+          const conditions = new Map<string, string>();
           for (const variant of manifest.declared.api.variants ?? []) {
-            const header = headerFor(variant.className) ?? '';
-            expect(header).toMatch(new RegExp(`class ${variant.className}[^{;]*: public ${tag}\\b`));
-            const chooser = manifest.api.props.find((p) => p.name === variant.when);
-            expect(chooser?.default).toBeDefined();
-            if (variant.values.length > 0) {
-              const values = (chooser?.values ?? '').split(',');
-              expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
-              expect(variant.values).not.toContain(chooser?.default);
+            // --- Step 1: Derived from the element, perhaps through another of its classes ---
+            const methods = new Set(own);
+            for (let cls: string = variant.className; cls !== tag; ) {
+              const header = headerFor(cls) ?? '';
+              for (const method of publicMethodsOf(header, cls) ?? []) methods.add(method.name);
+              const named = new RegExp(`class ${cls}[^{;]*: public (\\w+)`).exec(header)?.[1];
+              // A base the editor widens is an alias, whose last meaning is the firmware's.
+              const base = [...header.matchAll(new RegExp(`using ${named} = (\\w+);`, 'g'))].at(-1)?.[1] ?? named;
+              expect(base, variant.className).toBeDefined();
+              cls = base ?? tag;
             }
+            // --- Step 2: Each condition, the same wherever it is repeated ---
+            for (const condition of variant.conditions) {
+              const chooser = manifest.api.props.find((p) => p.name === condition.when);
+              expect(chooser?.default).toBeDefined();
+              const known = (chooser?.values ?? '').split(',');
+              expect(condition.values.filter((value) => !known.includes(value))).toEqual([]);
+              expect(condition.values).not.toContain(chooser?.default);
+              // A value belongs to one condition, so an instance asks for one thing.
+              for (const value of condition.values) {
+                const all = condition.values.join();
+                expect(conditions.get(`${condition.when}=${value}`) ?? all).toBe(all);
+                conditions.set(`${condition.when}=${value}`, all);
+              }
+              if (condition.values.length === 0) conditions.set(condition.when, '');
+            }
+            // --- Step 3: Exactly the props whose setters it adds ---
             const added = manifest.api.props
-              .filter((p) => p.setter !== undefined && stylePropertyOf(p) === undefined && !own.has(p.setter))
+              .filter((p) => p.setter !== undefined && stylePropertyOf(p) === undefined && !own.has(p.setter) && methods.has(p.setter))
               .map((p) => p.name);
-            expect(variant.props).toEqual(added);
+            expect([...new Set(variant.conditions.flatMap((condition) => condition.props))].sort()).toEqual(added.sort());
           }
+          // --- Step 4: The last answers every prop that asks ---
+          // That the editor's is each of the other classes is for the compiler:
+          // test_label_fixture_editor.cpp.
+          const whens = new Set((manifest.declared.api.variants ?? []).flatMap((variant) => variant.conditions.map(({ when }) => when)));
+          const widest = manifest.declared.api.variants?.at(-1);
+          expect((widest?.conditions ?? []).map(({ when }) => when).sort()).toEqual([...whens].sort());
+        });
+
+        // The generator leaves off trailing settings at the manifest's defaults,
+        // so the template's own have to be the same, in the same order.
+        it('a <constant> names a struct of its props in order, whose template has their defaults', () => {
+          const constant = manifest.declared.api.constant;
+          if (constant === undefined) return;
+          const header = headerFor(tag) ?? '';
+          const members = new RegExp(`struct ${constant.type} \\{([^}]*)\\}`).exec(header)?.[1] ?? '';
+          expect([...members.matchAll(/^\s*\w+ (\w+);/gm)].map((match) => match[1])).toEqual(['draw', ...constant.props]);
+          const template = new RegExp(`template <([^>]*)>\\s*struct ${constant.type}_of`).exec(header)?.[1] ?? '';
+          const defaults = constant.props.map((name) => manifest.api.props.find((prop) => prop.name === name)?.default);
+          expect([...template.matchAll(/= (\w+)/g)].map((match) => match[1])).toEqual(defaults);
+          const styles = manifest.api.props.find((prop) => prop.name === constant.draw);
+          for (const value of styles?.values?.split(',') ?? []) expect(header).toContain(`void ${styles!.emit!.replace('{VALUE}', value)}(U8G2& display`);
         });
 
         // A drawing element has no class ([D-18]), so its bindings cannot name

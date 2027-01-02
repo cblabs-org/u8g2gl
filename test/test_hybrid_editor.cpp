@@ -100,8 +100,8 @@ TEST(HybridEditor, ASetterPropIsCalledBeforeOnViewReadyAndSetByNameReachesTheCla
     const u8g2gl_editor_class* cls = u8g2gl_editor_find_class(ui_editor_registry(), "wd_meter");
     ASSERT_NE(cls, nullptr);
     u8g2gl_style look;  // unused: limit is the class's own property, not a style's
-    u8g2gl_range range{};
-    EXPECT_TRUE(u8g2gl_editor_set_property(*cls, host.object(kLeft), look, range, "limit", u8g2gl_editor_int(20)));
+    u8g2gl_editor_constants constants{};
+    EXPECT_TRUE(u8g2gl_editor_set_property(*cls, host.object(kLeft), look, constants, "limit", u8g2gl_editor_int(20)));
     EXPECT_EQ(meter(host, kLeft)->get_limit(), 20);
     host.teardown();
 }

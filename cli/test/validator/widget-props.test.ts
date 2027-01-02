@@ -362,12 +362,12 @@ describe('validateWidgetProps', () => {
         screens: [
           screenWith({
             tag: 'u8g2gl_label',
-            attributes: { name: 'lbl', font: 'small_9', long_mode: 'wrap' },
+            attributes: { name: 'lbl', font: 'small_9', long_mode: 'fold' },
           }),
         ],
       });
       const invalidEnum = diagnostics.find((d) => d.code === DIAGNOSTIC_CODES.INVALID_ENUM_VALUE);
-      expect(invalidEnum?.offendingText).toBe('wrap');
+      expect(invalidEnum?.offendingText).toBe('fold');
     });
 
     it('enforces a required prop inherited from the parent', () => {

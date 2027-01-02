@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 081aaab38b295446-44d
+// fingerprint: dc71a8a612f3816a-44d
 
 #include "ui.hpp"
 
@@ -12,8 +12,8 @@
 // wifi_enabled: 3 observers; 3 object bindings; no frame-dirty observer.
 u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled(false);
 
-// level: 3 observers; 3 object bindings; no frame-dirty observer.
-u8g2gl_subject_int_n<3> ui_subject_level(0);
+// level: 7 observers; 7 object bindings; no frame-dirty observer.
+u8g2gl_subject_int_n<7> ui_subject_level(0);
 
 // fan: 3 observers; 3 object bindings; no frame-dirty observer.
 u8g2gl_subject_int_n<3> ui_subject_fan(UI_FAN_AUTO);

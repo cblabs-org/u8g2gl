@@ -1,9 +1,9 @@
 # 2.2: turned and double-size text
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. Look again after phase 1's project 1.2.
+**Status: MERGED into `next`, 2027-01-01. Board test to do.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.2 of [phase 2](../PLAN.md).
-**Branch:** `project/2.2-turned-text`, one pull request into `phase-2`, merge commit.
-**Ships:** in CLI and runtime 1.2.0.
+**Branch:** `project/2.2-turned-text`, one pull request into `next`, merge commit.
+**Ships:** in CLI and runtime 1.2.1.
 
 ## What someone will be able to do
 
@@ -36,9 +36,12 @@ Both together work, and so do alignment, dots and scrolling.
 3. **Overflow, dots and scrolling work along the text**, by the same rules as now.
 4. **Only turned or enlarged labels pay.** They compile to their own class, one for
    still text and one for scrolling. Plain labels keep their code and 36 bytes.
-5. **Turning at normal size uses U8g2. Double size uses ours**, at any angle.
-6. **If rotation is compiled out, the build stops** with a message naming
-   `U8G2_WITHOUT_FONT_ROTATION` and the element. It never draws text unturned.
+5. **Changed when built: one routine does both.** U8g2 sends each horizontal line it
+   draws through a callback. While turned text is drawn, `u8g2gl_turn_scope` stands in
+   for that callback, and turns, doubles and clips each line. So the font reading,
+   modes and colours are all U8g2's own, and nothing undeclared is used.
+6. **No longer needed.** U8g2's own text rotation is not used, so a firmware that
+   compiles it out with `U8G2_WITHOUT_FONT_ROTATION` still draws turned text.
 7. **Fixed in the design**, not bindable, in 1.2.
 8. **Buttons, clocks and logs are not included.** A button's caption stays level.
 
@@ -72,11 +75,28 @@ other angle, any other scale, images, other text elements.
 
 ## Risks
 
-- **U8g2's undeclared functions could change.** They are in 2.36.18. A test against
-  the pinned version catches it; if they went, the fallback is our own reader.
-- **The editor always uses the scrolling class** so any mode can be set live. It now
-  needs one class that can do everything, or to rebuild the element on a change. WO3
-  settles which.
+- **U8g2's callback table could change shape.** It is declared in `u8g2.h`, and the
+  tests draw with the pinned version.
+- **The editor always used the scrolling class** so any mode could be set live.
+  Settled: it now uses the turned scrolling label, which can do everything.
+
+## As built
+
+| ESP32, ESP32-C3, RP2040 | Flash | RAM |
+|---|---|---|
+| First turned or enlarged label | 1924, 1772, 1528 | 4 each |
+| First turned or enlarged glyph | 1412, 1408, 1204 | 0 |
+| A plain label | 0 (ESP32-S3) | 0 |
+| A design with a scrolling label, none turned | 72 (ESP32-S3) | 0 |
+| A design with a level glyph, none turned | 84 (ESP32-S3) | 0 |
+
+- **Tests:** turned text is the level text's pixels turned, at every alignment and
+  overflow mode. Double size is each font pixel as four, at all four angles, in ten
+  fonts including an icon font. Cut by its box, its container and the display.
+- **Double size is placed and scrolled to the screen pixel**, not to the doubled one.
+- **WO4's text editing does not apply:** the canvas edits no text in place.
+- **Not combinable with 2.7's `wrap`** in this version.
+- **Not done:** the [board test](board-test/README.md).
 
 ## Decisions for the owner
 
@@ -88,3 +108,4 @@ other angle, any other scale, images, other text elements.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2027-01-01 | Built under the owner's go-ahead for the rest of the phase. Rulings 5 and 6 changed, as written there |

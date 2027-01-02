@@ -55,6 +55,7 @@ import {
   type ApiBlock,
   type BindDef,
   type ClassVariant,
+  type VariantCondition,
   type ElementArgDef,
   type ElementDef,
   type EventDef,
@@ -63,6 +64,7 @@ import {
   type PropDef,
   type PropType,
   type ChoiceDef,
+  type ConstantDef,
   type RangeDef,
   type WidgetBuffer,
   type WidgetData,
@@ -158,8 +160,9 @@ export function parseWidgetManifest(
   const events: EventDef[] = [];
   const data: WidgetData[] = [];
   const buffers: WidgetBuffer[] = [];
-  const variants: ClassVariant[] = [];
+  const conditions = new Map<string, VariantCondition[]>();
   let range: RangeDef | undefined;
+  let constant: ConstantDef | undefined;
   let choice: ChoiceDef | undefined;
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
@@ -195,6 +198,8 @@ export function parseWidgetManifest(
         const max = getAttributeValue(child, 'max');
         const fixedWidth = getBooleanAttribute(child, 'fixed_width', filename, diagnostics);
         const exactSize = getBooleanAttribute(child, 'exact_size', filename, diagnostics);
+        const multiline = getAttributeValue(child, 'multiline')?.split(':');
+        const valuesSince = versionsOf(getAttributeValue(child, 'values_since'));
 
         props.push({
           name: propName,
@@ -216,6 +221,8 @@ export function parseWidgetManifest(
                 ...withValue('overlaps', getAttributeValue(child, 'overlaps')),
                 ...withValue('since', getAttributeValue(child, 'since')),
                 ...withValue('numberFormat', getAttributeValue(child, 'number_format')),
+                ...(valuesSince === undefined ? {} : { valuesSince }),
+                ...(multiline === undefined ? {} : { multiline: { when: multiline[0] ?? '', value: multiline[1] ?? '' } }),
               }
             : {}),
           loc: child.loc,
@@ -304,15 +311,19 @@ export function parseWidgetManifest(
       } else if (child.name === 'buffer') {
         buffers.push(parseBuffer(child, filename, diagnostics));
       } else if (child.name === 'variant' && mayDeclareVariants) {
-        variants.push(parseVariant(child, filename, diagnostics));
+        const { className, ...condition } = parseVariant(child, filename, diagnostics);
+        conditions.set(className, [...(conditions.get(className) ?? []), condition]);
       } else if (child.name === 'range' && mayDeclareVariants) {
         range = parseRange(child, filename, diagnostics);
+      } else if (child.name === 'constant' && mayDeclareVariants) {
+        constant = parseConstant(child, filename, diagnostics);
       } else if (child.name === 'choice' && mayDeclareVariants) {
         choice = parseChoice(child, filename, diagnostics);
       }
     }
   }
 
+  const variants: ClassVariant[] = [...conditions].map(([className, asked]) => ({ className, conditions: asked }));
   const apiBlock: ApiBlock = {
     props,
     bindings,
@@ -322,6 +333,7 @@ export function parseWidgetManifest(
     buffers,
     ...(variants.length > 0 ? { variants } : {}),
     ...(range !== undefined ? { range } : {}),
+    ...(constant !== undefined ? { constant } : {}),
     ...(choice !== undefined ? { choice } : {}),
     ...(apiEl && mayDeclareVariants ? withValue('since', getAttributeValue(apiEl, 'since')) : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
@@ -412,12 +424,12 @@ function parseUnused(apiEl: RawXmlElement): Pick<ApiBlock, 'unused' | 'unusedLoc
 }
 
 // parseVariant
-// One `<variant>` of a framework manifest: the class, the prop that chooses it,
-// with the values that do if only some do, and the props only it has.
+// One `<variant>` of a framework manifest: the class, a prop that asks for it,
+// with the values that do if only some do, and the props that come with it.
 //   el          — the `<variant>` element
 //   filename    — for diagnostics
 //   diagnostics — collector
-function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ClassVariant {
+function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): VariantCondition & { readonly className: string } {
   return {
     className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
@@ -454,6 +466,21 @@ function parseRange(el: RawXmlElement, filename: string, diagnostics: Diagnostic
     max: requireAttribute(el, 'max', filename, diagnostics)?.value ?? '',
     ...withValue('step', getAttributeValue(el, 'step')),
     ...withValue('value', getAttributeValue(el, 'value')),
+  };
+}
+
+// parseConstant
+// The `<constant>` of a framework manifest: the setter, the struct, and which
+// props are its members.
+//   el          — the `<constant>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseConstant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ConstantDef {
+  return {
+    setter: requireAttribute(el, 'setter', filename, diagnostics)?.value ?? '',
+    type: requireAttribute(el, 'type', filename, diagnostics)?.value ?? '',
+    draw: requireAttribute(el, 'draw', filename, diagnostics)?.value ?? '',
+    props: commaNames(getAttributeValue(el, 'props')),
   };
 }
 
@@ -532,6 +559,14 @@ function parseBuffer(el: RawXmlElement, filename: string, diagnostics: Diagnosti
     loc: el.loc,
     attributeLocs: attributeLocations(el, tagRule('buffer').attributes),
   };
+}
+
+// versionsOf
+// A `values_since` list, "wrap:1.1,other:1.2", as each value's version.
+//   list — the attribute, or undefined when it was not written
+function versionsOf(list: string | undefined): Readonly<Record<string, string>> | undefined {
+  if (list === undefined) return undefined;
+  return Object.fromEntries(list.split(',').map((entry) => entry.split(':').map((part) => part.trim()) as [string, string]));
 }
 
 // withValue

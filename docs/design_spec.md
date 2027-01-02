@@ -304,7 +304,7 @@ was drawn with its box's top-left as the font's reference point, whatever
 `align` and `valign` said, so a glyph in a box taller than its font now
 draws centred vertically unless `valign="top"` is written.
 
-`wrap` is deliberately **not** offered — U8G2GL labels are single-line.
+*Amended 2027-01-01 (2.7): `wrap` is offered.* It was first left out because labels were single-line. `long_mode="wrap"` is a third class, `u8g2gl_wrap_label`, chosen in the same way, so the other labels do not change (§6.3).
 
 ### [D-20] Geometry is bindable; runtime layout belongs to the application
 
@@ -795,7 +795,8 @@ C++.
 | `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
-| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
+| `<u8g2gl_progress_bar>` | Animated progress indicator, as a percentage or in a range (schema 1.1) | `value`, `bind_value`, `min_value`, `max_value`, `fill_style`, `border`, `show_percent_text`, `animate_duration_ms` |
+| `<u8g2gl_gauge>` | A value on a dial: a needle over ticks, or an arc that fills (schema 1.1) | `gauge_style`, `value`, `bind_value`, `min_value`, `max_value`, `start_angle`, `end_angle`, `ticks`, `major_every`, `arc_width`, `track` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |
@@ -807,6 +808,10 @@ C++.
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
+**The gauge** (*2.8, runtime 1.2.1*). One element with three styles, so that changing between them in the designer loses nothing else: `needle`, tapered with a hub, is the default; `line` is a needle one pixel wide; `arc` is a band filled from the lowest value, over a thin `track`. Its box holds the largest circle that fits inside the padding. The angles are the arc's (§6.2), 135 to 45 unless written, and two that are equal are no sweep. A size of 0 follows the dial's radius, so a small gauge and a large one can share a look. A value outside the range shows at the nearest end, the needle turns by a sine table in flash, and nothing is animated. The settings of a style not in use are kept and ignored.
+
+**A progress bar's range** (*2.8*). `min_value` or `max_value` compiles the bar to `u8g2gl_range_bar` (a `<variant>`), 4 bytes larger. Its value is in that range, and it keeps only how far through it is, as a whole percentage rounded down: full means the highest value and nothing less. `get_value()` returns that percentage. A bar with neither is the same class, size and pixels as before.
+
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
 the label, not a second widget:
 
@@ -816,11 +821,36 @@ the label, not a second widget:
 | `dots` | Shorten to whole glyphs and an ellipsis, aligned |
 | `scroll` | Marquee, reversing at each end |
 | `scroll_circular` | Marquee, wrapping continuously |
+| `wrap` | On as many lines as it needs (schema 1.1) |
 
-`wrap` is deliberately **not** offered — U8G2GL labels are single-line. A user
-arriving from LVGL will try it, so the omission is documented rather than
-silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
-what it does.
+**`wrap`** (*2.7, runtime 1.2.1*). A line ends at a line break in the text, or before
+the word that does not fit. Spaces there are not drawn. A word wider than the label is
+cut between two characters, never inside a UTF-8 one, and without a hyphen; a line holds
+at least one. `line_spacing` is added between lines, and may be negative. As many whole
+lines are drawn as the height holds, or `max_lines` if fewer, and never fewer than one;
+when text is left over the last line is its longest start that fits with `...`, as
+`dots` cuts a single line. `align` places each line and `valign` the block, by one
+line's arithmetic: a wrapped label is the pixels of one label for each of its lines
+(`test/test_wrapped_text.cpp`). `OVERFLOW_CHANGED` says that text started or stopped
+being left over. **No text is copied and no break is stored**: they are found again as
+each frame draws, so a long text takes the RAM of a short one. It is not offered with
+`rotation` or `scale`.
+
+**`rotation` and `scale`** (*2.2*), on a label and on a glyph. `rotation` is 0,
+90, 180 or 270 degrees clockwise and `scale` 1 or 2; both are fixed in the
+design. The box is as seen on the screen and never turned. `align`, `valign` and
+`long_mode` follow the text, by the same arithmetic as level text, along and
+across the box. **The rule is exact**: turned text is the level text's pixels
+turned, and double-size text has each pixel as four
+(`test/test_turned_text.cpp`). One difference is allowed: double-size text is
+placed, and scrolls, to the screen pixel and not to the doubled one.
+U8g2's own `setFontDirection()` and `drawGlyphX2()` are not used. The second
+doubles each letter but not its offset from the line, and ignores the first.
+Instead `u8g2gl_turn_scope` stands in for U8g2's display-rotation callback while
+ordinary level text is drawn, and maps each horizontal line it receives. So the
+font reader, the font modes, the colours and the clipping are U8g2's own.
+
+`truncate` is deleted; `long_mode="clip"` is its replacement and says what it does.
 
 **One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.7*).
 `<u8g2gl_label>` compiles to `u8g2gl_label`, which clips and shortens, or to
@@ -835,6 +865,17 @@ scrolling code. The generator chooses, per label:
 | `scroll`, `scroll_circular` | `u8g2gl_scroll_label` |
 | Not known when generating: passed through a widget's prop, `long_mode="$mode"` | `u8g2gl_scroll_label` |
 
+`rotation` and `scale` choose by the same rule (*2.2*): `u8g2gl_turned_label`, or
+`u8g2gl_turned_scroll_label` for a label that also scrolls, each 4 bytes larger
+than the class it derives from. A turned glyph is a `u8g2gl_turned_glyph`, no
+larger than a glyph. `long_mode="wrap"` chooses `u8g2gl_wrap_label` (*2.7*), 4 bytes
+larger than a label.
+
+- **No class can do everything.** Wrapping goes with neither scrolling nor turning. A
+  label that asks for both is `U8G2GL_OVERCONSTRAINED`, and so are the instances of a
+  widget with a generated base that ask for them between them. So is `wrap` that
+  arrives through a widget's prop, `long_mode="$mode"`: that label was given the class
+  that scrolls, before the value was known.
 - **Every place the class is named agrees**: the object, its handle in `ui.hpp`,
   the include, a layout + C++ widget's member, the budget.
 - **A widget extending the label follows the same rule for its base.** With a
@@ -850,8 +891,8 @@ scrolling code. The generator chooses, per label:
   turn scrolling on and off from C++, give the label a scrolling `long_mode` in
   the design, or declare a `u8g2gl_scroll_label` by hand, and call
   `set_long_mode()` with any of the four.
-- **The editor build always uses `u8g2gl_scroll_label`**, so `long_mode` changes
-  live. A scroll label that is not scrolling draws and ticks exactly as a plain
+- **The editor build always uses `u8g2gl_turned_scroll_label`**, which there derives from
+  the wrapping label too, so every mode, turn and size changes live. A scroll label that is not scrolling draws and ticks exactly as a plain
   one (`test_label_classes.cpp`, `test_label_fixture_editor.cpp`).
 
 The choice is data ([D-17]): the label's manifest declares the second class
@@ -2219,7 +2260,7 @@ Inline overrides use the `style_` prefix: `style_invert="true"`. Inline override
 - **Cost.** 16 bytes less RAM for every element on a 32-bit target, and 20 bytes of flash for each distinct look. Measured there: `sizeof(u8g2gl_style)` 20, `u8g2gl_obj` 40 → 24, `u8g2gl_label` 52 → 36, `u8g2gl_scroll_label` 68 → 52. `test/footprint/RESULTS.md` has whole firmwares.
 - **In the editor** each object has a variable style of its own as its look, in the editor Wasm and not in the runtime, and the style properties write to it, so live editing and undo change one property at a time as before.
 
-**Omitted from LVGL Pro** (no monochrome meaning): `bg_color`, `bg_opa`, `bg_grad_*`, `shadow_*`, `transform_scale`, `text_color`, `<bind_style>`.
+**Omitted from LVGL Pro** (no monochrome meaning): `bg_color`, `bg_opa`, `bg_grad_*`, `shadow_*`, `text_color`, `<bind_style>`. `transform_rotation` and `transform_scale` exist as `rotation` and `scale`, on labels and glyphs only (*2.2*).
 
 **Part+state selectors are omitted, with one exception.** §12 introduces a `focused` state, and focusable widgets accept a `focus_style` attribute naming a style applied while focused. This is deliberately not a general part+state system — it is one state, one hook, because focus rendering is the single case where monochrome UI genuinely needs conditional styling.
 
@@ -2624,14 +2665,14 @@ The editor target exists because the designer must render arbitrary XML without 
 
 `bind_text` is declared by `u8g2gl_label.xml` and `u8g2gl_button.xml`, not by `u8g2gl_obj.xml` (§8.4), so an element extending `u8g2gl_obj` inherits only the geometry bindings.
 
-**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's:
+**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. One of the label's:
 
 ```xml
 <variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
          props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
 ```
 
-`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
+`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **Without `values`** (*2.1*), any value but the prop's own default chooses the class, which suits an attribute that is a number: `<variant class="u8g2gl_shadow_button" when="shadow" props="shadow" />` on the button. **Several conditions** (*2.2*): a class with more than one `<variant>` answers each of them, and an instance takes the first class, in the manifest's order, that answers all it asks for. So the label lists its scrolling class, its turned one, and last the one that is both, which the editor uses. A value not known asks for its own prop's first condition only. One prop may be a condition twice, for other values of it (*2.7*): `scroll` and `wrap` are both `long_mode`. An instance that asks for what no one class has is an error. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
 
 **`<range>`: three props that are one constant** (*2.5*). A framework manifest names the props that make up a range and the setter they share. The slider's:
 
@@ -2640,6 +2681,17 @@ The editor target exists because the designer must render arbitrary XML without 
 ```
 
 The generator writes one call for whichever of them the author wrote, `ui_obj_volume.set_range(u8g2gl_range_of<0, 10>::value);`, with the declared default for the rest, and no call when none is written. The constant is named by its numbers, so equal ranges anywhere in the firmware are one constant of 12 bytes in flash, and an element holds only a pointer. `step` is left out by an element that is not adjusted. `value` is the prop checked against the range. An extending widget inherits it; a prop of its own with one of the names and another setter is no longer part of the range. Like `<variant>` it is not part of the schema, and neither is `number_format` on a `<prop>`, which marks the format above and names the prop with its decimals.
+
+**`<constant>`: props that are one constant** (*2.8, runtime 1.2.1*). An element that shows a value has settings its design fixes, and a byte each in every object is RAM spent on nothing that changes. A framework manifest names them, in the order the constant takes them, and the setter they share. The gauge's:
+
+```xml
+<constant setter="set_dial" type="u8g2gl_dial" draw="gauge_style"
+          props="start_angle,end_angle,ticks,major_every,tick_length,major_length,needle_length,needle_width,arc_width,track" />
+```
+
+The generator always writes the call, `ui_obj_speed.set_dial(u8g2gl_dial_of<u8g2gl_gauge_needle>::value);`, and leaves off the trailing settings that are at their defaults. Equal ones are one constant, and the object holds a pointer. `draw` names the enum prop whose value is a **function**, through its `emit`: the constant points at the code that draws that style, so the linker leaves out every style no gauge uses. The cost is that a program changes the value and not the look. The template's defaults are the manifest's, and a test holds them equal. The designer keeps a constant of its own for each object and rebuilds it as a setting changes. Inheritance and the schema are as for `<range>`.
+
+**Where a new element's settings go.** What only the design decides goes in flash, by one of these two; RAM is for what changes while the program runs.
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -3415,6 +3467,7 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
    | `U8G2GL_NUMBER_TOO_WIDE` | The widest number an element with a `<range>` can show, written with its format and beside its arrows, is wider than the element. Warning, at `width`. Measured with the font's narrowest character, so it is never wrong but a proportional font may hide a near miss. Built-in fonts only |
+   | `U8G2GL_OPTION_TOO_WIDE` | The widest option of an element with a `<choice>` that shows one at a time (it takes no `rows`), beside its arrows, is wider than the element. Warning, at `width`. Measured as the row above is; one option alone has no arrows and is not judged |
 
    And those for an attribute that does nothing where it is written (§13.1, *V-1 WO2B*):
 
@@ -3452,7 +3505,7 @@ So a minor version only ever adds, and a break needs a new major and its own lis
 
 **What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below; 1.1 `draw_color` on the nine drawing elements and `shadow` on the button (2.1).
 
-**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write. Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
+**A word a minor version adds** (*2.1*) says so in its manifest, `since="1.1"` on its `<prop>`, which only a framework manifest may write; a new value of an older enum is `values_since="wrap:1.1"` (*2.7*). Using one in a project that declares an earlier schema is `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error at the attribute that names the line to change: without it, an older `u8g2gl` given the project would call the attribute unknown, where it should say to update. The designer writes the number itself, in the same undo step, when an edit it makes adds such an attribute (`designer/src/editing/schema-raise.ts`). It never lowers one, and leaves text typed by hand to the message.
 
 **0.7 → 1.0.** A project that uses none of these needs only the new number, and the message says so:
 
@@ -3718,7 +3771,7 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
 A figure is what the generator can work out: bytes of arrays it emits, statically declared capacities and, for the framebuffer, the exact tile dimensions in U8G2's buffer allocator ([D-14]). Anything else is `unmeasured`, with the reason, because only a linker knows it. What the runtime costs is measured from reference builds instead, in `test/footprint/RESULTS.md`. For a target with a `--ram-budget`, the report states it, gives no percentage because the total is not known, and warns only when the bytes it can derive already exceed it.
 
-**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Seven parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, button shadows, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
+**Optional features** *(2026-12-24, M-2; 2026-12-31, 2.1).* Ten parts of the runtime are in a firmware only if something uses them: scrolling labels, text on several lines, turned and double-size text, rounded shapes, button shadows, filled lists, inverted curves, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
 
 **Collection storage is reported exactly, per instance** ([Q-19], PR-08). Each
 `<data>` of each instance is one `collection storage` line naming

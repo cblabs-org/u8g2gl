@@ -1,6 +1,6 @@
 # Examples
 
-One finished project per [tutorial](../docs/tutorials/), and three that show the
+One finished project per [tutorial](../docs/tutorials/), and four that show the
 controls, to run, read or change.
 
 | Example | What it shows | Display | Tutorial |
@@ -12,6 +12,7 @@ controls, to run, read or change.
 | [`05_AlarmClock`](05_AlarmClock/) | One focus ring through two numbers, two checkboxes and a button | SSD1322 256×64, SPI | None |
 | [`06_Sliders`](06_Sliders/) | Sliders and number steppers | SSD1322 256×64, SPI | None |
 | [`07_MenuAndLists`](07_MenuAndLists/) | A menu of three screens, with radio buttons, a selector and a list the sketch fills | SSD1322 256×64, SPI | None |
+| [`08_Gauges`](08_Gauges/) | A gauge in each of its three styles, and a bar with a range | SSD1322 256×64, SPI | None |
 
 Each folder holds the sketch (`.ino`), the U8G2GL project in `src/u8g2gl/`, and
 the C++ generated from it in `src/u8g2gl/generated/`. The comment at the top of

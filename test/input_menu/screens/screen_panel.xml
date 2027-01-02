@@ -23,6 +23,17 @@
             <screen_back_event trigger="press" />
         </u8g2gl_button>
 
+        <!-- The same value on a dial in each of its three styles, and on a bar
+             with a range of its own. Their settings are constants in flash. -->
+        <u8g2gl_gauge name="g_needle" x="104" y="13" width="24" height="24" max_value="10" bind_value="level" />
+        <u8g2gl_gauge name="g_line" x="88" y="14" width="16" height="16" gauge_style="line" max_value="10"
+                      start_angle="180" end_angle="0" ticks="5" major_every="0" tick_length="1" needle_length="6"
+                      bind_value="level" />
+        <u8g2gl_gauge name="g_arc" x="66" y="29" width="11" height="11" gauge_style="arc" min_value="-10" max_value="10"
+                      arc_width="3" track="false" bind_value="level" />
+        <u8g2gl_progress_bar name="bar_level" x="0" y="55" width="60" height="8" min_value="-10" max_value="10"
+                             fill_style="solid" bind_value="level" />
+
         <focus_ring wrap="false">
             <focus name="btn_back" />
             <focus name="sl_level" />

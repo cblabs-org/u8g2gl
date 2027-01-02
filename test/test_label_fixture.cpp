@@ -25,6 +25,9 @@
 
 #include "U8g2lib.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
+#include "widgets/label/u8g2gl_turned_label.h"
+#include "widgets/label/u8g2gl_turned_scroll_label.h"
+#include "widgets/label/u8g2gl_wrap_label.h"
 #include "wd_news.hpp"
 #include "wd_plate.hpp"
 #include "wd_still.hpp"
@@ -35,6 +38,9 @@ static_assert(std::is_same_v<decltype(ui_labels_clipped), u8g2gl_label&>);
 static_assert(std::is_same_v<decltype(ui_labels_dotted), u8g2gl_label&>);
 static_assert(std::is_same_v<decltype(ui_labels_scrolled), u8g2gl_scroll_label&>);
 static_assert(std::is_same_v<decltype(ui_labels_circled), u8g2gl_scroll_label&>);
+static_assert(std::is_same_v<decltype(ui_labels_side), u8g2gl_turned_label&>);
+static_assert(std::is_same_v<decltype(ui_labels_wide), u8g2gl_turned_scroll_label&>);
+static_assert(std::is_same_v<decltype(ui_labels_wrapped), u8g2gl_wrap_label&>);
 
 // --- A widget extending it has the base its instances need, or its author's ---
 static_assert(std::is_base_of_v<u8g2gl_label, wd_still> && !std::is_base_of_v<u8g2gl_scroll_label, wd_still>);
@@ -54,6 +60,16 @@ TEST(LabelFixture, EveryLabelDrawsAndOnlyTheScrollingOnesAskForTicks) {
     EXPECT_EQ(ui_labels_news.get_scroll_px_per_sec(), 40);
     EXPECT_EQ(ui_labels_tape.get_scroll_px_per_sec(), 40);
 
+    EXPECT_EQ(ui_labels_side.get_rotation(), 270);
+    EXPECT_EQ(ui_labels_wide.get_scale(), 2);
+    EXPECT_EQ(ui_labels_wrapped.get_long_mode(), U8G2GL_LONG_WRAP);
+    EXPECT_EQ(ui_labels_wrapped.get_line_spacing(), 1);
+    EXPECT_EQ(ui_labels_wrapped.get_max_lines(), 2);
+    EXPECT_STREQ(ui_labels_wrapped.get_text(), "Two words\nand a line");
+
+    EXPECT_EQ(ui_labels_side.tick(0), U8G2GL_IDLE);
+    EXPECT_NE(ui_labels_wide.tick(0), U8G2GL_IDLE);
+    EXPECT_EQ(ui_labels_wrapped.tick(0), U8G2GL_IDLE);
     EXPECT_EQ(ui_labels_clipped.tick(0), U8G2GL_IDLE);
     EXPECT_EQ(ui_labels_dotted.tick(0), U8G2GL_IDLE);
     EXPECT_EQ(ui_labels_still.tick(0), U8G2GL_IDLE);

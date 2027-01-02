@@ -3,7 +3,8 @@
 # each as the IDE would.
 #
 #   bash arduino-sketches.sh [name...]
-#     1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing
+#     1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing 6_turned_text
+#     7_wrapped_text
 #
 # tmp/arduino/export/ (git-ignored) is the whole hand-over: the sketches and this
 # checkout's library ZIP. The IDE's own libraries are only read: the compile uses a
@@ -25,6 +26,8 @@ test_of() {
         3_adjusting) echo 2.4-checkbox-adjusting/board-test ;;
         4_slider) echo 2.5-slider-stepper/board-test ;;
         5_choosing) echo 2.6-choosing/board-test ;;
+        6_turned_text) echo 2.2-turned-text/board-test ;;
+        7_wrapped_text) echo 2.7-wrapped-text/board-test ;;
         2_u8g2_fixes) echo upstream-board-test ;;
         *) echo "no board test called $1" >&2; return 1 ;;
     esac
@@ -32,7 +35,7 @@ test_of() {
 
 # --- Step 1: This checkout's library, installed as the IDE installs it ---
 mkdir -p "$export_to" "$out/user/libraries"
-rm -f "$export_to"/u8g2gl-runtime-*.zip
+rm -f "$export_to"/u8g2gl-runtime-*.zip "$out"/zip/u8g2gl-runtime-*.zip
 node "$root/scripts/build-arduino-library.mjs" --out "$out/zip" > /dev/null
 cp "$out"/zip/u8g2gl-runtime-*.zip "$export_to/"
 cp "$here/arduino-read-me-first.txt" "$export_to/READ ME FIRST.txt"
@@ -41,7 +44,7 @@ unzip -q "$out"/zip/u8g2gl-runtime-*.zip -d "$out/user/libraries"
 cp -R "$u8g2" "$out/user/libraries/U8g2"
 
 # --- Step 2: Each sketch: the .ino, and what it needs under src/ ---
-[ $# -gt 0 ] || set -- 1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing
+[ $# -gt 0 ] || set -- 1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing 6_turned_text 7_wrapped_text
 for name in "$@"; do
     from="$here/$(test_of "$name")"
     sketch="$export_to/$name"

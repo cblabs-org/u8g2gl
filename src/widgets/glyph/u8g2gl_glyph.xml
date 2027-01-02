@@ -13,6 +13,19 @@
                 bind_index drives it from an int or enum subject." />
     <prop name="font" type="font" setter="set_font" required="true"
           help="U8G2 font containing the glyph." />
+    <prop name="rotation" type="enum" setter="set_rotation" since="1.1"
+          values="0,90,180,270" default="0" emit="{VALUE}"
+          help="Degrees clockwise the glyph is turned within its box. The box
+                does not turn: width and height are as seen on the screen, and
+                align and valign follow the glyph." />
+    <prop name="scale" type="enum" setter="set_scale" since="1.1"
+          values="1,2" default="1" emit="{VALUE}"
+          help="How large the glyph is drawn: 1 is the font's own size, and 2
+                draws each of its pixels as four." />
     <bind name="bind_index" type="int" setter="bind_index" help="Chooses which of glyphs is drawn, from an int or enum subject." />
+    <!-- The class a glyph compiles to when it is turned or enlarged, so a
+         design with none links no code for it. Its header is beside this file. -->
+    <variant class="u8g2gl_turned_glyph" when="rotation" props="rotation" />
+    <variant class="u8g2gl_turned_glyph" when="scale" props="scale" />
   </api>
 </widget>

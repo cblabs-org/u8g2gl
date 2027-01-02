@@ -22,5 +22,13 @@
                   text="A plate that is still" long_mode="dots" />
         <wd_tape name="tape" x="0" y="48" width="60" height="10" font="u8g2_font_6x10_tr"
                  text="A tape that runs along" long_mode="scroll" scroll_px_per_sec="40" />
+        <!-- Turned, and turned with a marquee: two more classes. -->
+        <u8g2gl_label name="side" x="0" y="0" width="10" height="60" font="u8g2_font_6x10_tr"
+                      text="Up the side" rotation="270" />
+        <u8g2gl_label name="wide" x="0" y="0" width="60" height="20" font="u8g2_font_6x10_tr"
+                      text="Large and moving" long_mode="scroll" scale="2" />
+        <!-- On several lines: a class of its own. -->
+        <u8g2gl_label name="wrapped" x="0" y="0" width="60" height="30" font="u8g2_font_6x10_tr"
+                      text="Two words&#10;and a line" long_mode="wrap" line_spacing="1" max_lines="2" />
     </view>
 </screen>

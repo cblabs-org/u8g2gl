@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- A layout + C++ widget extending the label. Its one instance never scrolls, so
-     its generated base is a u8g2gl_label. -->
+     its generated base is a u8g2gl_label. Its turned label is a member, named by its own class. -->
 <widget name="wd_still" extends="u8g2gl_label">
     <api label="Still" category="Text" description="A headline that never scrolls, over a rule." />
     <view>
         <u8g2gl_hline name="rule" x="0" y="9" width="60" />
+        <u8g2gl_label name="tag" x="50" y="0" width="10" height="10" font="u8g2_font_6x10_tr" text="T" rotation="90" />
     </view>
 </widget>

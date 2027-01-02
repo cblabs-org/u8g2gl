@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="speed" value="88" />
+        <int name="outside" value="18" />
+        <int name="fuel" value="65" />
+        <!-- Metres to the next stop. -->
+        <int name="distance" value="1800" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tf" />
+        <builtin name="u8g2_font_5x7_tf" />
+        <builtin name="u8g2_font_helvB10_tn" />
+    </fonts>
+</globals>

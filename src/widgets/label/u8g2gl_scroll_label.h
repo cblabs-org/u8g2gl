@@ -24,6 +24,7 @@
  *              and drawing overrides that move the text.
  *
  * Exported Classes:
+ * - u8g2gl_scroll_label_base: The class it derives from: u8g2gl_label in firmware.
  * - u8g2gl_scroll_label: A label whose text can scroll, inheriting from u8g2gl_label.
  *
  *     Overflow:
@@ -55,6 +56,15 @@
 #include "core/u8g2gl_types.h"
 #include "widgets/label/u8g2gl_label.h"
 
+// The editor builds every label as one class, so there a scrolling label can
+// wrap too. Firmware's holds nothing for it.
+#ifdef U8G2GL_EDITOR
+#include "widgets/label/u8g2gl_wrap_label.h"
+using u8g2gl_scroll_label_base = u8g2gl_wrap_label;
+#else
+using u8g2gl_scroll_label_base = u8g2gl_label;
+#endif
+
 // Forward declaration of U8G2 display class
 class U8G2;
 
@@ -65,12 +75,14 @@ class U8G2;
  * given a scrolling mode. Costs 16 bytes of RAM more than a u8g2gl_label on a
  * 32-bit target.
  */
-class u8g2gl_scroll_label : public u8g2gl_label {
+class u8g2gl_scroll_label : public u8g2gl_scroll_label_base {
 public:
     /** @brief Default constructor; the marquee's defaults are on its setters. */
     u8g2gl_scroll_label();
 
     // --- Overflow ([D-19]) ---
+
+    using u8g2gl_scroll_label_base::set_long_mode;
 
     /**
      * @brief Draw a still text: `clip` or `dots`, as u8g2gl_label does
@@ -244,6 +256,23 @@ protected:
     /** @brief Draws the marquee under a scrolling mode, else as u8g2gl_label. */
     void draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) override;
 
+    // --- Shared with u8g2gl_turned_scroll_label ---
+
+    /**
+     * @brief Advances the marquee, as tick() describes.
+     * @param now_ms  Current system millisecond timestamp.
+     * @param extent  How much of the text the box shows, in screen pixels.
+     * @param message How long the text is, in screen pixels.
+     */
+    uint32_t advance(uint32_t now_ms, int16_t extent, int16_t message);
+
+    /** @brief Whether the text is a marquee: a scrolling mode, and too long to fit. */
+    bool is_moving() const { return needs_scroll_; }
+
+    /** @brief The alignment a text that is not moving is drawn by: under a
+     *         scrolling mode, centred unless `right` or an explicit `left`. */
+    u8g2gl_align_t still_align(const u8g2gl_style& style) const;
+
 private:
     // u8g2gl_scroll_label::is_scrolling_mode
     // Whether the mode is one of the two that scroll.
@@ -266,7 +295,11 @@ private:
 
     // Ordered largest-alignment-first: sixteen bytes with no padding.
     uint32_t next_due_ms_ = 0;            ///< When the next step, or the end of the dwell, is due
-    int16_t scroll_x_ = 0;                ///< Current marquee horizontal pixel offset
+
+protected:
+    int16_t scroll_x_ = 0;                ///< How far the marquee has moved, in screen pixels
+
+private:
     uint16_t initial_delay_ms_ = 3000;    ///< Milliseconds before scroll begins
     uint16_t static_dwell_ms_ = 5000;     ///< Milliseconds before static text finishes
     uint8_t scroll_px_per_sec_ = 25;      ///< Marquee speed in pixels per second

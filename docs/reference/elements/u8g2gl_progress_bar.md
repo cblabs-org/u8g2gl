@@ -16,11 +16,13 @@ A bar filled in proportion to a value, optionally animated and labelled with a p
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `value` | [int](common.md#types) | `0` | 0 to 100 | How full the bar is, as a percentage from 0 to 100. |
+| `min_value` | [int](common.md#types) | `0` |  | The value at which the bar is empty. Needs schema 1.1. |
+| `max_value` | [int](common.md#types) | `100` |  | The value at which the bar is full. The default range is a percentage. Needs schema 1.1. |
+| `value` | [int](common.md#types) | `0` |  | How full the bar is: a value from min_value to max_value, which is a percentage unless you set them. |
 | `fill_style` | [enum](common.md#types) | `stipple` | `solid`, `stipple` | Fill pattern for progress bar (solid or 2x2 checkered stipple). |
 | `border` | [int](common.md#types) | `1` | 0 to 255 | Width in pixels of the square frame on its box, with the fill inside it; 0 draws none, and the fill uses the whole box. |
 | `animate_duration_ms` | [int](common.md#types) | `0` | 0 to 65535 | Animation duration in milliseconds for value transitions (0 = instant). |
-| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws the value as a percentage, centred in the bar. |
+| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws how full the bar is as a percentage, centred in the bar. |
 | `font` | [font](common.md#types) | — | a font name | The font the percentage is drawn in. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
@@ -28,6 +30,23 @@ Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`
 It takes `padding`, `align`, `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+## C++ classes
+
+One element, two classes, so a design links only the code it uses ([§6.3](../../design_spec.md#63-framework-elements-with-state)). The generator picks, for each instance, the first of these that has everything its attributes ask for:
+
+| Class | Has | Header |
+|---|---|---|
+| `u8g2gl_progress_bar` | Nothing below | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |
+| `u8g2gl_range_bar`, derived from it | `min_value` other than `0`; `max_value` other than `100` | [`src/widgets/progress_bar/u8g2gl_range_bar.h`](../../../src/widgets/progress_bar/u8g2gl_range_bar.h) |
+
+One of `min_value`, `max_value` passed through a widget's prop (`min_value="$name"`) asks too, as its value is not known when the class is chosen.
+
+On an instance whose class does not have it, each of `min_value`, `max_value` is unused, and nothing is generated for it.
+
+**From C++**, only the classes above have what the table lists: on a plain `u8g2gl_progress_bar` it does not compile. To change one while the firmware runs, write it in the XML with a value that asks for the class, or declare the class in hand-written code.
+
+**A widget extending it**: with a `<view>`, the generated base is the class its instances need. Without one, derive from the class that has what it may take.
 
 ## Bindings
 
@@ -39,7 +58,7 @@ Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firm
 | `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
 | `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
 | `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
-| `bind_value` | `int` | Sets how full the bar is, as a percentage from 0 to 100. | — | `u8g2gl_progress_bar` |
+| `bind_value` | `int` | Sets how full the bar is, from min_value to max_value. | — | `u8g2gl_progress_bar` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 

@@ -8,13 +8,15 @@
  *
  * File: src/core/u8g2gl_range.cpp
  *
- * Purpose: Implements the range a control's value moves in.
+ * Purpose: Implements the range an element's value moves in.
  *
- * Description: Clamping and stepping, exact over all 32-bit values
+ * Description: Clamping and stepping, exact over all 32-bit values, and a
+ *              value's share of a whole
  *
  * Implements:
  * - u8g2gl_range_clamp(): The nearest value inside a range
  * - u8g2gl_range_step():  The next value up or down
+ * - u8g2gl_range_share(): How far through the range a value is
  */
 #include "core/u8g2gl_range.h"
 
@@ -47,4 +49,22 @@ int32_t u8g2gl_range_step(const u8g2gl_range& range, int32_t value, bool up) {
         next = next < step ? 0 : next - step;
     }
     return static_cast<int32_t>(lowest + next);
+}
+
+// u8g2gl_range_share
+// Halves both distances until the span fits 16 bits, so the product fits 32
+// and no 64-bit division is linked. A halved span is still finer than the
+// pixels or degrees it is divided into.
+int32_t u8g2gl_range_share(const u8g2gl_range& range, int32_t value, int32_t whole) {
+    if (range.max_value <= range.min_value) {
+        return 0;
+    }
+    const uint32_t lowest = static_cast<uint32_t>(range.min_value);
+    uint32_t span = static_cast<uint32_t>(range.max_value) - lowest;
+    uint32_t offset = static_cast<uint32_t>(u8g2gl_range_clamp(range, value)) - lowest;
+    while (span > 0xFFFFu) {
+        span >>= 1;
+        offset >>= 1;
+    }
+    return static_cast<int32_t>((offset * static_cast<uint32_t>(whole) + span / 2) / span);
 }

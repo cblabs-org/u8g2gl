@@ -93,7 +93,7 @@ describe.each([['u8g2gl_selector', selector], ['u8g2gl_list', list]] as const)('
   });
 
   it('refuses one the runtime would cut, by its bytes', () => {
-    expect(check(make(`options="A|${'x'.repeat(OPTION_MAX_BYTES)}"`))).toEqual([]);
+    expect(check(make(`options="A|${'x'.repeat(OPTION_MAX_BYTES)}"`)).join()).not.toContain('CHOICE_OPTIONS');
     expect(check(make(`options="A|${'x'.repeat(OPTION_MAX_BYTES - 1)}°"`))).toEqual([
       expect.stringMatching(/^CHOICE_OPTIONS: .*longer than 63 bytes/),
     ]);
@@ -122,5 +122,38 @@ describe('a list the sketch fills', () => {
     const menu = (rest: string): readonly string[] => check(element('wd_menu', rest), [widget]);
     expect(menu('options="A|B"')).toEqual([]);
     expect(menu('rows="8"')).toEqual([expect.stringMatching(/^CHOICE_OPTIONS: .*rows are not inherited/)]);
+  });
+});
+
+describe('the widest option of a selector has room', () => {
+  const sized = (tag: string, width: number, rest: string): readonly string[] =>
+    check(`<${tag} name="c" x="0" y="0" width="${width}" height="24" font="${FONT}" ${rest} />`);
+
+  it('warns when it cannot fit beside its arrows', () => {
+    // Nine characters of 6 pixels, and 8 for the arrows.
+    expect(sized('u8g2gl_selector', 62, 'options="Off|Automatic|Low"')).toEqual([]);
+    expect(sized('u8g2gl_selector', 61, 'options="Off|Automatic|Low"')).toEqual([
+      `OPTION_TOO_WIDE: <u8g2gl_selector> 'c' is 61 pixels wide, but 'Automatic' and the arrows beside it need at least 62 in ${FONT}. Make it wider, shorten the option, or use a narrower font.`,
+    ]);
+  });
+
+  it('measures an enum subject’s names, and counts characters, not bytes', () => {
+    expect(sized('u8g2gl_selector', 31, 'bind_value="fan"')).toEqual([expect.stringMatching(/^OPTION_TOO_WIDE: .*'Auto'.* at least 32 /)]);
+    expect(sized('u8g2gl_selector', 26, 'options="20°|22°"')).toEqual([]);
+  });
+
+  it('says nothing of one option alone, a width a subject sets, or a list', () => {
+    expect(sized('u8g2gl_selector', 20, 'options="Automatic"')).toEqual([]);
+    expect(sized('u8g2gl_selector', 20, 'options="Automatic|Low" bind_width="level"')).toEqual([]);
+    expect(sized('u8g2gl_list', 20, 'options="Automatic|Low"')).toEqual([]);
+  });
+
+  it('takes the font from a style, and holds a widget that extends the selector to it', () => {
+    const styled = `<u8g2gl_selector name="c" x="0" y="0" width="61" height="12" style="small" options="Automatic|Low" />`;
+    const project = { globals: globals + `<styles><style name="small" font="${FONT}" /></styles>`, view: styled, widgets: [], schema: '1.1' };
+    expect(problemsOf(project)).toEqual([expect.stringMatching(/^OPTION_TOO_WIDE: /)]);
+    const widget = '<widget name="mode" extends="u8g2gl_selector"><api></api></widget>';
+    const view = `<mode name="c" x="0" y="0" width="61" height="12" font="${FONT}" options="Automatic|Low" />`;
+    expect(check(view, [widget])).toEqual([expect.stringMatching(/^OPTION_TOO_WIDE: /)]);
   });
 });

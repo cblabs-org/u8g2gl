@@ -36,6 +36,8 @@
  *
  *     Lifecycle:
  *     - tick(), render() [u8g2gl_obj]
+ *     - prepare():             The inverted box, the font and the colours
+ *     - placed():              Where in its box the glyph goes
  */
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "core/u8g2gl_coord.h"
@@ -232,14 +234,30 @@ uint32_t u8g2gl_glyph::tick(uint32_t now_ms) {
 // Draws the glyph onto the display according to resolved styling and coordinates.
 //   display — U8G2 display driver instance
 void u8g2gl_glyph::render(U8G2& display) {
+    const u8g2gl_style style = get_resolved_style();
+    const uint16_t codepoint = prepare(display, style);
+    if (codepoint == 0) {
+        return;
+    }
+    // The origin wraps explicitly; U8G2's glyph renderer clips a glyph partly
+    // off the left or top edge to its visible part — see u8g2gl_coord_pos().
+    const place at = placed(display, style, codepoint, w_, h_, 1);
+    display.drawGlyph(u8g2gl_coord_pos(x_ + at.x), u8g2gl_coord_pos(y_ + at.y), codepoint);
+}
+
+// u8g2gl_glyph::prepare
+// Everything before the glyph itself: the inverted box, the font and the colours.
+//   display — U8G2 display driver instance
+//   style   — the resolved style
+// Returns the codepoint to draw, or 0 for none.
+uint16_t u8g2gl_glyph::prepare(U8G2& display, const u8g2gl_style& style) {
     // --- Step 1: Early exit if nothing is drawn ---
     // The inverted look fills the box first, as the label's does, so a
     // highlighted glyph with nothing to show still shows its box.
-    const u8g2gl_style style = get_resolved_style();
     const uint8_t content_color = begin_inverted_box(display, style);
     const uint16_t codepoint = drawn_glyph();
     if (codepoint == 0) {
-        return;
+        return 0;
     }
 
     // --- Step 2: Apply resolved styles ---
@@ -248,38 +266,42 @@ void u8g2gl_glyph::render(U8G2& display) {
     }
     display.setDrawColor(content_color);
     display.setFontMode(static_cast<uint8_t>(style.font_mode));
+    return codepoint;
+}
 
-    // --- Step 3: Place it as a one-character label is ---
-    // The same arithmetic as u8g2gl_label: the glyph's width as the label
-    // measures the character's UTF-8, as it is drawn
-    // (u8g2gl_text_drawn_width()), its box's height as the font's ascent less its
-    // descent, with the font position at the top (u8g2gl_state_saver, §11.3).
-    // An axis with no extent has nothing to place against: the glyph draws at
-    // the widget's own x or y, as it always did.
+// u8g2gl_glyph::placed
+// Places it as a one-character label is: the same arithmetic as u8g2gl_label,
+// the glyph's width as the label measures the character's UTF-8, as it is drawn
+// (u8g2gl_text_drawn_width()), its box's height as the font's ascent less its
+// descent, with the font position at the top (u8g2gl_state_saver, §11.3).
+// An axis with no extent has nothing to place against: the glyph draws at
+// the widget's own x or y, as it always did.
+//   display   — U8G2 display driver instance, the font set
+//   style     — the resolved style
+//   codepoint — the glyph, not 0
+//   w, h      — the box to place it in
+//   scale     — how large it is drawn: 1 or 2
+u8g2gl_glyph::place u8g2gl_glyph::placed(U8G2& display, const u8g2gl_style& style, uint16_t codepoint, int w, int h,
+                                         int scale) {
     char encoded[4];
     encode_utf8(codepoint, encoded);
-    const int width = u8g2gl_text_drawn_width(display, encoded);
-    const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
-    int x_offset = 0;
-    if (w_ > 0) {
+    place at;
+    const int width = u8g2gl_text_drawn_width(display, encoded) * scale;
+    const int height = (static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent())) * scale;
+    if (w > 0) {
         if (style.align == U8G2GL_ALIGN_CENTER) {
             // Its lit span centred, from its left bearing, as the label centres.
-            x_offset = u8g2gl_text_centred_offset(w_, width, u8g2gl_text_left_bearing(display, encoded));
+            at.x = u8g2gl_text_centred_offset(w, width, u8g2gl_text_left_bearing(display, encoded) * scale);
         } else if (style.align == U8G2GL_ALIGN_RIGHT) {
-            x_offset = w_ - width;
+            at.x = w - width;
         }
     }
-    int y_offset = 0;
-    if (h_ > 0) {
+    if (h > 0) {
         if (style.valign == U8G2GL_VALIGN_BOTTOM) {
-            y_offset = h_ - font_height;
+            at.y = h - height;
         } else if (style.valign == U8G2GL_VALIGN_CENTER) {
-            y_offset = (h_ - font_height) / 2;
+            at.y = (h - height) / 2;
         }
     }
-
-    // --- Step 4: Draw glyph ---
-    // The origin wraps explicitly; U8G2's glyph renderer clips a glyph partly
-    // off the left or top edge to its visible part — see u8g2gl_coord_pos().
-    display.drawGlyph(u8g2gl_coord_pos(x_ + x_offset), u8g2gl_coord_pos(y_ + y_offset), codepoint);
+    return at;
 }

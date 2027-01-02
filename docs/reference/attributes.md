@@ -266,6 +266,56 @@ the button, so the button itself is drawn that much smaller. It follows `radius`
 It needs `schema="1.1"` too, and
 [only buttons with one pay for it](optional-features.md#button-shadows).
 
+### Text on several lines
+
+`long_mode="wrap"` on a `<u8g2gl_label>` fills the label's width and carries on below.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="notice" x="0" y="0" width="128" height="40" font="u8g2_font_6x10_tr"
+              text="The heating is on until ten.&#10;Press to stop." long_mode="wrap"
+              valign="top" line_spacing="1" />
+```
+
+- **A line ends at a space.** A word wider than the label is cut between two letters,
+  with no hyphen.
+- **A line break in the text starts a new line.** Write it `&#10;` in XML, or press
+  Shift+Enter in the designer. In C++ it is `\n`.
+- **Only whole lines are drawn**, as many as fit the height, or `max_lines` if that is
+  fewer. Where text is left over, the last line ends in dots, and the
+  `overflow_changed` event says so.
+- **`align` places each line, and `valign` all of them together.**
+- **`line_spacing` adds pixels between lines**, or takes them away when it is below 0.
+
+These need `schema="1.1"`. They do not work with `rotation` or `scale`, and a label
+that wraps cannot be made to scroll.
+[Only text that uses them pays for them](optional-features.md#text-on-several-lines).
+
+### Turned and double-size text
+
+`rotation` on a `<u8g2gl_label>` or a `<u8g2gl_glyph>` turns it clockwise, by 90, 180
+or 270 degrees. `scale="2"` draws it at twice its font's size, each pixel as four, so
+one large number needs no second font. They work together, and with every other
+attribute.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="side" x="0" y="0" width="12" height="64" font="u8g2_font_6x10_tr"
+              text="Kitchen" rotation="270" align="center" />
+<u8g2gl_label name="temperature" x="16" y="0" width="80" height="24" font="u8g2_font_6x10_tr"
+              text="21.5" scale="2" />
+```
+
+- **`width` and `height` are the box as you see it on the screen**, and do not turn.
+  The label above is 12 wide and 64 high, so it has 64 pixels for its text.
+- **`align` and `valign` follow the text.** `align="left"` is where the text starts:
+  the top of the box at 90 degrees, and the bottom at 270.
+- **So does `long_mode`.** Text too long for the box is cut short, or scrolls, along
+  the way it reads.
+
+Both need `schema="1.1"`, and cannot be bound.
+[Only text that uses them pays for them](optional-features.md#turned-and-double-size-text).
+
 ## Bindings
 
 A binding attribute names a subject, bare, and the element redraws from it
@@ -572,6 +622,39 @@ Call the runtime's `u8g2gl_dispatch()` directly only when your own C++ takes
 input that the design does not declare, such as a focus ring written by hand. It
 does the same and is always there, but calling it links the input code even when
 the UI has no input ([what that costs](optional-features.md#focus-and-input)).
+
+## Showing a value in a range
+
+A [gauge](elements/u8g2gl_gauge.md) and a
+[progress bar](elements/u8g2gl_progress_bar.md) show how far a number is between
+a lowest and a highest. Write both as your sketch counts them, so it does no
+arithmetic:
+
+<!-- check: view -->
+```xml
+<u8g2gl_gauge name="outside" x="0" y="0" width="40" height="40"
+              min_value="-20" max_value="50" value="18" />
+<u8g2gl_gauge name="tank" x="44" y="0" width="40" height="40" gauge_style="arc" value="60" />
+<u8g2gl_progress_bar name="distance" x="0" y="48" width="84" height="10"
+                     max_value="5000" value="1200" />
+```
+
+- **The range** is `min_value` to `max_value`, whole numbers, 0 to 100 when left
+  out. A value outside it shows at the nearest end.
+- **A gauge has three styles**, chosen with `gauge_style`: a tapered `needle`, a
+  thin `line`, which suits a dial under about 30 pixels, and an `arc` that fills.
+- **The dial** starts at `start_angle` and turns clockwise to `end_angle`, in
+  degrees, where 0 is 3 o'clock. Half a circle over the top is 180 to 360. In the
+  designer, drag the round handles at its two ends.
+- **Sizes of 0 follow the gauge's own**, so it still looks right when you resize
+  it. Write one only to change it.
+- **A gauge has no numbers.** Put a label beside it, or inside an arc.
+- **Your sketch changes the value**, by a bound subject or `set_value()`. The
+  style, angles and ticks are kept in flash and stay as designed. To change
+  between two looks, put two gauges in one place and hide one with a
+  [condition](#conditions).
+- **A bar with a range gives back a percentage** from `get_value()`, as a bar
+  without one does.
 
 ## Adjusting a value
 

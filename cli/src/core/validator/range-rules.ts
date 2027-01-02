@@ -11,24 +11,16 @@
  *              by what it comes to. Names no element: the manifest says which
  *              props are the range's and which is a number's format ([D-17]).
  *
- *              The width is a lower bound, the font's narrowest character for
- *              each of the text's, so a warning is never wrong. With a
- *              fixed-width font it is exact.
- *
  * Exports:
  * - rangeDiagnostics(): What is wrong with one element's range and number
  */
 
-import { fontWidths } from '../catalogue/font-widths.js';
 import type { EffectiveManifest } from '../manifest/manifest-registry.js';
-import { geometryBindingFor, type ResolvedElement } from '../resolver/index.js';
+import type { ResolvedElement } from '../resolver/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { formatNumber, numberFormatProblem } from '../schema/number-format.js';
-import { namedStyles } from '../schema/widget-node.js';
+import { tooWideForArrows } from './beside-arrows.js';
 import type { StyleScope } from './validate-widget-props.js';
-
-/** The two arrows beside a number, each at its smallest, and a pixel's gap from each. */
-const ARROWS = 8;
 
 /**
  * @brief Everything wrong with one element's range and the number it writes.
@@ -82,7 +74,7 @@ export function rangeDiagnostics(
       DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
       'error',
       at,
-      `${name} has ${range.min} ${lowest} and ${range.max} ${highest}, so there is nothing to choose between. Make ` +
+      `${name} has ${range.min} ${lowest} and ${range.max} ${highest}, so there is nothing between them. Make ` +
         `${range.max} the higher of the two.`,
       String(numberOf(at)),
     );
@@ -114,29 +106,17 @@ export function rangeDiagnostics(
   }
 
   // --- Step 4: The widest number in the range, in the element's box ---
-  const width = element.geometry.width?.value;
-  const attribute = (key: string): string | undefined => {
-    const value = node.attributes[key];
-    return typeof value === 'string' ? value : undefined;
-  };
-  let font = attribute('font') ?? node.styleOverrides['font'];
-  if (font === undefined) {
-    for (const style of namedStyles(node)) font = styles.get(style)?.font ?? font;
-  }
-  const narrowest = font === undefined ? undefined : fontWidths(font)?.narrowest;
-  if (!known || width === undefined || narrowest === undefined || attribute(geometryBindingFor('width').binding) !== undefined) return diagnostics;
+  if (!known) return diagnostics;
   const decimals = numberOf(formatProp.numberFormat);
-  const texts = [lowest, highest].map((value) => formatNumber(format, decimals, value));
-  const widest = texts.reduce((a, b) => ([...b].length > [...a].length ? b : a));
-  const needed = [...widest].length * narrowest + ARROWS;
-  if (needed > width) {
+  const wide = tooWideForArrows(element, styles, [lowest, highest].map((value) => formatNumber(format, decimals, value)));
+  if (wide !== undefined) {
     report(
       DIAGNOSTIC_CODES.NUMBER_TOO_WIDE,
       'warning',
       'width',
-      `${name} is ${width} pixels wide, but '${widest}' and its two arrows need at least ${needed} in ${font}. Make it ` +
-        `wider, or use a narrower font.`,
-      String(width),
+      `${name} is ${wide.width} pixels wide, but '${wide.text}' and its two arrows need at least ${wide.needed} in ` +
+        `${wide.font}. Make it wider, or use a narrower font.`,
+      String(wide.width),
     );
   }
   return diagnostics;

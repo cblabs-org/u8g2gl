@@ -30,11 +30,13 @@
  *     - set_initial_delay_ms(), get_initial_delay_ms()
  *     - set_static_dwell_ms(), get_static_dwell_ms()
  *     - is_scroll_finished(), reset_scroll()
+ *     - advance():             The marquee's next step, in tick()
  *     - schedule():            Record the next due time; return the delay
  *
  *     Lifecycle:
  *     - on_size_changed(), tick(), render_animation_update() [u8g2gl_obj]
  *     - invalidate_text(), measure(), draw_text() [u8g2gl_label]
+ *     - still_align():         How a text that is not moving is aligned
  *     - render_scroll():       The moving text, or a fitting one, still
  */
 #include "widgets/label/u8g2gl_scroll_label.h"
@@ -55,8 +57,10 @@
 
 // What design_spec §18 states, held on the targets it is about: every supported
 // one has 4-byte pointers.
+#ifndef U8G2GL_EDITOR
 static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_scroll_label) == 52,
               "a u8g2gl_scroll_label is no longer 52 bytes on a 32-bit target (design_spec §18)");
+#endif
 
 // u8g2gl_scroll_label
 // Out of line, so an element is set up by a call and not by a copy of its
@@ -144,14 +148,14 @@ void u8g2gl_scroll_label::reset_scroll() {
 // when the text is measured.
 void u8g2gl_scroll_label::invalidate_text() {
     scroll_finished_ = false;
-    u8g2gl_label::invalidate_text();
+    u8g2gl_scroll_label_base::invalidate_text();
 }
 
 // u8g2gl_scroll_label::on_size_changed
 // A new size may start or stop the scrolling. The rewind also clears
 // timing_started_, so the next tick re-seeds the due time.
 void u8g2gl_scroll_label::on_size_changed() {
-    u8g2gl_label::on_size_changed();
+    u8g2gl_scroll_label_base::on_size_changed();
     reset_scroll();
 }
 
@@ -162,7 +166,7 @@ void u8g2gl_scroll_label::on_size_changed() {
 //   display — U8G2 display driver instance, the label's font set
 //   text    — the text; nullptr or "" measures as 0 px wide
 bool u8g2gl_scroll_label::measure(U8G2& display, const char* text) {
-    const bool overflow_changed = u8g2gl_label::measure(display, text);
+    const bool overflow_changed = u8g2gl_scroll_label_base::measure(display, text);
     needs_scroll_ = overflow_ && is_scrolling_mode();
     if (long_mode_ != U8G2GL_LONG_CLIP) {
         reset_scroll();
@@ -180,7 +184,7 @@ void u8g2gl_scroll_label::draw_text(U8G2& display, const char* text, int16_t dra
     if (is_scrolling_mode()) {
         render_scroll(display, text, draw_y, style);
     } else {
-        u8g2gl_label::draw_text(display, text, draw_y, style);
+        u8g2gl_scroll_label_base::draw_text(display, text, draw_y, style);
     }
 }
 
@@ -219,10 +223,18 @@ uint32_t u8g2gl_scroll_label::schedule(uint32_t now_ms, uint32_t due_ms) {
 //  - the value returned is always >= 1, never 0, so a caller that sleeps for
 //    it neither spins nor wakes to find nothing due.
 //
-// Step 7 branches on long_mode_ because U8G2GL_LONG_SCROLL has its own
+// Step 7 of advance() branches on long_mode_ because U8G2GL_LONG_SCROLL has its own
 // reversing mechanic while U8G2GL_LONG_SCROLL_CIRCULAR keeps the wrap.
 //   now_ms — current system millisecond timestamp
 uint32_t u8g2gl_scroll_label::tick(uint32_t now_ms) {
+    return advance(now_ms, w_, message_width_);
+}
+
+// u8g2gl_scroll_label::advance
+//   now_ms  — current system millisecond timestamp
+//   extent  — how much of the text the box shows, in screen pixels
+//   message — how long the text is, in screen pixels
+uint32_t u8g2gl_scroll_label::advance(uint32_t now_ms, int16_t extent, int16_t message) {
     if (!is_scrolling_mode()) {
         return U8G2GL_IDLE;
     }
@@ -320,11 +332,11 @@ uint32_t u8g2gl_scroll_label::tick(uint32_t now_ms) {
     // of one behaviour into two — do not collapse them back together.
     if (long_mode_ == U8G2GL_LONG_SCROLL) {
         // scroll_max is the offset at which the text's far (right) edge
-        // has just reached the widget's right bound: draw_x + message_width_
-        // = (x_ - scroll_max) + message_width_ = x_ + w_ when
-        // scroll_max = message_width_ - w_. needs_scroll_ guarantees
-        // message_width_ > w_ here, so scroll_max is always positive.
-        const int16_t scroll_max = static_cast<int16_t>(message_width_ - w_);
+        // has just reached the widget's right bound: draw_x + message
+        // = (x_ - scroll_max) + message = x_ + extent when
+        // scroll_max = message - extent. needs_scroll_ guarantees
+        // message > extent here, so scroll_max is always positive.
+        const int16_t scroll_max = static_cast<int16_t>(message - extent);
 
         if (scroll_forward_) {
             scroll_x_++;
@@ -367,8 +379,8 @@ uint32_t u8g2gl_scroll_label::tick(uint32_t now_ms) {
         // smoothly from the right edge. Never latches scroll_finished_ — it
         // loops forever; each wrap is one cycle, offered as SCROLL_CYCLE.
         scroll_x_++;
-        if (scroll_x_ > message_width_ + 30) {
-            scroll_x_ = static_cast<int16_t>(-w_);
+        if (scroll_x_ > message + 30) {
+            scroll_x_ = static_cast<int16_t>(-extent);
             cycled = true;
         }
     }
@@ -388,6 +400,16 @@ uint32_t u8g2gl_scroll_label::tick(uint32_t now_ms) {
         offer_child_event(U8G2GL_TRIGGER_SCROLL_CYCLE);
     }
     return delay;
+}
+
+// u8g2gl_scroll_label::still_align
+// Unlike a still label's plain "default to LEFT" rule, a short message is
+// centred unless LEFT was explicitly requested: a deliberate difference, for
+// the look of a message board.
+//   style — the resolved style
+u8g2gl_align_t u8g2gl_scroll_label::still_align(const u8g2gl_style& style) const {
+    const bool unsaid = style.align == U8G2GL_ALIGN_LEFT && !style.has(U8G2GL_STYLE_ALIGN);
+    return is_scrolling_mode() && unsaid ? U8G2GL_ALIGN_CENTER : style.align;
 }
 
 // u8g2gl_scroll_label::render_scroll
@@ -413,16 +435,12 @@ void u8g2gl_scroll_label::render_scroll(U8G2& display, const char* text, int16_t
         return;
     }
 
-    // Static text: center horizontally by default, respecting explicit style
-    // alignment. Unlike a still label's plain "default to LEFT" rule, a short
-    // message is centred unless LEFT was explicitly requested: a deliberate
-    // difference, for the look of a message board.
     // Centred, it is the lit span that is centred (centred_x()).
+    const u8g2gl_align_t align = still_align(style);
     int16_t draw_x = x_;
-    if (style.align == U8G2GL_ALIGN_RIGHT) {
+    if (align == U8G2GL_ALIGN_RIGHT) {
         draw_x = static_cast<int16_t>(x_ + (w_ - message_width_));
-    } else if (style.align == U8G2GL_ALIGN_CENTER ||
-               !(style.has(U8G2GL_STYLE_ALIGN) && style.align == U8G2GL_ALIGN_LEFT)) {
+    } else if (align == U8G2GL_ALIGN_CENTER) {
         draw_x = centred_x(message_width_, u8g2gl_text_left_bearing(display, text));
     }
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);

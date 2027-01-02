@@ -80,7 +80,7 @@
 
 import {
   BINDING_FLAGS,
-  handWrittenVariantOf,
+  handWrittenVariantsOf,
   isDrawingElement,
   isHybrid,
   variantOf,
@@ -108,7 +108,7 @@ import { COLOR_SCOPE, drawColorPropOf, drawFunctionOf, INVERT_SCOPE } from './dr
 import { FIELD_ARGUMENT_TYPES, REPEATED_ARGUMENT_TYPES } from './field-types.js';
 import { POSITION_BINDINGS } from './placement.js';
 import { stylePropertyOf } from './looks.js';
-import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rangeMemberOf, rectangleSetterOf } from './screen-model.js';
+import { argPropOf, classInclude, classOf, constantMemberOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rangeMemberOf, rectangleSetterOf } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
 
@@ -257,7 +257,23 @@ function styleThunk(prop: PropDef): string[] {
 //   cls    — the C++ class the object is
 //   setter — the range's setter
 //   member — the `u8g2gl_range` member
-function rangeThunk(cls: string, setter: string, member: string): string[] {
+//   perhaps — as setterThunk()'s: the class with the range, where a widget
+//             written by hand may derive from the one without
+function rangeThunk(cls: string, setter: string, member: string, needs?: string): string[] {
+  if (needs !== undefined) {
+    return [
+      '[](u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value) -> bool {',
+      ...indent(
+        [
+          `return u8g2gl_editor_call_if_a<${needs}>(static_cast<${cls}*>(obj), [&range, &value](auto* self) {`,
+          ...indent(['range = self->get_range();', `range.${member} = value.integer;`, `self->${setter}(range);`], 1),
+          '});',
+        ],
+        1,
+      ),
+      '}',
+    ];
+  }
   return [
     '[](u8g2gl_obj* obj, u8g2gl_range& range, const u8g2gl_editor_value& value) -> bool {',
     ...indent(
@@ -274,6 +290,52 @@ function rangeThunk(cls: string, setter: string, member: string): string[] {
   ];
 }
 
+// constantThunk
+// The set-by-name lambda of one member of an element's `<constant>`, as
+// rangeThunk() is for a range. A number outside what the member holds cannot
+// come here: the manifest's `min` and `max` are the member's.
+//   cls    — the C++ class the object is
+//   prop   — the prop
+//   member — the struct's member
+function constantThunk(cls: string, prop: PropDef, member: string): string[] {
+  const settled = [`self->${prop.setter ?? ''}(dial);`, 'return true;'];
+  const body = isMatched(prop)
+    ? [
+        ...valuesOf(prop).map(
+          (value) =>
+            `if (u8g2gl_editor_is(value, ${cppStringLiteral(value)})) { dial.${member} = ${cppValue(prop, value)}; ${settled.join(' ')} }`,
+        ),
+        'return false;',
+      ]
+    : [`dial.${member} = ${narrowed(member, RUNTIME_READS[prop.type]?.read('value') ?? '')};`, ...settled];
+  return [
+    '[](u8g2gl_obj* obj, u8g2gl_dial& dial, const u8g2gl_editor_value& value) -> bool {',
+    ...indent([`${cls}* self = static_cast<${cls}*>(obj);`, 'dial = self->get_dial();', ...body], 1),
+    '}',
+  ];
+}
+
+// narrowed
+// A run-time read cast to the type of the constant's member it goes to.
+function narrowed(member: string, read: string): string {
+  return `static_cast<decltype(u8g2gl_dial::${member})>(${read})`;
+}
+
+// variantSetting
+// The plainest class of an element that can set a prop, or one value of it, by
+// name: what a class written by hand must derive from. Undefined when the
+// element's own class can.
+//   variants — the element's variants, in its manifest's order
+//   prop     — the prop's name
+//   value    — the value; without one, the prop itself must come with the class
+function variantSetting(variants: readonly ClassVariant[], prop: string, value?: string): string | undefined {
+  return variants.find((variant) =>
+    variant.conditions.some((condition) =>
+      value === undefined ? condition.props.includes(prop) : condition.when === prop && condition.values.includes(value),
+    ),
+  )?.className;
+}
+
 // setterThunk
 // One property's set-by-name lambda: the setter call the firmware's
 // `obj.<setter>(<cppValue>)` line makes, with the argument read from the host's
@@ -285,15 +347,17 @@ function rangeThunk(cls: string, setter: string, member: string): string[] {
 //             chosen the base in C++. A value or prop only that variant has is
 //             set through u8g2gl_editor_call_if_a(), which refuses it for a
 //             class derived from the plain one instead of failing the build.
-function setterThunk(cls: string, prop: PropDef, perhaps?: ClassVariant): string[] {
+function setterThunk(cls: string, prop: PropDef, perhaps: readonly ClassVariant[] = []): string[] {
   const setter = prop.setter ?? '';
   if (stylePropertyOf(prop) !== undefined) return styleThunk(prop);
+  const own = variantSetting(perhaps, prop.name);
   const head = '[](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {';
   if (isMatched(prop)) {
     const branches = valuesOf(prop).map((value) => {
+      const needs = own ?? variantSetting(perhaps, prop.name, value);
       const call =
-        perhaps?.when === prop.name && perhaps.values.includes(value)
-          ? `return u8g2gl_editor_call_if_a<${perhaps.className}>(self, [](auto* s) { s->${setter}(${cppValue(prop, value)}); });`
+        needs !== undefined
+          ? `return u8g2gl_editor_call_if_a<${needs}>(self, [](auto* s) { s->${setter}(${cppValue(prop, value)}); });`
           : `self->${setter}(${cppValue(prop, value)}); return true;`;
       return `if (u8g2gl_editor_is(value, ${cppStringLiteral(value)})) { ${call} }`;
     });
@@ -303,9 +367,9 @@ function setterThunk(cls: string, prop: PropDef, perhaps?: ClassVariant): string
   if (read === undefined) {
     throw new Error(`No run-time read for prop type '${prop.type}'; the caller must skip it.`);
   }
-  if (perhaps?.props.includes(prop.name) === true) {
+  if (own !== undefined) {
     const call = `[&value](auto* s) { s->${setter}(${read.read('value')}); }`;
-    return [head, ...indent([`return u8g2gl_editor_call_if_a<${perhaps.className}>(static_cast<${cls}*>(obj), ${call});`], 1), '}'];
+    return [head, ...indent([`return u8g2gl_editor_call_if_a<${own}>(static_cast<${cls}*>(obj), ${call});`], 1), '}'];
   }
   return [head, ...indent([`static_cast<${cls}*>(obj)->${setter}(${read.read('value')});`, 'return true;'], 1), '}'];
 }
@@ -601,8 +665,8 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
   const variant = widestVariantOf(manifest);
   const cls = classOf(manifest, variant).name;
   const include = classInclude(manifest, outputDir, variant);
-  const perhaps = handWrittenVariantOf(manifest, manifests);
-  const includes = [include, ...(perhaps === undefined ? [] : [classInclude(perhaps.source, outputDir, perhaps.variant)])];
+  const perhaps = handWrittenVariantsOf(manifest, manifests);
+  const includes = [include, ...(perhaps?.variants ?? []).map((each) => classInclude(perhaps?.source ?? manifest, outputDir, each))];
   const tag = manifest.name;
   const lines: string[] = [section(`${tag}: class (${manifest.origin}${manifest.chain.length > 1 ? `, extends ${manifest.chain.slice(1).join(' → ')}` : ''})`)];
 
@@ -624,10 +688,16 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
     const member = rangeMemberOf(manifest, prop);
     if (member !== undefined) {
       properties.push(`    nullptr, ${editorTypeEnumerator(prop.type)}, nullptr,`);
-      properties.push(...indent(rangeThunk(cls, prop.setter, member).map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
+      properties.push(...indent(rangeThunk(cls, prop.setter, member, variantSetting(perhaps?.variants ?? [], prop.name)).map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
       continue;
     }
-    const thunk = setterThunk(cls, prop, perhaps?.variant);
+    const part = constantMemberOf(manifest, prop);
+    if (part !== undefined) {
+      properties.push(`    nullptr, ${editorTypeEnumerator(prop.type)}, nullptr, nullptr,`);
+      properties.push(...indent(constantThunk(cls, prop, part).map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
+      continue;
+    }
+    const thunk = setterThunk(cls, prop, perhaps?.variants);
     if (stylePropertyOf(prop) === undefined) {
       properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line},` : line)), 1));
       properties.push(`    ${editorTypeEnumerator(prop.type)}},`);

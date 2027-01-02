@@ -1,17 +1,17 @@
-# 2.8: progress arc, gauge, and a range for the progress bar
+# 2.8: a gauge in three styles, and a range for the progress bar
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
+**Status: started 2027-01-01**, on the owner's word to go on with phase 2's remaining projects.
+Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
 started. Its file is gone, and that approval does not carry over.
 **Roadmap:** project 2.8 of [phase 2](../PLAN.md). Needs the range from 2.5.
-**Branch:** `project/2.8-progress-arc-gauge`, one pull request into `phase-2`, merge commit.
-**Ships:** in CLI and runtime 1.2.0.
+**Branch:** `project/2.8-progress-arc-gauge`, one pull request into `next`, merge commit.
+**Ships:** in CLI and runtime 1.2.1 or later.
 
 ## What someone will be able to do
 
 | Element | What it is |
 |---|---|
-| `u8g2gl_progress_arc` | A ring or part of one that fills with a value |
-| `u8g2gl_gauge` | A needle over a scale of ticks, like a speedometer |
+| `u8g2gl_gauge` | A value on a dial. `gauge_style` is `needle` (the default: tapered, with a hub), `line` (one pixel wide) or `arc` (a band that fills) |
 | `u8g2gl_progress_bar` | Gains `min_value` and `max_value`, so −20 to 50 needs no arithmetic |
 
 ## Where we start from
@@ -24,6 +24,43 @@ started. Its file is gone, and that approval does not carry over.
   its bytes. `get_value()` returns that percentage, which cannot change in 1.x.
 - What survives of the earlier plan: the arc named after `lv_arc`, the gauge after
   `lv_scale` with a needle and ticks, and `min_value` / `max_value` on the bar.
+
+## The owner's decision on memory, 2027-01-01
+
+One gauge with all three styles, **its settings in one constant in flash**. This replaces
+the two elements planned below and rulings 4, 5 and part of 9. Trial builds for the Nano
+ESP32:
+
+| Design | RAM, needle | RAM, arc | Flash for styles not used |
+|---|---:|---:|---|
+| Two elements | 44 | 40 | none |
+| One, every setting in the object | 48 | 48 | 1.3 to 3.2 KB |
+| **One, settings in flash** | **36** | **36** | **none** |
+
+- A dial names its style's drawing function, so one that no gauge uses is not linked.
+- Given up, and accepted: a sketch changes a gauge's value, not its style, angles or ticks.
+- **The rule for new elements:** what the design settles goes in flash; RAM is for what
+  changes while running.
+- The bar with a range gives back only its percentage. Ruling 9 said 4 bytes and the real
+  value too, which needs 8; the owner was told the smaller was being built.
+- The bar's 8 bytes for animation stay, as sketches written for 1.0 may use them.
+
+## Measured, 2027-01-01
+
+Finished code, Nano ESP32, Espressif's package, against the same sketch with one plain
+progress bar:
+
+| Added | RAM for each | Flash, first use |
+|---|---:|---:|
+| Gauge, `needle` | 36 | 3064 |
+| Gauge, `line` | 36 | 2196 |
+| Gauge, `arc` | 36 | 1872 |
+| Gauges in all three styles | 36 | 4460 |
+| A bar with a range (`u8g2gl_range_bar`) | 40, where a plain bar is 36 | 400 |
+
+Flash includes U8g2's line, circle and arc drawing, which another element may already
+use. The tapered needle is drawn as a fan of lines: U8g2's filled triangle would take a
+76-byte workspace in RAM, and 872 bytes more flash.
 
 ## Rulings
 
@@ -88,3 +125,5 @@ progress arc · 18 numbers on ticks.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2027-01-01 | Owner saw [trial dials](looks.png) at 64, 32 and 24 pixels (a thin needle, a tapered needle with a hub, a progress arc) and chose the tapered needle with a hub as the best. Asked for the three to be a choice in the designer |
+| 2027-01-01 | Owner asked for an assessment of memory, then chose one gauge with its settings in flash: "Build it that way" |

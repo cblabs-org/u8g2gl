@@ -449,8 +449,9 @@ std::vector<screen_input> s_screen_inputs;
 // its own because its object keeps the address; freed after the objects.
 std::unordered_map<std::string, std::unique_ptr<u8g2gl_style>> s_named_styles;
 std::vector<std::unique_ptr<u8g2gl_style>> s_object_styles;
-// Each object's own range, for one whose class has one: firmware's is a constant.
-std::vector<std::unique_ptr<u8g2gl_range>> s_object_ranges;
+// Each object's own range and dial, for one whose class has one: firmware's are
+// constants.
+std::vector<std::unique_ptr<u8g2gl_editor_constants>> s_object_constants;
 
 // Whether the canvas is previewing input: only then is a descriptor active in
 // the runtime, so editing never shows a focused element.
@@ -741,7 +742,7 @@ void destroy_objects() {
     s_arena.clear();
     s_arena_used = 0;
     s_active_screen = nullptr;
-    s_object_ranges.clear();
+    s_object_constants.clear();
     s_object_styles.clear();  // after the objects, which point at them
     // The descriptors outlive the objects, so none may keep pointing at them.
     for (u8g2gl_screen_desc& descriptor : s_descriptors) {
@@ -782,7 +783,7 @@ bool build_object(const scene_json& element, const u8g2gl_editor_class* cls) {
     }
     s_objects.push_back(obj);
     s_object_styles.push_back(std::make_unique<u8g2gl_style>());
-    s_object_ranges.push_back(std::make_unique<u8g2gl_range>());
+    s_object_constants.push_back(std::make_unique<u8g2gl_editor_constants>());
     s_classes.push_back(cls);
     s_buffers.emplace_back();
     const scene_json& parent = element.get("parent");
@@ -1011,7 +1012,7 @@ bool configure_object(size_t index, const scene_json& element) {
             return fail(name + "." + prop + ": no such property in registry");
         }
         if (!value_for(entry->type, property.get("value"), name + "." + prop, &value) ||
-            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], *s_object_ranges[index],
+            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], *s_object_constants[index],
                                         prop.c_str(), value)) {
             return fail(name + "." + prop + ": property set refused");
         }
@@ -1124,7 +1125,7 @@ bool apply_styles(size_t index, const scene_json& element) {
             return fail(where + ": property '" + prop + "' not found on class");
         }
         if (!value_for(entry->type, property.get("value"), where, &value) ||
-            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], *s_object_ranges[index],
+            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], *s_object_constants[index],
                                         prop.c_str(), value)) {
             return fail(where + ": property set refused");
         }

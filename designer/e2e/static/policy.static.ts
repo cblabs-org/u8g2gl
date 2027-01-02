@@ -78,7 +78,8 @@ async function servedUnderPolicy(page: Page, baseURL: string, browserName: strin
   await page.route(
     (url) => url.origin === own,
     async (route) => {
-      const response = await route.fetch();
+      // The test server may close an idle connection just as this reuses it; only that is retried.
+      const response = await route.fetch({ maxRetries: 2 });
       await route.fulfill({ response, headers: { ...response.headers(), ...headers } });
     },
   );
@@ -118,7 +119,7 @@ test('the policy is the shipped one, and it forbids eval', () => {
 
 test('under the §11.1 policy every sample draws, and nothing is refused @cross-browser', async ({ page, baseURL, browserName }) => {
   await servedUnderPolicy(page, baseURL ?? '', browserName);
-  for (const sample of ['smoke', 'settings', 'departures', 'alarm', 'sliders', 'menu', 'empty']) {
+  for (const sample of ['smoke', 'settings', 'departures', 'alarm', 'sliders', 'menu', 'gauges', 'empty']) {
     await test.step(sample, async () => {
       await page.goto(`./?sample=${sample}`);
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });

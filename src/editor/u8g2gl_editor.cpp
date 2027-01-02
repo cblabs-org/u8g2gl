@@ -292,7 +292,7 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
 // as its look again even though the pointer is the same: that is what makes the
 // object measure and draw itself afresh.
 bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_style& look,
-                                u8g2gl_range& range, const char* name, const u8g2gl_editor_value& value) {
+                                u8g2gl_editor_constants& constants, const char* name, const u8g2gl_editor_value& value) {
     const u8g2gl_editor_property* property = u8g2gl_editor_find_property(cls, name);
     if (obj == nullptr || property == nullptr || property->type != value.type) {
         return false;
@@ -305,14 +305,10 @@ bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj,
         return true;
     }
     if (property->set_range != nullptr) {
-        return property->set_range(obj, range, value);
+        return property->set_range(obj, constants.range, value);
     }
-    // Narrowing guard: progress bar value narrows int32_t -> uint8_t (0..100)
-    if (value.type == U8G2GL_EDITOR_INT && cls.tag != nullptr &&
-        std::strcmp(cls.tag, "u8g2gl_progress_bar") == 0 &&
-        name != nullptr && std::strcmp(name, "value") == 0) {
-        assert(value.integer >= 0 && value.integer <= 100 &&
-               "u8g2gl: progress bar value must be within 0..100");
+    if (property->set_dial != nullptr) {
+        return property->set_dial(obj, constants.dial, value);
     }
     return property->set(obj, value);
 }

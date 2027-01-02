@@ -3,7 +3,7 @@
 // schema: 1.1
 // generator: 0.0.0-golden
 // target: host
-// fingerprint: 05e14d72be470c3d-19b8
+// fingerprint: dbbc2824cbaea47e-1a84
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -68,7 +68,7 @@ extern u8g2gl_subject_bool_n<3> ui_subject_wifi_enabled;
 void ui_set_wifi_enabled(bool value);
 
 // level (int)
-extern u8g2gl_subject_int_n<3> ui_subject_level;
+extern u8g2gl_subject_int_n<7> ui_subject_level;
 void ui_set_level(int32_t value);
 
 // fan (enum, held as an int: the index of its value)
@@ -101,9 +101,11 @@ constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 // type. To call through one, include the class's own header.
 class u8g2gl_button;
 class u8g2gl_checkbox;
+class u8g2gl_gauge;
 class u8g2gl_label;
 class u8g2gl_list;
 class u8g2gl_radio;
+class u8g2gl_range_bar;
 class u8g2gl_selector;
 class u8g2gl_slider;
 class u8g2gl_spinbox;
@@ -138,6 +140,10 @@ extern u8g2gl_switch& ui_panel_sw_wifi;
 extern u8g2gl_slider& ui_panel_sl_level;
 extern u8g2gl_spinbox& ui_panel_sp_level;
 extern u8g2gl_button& ui_panel_btn_back;
+extern u8g2gl_gauge& ui_panel_g_needle;
+extern u8g2gl_gauge& ui_panel_g_line;
+extern u8g2gl_gauge& ui_panel_g_arc;
+extern u8g2gl_range_bar& ui_panel_bar_level;
 
 // screen 'settings'
 void ui_screen_settings_init();

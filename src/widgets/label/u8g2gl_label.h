@@ -46,7 +46,7 @@
  *     - get_valign():            Query the resolved vertical alignment
  *
  *     Overflow:
- *     - set_long_mode():         Select clip or dots; a scrolling mode does not compile
+ *     - set_long_mode():         Select clip or dots; another mode does not compile
  *     - get_long_mode():         Query the current overflow mode
  *
  *     Lifecycle (overrides):
@@ -151,7 +151,8 @@ inline int u8g2gl_text_centred_offset(int box_width, int width, int bearing) {
  * memory footprint. Styling (font, draw color, font mode, alignment and
  * vertical alignment) is inherited from the base `u8g2gl_obj` style
  * definition; overflow behaviour is this class's own `long_mode` property
- * ([D-19]). To scroll text, use u8g2gl_scroll_label.
+ * ([D-19]). To scroll text, use u8g2gl_scroll_label; for more than one line,
+ * u8g2gl_wrap_label.
  */
 class u8g2gl_label : public u8g2gl_obj {
 public:
@@ -250,10 +251,7 @@ public:
      * prefix is at most U8G2GL_LABEL_DOTS_PREFIX_MAX bytes. A text that fits
      * draws as under `U8G2GL_LONG_CLIP`.
      *
-     * There is no `wrap` value. U8G2GL labels are single-line by design — there
-     * is no runtime layout pass to re-flow a second line into ([D-7]) — so a
-     * user arriving from LVGL Pro, where `long_mode` includes `LV_LABEL_LONG_WRAP`,
-     * will meet this omission. It is deliberate, not an oversight.
+     * To draw more than one line, use u8g2gl_wrap_label.
      *
      * Changing the mode marks the frame dirty and invalidates measured layout
      * if the value actually changes. Called through a u8g2gl_label reference to
@@ -278,6 +276,16 @@ public:
         static_assert(!std::is_same<Mode, u8g2gl_scroll_mode_t>::value,
                       "U8G2GL: a u8g2gl_label cannot scroll. Set long_mode=\"scroll\" on this label in the "
                       "design, or declare a u8g2gl_scroll_label");
+    }
+
+    /** @brief Refuses wrap at compile time in the same way: only a
+     *         u8g2gl_wrap_label draws more than one line. */
+    template <typename Mode,
+              typename = typename std::enable_if<std::is_same<Mode, u8g2gl_wrap_mode_t>::value>::type, typename = void>
+    void set_long_mode(Mode) {
+        static_assert(!std::is_same<Mode, u8g2gl_wrap_mode_t>::value,
+                      "U8G2GL: this label cannot wrap. Set long_mode=\"wrap\" on it in the design, or declare a "
+                      "u8g2gl_wrap_label");
     }
 
     /**
@@ -334,8 +342,8 @@ protected:
      *         one is stale. */
     void on_font_changed() override;
 
-    // --- Shared with u8g2gl_scroll_label ---
-    // What a label that moves its text does differently from one that does not:
+    // --- Shared with the other label classes ---
+    // What a label that moves or wraps its text does differently from one that does not:
     // three virtuals, so this class's code and vtable reach none of the
     // scrolling class and a plain label links none of it.
 
@@ -372,9 +380,19 @@ protected:
      */
     const char* current_text(char (&buffer)[U8G2GL_BOUND_TEXT_BUFFER_SIZE]) const;
 
+    /** @brief The width of what this label draws, in the font's own pixels: the
+     *         text's, or the shortened text's when dots cut it. */
+    int16_t drawn_width() const {
+        return overflow_ && long_mode_ == U8G2GL_LONG_DOTS ? dots_width_ : message_width_;
+    }
+
     /** @brief Where a text starts so that its lit span, `bearing` to `width`,
      *         is centred in the widget (u8g2gl_text_centred_offset()). */
     int16_t centred_x(int width, int bearing) const;
+
+    /** @brief Where a text `width` px wide (drawn width) starts in the widget,
+     *         per `align`; centred, its lit span from `bearing` to `width`. */
+    int16_t aligned_x(int width, int bearing, u8g2gl_align_t align) const;
 
     /**
      * @brief Changes the mode byte, of either kind: when it differs, the text
@@ -399,11 +417,6 @@ private:
     //   display — U8G2 display driver instance, for measuring
     //   text    — the overflowing text
     void fit_dots(U8G2& display, const char* text);
-
-    // u8g2gl_label::aligned_x
-    // Where a text `width` px wide (drawn width) starts in the widget, per
-    // `align`; centred, its lit span from `bearing` to `width`.
-    int16_t aligned_x(int width, int bearing, u8g2gl_align_t align) const;
 
     // Members ordered largest-alignment-first to prevent struct padding holes:
     // pointer, then int16_t, then bytes. Twelve bytes over the base on a 32-bit
