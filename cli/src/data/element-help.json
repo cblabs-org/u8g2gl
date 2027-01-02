@@ -431,7 +431,7 @@
     {
       "name": "focus_ring",
       "file": "screen",
-      "description": "A screen that takes input declares an explicit, ordered focus ring. Its stops are exactly the `<focus name>` entries written, in their order. Nothing joins on its own, and a screen with no `<focus_ring>` ignores input.",
+      "description": "A screen that takes input declares an explicit, ordered focus ring. Its stops are exactly the `<focus name>` entries written, in their order, and a screen with no `<focus_ring>` ignores input.",
       "tags": [
         {
           "name": "focus_ring",
