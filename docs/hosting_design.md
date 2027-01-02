@@ -57,8 +57,8 @@ The local designer stays the way to use **C++ widgets** and **Run**, which need 
 | R7 | **Open sign-up** for the beta to begin with |
 
 **Running cost:** about **$3–6 a month** at launch, mostly the domains and DNS. It rises with use
-to roughly **$4–7 a month** at 10,000 first visits and **$22–35** at 100,000 (§15), using the
-measured 1.2 MB first visit. Each paid resource sits
+to roughly **$4–7 a month** at 10,000 first visits and **$23–36** at 100,000 (§15), using the
+measured 1.31 MB first visit. Each paid resource sits
 behind a three-step kill switch (§14).
 
 ---
@@ -905,22 +905,23 @@ figure. Revisit the figures after the first month of real data.
 ## 15. Cost estimate
 
 Monthly, in US dollars, before taxes. All figures are **[verify]** against the pricing pages
-before money is spent. **A first visit is about 1.25 MB** (1,253,301 bytes Brotli, measured
-2026-12-30; 1,202,350 when H3 first measured it). A repeat visit is about 66 KB at most, and fonts
-load only when a project uses them. CI fails the build above 1,300,000 bytes (raised from 1,250,000
-on 2026-12-30 to leave room for the canvas projects), so this figure can only grow by a deliberate
-decision.
+before money is spent. **A first visit is about 1.31 MB** (1,305,632 bytes Brotli, measured
+2027-01-01; 1,202,350 when H3 first measured it). A repeat visit is about 82 KB at most, and fonts
+load only when a project uses them. CI fails the build above 1,500,000 bytes, so this figure can
+only grow past that by a deliberate decision. The owner raised it from 1,300,000 on 2027-01-01 to
+leave room for features still to come: 200 kB more for each first visit is about 3 cents for 1,000
+of them. At the limit, the transfer below would be about $0.75 and $21.
 
 | Item | Launch (≈1,000 visits) | 10,000 first visits | 100,000 first visits |
 |---|---|---|---|
 | Domains (two, spread monthly) | $2–4 | $2–4 | $2–4 |
 | Cloud DNS (two zones, queries) | ~$0.50 | ~$0.60 | ~$1 |
-| Firebase Hosting transfer (10 GB free, then $0.15/GB) | $0 | ~$0.30 | ~$17 |
+| Firebase Hosting transfer (10 GB free, then $0.15/GB) | $0 | ~$0.50 | ~$18 |
 | Identity Platform (free up to ~50,000 active users) | $0 | $0 | $0 |
 | Firestore and Storage (free tiers, then small) | $0 | <$1 | $1–5 |
 | Functions and BigQuery (events, blocking, kill switch) | $0 | <$1 | $1–5 |
 | Email sending | $0 | $0 | **[verify]** |
-| **Total** | **≈$3–6** | **≈$4–7** | **≈$22–35** |
+| **Total** | **≈$3–6** | **≈$4–7** | **≈$23–36** |
 
 The free tiers are per billing account. If the owner's other projects share the billing account
 and already use the free tier, costs come earlier.
