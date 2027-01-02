@@ -55,7 +55,8 @@ Drawn with the real U8g2 and U8G2GL's own choosing code, by a throwaway program.
 4. **The caption changes at once,** even while the icons slide, so a fast turn can be read.
 5. **Every icon in a menu is the same size.** Images of different sizes are an error, as is a
    number of icons that differs from the number of options.
-6. **The dots show the highlight, not the chosen value,** so they move as you turn.
+6. **The dots show the highlight, not the chosen value,** so they move as you turn. They appear
+   only when some icons can be out of sight (the owner, after 3.4 was merged).
 7. **Page dots take no input.** They show a number. Their size is the element's height, and
    they shrink until they fit its width. From 3 pixels high.
 8. **Sizes that fit:** 32-pixel icons, a caption and dots on 128x64; 16-pixel icons and a
@@ -168,3 +169,4 @@ designer's part was not tried.
 | 2027-01-01 | Built. Four things the plan did not say: choosing icons by sight was needed here for both kinds, because nobody can type the gear, so 4.2 has a start; adding a menu to a screen starts it with three icons of a 906-byte font; a character without its font is an error; and the example, `10_IconMenu`, has icons drawn for it |
 | 2027-01-01 | **For the owner:** the hosted designer's first download is 1,305,632 bytes and its limit is 1,300,000. It was 1,300,207 before 3.4, once `next` was merged. Raising the limit is a hosting-cost decision, so that one test is left failing |
 | 2027-01-01 | 3.4 merged into `phase-3` by the owner. The owner then decided, in the roadmap session, to raise the download limit to 1,500,000 bytes; it follows in a pull request of its own |
+| 2027-01-01 | The owner, on seeing it: dots should appear only when the menu does not fit, since they show how many pages there are. `dots="true"` now means that |

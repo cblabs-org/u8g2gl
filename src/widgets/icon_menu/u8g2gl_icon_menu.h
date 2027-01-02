@@ -33,7 +33,7 @@
  *     - set_icon_gap(), get_icon_gap():     The space between two
  *
  *     Look:
- *     - set_dots(), get_dots(): Whether dots show how many there are
+ *     - set_dots(), get_dots(): Whether dots show how many there are, when not all fit
  *     - set_animate_duration_ms(), get_animate_duration_ms(): How long a move slides
  *
  *     Lifecycle (overrides):
@@ -134,12 +134,14 @@ public:
 
     /**
      * @brief Set whether a row of dots along the bottom shows how many icons
-     *        there are and which is the current one. It takes 5 pixels.
-     * @param on true to show them.
+     *        there are and which is the current one. It takes 5 pixels. They are
+     *        drawn only when the menu is too narrow to show every icon wherever
+     *        it is turned to.
+     * @param on true for dots when they are needed, false for none at all.
      */
     void set_dots(bool on);
 
-    /** @brief Whether the dots are shown. */
+    /** @brief Whether dots are drawn when they are needed. */
     bool get_dots() const { return draw_dots_ != nullptr; }
 
     /**
