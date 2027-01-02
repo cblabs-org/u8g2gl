@@ -65,6 +65,16 @@ async function adjustInverted(page: Page): Promise<void> {
 // dropPicture
 // Drops a picture the page draws, black on the left, on the display, and adds it.
 async function dropPicture(page: Page): Promise<void> {
+  await dropOnly(page);
+  const window = page.getByRole('dialog', { name: 'Import a picture' });
+  await window.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(window).toBeHidden();
+  await expect(page.locator('.sidebar')).toContainText('xbm_1');
+}
+
+// dropOnly
+// The drop alone, which opens the window.
+async function dropOnly(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const canvas = new OffscreenCanvas(32, 16);
     const context = canvas.getContext('2d')!;
@@ -80,11 +90,34 @@ async function dropPicture(page: Page): Promise<void> {
     target.dispatchEvent(new DragEvent('dragover', given));
     target.dispatchEvent(new DragEvent('drop', given));
   });
-  const window = page.getByRole('dialog', { name: 'Import a picture' });
-  await window.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(window).toBeHidden();
-  await expect(page.locator('.sidebar')).toContainText('xbm_1');
 }
+
+test('a picture added before the XML editor has loaded waits for it, writing nothing until then', async ({ page }) => {
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/monaco-runtime-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('./');
+  await drawn(page);
+  await dropOnly(page);
+  await page.getByRole('dialog', { name: 'Import a picture' }).getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Import a picture' })).toBeHidden();
+  const sidebar = page.locator('.sidebar');
+  await expect(sidebar).not.toContainText('badge.xbm');
+  release();
+  await expect(sidebar).toContainText('xbm_1');
+  await expect(sidebar).toContainText('images/badge.xbm');
+});
+
+test('a window whose script cannot be fetched says so', async ({ page }) => {
+  await page.route(/\/assets\/image-import-dialog-[^/]*\.js$/, (route) => route.abort());
+  await page.goto('./');
+  await drawn(page);
+  await dropOnly(page);
+  await expect(page.getByRole('alertdialog')).toContainText('The import window could not be loaded');
+});
 
 test('a project open from a folder gets the image’s files, and its XML on save', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'only Chromium opens folders');

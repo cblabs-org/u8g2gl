@@ -18,9 +18,9 @@
 import { useRef } from 'react';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
-import { adjustImage } from './adjust';
 import { settingsPathOf } from './image-files';
-import { importImage, whenSized } from './ways-in';
+import { LOAD_AGAIN, NOT_LOADED } from './image-import';
+import { importImage, orTell, whenSized } from './ways-in';
 
 /** What the file picker offers; the window judges by the file's bytes. */
 const ACCEPT = 'image/png,image/jpeg,image/bmp,image/gif,.png,.jpg,.jpeg,.bmp,.gif';
@@ -67,8 +67,15 @@ export function AdjustImageButton({ name, src }: { readonly name: string; readon
   const files = useObservable(workspace.documents.files);
   const settings = settingsPathOf(src);
   if (settings === undefined || !files.includes(settings)) return null;
+  // Loaded on first use, as the window is (image-import-host.tsx).
+  const adjust = (): void => {
+    import('./adjust').then(
+      (script) => orTell(workspace, script.adjustImage(workspace, name)),
+      () => workspace.imageImport.tell(NOT_LOADED, LOAD_AGAIN),
+    );
+  };
   return (
-    <button type="button" className="action" data-action="adjust-image" onClick={() => void adjustImage(workspace, name)}>
+    <button type="button" className="action" data-action="adjust-image" onClick={adjust}>
       Adjust image…
     </button>
   );

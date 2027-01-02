@@ -30,6 +30,7 @@ import { EDITING_OFF_REASON } from '../editing/canvas-commands';
 import { planInsert, type InsertPlan } from '../editing/insert-element';
 import type { XbmImage } from '@u8g2gl/core/images/index.js';
 import type { Workspace } from '../workspace';
+import { loadMonaco } from '../monaco/monaco';
 import { freeStem, writeNewImage } from './image-files';
 import { FILES_DROPPED, type FilesDropped, type ImportResult, type ImportSource } from './image-import';
 import { SNIFF_BYTES, sniffFormat } from './picture-header';
@@ -174,6 +175,11 @@ async function addImage(workspace: Workspace, result: ImportResult, place: Place
     workspace.log(`images: ${lines.join(' ')}`);
     imageImport.tell('The image was not added', ...lines);
   };
+
+  // No document takes an edit until Monaco is in, and the online designer
+  // fetches it after the first frame: wait, or the files would be written and
+  // the image never declared.
+  await loadMonaco();
 
   // --- Step 1: File names, and whether the canvas takes it, before writing ---
   const free = await freeStem(documents.fileSystem, name);

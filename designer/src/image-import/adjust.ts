@@ -22,6 +22,7 @@ import { writeXbm } from '@u8g2gl/core/images/index.js';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { GLOBALS_PATH, globalsText, listOfKind } from '../forms/globals-file';
 import type { Workspace } from '../workspace';
+import { loadMonaco } from '../monaco/monaco';
 import { readAdjustable, type Adjustable } from './image-files';
 import type { ImportResult } from './image-import';
 import { fingerprint, writeSettings } from './import-settings';
@@ -97,6 +98,8 @@ async function save(workspace: Workspace, src: string, read: Adjustable, { image
     imageImport.tell('The image was not saved', ...lines);
   };
   if (original === undefined) return;
+  // No element can be resized until Monaco is in (ways-in.ts says more).
+  await loadMonaco();
   const changed = await changedSince(workspace, src, read);
   if (changed !== undefined) return fail(`${changed} was changed while the window was open, so nothing was written. Press Adjust image… again.`);
 

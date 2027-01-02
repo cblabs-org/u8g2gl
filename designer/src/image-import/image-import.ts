@@ -18,6 +18,7 @@
  * - ImportSource:  A picture, pasted C, or an image to adjust
  * - ImportRequest: The source, the display, the names taken and the callback
  * - ImportResult:  The name, the image and, when kept, the original
+ * - NOT_LOADED, LOAD_AGAIN: Said when the window's script cannot be fetched
  * - ImageImport:   Whether the window is open, for what, and any question
  * - ImageQuestion: A question or message, and the files it lists
  * - FILES_DROPPED: The event the canvas sends for dropped files
@@ -28,6 +29,12 @@ import type { XbmImage } from '@u8g2gl/core/images/index.js';
 import { Observable } from '../state/observable';
 import type { DisplaySize } from './guess';
 import type { SettingsFile } from './import-settings';
+
+/** Said when a part of the import that is loaded on first use cannot be. */
+export const NOT_LOADED = 'The import window could not be loaded';
+
+/** What to do about it. */
+export const LOAD_AGAIN = 'Check your connection and try again. If that fails, save your work and reload the page.';
 
 /** What is to be imported. */
 export type ImportSource =

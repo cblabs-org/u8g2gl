@@ -64,7 +64,7 @@ import { PreReleaseBanner } from './pre-release-banner';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { ReplaceDialog } from './replace-dialog';
-import { ImageImportDialog } from '../image-import/image-import-dialog';
+import { ImageImportDialog } from '../image-import/image-import-host';
 import { listenForFileDrops } from '../image-import/ways-in';
 import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';

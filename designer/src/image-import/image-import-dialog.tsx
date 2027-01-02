@@ -13,24 +13,22 @@
  *              on the body, as the other boxes are. Every control is a button or
  *              an input, so that the keyboard alone does everything. State is in
  *              import-model.ts; this only shows it. Adjusting has no tick box:
- *              a kept original stays kept. The question box the ways in ask
- *              through (image-question.tsx) is mounted here too.
+ *              a kept original stays kept. Loaded on first use, by
+ *              image-import-host.tsx.
  *
  * Exports:
- * - ImageImportDialog:  The component
+ * - ImportWindow:  The open window
  */
 
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { decodePng, findByteArrays } from '@u8g2gl/core/images/index.js';
 import { useModal } from '../ui/use-modal';
 import { useObservable } from '../ui/use-observable';
-import { useWorkspace } from '../ui/workspace-context';
 import { encodeCopy } from './copy-png';
 import { CropStage } from './crop-stage';
 import { NumberField, SliderField } from './fields';
 import type { ImportRequest, ImportResult } from './image-import';
-import { ImageQuestionBox } from './image-question';
 import { ArrayModel, LAYOUTS, MAX_SIDE, PictureModel, type ImportModel } from './import-model';
 import { IMPORT_METHODS, type ImportMethod } from './import-settings';
 import { Preview, useFrameImage } from './preview';
@@ -83,25 +81,14 @@ async function load({ source, display, takenNames }: ImportRequest, wanted: () =
   }
 }
 
-/** @brief The import window, or nothing while it is closed. */
-export function ImageImportDialog(): React.JSX.Element | null {
-  const { imageImport } = useWorkspace();
-  const request = useObservable(imageImport.request);
-  const close = useCallback(() => imageImport.close(), [imageImport]);
-  return (
-    <>
-      {request !== undefined && <ImportWindow request={request} close={close} />}
-      <ImageQuestionBox />
-    </>
-  );
-}
-
-// ImportWindow
-// The open window; a component of its own so that it has the keyboard, and
-// holds its buffers, only while it shows.
-//   request — what was asked for
-//   close   — closes it, handing nothing back
-function ImportWindow({ request, close }: { readonly request: ImportRequest; readonly close: () => void }): React.JSX.Element {
+/**
+ * @brief The open window; mounted only while it shows, so that it has the
+ *        keyboard, and holds its buffers, only then.
+ *
+ * @param request What was asked for.
+ * @param close   Closes it, handing nothing back.
+ */
+export function ImportWindow({ request, close }: { readonly request: ImportRequest; readonly close: () => void }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'reading' });
   useModal(box, loaded.kind, close);
