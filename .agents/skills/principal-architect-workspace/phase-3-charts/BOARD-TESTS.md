@@ -28,8 +28,11 @@ tests use it. The owner uploads the sketches.
 three, here and in the owner's folder, and each was then run on the Mac against the real U8g2, where its first
 frame is drawn. Run a sketch this way before handing it over.
 
-**2027-01-02, 3.3's bottom row flickered "like crazy"** between a strength and a cross. The sketch put 0, no
-connection, whenever one scan missed the network, which scans often do. It now keeps the last strength through
-up to four missed scans, and averages. On the Mac, with a network missed one time in four, the old sketch changed
-step 19 times in a minute and the new one not at all after the first scan. The quarter-step margin of decision 14
-is unchanged: the monitor now counts the changes, to judge it on the board.
+**2027-01-02, 3.3's bottom row flickered "like crazy"** between a strength and a cross, by the sketch's fault. It
+started a Wi-Fi scan as soon as the last was reported, which cut that one off in the radio. Every scan after it
+then found nothing, over 400 times a second by the board's own log, and the sketch showed each as no connection.
+A first fix, keeping the strength through a few missed scans, was run on the board: it showed -45 dBm once, then
+0, and the screen stopped, probably because of that many printed lines. Scans now start five seconds apart, and
+the last strength is kept through four missed ones. On the Mac, with a radio made to behave as the log shows, the
+earlier sketches scan 28,466 times a minute and this one 12, with the icon still. **Still to be run on the board.**
+The quarter-step margin of decision 14 is unchanged: the monitor now counts the changes, to judge it.

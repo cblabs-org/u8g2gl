@@ -38,6 +38,7 @@ static U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, DISPL
 
 static const uint32_t BATTERY_MS = 150;  // between percentages
 static const uint32_t SIGNAL_MS = 400;   // between made-up strengths
+static const uint32_t SCAN_MS = 5000;    // between scans, each of which takes up to 4 s
 static const uint8_t MISSES_ALLOWED = 5; // scans without the network before it counts as gone
 
 static uint32_t now_ms() {
@@ -67,7 +68,9 @@ static void sweep_signal() {
 
 // follow_network
 // The strength of the strongest network of the first scan, at every scan after
-// it. A scan often misses a network that is still there, and one reading may be
+// it. They start SCAN_MS apart: one started as soon as the last is reported
+// cuts that one off in the radio, and every scan after it then finds nothing,
+// hundreds of times a second. A scan often misses a network that is still there, and one reading may be
 // 10 dB from the next, so a missed scan keeps the last strength, and each new
 // one moves it by a quarter of the difference. 0 after MISSES_ALLOWED in a row.
 // Prints what was heard, what is shown, and how often the step has changed.
@@ -78,10 +81,17 @@ static void follow_network() {
     static int32_t s_shown = 0;
     static uint32_t s_scans = 0;
     static uint32_t s_changes = 0;
+    static uint32_t s_started_ms = 0;
+    static bool s_started = false;
+    if (s_started && millis() - s_started_ms < SCAN_MS) {
+        return;
+    }
     const int found = WiFi.scanComplete();
     if (found == WIFI_SCAN_RUNNING) {
         return;
     }
+    s_started = true;
+    s_started_ms = millis();
     int32_t heard = 0;
     for (int i = 0; i < found; ++i) {
         if (!s_chosen || memcmp(s_address, WiFi.BSSID(i), sizeof(s_address)) == 0) {
