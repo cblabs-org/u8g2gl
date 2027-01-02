@@ -1,6 +1,6 @@
 # 4.1: image import
 
-**Status: approved to build, 2027-01-01.**
+**Status: built, 2027-01-02. In review.** Approved by the owner, 2027-01-01.
 **Roadmap:** project 4.1 of [phase 4](../PLAN.md). Needs nothing.
 **Branch:** `project/4.1-image-import`, one pull request into `phase-4`, merge commit.
 **Ships:** in CLI 1.4.0, as part of the designer. No schema, runtime or generator change.
