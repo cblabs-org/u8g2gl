@@ -58,4 +58,38 @@ Keep the owner's email address out of everything. Never name a commercial design
 
 ## Completion Report
 
-*Filled in by the worker.*
+**Done, 2027-01-02.** All five items.
+
+### Written
+
+- `docs/ui_spec.md` §8 and §12; `docs/design_spec.md` §14.2; `docs/reference/project-files.md`.
+- New how-to, `docs/reference/importing-pictures.md`, with five pictures in `img/importing/`, linked
+  from `docs/README.md` and `docs/reference/README.md`. It is in `reference/`, not `tutorials/`,
+  as each tutorial follows a scenario test.
+- `ChangeLog` CLI 1.4.0; `cli/package.json` and `package-lock.json` 1.4.0.
+- The agent guide and skill text do not describe images, so they are unchanged.
+
+Four pictures are the ones supplied. The size-change list had old wording, so it was retaken from
+a copy of the designer built into the scratchpad. `designer/dist`, `cli/dist` and `build-wasm`
+were not rebuilt.
+
+### Checks
+
+Pass in the worktree: `check-tutorial-anchors.mjs` and its test, `check-home-paths.mjs`,
+`release-version.test.mjs`, `document-links.test.mjs`, `generate-firebase-json.test.mjs`,
+`gen-reference.mjs --check`, and a link and anchor check of the six documents (149 links, 0 broken).
+
+The worktree's `cli/dist` is built as 1.2.1 and refuses to run beside 1.4.0, so these were run in a
+scratch copy with a fresh CLI build, and pass: `gen-reference.test.mjs` (45), `examples.mjs --check`,
+`examples.test.mjs` (18), and `cli` `test/docs`, `test/architecture` and `test/packaging`
+(52 passed, 1 skipped).
+
+`release-version.mjs check cli-v1.4.0` refuses only because the tag does not exist.
+
+### For the architect
+
+- **Rebuild `cli/dist` before testing further.** It now says it is out of date.
+- Undo after a size change puts the element sizes back, but not the `.xbm`, which leaves
+  `IMAGE_SIZE_MISMATCH`. The how-to says to adjust again.
+- The `<convert>` file chooser lists the project's `.png` files, so it should also list the kept
+  copies in `images/originals/`. Read from the code's description, not tried.

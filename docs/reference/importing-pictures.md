@@ -130,6 +130,8 @@ before keeping a private photo in a project others can see.
   `logo_2.xbm`.
 - Undo takes back the element and the `<xbm>`, one step in the screen and one in
   `globals.xml`. It does not delete the picture's files.
+  Nor does it put back an adjusted image: after undoing a size change, adjust
+  the image again so that it and its elements match.
 - If your browser alters pictures as the page reads them, usually through tracking
   protection, the designer refuses the picture and says so. Turn that off for the
   page, or use another browser.
