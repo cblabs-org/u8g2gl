@@ -19,11 +19,17 @@ tests use it. The owner uploads the sketches.
 |---|---|---|
 | 3.1 Series | The six steps in [`board-test/`](3.1-series/board-test/README.md). Write down the time of one reading, and of the slowest frame | Run 2027-01-01: one reading 1.5 µs, slowest frame 13.6 ms |
 | 3.2 Chart | The six steps in [`board-test/`](3.2-chart/board-test/README.md), above all how the trace looks at each speed. Write down the long chart's first frame and the four lines about speed. The owner decided to do this one, with 3.1's, during 3.2 | Run 2027-01-01: long chart 33.4 ms, then 49 to 76 frames a second. The owner is pleased with the look |
-| 3.3 Battery and signal | The six steps in [`board-test/`](3.3-battery-signal/board-test/README.md). Write down how often the step changes while the board lies still. The owner decided to do it with 3.4's and 3.5's | Compiles; not yet run |
-| 3.4 Icon menu and page dots | The five steps in [`board-test/`](3.4-icon-menu/board-test/README.md), above all whether the slide is smooth and the caption can be read while turning fast. Write down the three lines about frames | Compiles; not yet run |
-| 3.5 Spinner | The seven steps in [`board-test/`](3.5-spinner/board-test/README.md), above all whether one turn a second is the right speed to start with. Write down the seven lines about frames | Compiles; not yet run |
+| 3.3 Battery and signal | The six steps in [`board-test/`](3.3-battery-signal/board-test/README.md). Write down how often the step changes while the board lies still. The owner decided to do it with 3.4's and 3.5's | Run 2027-01-02: the icons look right. The bottom row flickered, by the sketch's fault; to be run again, see below |
+| 3.4 Icon menu and page dots | The five steps in [`board-test/`](3.4-icon-menu/board-test/README.md), above all whether the slide is smooth and the caption can be read while turning fast. Write down the three lines about frames | Run 2027-01-02: looks right. Jump 12 frames for 12 turns, slide 156, fast slide 90, slowest 13.4 ms |
+| 3.5 Spinner | The seven steps in [`board-test/`](3.5-spinner/board-test/README.md), above all whether one turn a second is the right speed to start with. Write down the seven lines about frames | Run 2027-01-02: good. One turn a second stays the default, as the owner asked. The seven lines were not written down |
 
 **2027-01-02, first try of 3.5's sketch: a blank screen.** The sketches for 3.3, 3.4 and 3.5 never called
 `u8g2gl_set_active_screen()`, so nothing was drawn. They had been compiled but never run. Fixed in all
 three, here and in the owner's folder, and each was then run on the Mac against the real U8g2, where its first
-frame is drawn. Run a sketch this way before handing it over. Still to be run on the board.
+frame is drawn. Run a sketch this way before handing it over.
+
+**2027-01-02, 3.3's bottom row flickered "like crazy"** between a strength and a cross. The sketch put 0, no
+connection, whenever one scan missed the network, which scans often do. It now keeps the last strength through
+up to four missed scans, and averages. On the Mac, with a network missed one time in four, the old sketch changed
+step 19 times in a minute and the new one not at all after the first scan. The quarter-step margin of decision 14
+is unchanged: the monitor now counts the changes, to judge it on the board.

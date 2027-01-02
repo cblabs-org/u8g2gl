@@ -38,6 +38,7 @@ static U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, DISPL
 
 static const uint32_t BATTERY_MS = 150;  // between percentages
 static const uint32_t SIGNAL_MS = 400;   // between made-up strengths
+static const uint8_t MISSES_ALLOWED = 5; // scans without the network before it counts as gone
 
 static uint32_t now_ms() {
     return millis();
@@ -66,28 +67,45 @@ static void sweep_signal() {
 
 // follow_network
 // The strength of the strongest network of the first scan, at every scan after
-// it, printed with the step shown. 0 when it was not heard.
+// it. A scan often misses a network that is still there, and one reading may be
+// 10 dB from the next, so a missed scan keeps the last strength, and each new
+// one moves it by a quarter of the difference. 0 after MISSES_ALLOWED in a row.
+// Prints what was heard, what is shown, and how often the step has changed.
 static void follow_network() {
     static uint8_t s_address[6] = {};
     static bool s_chosen = false;
+    static uint8_t s_misses = 0;
+    static int32_t s_shown = 0;
+    static uint32_t s_scans = 0;
+    static uint32_t s_changes = 0;
     const int found = WiFi.scanComplete();
     if (found == WIFI_SCAN_RUNNING) {
         return;
     }
-    int32_t strength = 0;
+    int32_t heard = 0;
     for (int i = 0; i < found; ++i) {
         if (!s_chosen || memcmp(s_address, WiFi.BSSID(i), sizeof(s_address)) == 0) {
             // A scan lists the strongest first.
             memcpy(s_address, WiFi.BSSID(i), sizeof(s_address));
             s_chosen = true;
-            strength = WiFi.RSSI(i);
+            heard = WiFi.RSSI(i);
             break;
         }
     }
     if (found >= 0) {
-        ui_set_real_wifi(strength);
-        Serial.printf("%lu s: %ld dBm, step %d\n", static_cast<unsigned long>(millis() / 1000),
-                      static_cast<long>(strength), ui_status_real.get_level());
+        if (heard != 0) {
+            s_misses = 0;
+            s_shown = s_shown == 0 ? heard : (3 * s_shown + heard - 2) / 4;  // rounded; both are negative
+        } else if (s_misses < MISSES_ALLOWED && ++s_misses == MISSES_ALLOWED) {
+            s_shown = 0;
+        }
+        const int8_t before = ui_status_real.get_level();
+        ui_set_real_wifi(s_shown);
+        ++s_scans;
+        s_changes += before != ui_status_real.get_level() ? 1 : 0;
+        Serial.printf("%lu s: heard %ld, shown %ld dBm, step %d; %lu changes in %lu scans\n",
+                      static_cast<unsigned long>(millis() / 1000), static_cast<long>(heard), static_cast<long>(s_shown),
+                      ui_status_real.get_level(), static_cast<unsigned long>(s_changes), static_cast<unsigned long>(s_scans));
     }
     WiFi.scanDelete();
     WiFi.scanNetworks(true);  // returns at once
