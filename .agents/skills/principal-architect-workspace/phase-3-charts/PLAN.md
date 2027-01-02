@@ -17,7 +17,7 @@ is `project/3.<n>-<name>`, one pull request into `phase-3`, merge commits only.
 | 3 | [3.2 Chart](3.2-chart/PROJECT.md) | The main reason for the phase | 3.1, and **2.5** |
 | 4 | [3.3 Battery and signal](3.3-battery-signal/PROJECT.md) | Signal uses the same range as the chart | **2.5** |
 | 5 | [3.4 Icon menu and page dots](3.4-icon-menu/PROJECT.md) | Built on phase 2's list | 2.6 |
-| Any | [3.6 Pop-up study](OUTLINES.md#36-pop-up-study) | A report, so it conflicts with nothing. Best after 2.6, when menus exist to test it against | Nothing |
+| Any | [3.6 Pop-up study](3.6-popup-study/REPORT.md) | A report, so it conflicts with nothing. Best after 2.6, when menus exist to test it against | Nothing |
 
 **Two needs the roadmap does not list:** 3.2 and 3.3 both use the lowest and highest
 value that 2.5 builds (kept in flash, shared by elements with the same range). Building
@@ -157,3 +157,5 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | 3.4 built, for the owner's review. Its board test waits for 3.5, with 3.3's |
 | 2027-01-02 | 3.4 and the download limit merged by the owner. [3.5](3.5-spinner/PROJECT.md) planned in detail, with decisions 23 to 25 added, for the owner's review. Its flash estimate here was far too low, and is corrected |
 | 2027-01-02 | The owner approved building 3.5, with decisions 23 to 25 as recommended. Built, for the owner's review. The board tests of 3.3, 3.4 and 3.5 are ready for one sitting |
+| 2027-01-02 | The owner merged 3.5, and asked for library 1.3.0 to be installed to test 3.3, 3.4 and 3.5 on the board |
+| 2027-01-02 | [3.6](3.6-popup-study/REPORT.md) reported. The owner accepted its design ("approved on the design"): a pop-up is a screen drawn over the one it was opened from. It is to be planned as a project of its own, after 1.3 |
