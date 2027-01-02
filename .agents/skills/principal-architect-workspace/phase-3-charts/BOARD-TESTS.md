@@ -9,6 +9,12 @@ ESP32 with Arduino's own package: `arduino-sketch.sh`.
 
 Each project adds its row when it is built, with a sketch that compiles.
 
+**For the sitting** (the owner, 2027-01-02), once 3.5 is built: copy each sketch, ready to open in
+the Arduino IDE, with its README and `expected.png`, to the owner's sketch folder under
+`tests/phase-3/`. Put the matching library ZIP beside them and say so: the installed library
+is 1.2.1, which has none of phase 3. Do not replace it without the owner's yes, because phase 2's
+tests use it. The owner uploads the sketches.
+
 | Project | What to check on the board | State |
 |---|---|---|
 | 3.1 Series | The six steps in [`board-test/`](3.1-series/board-test/README.md). Write down the time of one reading, and of the slowest frame | Run 2027-01-01: one reading 1.5 µs, slowest frame 13.6 ms |
