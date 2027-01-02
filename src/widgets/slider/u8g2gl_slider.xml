@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_slider" extends="u8g2gl_obj">
-  <api label="Slider" category="Controls" description="A track with a thumb on it, for a value chosen by eye, such as a volume." icon="sliders-horizontal" unused="font,align,valign,font_mode,bitmap_mode" since="1.1">
+  <api label="Slider" category="Controls" description="A track with a thumb on it, for a value chosen by eye, such as a volume." icon="sliders-horizontal" unused="font,align,valign,font_mode,bitmap_mode" since="1.1" start_width="60" start_height="8">
     <prop name="orientation" type="enum" setter="set_orientation"
           values="horizontal,vertical" default="horizontal"
           emit="U8G2GL_ORIENTATION_{VALUE^^}"
