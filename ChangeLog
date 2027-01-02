@@ -148,7 +148,7 @@ Unreleased	tests only, no component version	U8G2GL
     set_long_mode(U8G2GL_LONG_WRAP), set_line_spacing() and set_max_lines(). It
     is 4 bytes larger than a label; the other labels are unchanged.
     u8g2gl_next_line() finds where a line ends, for a widget that draws its own.
-    u8g2gl_draw_polygon() draws a shape of 3 to 64 corners, filled or outlined,
+  * 1.2.2: u8g2gl_draw_polygon() draws a shape of 3 to 64 corners, filled or outlined,
     dents and crossings included. The corners stay in flash, 4 bytes each.
 
 2026-12-29	runtime v1.0.xx	U8G2GL
@@ -474,12 +474,12 @@ Unreleased	tests only, no component version	U8G2GL
     needs, with line_spacing and max_lines. It needs schema="1.1". The designer's
     text field then takes line breaks, with Shift+Enter. The report's OPTIONAL
     FEATURES lists it as wrapped_text.
-  * 1.2.1: <u8g2gl_polygon>, a shape of 3 to 64 corners, listed in points. It
+  * 1.2.1: a test run compiles the runtime as the device's build does, instead
+    of using the canvas's copy, where a label's classes have another layout.
+  * 1.2.2: <u8g2gl_polygon>, a shape of 3 to 64 corners, listed in points. It
     needs schema="1.1". On the canvas, drag a corner, drag an edge's hollow
     handle to add one, and press Delete to remove the one chosen. The property
     panel lists them.
-  * 1.2.1: a test run compiles the runtime as the device's build does, instead
-    of using the canvas's copy, where a label's classes have another layout.
 
 2026-12-30	cli v1.1.xx	U8G2GL
   * 1.1.0: Undo and redo from the canvas and the element tree, with no click

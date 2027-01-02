@@ -3,7 +3,7 @@
 **Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.3 of [phase 2](../PLAN.md).
 **Branch:** `project/2.3-polygon`, one pull request into `next`, merge commit.
-**Ships:** in CLI and runtime 1.2.1.
+**Ships:** in CLI and runtime 1.2.2, after 1.2.1 is in `main`.
 
 ## What someone will be able to do
 
