@@ -436,8 +436,10 @@ Unreleased	tests only, no component version	U8G2GL
     highest bit first, or as columns of eight. Adjust image... carries on from
     the same settings, and resizes the elements that use the image, listing
     them first. The kept picture and its settings are in images/originals/.
-    GIFs give their first frame; SVG and WebP are not read; an image is at most
-    1024 by 1024; undo does not delete files; Edit > Paste takes a C array but
+    Undoing a size change in any one of its files puts back the image, its
+    settings and every element, and redo likewise. GIFs give their first
+    frame; SVG and WebP are not read; an image is at most 1024 by 1024; undo
+    of an import does not delete files; Edit > Paste takes a C array but
     not a picture. The runtime and the schema do not change.
     A sample, Imported pictures, in the online designer and as the example
     11_ImportedPictures, holds images made this way, with their originals.

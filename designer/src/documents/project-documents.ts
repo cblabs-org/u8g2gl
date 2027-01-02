@@ -50,6 +50,7 @@
  * Exports:
  * - DiskText:              A document's text on disk and its version
  * - SaveOutcome:           What a save did
+ * - ContentListener:       What is told of an edit
  * - ProjectDocuments:      The documents
  *
  *     Loading:
@@ -109,6 +110,9 @@ export interface DiskText {
 /** What a save did. */
 export type SaveOutcome = 'saved' | 'unchanged' | 'conflict' | 'failed';
 
+/** Told of an open model's change: its document, its spans, and the history step that made it, if one did. */
+export type ContentListener = (path: string, changes: readonly TextChange[], history?: 'undo' | 'redo') => void;
+
 /**
  * Deletes a project file at the version last read: the host's sample-set
  * removal (designer-host.ts). The project file system has no removal, so the
@@ -150,7 +154,7 @@ export class ProjectDocuments {
   private readonly open_ = new Map<string, OpenDocument>();
   /** Each path's last save, which the next one waits for. */
   private readonly saving = new Map<string, Promise<unknown>>();
-  private readonly contentListeners = new Set<(path: string, changes: readonly TextChange[]) => void>();
+  private readonly contentListeners = new Set<ContentListener>();
   private readonly openListeners = new Set<(path: string) => void>();
   private readonly diskListeners = new Set<(path: string) => void>();
 
@@ -281,7 +285,8 @@ export class ProjectDocuments {
         end: change.rangeOffset + change.rangeLength,
         text: change.text,
       }));
-      for (const listener of [...this.contentListeners]) listener(path, changes);
+      const history = event.isUndoing ? 'undo' : event.isRedoing ? 'redo' : undefined;
+      for (const listener of [...this.contentListeners]) listener(path, changes, history);
     });
     this.open_.set(path, document);
     for (const listener of [...this.openListeners]) listener(path);
@@ -514,9 +519,10 @@ export class ProjectDocuments {
 
   /**
    * @brief Calls `listener` with the path of any open model whose content
-   *        changes, and the change's spans in the text before it.
+   *        changes, and the change's spans in the text before it, and whether
+   *        an undo or a redo made it.
    */
-  onDidChangeContent(listener: (path: string, changes: readonly TextChange[]) => void): () => void {
+  onDidChangeContent(listener: ContentListener): () => void {
     return subscribe(this.contentListeners, listener);
   }
 

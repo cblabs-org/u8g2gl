@@ -1,6 +1,6 @@
 # 4.1: image import
 
-**Status: built, 2027-01-02. In review.** Approved by the owner, 2027-01-01.
+**Status: built, and merged into `phase-4`, 2027-01-02.** Approved by the owner, 2027-01-01.
 **Roadmap:** project 4.1 of [phase 4](../PLAN.md). Needs nothing.
 **Branch:** `project/4.1-image-import`, one pull request into `phase-4`, merge commit.
 **Ships:** in CLI 1.4.0, as part of the designer. No schema, runtime or generator change.
@@ -173,3 +173,5 @@ the one most worth a look.
 | 2027-01-02 | WO4 and the readability review done, and the review's findings fixed. The full tests found two more faults, both fixed: the online designer's first visit was over its size limit, and a picture added before the XML editor had loaded was written but never declared |
 | 2027-01-02 | **The owner asked for undo to be fixed before 1.4** (passed on by the roadmap session: "yes, fix the undo before 1.4, tell phase 4"): undoing a size change must put back the image file as well. It follows in its own pull request |
 | 2027-01-02 | **Board test passed.** The owner ran [the sketch](board-test/README.md) on their board and said "images look great too" (passed on by the roadmap session). No favourite dithering method was given, so photos still start on Floyd-Steinberg |
+| 2027-01-02 | Merged into `phase-4` ([cblabs-org/u8g2gl#301](https://github.com/cblabs-org/u8g2gl/pull/301)) |
+| 2027-01-02 | **Undo fixed** ([WO5](wo5-undo/WORKORDER.md)): undoing a size change in any one file puts back the image, its settings and every element, and redo likewise. The drag timing test, which went over its limit on a busy computer, reads 11 to 13 ms against 16 on a quiet one |
