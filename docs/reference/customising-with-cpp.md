@@ -845,6 +845,8 @@ void loop() {
 
 **Try it:** call `start_job();` at the end of `setup()`.
 
+A [spinner](attributes.md#showing-that-something-is-happening) turns while you do this.
+
 If you can't split the job up like that, draw between its parts yourself:
 
 <!-- sample: samples/blocking_job.inc -->

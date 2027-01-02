@@ -1631,6 +1631,33 @@ target_compile_definitions(test_icon_menu PRIVATE
 )
 u8g2gl_discover_tests(test_icon_menu)
 
+# --- Real U8G2: the spinner ---
+# Both kinds at every step, and when it stops, pixel for pixel, through the runtime compiled against real U8G2.
+add_executable(test_spinner
+    test_spinner.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_spinner PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_spinner SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_spinner PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_ssd1322_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_spinner PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+target_compile_definitions(test_spinner PRIVATE
+    U8G2GL_SPINNER_PICTURES="${CMAKE_CURRENT_SOURCE_DIR}/spinner/pictures.txt"
+)
+u8g2gl_discover_tests(test_spinner)
+
 # --- Real U8G2: the chart ---
 # Its three kinds, scale, numbers and peak marks, pixel for pixel, through the runtime compiled against real U8G2.
 add_executable(test_chart

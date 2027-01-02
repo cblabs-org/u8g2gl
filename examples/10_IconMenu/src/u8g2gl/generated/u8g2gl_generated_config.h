@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: main
-// fingerprint: d34f44bfdf649fe8-9e2
+// fingerprint: 4aea55d2fd6032f6-9df
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
@@ -43,13 +43,13 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 3, 0);
 // pool was sized from the very bindings being added.
 // Each replaces u8g2gl_config.h's default, whichever header came first.
 
-// The busiest object is 'heating'.
+// The busiest object is 'wifi'.
 #undef U8G2GL_MAX_BINDINGS_PER_OBJ
-#define U8G2GL_MAX_BINDINGS_PER_OBJ 1
+#define U8G2GL_MAX_BINDINGS_PER_OBJ 2
 
 // The true sum across every object, never objects x bindings.
 #undef U8G2GL_MAX_TOTAL_BINDINGS
-#define U8G2GL_MAX_TOTAL_BINDINGS 13
+#define U8G2GL_MAX_TOTAL_BINDINGS 17
 
 // --- Input ---
 // 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no

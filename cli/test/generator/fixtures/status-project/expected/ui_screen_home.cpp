@@ -3,12 +3,14 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: b6b304a042d486df-19cb
+// fingerprint: ec1a8840f4f03535-1f21
 
 #include "ui.hpp"
 
+#include "core/u8g2gl_obj.h"
 #include "widgets/battery/u8g2gl_battery.h"
 #include "widgets/signal/u8g2gl_signal.h"
+#include "widgets/spinner/u8g2gl_spinner.h"
 
 // --- Objects, in document order: index is draw order ---
 static u8g2gl_signal ui_obj_mobile;  // 0
@@ -18,6 +20,9 @@ static u8g2gl_signal ui_obj_fixed;  // 3
 static u8g2gl_battery ui_obj_spare;  // 4
 static u8g2gl_battery ui_obj_filling;  // 5
 static u8g2gl_signal ui_obj_lost;  // 6
+static u8g2gl_spinner ui_obj_turning;  // 7
+static u8g2gl_obj ui_obj_working;  // 8
+static u8g2gl_spinner ui_obj_slow;  // 9  child of ui_obj_working
 
 // --- Handles: the named objects ui.hpp declares ---
 u8g2gl_signal& ui_home_mobile = ui_obj_mobile;
@@ -27,6 +32,9 @@ u8g2gl_signal& ui_home_fixed = ui_obj_fixed;
 u8g2gl_battery& ui_home_spare = ui_obj_spare;
 u8g2gl_battery& ui_home_filling = ui_obj_filling;
 u8g2gl_signal& ui_home_lost = ui_obj_lost;
+u8g2gl_spinner& ui_home_turning = ui_obj_turning;
+u8g2gl_obj& ui_home_working = ui_obj_working;
+u8g2gl_spinner& ui_home_slow = ui_obj_slow;
 
 // --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -40,6 +48,9 @@ static u8g2gl_obj* const ui_screen_home_objs[] = {
     &ui_obj_spare,
     &ui_obj_filling,
     &ui_obj_lost,
+    &ui_obj_turning,
+    &ui_obj_working,
+    &ui_obj_slow,
 };
 static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_mobile
@@ -49,6 +60,9 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_spare
     U8G2GL_NO_PARENT,  // ui_obj_filling
     U8G2GL_NO_PARENT,  // ui_obj_lost
+    U8G2GL_NO_PARENT,  // ui_obj_turning
+    U8G2GL_NO_PARENT,  // ui_obj_working
+    8,  // ui_obj_slow
 };
 
 // --- init: construct, set looks, set properties, register bindings ---
@@ -56,7 +70,7 @@ void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
     // binding or a widget's view-ready hook) carries its contents.
-    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 7);
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 10);
 
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
@@ -90,6 +104,15 @@ void ui_screen_home_init() {
     ui_obj_lost.set_coords(100, 20, 16, 10);
     ui_obj_lost.set_type(u8g2gl_signal_bars);
 
+    ui_obj_turning.set_coords(0, 46, 16, 16);
+    ui_obj_turning.set_type(u8g2gl_spinner_dots);
+
+    ui_obj_working.set_coords(20, 46, 16, 16);
+
+    ui_obj_slow.set_coords(22, 48, 12, 12);
+    ui_obj_slow.set_type(u8g2gl_spinner_arc);
+    ui_obj_slow.set_turn_duration_ms(2000);
+
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object ---
     // Each bind_*() returns false only when a pool is full. The pools are
@@ -98,6 +121,7 @@ void ui_screen_home_init() {
     ui_obj_wifi.bind_value(&ui_subject_wifi_strength);
     ui_obj_main.bind_value(&ui_subject_battery_percent);
     ui_obj_main.bind_charging(&ui_subject_plugged_in);
+    ui_obj_working.bind_flag_if_eq(&ui_subject_busy, false, U8G2GL_FLAG_HIDDEN);
 }
 
 // --- activate / deactivate ---
@@ -112,7 +136,7 @@ uint32_t ui_screen_home_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
     // is not shown; inside ui_handler() it is the tree already open.
-    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 7);
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 10);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_mobile.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_wifi.tick(now_ms));
@@ -121,6 +145,9 @@ uint32_t ui_screen_home_tick(uint32_t now_ms) {
     next = u8g2gl_min(next, ui_obj_spare.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_filling.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_lost.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_turning.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_working.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_slow.tick(now_ms));
     return next;
 }
 
@@ -140,13 +167,16 @@ void ui_screen_home_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 4);  // ui_obj_spare
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 5);  // ui_obj_filling
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 6);  // ui_obj_lost
+    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 7);  // ui_obj_turning
+    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 8);  // ui_obj_working
+    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 9);  // ui_obj_slow
 }
 
 // --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_home_desc = {
     ui_screen_home_objs,
     ui_screen_home_parents,
-    7,
+    10,
     ui_screen_home_init,
     ui_screen_home_activate,
     ui_screen_home_deactivate,

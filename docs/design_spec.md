@@ -803,6 +803,7 @@ C++.
 | `<u8g2gl_battery>` | A battery that fills pixel by pixel, lying or standing, with a mark when it is low, charging or not known (schema 1.2) | `value`, `bind_value`, `charging`, `bind_charging`, `low_value`, `orientation` |
 | `<u8g2gl_signal>` | A signal's strength in four steps, as a fan or as bars. A bound one changes its step only a quarter of a step past the line; with a range below zero, 0 or more is not known (schema 1.2) | `type`, `value`, `bind_value`, `min_value`, `max_value` |
 | `<u8g2gl_page_dots>` | A dot for each page, with the current one filled. It takes no input (schema 1.2) | `count`, `value`, `bind_value` |
+| `<u8g2gl_spinner>` | Turns while something is happening, as a ring of dots or an arc, in eight steps taken from the clock. It stops by itself while it cannot be seen, in a hidden container too (schema 1.2) | `type`, `turn_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_checkbox>` | A box a press ticks and clears, with a caption (schema 1.1) | `text`, `bind_text`, `font`, `value`, `bind_value` |

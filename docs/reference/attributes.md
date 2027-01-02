@@ -30,6 +30,7 @@ that shows a mistake says which diagnostic it gets. The examples share this
         <int name="wifi_strength" value="0" />
         <int name="battery_percent" value="-1" />
         <bool name="plugged_in" value="false" />
+        <bool name="busy" value="true" />
         <int name="page" value="0" />
     </subjects>
     <styles>
@@ -993,6 +994,48 @@ Bytes added to a program that already has the subjects:
 
 Each kind of signal is in your firmware only if some element uses it. Measured on
 2027-01-01 with runtime and CLI 1.3.0.
+
+## Showing that something is happening
+
+A [`<u8g2gl_spinner>`](elements/u8g2gl_spinner.md) turns when there is no percentage to
+show. Hide it with a [condition](#conditions) until it is wanted:
+
+<!-- check: view -->
+```xml
+<u8g2gl_spinner name="waiting" x="56" y="24" width="16" height="16" type="dots">
+    <bind_flag_if_eq subject="busy" ref_value="false" flag="hidden" />
+</u8g2gl_spinner>
+```
+
+```cpp
+ui_set_busy(true);   // it appears and turns
+ui_set_busy(false);  // it goes
+```
+
+**It turns only while your sketch calls `ui_handler()`.** During one long call, such as a
+download that doesn't return until it is done, it stands still. Do the job in parts and
+[keep drawing between them](customising-with-cpp.md#keep-drawing-during-a-long-job).
+
+**Two looks.** `type="dots"` is a ring of eight dots, the largest leading. `type="arc"` is
+three quarters of a ring. Either fills the shorter side of its box. Make it at least 9
+pixels; below 8 it draws nothing.
+
+**Each step sends the whole display.** A turn is eight steps, so at the default
+`turn_duration_ms` of 1000 that is 8 frames a second. Steps come from the clock: a slow
+loop skips some, and the spinner doesn't slow down. It costs no frames while it is hidden,
+inside something hidden, or outside its container.
+
+Bytes added to a program that has a label and a button:
+
+| | RAM | ESP32 flash | ESP32-C3 flash | RP2040 flash |
+|---|---:|---:|---:|---:|
+| First spinner, `dots` | 32 | 1008 | 1242 | 748 |
+| First spinner, `arc` | 32 | 980 | 1126 | 668 |
+| Each further one | 32 | 80 | 100 | 60 |
+| The other kind as well | 32 | 416 | 456 | 280 |
+
+Each kind is in your firmware only if some element uses it. Measured on 2027-01-02 with
+runtime and CLI 1.3.0.
 
 ## Events
 

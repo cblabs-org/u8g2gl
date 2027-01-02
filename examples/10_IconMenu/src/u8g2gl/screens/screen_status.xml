@@ -6,8 +6,18 @@
         <!-- Three pages in one place. Each is hidden unless it is the page shown. -->
         <u8g2gl_obj name="page_wifi" x="44" y="22" width="150" height="26">
             <bind_flag_if_not_eq subject="page" ref_value="0" flag="hidden" />
-            <u8g2gl_signal name="wifi" x="0" y="2" width="28" height="21" type="wifi" bind_value="wifi_strength" />
-            <u8g2gl_label name="lbl_wifi" x="38" y="8" width="110" height="10" font="u8g2_font_6x10_tf" bind_text="wifi_strength" bind_text_fmt="Wi-Fi %d dBm" />
+            <u8g2gl_spinner name="spinner" x="4" y="3" width="20" height="20" type="dots">
+                <bind_flag_if_eq subject="connecting" ref_value="false" flag="hidden" />
+            </u8g2gl_spinner>
+            <u8g2gl_label name="lbl_connecting" x="38" y="8" width="110" height="10" font="u8g2_font_6x10_tf" text="Connecting">
+                <bind_flag_if_eq subject="connecting" ref_value="false" flag="hidden" />
+            </u8g2gl_label>
+            <u8g2gl_signal name="wifi" x="0" y="2" width="28" height="21" type="wifi" bind_value="wifi_strength">
+                <bind_flag_if_eq subject="connecting" ref_value="true" flag="hidden" />
+            </u8g2gl_signal>
+            <u8g2gl_label name="lbl_wifi" x="38" y="8" width="110" height="10" font="u8g2_font_6x10_tf" bind_text="wifi_strength" bind_text_fmt="Wi-Fi %d dBm">
+                <bind_flag_if_eq subject="connecting" ref_value="true" flag="hidden" />
+            </u8g2gl_label>
         </u8g2gl_obj>
         <u8g2gl_obj name="page_battery" x="44" y="22" width="150" height="26">
             <bind_flag_if_not_eq subject="page" ref_value="1" flag="hidden" />

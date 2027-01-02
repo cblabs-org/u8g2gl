@@ -13,7 +13,7 @@ is `project/3.<n>-<name>`, one pull request into `phase-3`, merge commits only.
 | Step | Project | Why here | Needs |
 |---|---|---|---|
 | 1 | [3.1 Series](3.1-series/PROJECT.md) | 3.2 draws it. It shares the least code with phase 2 | Nothing |
-| 2 | [3.5 Spinner](OUTLINES.md#35-spinner) | Small, and needs no other project | Nothing |
+| 2 | [3.5 Spinner](3.5-spinner/PROJECT.md) | Small, and needs no other project | Nothing |
 | 3 | [3.2 Chart](3.2-chart/PROJECT.md) | The main reason for the phase | 3.1, and **2.5** |
 | 4 | [3.3 Battery and signal](3.3-battery-signal/PROJECT.md) | Signal uses the same range as the chart | **2.5** |
 | 5 | [3.4 Icon menu and page dots](3.4-icon-menu/PROJECT.md) | Built on phase 2's list | 2.6 |
@@ -80,7 +80,8 @@ final one.
 | 10 | 3.2 | How the kind of chart is written | **`type`: `line`, `bar` or `trace`** | LVGL's `type` and `update_mode` |
 | 11 | 3.2 | When to try the chart on the board | **During 3.2** | At the end of the phase |
 
-3.5 and 3.6 have nothing to settle.
+3.5 turned out to have three: decisions 23 to 25, in [its plan](3.5-spinner/PROJECT.md#decisions-for-the-owner).
+3.6 has nothing to settle.
 
 ## What it costs a device
 
@@ -94,7 +95,7 @@ Nothing for firmware that does not use it. RAM is for each one; flash is for the
 | Peak marks on bars | 8, and 1 for each bar | 200 to 300 | estimate |
 | Battery / signal | 48 / 56 to 64 | 1596 to 2618 / 1176 to 2498 | **firmware**, three boards: [3.3](3.3-battery-signal/PROJECT.md#what-it-costs) |
 | Icon menu / page dots | 88 to 96 / 48 | 2764 to 4450 / 1048 to 1870 | **firmware**, three boards, as built: [3.4](3.4-icon-menu/PROJECT.md#what-it-costs) |
-| Spinner | 32 to 36 | 300 to 500 | estimate, with nothing close to compare |
+| Spinner | 32 | 668 to 1242 | **firmware**, three boards, as built: [3.5](3.5-spinner/PROJECT.md#what-it-costs) |
 
 The sizes compared with are phase 2's: object files for ESP32, before linking. Each project
 replaces its estimates with sizes measured in firmware on the three usual boards.
@@ -154,3 +155,5 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-01 | [3.4](3.4-icon-menu/PROJECT.md) planned in detail, with decisions 19 to 22 added, for the owner's review. Its estimates here were far too low, and are corrected |
 | 2027-01-01 | The owner approved building 3.4, with decisions 9 and 19 to 22 as recommended |
 | 2027-01-01 | 3.4 built, for the owner's review. Its board test waits for 3.5, with 3.3's |
+| 2027-01-02 | 3.4 and the download limit merged by the owner. [3.5](3.5-spinner/PROJECT.md) planned in detail, with decisions 23 to 25 added, for the owner's review. Its flash estimate here was far too low, and is corrected |
+| 2027-01-02 | The owner approved building 3.5, with decisions 23 to 25 as recommended. Built, for the owner's review. The board tests of 3.3, 3.4 and 3.5 are ready for one sitting |

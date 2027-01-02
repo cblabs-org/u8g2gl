@@ -65,6 +65,7 @@
 #include "widgets/progress_bar/u8g2gl_range_bar.h"
 #include "widgets/page_dots/u8g2gl_page_dots.h"
 #include "widgets/signal/u8g2gl_signal.h"
+#include "widgets/spinner/u8g2gl_spinner.h"
 #include "widgets/battery/u8g2gl_battery.h"
 #include "widgets/chart/u8g2gl_chart.h"
 #include "widgets/chart/u8g2gl_peak_chart.h"
@@ -120,6 +121,7 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_page_dots);
     U8G2GL_REPORT_SIZE(u8g2gl_battery);
     U8G2GL_REPORT_SIZE(u8g2gl_signal);
+    U8G2GL_REPORT_SIZE(u8g2gl_spinner);
     U8G2GL_REPORT_SIZE(u8g2gl_chart);
     U8G2GL_REPORT_SIZE(u8g2gl_peak_chart);
     U8G2GL_REPORT_SIZE(u8g2gl_slider);
@@ -167,6 +169,7 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_page_dots), 48u);
     EXPECT_LE(sizeof(u8g2gl_battery), 48u);
     EXPECT_LE(sizeof(u8g2gl_signal), 64u);
+    EXPECT_LE(sizeof(u8g2gl_spinner), 56u);
     EXPECT_LE(sizeof(u8g2gl_chart), 88u);
     EXPECT_LE(sizeof(u8g2gl_peak_chart), 104u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
@@ -212,6 +215,7 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_page_dots), 48u);
         EXPECT_EQ(sizeof(u8g2gl_battery), 48u);
         EXPECT_EQ(sizeof(u8g2gl_signal), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_spinner), 56u);
         EXPECT_EQ(sizeof(u8g2gl_chart), 88u);
         EXPECT_EQ(sizeof(u8g2gl_peak_chart), 104u);
         EXPECT_EQ(sizeof(u8g2gl_slider), 56u);
@@ -261,6 +265,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_LE(sizeof(u8g2gl_page_dots), 48u);
     EXPECT_LE(sizeof(u8g2gl_battery), 48u);
     EXPECT_LE(sizeof(u8g2gl_signal), 64u);
+    EXPECT_LE(sizeof(u8g2gl_spinner), 56u);
     EXPECT_LE(sizeof(u8g2gl_chart), 88u);
     EXPECT_LE(sizeof(u8g2gl_peak_chart), 104u);
     EXPECT_LE(sizeof(u8g2gl_slider), 64u);
@@ -294,6 +299,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_page_dots), 28u);
     EXPECT_EQ(sizeof(u8g2gl_battery), 28u);
     EXPECT_EQ(sizeof(u8g2gl_signal), 36u);
+    EXPECT_EQ(sizeof(u8g2gl_spinner), 32u);
     EXPECT_EQ(sizeof(u8g2gl_chart), 48u);
     EXPECT_EQ(sizeof(u8g2gl_peak_chart), 56u);
     EXPECT_EQ(sizeof(u8g2gl_slider), 36u);

@@ -50,6 +50,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | [`<u8g2gl_page_dots>`](u8g2gl_page_dots.md) | A row of dots, one for each page, with the current one filled. |
 | [`<u8g2gl_progress_bar>`](u8g2gl_progress_bar.md) | A bar filled in proportion to a value, optionally animated and labelled with a percentage. |
 | [`<u8g2gl_signal>`](u8g2gl_signal.md) | The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network. |
+| [`<u8g2gl_spinner>`](u8g2gl_spinner.md) | Turns while something is happening, when there is no percentage to show. |
 
 ## Layout
 

@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: fa38961c1392ac1d-fa1
+// fingerprint: cb1aecca3ceb3646-1099
 
 #ifndef UI_HPP
 #define UI_HPP
@@ -79,6 +79,10 @@ void ui_set_battery_percent(int32_t value);
 extern u8g2gl_subject_bool_n<1> ui_subject_plugged_in;
 void ui_set_plugged_in(bool value);
 
+// busy (bool)
+extern u8g2gl_subject_bool_n<1> ui_subject_busy;
+void ui_set_busy(bool value);
+
 // --- Styles ---
 // The project declares no styles.
 
@@ -92,7 +96,9 @@ void ui_set_plugged_in(bool value);
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class u8g2gl_battery;
+class u8g2gl_obj;
 class u8g2gl_signal;
+class u8g2gl_spinner;
 
 // --- Screens ---
 
@@ -111,6 +117,9 @@ extern u8g2gl_signal& ui_home_fixed;
 extern u8g2gl_battery& ui_home_spare;
 extern u8g2gl_battery& ui_home_filling;
 extern u8g2gl_signal& ui_home_lost;
+extern u8g2gl_spinner& ui_home_turning;
+extern u8g2gl_obj& ui_home_working;
+extern u8g2gl_spinner& ui_home_slow;
 
 // --- Project ---
 // init is ordered: construct, set looks, set properties, then register

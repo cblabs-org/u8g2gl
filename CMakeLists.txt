@@ -98,6 +98,9 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_bars.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/signal/u8g2gl_signal_wifi.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner_dots.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/spinner/u8g2gl_spinner_arc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/checkbox/u8g2gl_checkbox.cpp
