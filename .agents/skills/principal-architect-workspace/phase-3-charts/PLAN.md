@@ -162,3 +162,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-02 | [3.6](3.6-popup-study/REPORT.md) reported. The owner accepted its design ("approved on the design"): a pop-up is a screen drawn over the one it was opened from. It is to be planned as a project of its own, after 1.3 |
 | 2027-01-02 | The owner merged 3.6 and asked for pop-ups to be planned now. [3.7](3.7-popup/PROJECT.md) planned, with decisions 26 to 28 added, for the owner's review |
 | 2027-01-02 | The owner approved [3.7](3.7-popup/PROJECT.md), with decisions 26 to 28 as recommended. It is built after 1.3 ships |
+| 2027-01-02 | The owner changed [3.7](3.7-popup/PROJECT.md): a screen is opened as a pop-up, not marked as one. Decision 26 is replaced |
