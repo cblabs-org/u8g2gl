@@ -47,6 +47,7 @@ import type { SourceLocation } from '../schema/source-location.js';
 import { FLAG_COMPARISONS, type WidgetNode } from '../schema/widget-node.js';
 import type { SubjectDecl } from '../schema/globals.js';
 import type { BindDef } from '../schema/widget-manifest.js';
+import { textFormatProblem } from '../schema/text-format.js';
 import { BINDING_FLAGS } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { walkExpanded, withInstantiation } from '../resolver/index.js';
@@ -118,58 +119,6 @@ function distinct(items: readonly (string | undefined)[]): string[] {
   return seen;
 }
 
-/**
- * One `%…` of a format, whole, so a message can quote what was written: `%%`,
- * any conversion with its flags, width, precision and length, or a `%` that
- * starts none.
- */
-const FORMAT_PART = /%[-+0 #]*(?:\d+|\*)?(?:\.(?:\d+|\*)?)?(?:hh?|ll?|[jztL])?[a-zA-Z%]?/g;
-
-/** A conversion the runtime can make: it passes `snprintf()` one `int`, and nothing else. */
-const INT_CONVERSION = /^%[-+0 #]*\d*(?:\.\d*)?[diuxX]$/;
-
-// checkFormat
-// Checks a format against the one int it is given: exactly one conversion that
-// takes an int, and otherwise only text and `%%`. Anything else has `snprintf()`
-// read an argument that was never passed. Reports the first thing wrong.
-//   node      — the element carrying the format attribute
-//   fmtAttr   — the binding's declared `fmt` attribute name
-//   fmt       — that attribute's value
-//   subject   — the subject the binding names
-function checkFormat(
-  node: WidgetNode,
-  fmtAttr: string,
-  fmt: string,
-  subject: SubjectDecl,
-): Diagnostic | undefined {
-  const problem = (message: string): Diagnostic =>
-    createTypeDiagnostic(DIAGNOSTIC_CODES.FORMAT_MISMATCH, message, node.attributeLocs?.[fmtAttr] ?? node.loc, fmt);
-
-  // --- Step 1: Each part is %% or a conversion of an int ---
-  const conversions = (fmt.match(FORMAT_PART) ?? []).filter((part) => part !== '%%');
-  const wrong = conversions.find((part) => !INT_CONVERSION.test(part));
-  if (wrong?.endsWith('s')) {
-    return problem(
-      `Format specifier '${wrong}' in '${fmtAttr}' expects string, but subject '${subject.name}' has type '${subject.type}'.`,
-    );
-  }
-  if (wrong !== undefined) {
-    return problem(
-      `'${wrong}' in '${fmtAttr}' does not format subject '${subject.name}' (${subject.type}). Use one of %d, %i, %u, ` +
-        `%x or %X, with flags, a width or a precision if you like, and %% for a percent sign.`,
-    );
-  }
-
-  // --- Step 2: Exactly one of them ---
-  if (conversions.length === 1) return undefined;
-  return problem(
-    conversions.length === 0
-      ? `'${fmtAttr}' has no conversion, so the value of subject '${subject.name}' would never show. Put a %d where it goes.`
-      : `'${fmtAttr}' has ${conversions.length} conversions (${conversions.join(', ')}), but a binding has one value to ` +
-          `show. Keep one, and write %% for a percent sign.`,
-  );
-}
-
 // checkElement
 // Every Pass 5 check on one element.
 //   node       — the element, `$prop`s already substituted when it came from a template
@@ -237,7 +186,7 @@ function checkElement(
       // the runtime binds one as it is — `bind_text(u8g2gl_subject_string_base*)`
       // takes no format — so the call generate would emit does not compile
       // (PR-04 WO11b, WO10 finding 10). Refused whatever the conversions say:
-      // even `%s`, which checkFormat alone would accept.
+      // even `%s`, which the format's own check names as the wrong type.
       if (subject.type === 'string') {
         report(
           createTypeDiagnostic(
@@ -250,8 +199,9 @@ function checkElement(
         );
         continue;
       }
-      const wrong = checkFormat(node, fmtAttr, fmt, subject);
-      if (wrong !== undefined) report(wrong);
+      const problem = textFormatProblem(fmtAttr, fmt, subject);
+      if (problem === undefined) continue;
+      report(createTypeDiagnostic(DIAGNOSTIC_CODES.FORMAT_MISMATCH, problem, node.attributeLocs?.[fmtAttr] ?? node.loc, fmt));
     }
   }
 

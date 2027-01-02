@@ -473,6 +473,8 @@ Unreleased	tests only, no component version	U8G2GL
     element what it is and which values it follows.
     Tutorial 5, Ask a question, and the example 11_AskAQuestion.
     The hosted designer has two more samples: charts and an icon menu.
+    bind_text_fmt, how a bound number is written, has a field in the property
+    panel, checked as it is typed.
 
 2026-12-31	cli v1.2.xx	U8G2GL
   * 1.2.0: draw_color on all nine shapes: 1 lights what the shape covers, 0
