@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="methods">
+    <view>
+        <u8g2gl_xbm name="threshold_image" x="6" y="0" width="52" height="52" src="threshold" />
+        <u8g2gl_label name="threshold_label" x="0" y="55" width="64" height="8" font="u8g2_font_5x8_tr" text="Threshold" align="center" />
+        <u8g2gl_xbm name="floyd_image" x="70" y="0" width="52" height="52" src="floyd" />
+        <u8g2gl_label name="floyd_label" x="64" y="55" width="64" height="8" font="u8g2_font_5x8_tr" text="Floyd-St." align="center" />
+        <u8g2gl_xbm name="atkinson_image" x="134" y="0" width="52" height="52" src="atkinson" />
+        <u8g2gl_label name="atkinson_label" x="128" y="55" width="64" height="8" font="u8g2_font_5x8_tr" text="Atkinson" align="center" />
+        <u8g2gl_xbm name="ordered_image" x="198" y="0" width="52" height="52" src="ordered" />
+        <u8g2gl_label name="ordered_label" x="192" y="55" width="64" height="8" font="u8g2_font_5x8_tr" text="Ordered" align="center" />
+    </view>
+</screen>

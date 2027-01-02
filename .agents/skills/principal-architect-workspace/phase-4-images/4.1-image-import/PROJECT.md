@@ -1,6 +1,6 @@
 # 4.1: image import
 
-**Status: approved to build, 2027-01-01.**
+**Status: built, 2027-01-02. In review.** Approved by the owner, 2027-01-01.
 **Roadmap:** project 4.1 of [phase 4](../PLAN.md). Needs nothing.
 **Branch:** `project/4.1-image-import`, one pull request into `phase-4`, merge commit.
 **Ships:** in CLI 1.4.0, as part of the designer. No schema, runtime or generator change.
@@ -68,7 +68,12 @@ Drawn by a throwaway program. The picture was made for the trial.
     window shows the picture, guesses from any size named in the text, and lets you change the
     layout and size until it looks right. Every array in the text is offered.
 11. **A picture is refused with a reason** if it cannot be read, or is over 50 million pixels.
-12. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
+12. **The import works from the reduced copy from the start,** whether or not it is kept. So the
+    crop means the same when the picture is adjusted again, the result is the same, and every
+    change shows at once. The original file is read once and let go.
+13. **A kept original stays kept.** The designer cannot delete a picture file, so the tick box is not
+    shown when adjusting. *Adjust image…* appears only on an image whose settings are there.
+14. **Dropping a file that is not a picture** says what can be dropped. Today the browser would leave
     the designer and open the file.
 
 ## What it costs a device
@@ -95,7 +100,7 @@ guess in ruling 4, and the settings file. Plain functions, with no browser featu
   text, and an array too short for its size;
 - a settings file that is damaged or from a newer version, which is refused and not half used.
 
-### WO2: the window
+### [WO2](wo2-window/WORKORDER.md): the window
 
 **In:** `designer/src/image-import/`. Reading the file with the browser, the check for altered
 pixels, crop handles, the controls, the preview at 1:1 and enlarged, the cost, and the name.
@@ -105,7 +110,7 @@ pixels, crop handles, the controls, the preview at 1:1 and enlarged, the cost, a
 mouse; a 12-megapixel photo does not freeze the page; the preview's pixels equal the finished
 file's; and closing the window writes nothing.
 
-### WO3: the ways in, and adjusting again
+### [WO3](wo3-ways-in/WORKORDER.md): the ways in, and adjusting again
 
 **In:**
 - dropping on the canvas and pasting (`canvas-panel.tsx`, `clipboard-events.ts`,
@@ -126,7 +131,7 @@ file's; and closing the window writes nothing.
 - copying and pasting elements still works;
 - `generate` on the result gives the previewed bytes.
 
-### WO4: documents, full tests and pull request
+### [WO4](wo4-documents/WORKORDER.md): documents, full tests and pull request
 
 `ui_spec.md` §8 and §12, `design_spec.md` §14.2, `project-files.md`, a short how-to with pictures,
 the agent guide, the ChangeLog, and the CLI's version with the owner's number. A readability
@@ -161,3 +166,10 @@ the one most worth a look.
 |---|---|
 | 2027-01-01 | Planned, for the owner's review |
 | 2027-01-01 | **The owner approved this plan and its four work orders,** in their own words: "Approved, create phase-4 and build 4.1 as recommended." |
+| 2027-01-01 | WO1 built and checked by the architect: its tests run again, and the code read against the rulings. Ruling 12 added, as a crop measured on the original would not fit the smaller copy |
+| 2027-01-01 | WO2 built and checked by the architect: 42 unit tests and 42 browser tests (14 in each of three engines) run again and passing, and the window opened in a live designer. Waiting for the owner to see it before WO3 |
+| 2027-01-01 | **The owner saw WO2 and said "go ahead."** to joining the window to the canvas and the forms. Ruling 13 added |
+| 2027-01-02 | WO3 built and checked by the architect. Its 17 unrelated unit test failures were an old drawing module in this worktree: all 85 of those tests pass once it is rebuilt. Two corrections: an image is matched to its settings by folder as well as name, and the size list says what will change. `next`, with 2.7, merged in |
+| 2027-01-02 | WO4 and the readability review done, and the review's findings fixed. The full tests found two more faults, both fixed: the online designer's first visit was over its size limit, and a picture added before the XML editor had loaded was written but never declared |
+| 2027-01-02 | **The owner asked for undo to be fixed before 1.4** (passed on by the roadmap session: "yes, fix the undo before 1.4, tell phase 4"): undoing a size change must put back the image file as well. It follows in its own pull request |
+| 2027-01-02 | **Board test passed.** The owner ran [the sketch](board-test/README.md) on their board and said "images look great too" (passed on by the roadmap session). No favourite dithering method was given, so photos still start on Floyd-Steinberg |

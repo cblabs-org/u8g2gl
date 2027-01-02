@@ -110,5 +110,49 @@ Keep the owner's email address out of everything. Temporary files go in your scr
 
 ## Completion Report
 
-*Filled in by the worker: what was built, decisions made, test counts, the resize time, and
-anything found outside the boundary.*
+### Built
+
+- `cli/src/core/images/xbm-write.ts`: `writeXbm()`.
+- `cli/src/core/images/byte-array.ts`: `findByteArrays()` and `arrayToXbm()`. Both new files are
+  exported from `index.ts`.
+- `designer/src/image-import/`: `import-settings.ts` (type, `defaultSettings`, `readSettings`,
+  `writeSettings`, `fingerprint`, `flashBytes`), `resample.ts` (`resample`, `cropFits`, `greyOf`),
+  `reduce.ts` (`reduce`), `guess.ts` (`guessSettings`).
+- Tests: `cli/test/images/xbm-write.test.ts`, `byte-array.test.ts`, and
+  `designer/test/unit/image-import.test.ts`.
+
+### Decisions
+
+- Text over 4 MB (counted in characters) gives one entry with a `reason` and no bytes, which fits
+  the required array return type.
+- An unusable list (wider type, including `int`, or a value that is not a byte) has no bytes. A
+  list holding any name, cast or macro is left out. Each inner list of a 2D array is its own entry
+  under the outer name. Names over 256 characters are dropped, to keep the scan linear.
+- `arrayToXbm` clears unused bits at the end of each row, in all layouts, and returns `extraBytes`.
+- `writeXbm` turns characters C does not allow in a name into `_`.
+- Transparent pixels (average alpha under 128) are unlit in all four methods, and take no part in
+  error diffusion. Invert flips opaque pixels only, after dithering.
+- Floyd-Steinberg uses `png-to-xbm.ts`'s rounding rule. Ordered dithering spreads its cutoffs
+  over the whole grey range, centred on the threshold.
+- Contrast uses the usual `259(c+255) / 255(259-c)` factor about 128.
+- Flat art: at least 85% of opaque pixels within 12 levels of three tones, or at least half the
+  border transparent. "Light ground" is a border median of 128 or more, and something must be
+  over 48 levels darker than it, so a plain white picture is not inverted.
+- The settings file is refused for unknown keys too. `original` must be a bare file name. Sizes
+  are limited to 50 million pixels (`MAX_PIXELS`).
+- `resample` throws `RangeError` for a crop outside the picture; `cropFits()` lets the window check
+  a saved crop against its original first.
+
+### Checks
+
+- `cli`: `npx vitest run test/images test/architecture`, 136 passed. `tsc -p tsconfig.test.json`
+  clean; ESLint on `src/core/images` and `test/images` clean. `npm run lint` fails on one error
+  outside the boundary (below).
+- `designer`: `npm run typecheck` clean; `image-import` unit tests, 30 passed.
+- `node scripts/check-source-headers.mjs`: 0 findings (it covers the C++ only).
+- Resize, 4000 by 3000 to 128 by 96 in Node: 84 to 123 ms over three runs.
+
+### Found outside the boundary, not changed
+
+- `cli/src/core/generator/report/features.ts:43`: `'isHybrid' is defined but never used`, which
+  makes `npm run lint` fail before it reaches `tsc`.

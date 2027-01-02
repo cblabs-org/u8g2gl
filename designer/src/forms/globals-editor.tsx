@@ -25,6 +25,8 @@
  *              users (`globals-assets.tsx`, after its fields), a `<bdf>`'s
  *              `range` field carries its presets, and `removeRefusal` names
  *              the users of an item that may not be removed yet. The
+ *              images section also has *Import a picture…*, which makes an
+ *              `<xbm>` from any picture (`image-import/image-actions.tsx`). The
  *              subjects section is a table (`globals-subjects.tsx`), with
  *              each subject's cost and the bindings that use it. Each style's
  *              card ends with its preview, users and radius bound, and each
@@ -50,6 +52,7 @@ import { ConstFacts, StyleFacts } from './globals-styles';
 import { renameTargetOf } from './rename-dialog';
 import type { RenameTarget } from './rename-plan';
 import { AssetItemFacts, BdfRangeField } from './globals-assets';
+import { ImportPictureButton } from '../image-import/image-actions';
 import { removeRefusal } from './asset-usage';
 import { workspaceReferences } from '../project/project-references';
 
@@ -61,7 +64,7 @@ export interface GlobalsEditorHooks {
   readonly nodeExtra: (node: FormNode) => ReactNode;
   /** Why an item may not be removed now, or undefined when it may. */
   readonly removeRefusal: (node: FormNode) => string | undefined;
-  /** The sections drawn their own way: the subjects table. */
+  /** The sections drawn their own way: the subjects table, and the images' import button. */
   readonly renderSection: SectionRenderer;
   /** "Rename…" on each item that declares a name. */
   readonly itemActions: (item: FormNode) => ReactNode;
@@ -81,6 +84,9 @@ function RenameButton({ item, onRename }: { readonly item: FormNode; readonly on
 
 /** The subjects section's key. */
 const SUBJECTS = 'globals.xml>subjects';
+
+/** The images section's key. */
+const IMAGES = 'globals.xml>images';
 
 /** The vocabulary id of `<builtin>`. */
 const BUILTIN = 'font-builtin';
@@ -174,8 +180,17 @@ export function useGlobalsEditor(
           <AssetItemFacts workspace={workspace} node={node} />
         ),
       removeRefusal: (node) => removeRefusal(workspaceReferences(workspace), node),
-      renderSection: (section, _generic, readOnly) =>
-        section.key === SUBJECTS && section.list !== undefined ? (
+      renderSection: (section, generic, readOnly) =>
+        section.key === IMAGES ? (
+          <>
+            {generic}
+            {!readOnly && (
+              <div className="form-add">
+                <ImportPictureButton />
+              </div>
+            )}
+          </>
+        ) : section.key === SUBJECTS && section.list !== undefined ? (
           <SubjectsTable
             workspace={workspace}
             list={section.list}

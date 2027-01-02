@@ -64,6 +64,8 @@ import { PreReleaseBanner } from './pre-release-banner';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { ReplaceDialog } from './replace-dialog';
+import { ImageImportDialog } from '../image-import/image-import-host';
+import { listenForFileDrops } from '../image-import/ways-in';
 import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';
 import { ProjectOfferContext, type ProjectOffer } from './project-menu';
@@ -203,6 +205,9 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [workspace]);
 
+  // --- A file dropped anywhere is the designer's, never the browser's ---
+  useEffect(() => listenForFileDrops(workspace), [workspace]);
+
   // --- Requests to bring Output to the front, as after a failed save ---
   useEffect(() => workspace.onShowOutput(() => dock.current?.api.getPanel('output')?.api.setActive()), [workspace]);
 
@@ -264,6 +269,7 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
         </div>
         <MemberGuardDialog />
         <ReplaceDialog />
+        <ImageImportDialog />
         <ToolchainInstallDialog />
         <HandOffScreen />
         {__U8G2GL_STATIC__ && account !== undefined ? <AccountBoxHost account={account} /> : null}

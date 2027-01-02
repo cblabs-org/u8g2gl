@@ -685,7 +685,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | ⌘⇧Z | Ctrl+Y or Ctrl+Shift+Z | **Redo** | Puts it back |
 | ⌘X | Ctrl+X | **Cut** | Copies the selection, then deletes it |
 | ⌘C | Ctrl+C | **Copy** | Copies the selection |
-| ⌘V | Ctrl+V | **Paste** | Pastes what was copied |
+| ⌘V | Ctrl+V | **Paste** | Pastes what was copied; a picture or a C array opens the import window |
 | ⌘D | Ctrl+D | **Duplicate** | Puts a copy beside the selection, and selects the copy |
 | ⌫ | Delete or Backspace | **Delete** | Deletes the selection |
 | `]` | `]` | **Bring forward** | Draws the selection one element further to the front |
@@ -700,7 +700,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 - **A right-click on the canvas** *(2026-12-31)* has them for what is under the pointer: Cut, Copy, Paste, Duplicate and Delete, Order, Group, Ungroup, Lock, Unlock and Align. It selects that first, by the click rule (the container, then the element), unless it is already selected. On empty canvas, the dark area round the display included, it clears the selection, as a click does, and offers Paste and Select all. Shift+F10 or the Menu key opens it for the selection, and so does Control with a click on a Mac. It edits nothing by itself, and is off during the input preview. A locked element is empty canvas to it.
 - **Each is one undo step.** A drag in progress ignores them. A text field, the XML editor and a dialog keep their own keys, and nothing edits during the input preview.
 - **Undo steps the document's one history** ([UD-3]), so it may take back typing in the XML. An open run of nudges is closed first. Elements a step brings back are selected.
-- **The clipboard holds XML as text**: the selected elements as written, with their children and comments, on the system clipboard. So a paste works in another tab, another project and the XML editor, and XML from anywhere pastes on the canvas.
+- **The clipboard holds XML as text**: the selected elements as written, with their children and comments, on the system clipboard. So a paste works in another tab, another project and the XML editor, and XML from anywhere pastes on the canvas. *2027-01-02 (4.1).* A picture, or text that is not XML and holds a byte array, is imported instead (below).
 - **A paste keeps a name nothing in the project uses**, and gives a fresh one otherwise. It goes into the container it was copied from where that is on the screen shown, else the `<view>`, last, and is the selection. On another screen it lands exactly as copied. Where copies of the same elements are still on the screen, it lands 8 px right and down for each; an axis that is bound or an expression is not moved.
 - **A paste is refused only when it is impossible**: text that is not well-formed XML, something that is not an element for a screen, a document with no `<view>`, or a widget inside itself. The refusal says why, on the canvas, and changes nothing.
 - **Anything else is pasted and its problems reported**: *Pasted with 2 problems: no font "small_9", no style "alert"*, on the canvas and in Output, with the errors in Problems as ever. An unknown widget is pasted too, and the message says to add it or remove the element. No file or declaration is copied with an element. A drop from the Add view keeps its own, stricter check, since it creates something new and can choose valid values.
@@ -711,6 +711,14 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 - **Ungroup** takes away a container that only holds its children, and is refused, with the reason, where the container does something itself: a border, a style, a binding, an event, a place in the focus ring. It asks what Delete asks when a widget's C++ uses the container.
 - **Neither changes the picture.** The edited text is run through the pipeline first, and refused if it adds an error or moves or resizes any element.
 - **The menu's Cut, Copy and Paste** go through the browser's clipboard API, which may ask. If it refuses, a message says to use the keys, and a cut deletes nothing.
+
+**Dropping and pasting a picture** (*2027-01-02, 4.1*). A PNG, JPEG, BMP or GIF dropped on the display, or pasted with ⌘V or Ctrl+V, opens the import window (§12). So does a pasted C array. **Add** writes the image's files, declares it in `globals.xml` and inserts a `<u8g2gl_xbm>` of its size, selected: at the drop point, or for a paste in the middle of the screen. That is one undo step in each of the two documents.
+
+- A clipboard that holds XML as well as a picture pastes the XML; a picture wins over other text.
+- **The menu's Paste** and the right-click's read text only, so they take a C array but not a picture.
+- Of several dropped files, the first picture is used, and the window says so.
+- A file that is not a picture, or one dropped elsewhere in the designer, gets a message saying what can be dropped. The browser never leaves the designer to open a dropped file.
+- Where the canvas would refuse an insert, as during the input preview or with no display, the reason is said and the window does not open.
 
 **Something missing** (*2026-12-30, C-1*). A screen that names something the project does not have is drawn live, with stand-ins: an unknown element, or one whose image is missing, is a box of its size labelled with what is missing, holding nothing; a missing constant is 0; a binding or condition on a missing subject, a missing style and an event that loads a missing screen are as if not written; a missing font is the fallback (design_spec §9). Only the picture is lenient: each stays the error it was in Problems, `validate` and `generate`. The canvas still keeps the last good frame, dimmed (§4.1), for a value its attribute cannot take, a required coordinate left out, and an unknown element inside a layout + C++ widget whose class is loaded, because the class expects exactly the members it was built with.
 
@@ -1067,6 +1075,20 @@ Both are drawn by the real renderer: each is a one-screen project of its own run
 **Range presets.** *2026-11-20 (E-2k2).* A `<bdf>`'s `range` field offers **All** (no `range`), **Printable ASCII**, **Latin-1**, **Digits and time** and **Only what this project uses**, each with the size the in-page `bdfconv` compiles it to, the current one marked. The last is derived from the project's static text and formats in that font, and is flagged unsafe, naming them, when an element bound to a string subject draws in it. Choosing one writes `range` as one undo stop. Static text using a glyph outside a `<bdf>` range is a Problems warning, `U8G2GL_GLYPH_OUTSIDE_RANGE` (design_spec §14.1). Answers "does this fit in 40 pixels?" before a layout depends on it. Read-only in v1.
 
 **Glyph / BDF pixel editor.** Draw and edit glyphs — genuinely useful for the icon fonts monochrome projects rely on. **Scoped after the first editor release** ([design_spec.md §20](design_spec.md) Phase 4): the browser answers the common question, and authoring glyphs is a separate tool with its own surface.
+
+**Importing a picture** (*2027-01-02, 4.1*). One window, **Import a picture**, from a drop or a paste on the canvas (§8), and from **Import a picture…** under **Images** in `globals.xml`'s form and under an image element's `src` in the property panel. The form's button declares the image and places nothing; the panel's also sets the field, and with it the element's size. Cancel and Escape write nothing.
+
+- **For a picture:** a crop box with eight handles, and **Left**, **Top**, **Crop width** and **Crop height**; **Width** and **Height**, **Linked** until unlinked, and **Fit the display**; **Method**: Threshold, Floyd-Steinberg, Atkinson or Ordered; **Threshold**, **Brightness** and **Contrast**; **Invert** and **Reset**. The result is shown enlarged and at one image pixel to one screen pixel, as it changes, with its cost, such as *128×64, 1024 bytes of flash*.
+- **How it starts:** the whole picture, at its shape fitted to the display and never enlarged. Flat art starts on Threshold and a photo on Floyd-Steinberg; a dark drawing on a light or transparent ground starts inverted, so that the drawing is lit.
+- **For a C array:** **Array**, where the text holds several; **Layout**: rows with the left pixel in the lowest bit (XBM) or the highest, or columns of eight; **Width**, **Height** and **Invert**.
+- **Name**, and **Keep the original, to adjust it later**, ticked. Kept, a copy at most 1024 pixels on its long side and the settings go in `images/originals/` (§14.2 of the design spec).
+- **Limits.** A moving GIF gives its first frame, and the window says so. SVG and WebP are not read. A picture over 50 million pixels is refused; an image is at most 1024 by 1024. A browser that alters a picture as the page reads it is refused too, with the reason.
+- **Files.** A new image never replaces a file: it takes the next free name. A failed write changes no XML. Undo removes the element and the declaration, never the files.
+
+**Adjusting it again** (*2027-01-02, 4.1*). **Adjust image…**, in the same two places, shows only on an image whose settings file is in the project. It opens the window as it was left, with the name fixed and no tick box, and **Save** replaces the image and its settings.
+
+- An `.xbm` changed since it was imported, by hand or by another program, is replaced only once the author agrees. Files changed while the window is open are not written over.
+- A changed size also changes every element that must be the image's size, in screens and widget templates. The files and elements are listed first, and each file is one undo step. It is refused, before any write, where a size is bound, from a constant or a prop, or an expression, or a widget takes the image through a prop and draws it at a fixed size.
 
 **Assets.** Import PNG/XBM; preview at 1:1 with the threshold/dither choice (§14.2) shown beside its result, since that choice is visual and belongs next to its outcome. *2026-11-20 (E-2k2).* Each image in `globals.xml`'s form is drawn at 1:1 beside its size and users, and a `<convert>` shows its threshold, or that it is dithered, beside it. The Assets view itself is not yet.
 

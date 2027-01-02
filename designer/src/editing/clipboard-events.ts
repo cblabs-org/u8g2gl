@@ -13,11 +13,14 @@
  *              and not by the event's target: with text left selected elsewhere
  *              on the page, a browser aims the event at that text. An element
  *              whose keys are the canvas's carries {@link CANVAS_KEYS}. Every
- *              other copy, cut and paste is left to the browser.
+ *              other copy, cut and paste is left to the browser. A pasted
+ *              picture goes to the image import, unless the clipboard also
+ *              holds XML, which wins.
  *
  * Exports:
  * - CANVAS_KEYS:           The attribute that marks where the canvas's keys work
  * - ClipboardCommands:     The commands the events run
+ * - isXmlText():           Whether a pasted text is XML
  * - listenForClipboard():  Start listening
  */
 
@@ -32,6 +35,20 @@ export interface ClipboardCommands {
   cut(): string | undefined;
   /** Pastes a text; false when pasting is not the canvas's to do now. */
   paste(text: string): boolean;
+  /** Pastes a picture; false as {@link paste} is. */
+  pastePicture(picture: Blob): boolean;
+}
+
+/** @brief Whether a text is XML, and so elements and never a byte array. */
+export function isXmlText(text: string): boolean {
+  return text.trimStart().startsWith('<');
+}
+
+// pictureOf
+// The first picture on the clipboard, if it holds one.
+function pictureOf(data: DataTransfer): File | undefined {
+  const item = Array.from(data.items).find((entry) => entry.kind === 'file' && entry.type.startsWith('image/'));
+  return item?.getAsFile() ?? Array.from(data.files).find((file) => file.type.startsWith('image/'));
 }
 
 /**
@@ -49,7 +66,10 @@ export function listenForClipboard(commands: ClipboardCommands, busy: () => bool
       return;
     }
     if (event.type === 'paste') {
-      if (commands.paste(event.clipboardData.getData('text/plain'))) event.preventDefault();
+      const text = event.clipboardData.getData('text/plain');
+      const picture = pictureOf(event.clipboardData);
+      const taken = picture !== undefined && !isXmlText(text) ? commands.pastePicture(picture) : commands.paste(text);
+      if (taken) event.preventDefault();
       return;
     }
     const xml = event.type === 'cut' ? commands.cut() : commands.copy();

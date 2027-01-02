@@ -64,6 +64,9 @@
  *              font (a label in a project with none) has the host declare it in
  *              globals.xml first, its own undo stop there, then is written.
  *
+ *              Files dropped on the canvas are sent on, with the device pixel
+ *              under them, as {@link FILES_DROPPED}: the image import's.
+ *
  *              Pointer positions become device pixels through the frame
  *              canvas's on-screen box, so the answer is right at every zoom.
  *
@@ -95,6 +98,7 @@ import type { CanvasEditor } from '../editing/canvas-editor';
 import { editKeyOf, type EditKey } from '../editing/edit-keys';
 import type { InsertPlan } from '../editing/insert-element';
 import { PALETTE_DRAG_TYPE } from '../palette/palette-entries';
+import { FILES_DROPPED, type FilesDropped } from '../image-import/image-import';
 import { DragEdit } from '../editing/drag-edit';
 import { signalDragMove } from '../perf/drag-stamp';
 import { moveEdits, planMove, refusals, type MovePlan } from '../editing/placement-rules';
@@ -594,17 +598,29 @@ export class CanvasGestures {
   }
 
   // dragOver
-  // A Palette tag over the canvas: accept it, so the drop event fires.
+  // A Palette tag or a file over the canvas: accept it, so the drop event fires.
   private dragOver(event: DragEvent): void {
+    if (event.dataTransfer?.types.includes('Files') === true) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      return;
+    }
     if (!event.dataTransfer?.types.includes(PALETTE_DRAG_TYPE)) return;
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }
 
   // drop
-  // A Palette tag dropped: insert it at the device pixel under the drop, as
+  // Files dropped are sent on as FILES_DROPPED. A Palette tag dropped: insert it at the device pixel under the drop, as
   // one undo stop, and select it; or say why not.
   private drop(event: DragEvent): void {
+    // Files go to the image import, with the device pixel they were dropped on.
+    if (event.dataTransfer?.types.includes('Files') === true) {
+      event.preventDefault();
+      const detail: FilesDropped = { files: Array.from(event.dataTransfer.files), ...this.toDevice(event.clientX, event.clientY) };
+      this.host.element.dispatchEvent(new CustomEvent(FILES_DROPPED, { bubbles: true, detail }));
+      return;
+    }
     const tag = event.dataTransfer?.getData(PALETTE_DRAG_TYPE) ?? '';
     if (tag === '') return;
     event.preventDefault();

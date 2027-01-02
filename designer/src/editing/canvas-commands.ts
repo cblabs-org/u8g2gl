@@ -23,7 +23,8 @@
  *              copy of the same elements still there, the original included,
  *              so none hides another; after a cut there is none, so it lands
  *              where it was. Cut and **remove** ask first when a widget's C++
- *              uses what they delete.
+ *              uses what they delete. A pasted picture, or a text that is not
+ *              XML and holds a byte array, goes to the image import.
  *
  *              **Select all** takes the shown document's top-level elements but
  *              those hidden with the eye: acting on what cannot be seen would
@@ -64,6 +65,7 @@
  *     - copy():      The selected elements as XML
  *     - cut():       The same, deleting them
  *     - paste():     Paste XML into what the canvas shows
+ *     - pastePicture(): Import a pasted picture
  *     - remove():    Delete the selected elements
  *     - selectAll(): Select every element that shows
  *     - duplicate(): Copy the selected elements beside themselves
@@ -78,17 +80,19 @@
  */
 
 import { applyEdits, parseCst } from '@u8g2gl/core/cst/index.js';
+import { findByteArrays } from '@u8g2gl/core/images/index.js';
 import { effectiveHidden } from '../canvas/design-hidden';
 import { allowed, leftAlone, type Allowed } from '../canvas/design-locked';
 import { namedElements, type ElementSpan } from '../documents/element-at';
 import { projectNames } from '../documents/element-names';
 import { ancestorsOf, elementTree, findNode, type ElementNode } from '../documents/element-tree';
+import type { ImportSource } from '../image-import/image-import';
 import type { SelectionModel } from '../selection/selection-model';
 import type { CompiledAssets, TextPipelineResult } from '../pipeline/live-pipeline';
 import { Observable } from '../state/observable';
 import { runAgain } from './added-errors';
 import type { CanvasEditor } from './canvas-editor';
-import type { ClipboardCommands } from './clipboard-events';
+import { isXmlText, type ClipboardCommands } from './clipboard-events';
 import type { EditKey } from './edit-keys';
 import { minimalEdit } from './element-blocks';
 import { planGroup, planMoveInto, planUngroup, type Restructure, type RestructureInput } from './group';
@@ -155,6 +159,8 @@ export interface CommandHost {
   readonly guardDelete: (file: string, names: readonly string[]) => Promise<boolean> | undefined;
   /** Appends a line to Output. */
   readonly log: (line: string) => void;
+  /** Imports a pasted picture or byte array (`image-import/ways-in.ts`). */
+  readonly importPasted?: (source: ImportSource) => void;
 }
 
 /** The last copy or cut made here. */
@@ -288,6 +294,11 @@ export class CanvasCommands implements ClipboardCommands {
     const file = this.host.file();
     const run = this.host.lastRun();
     if (file === undefined || run === undefined || this.host.previewing()) return false;
+    // A byte array copied from C is an image, not elements.
+    if (!isXmlText(xml) && this.host.importPasted !== undefined && findByteArrays(xml).some((array) => array.reason === undefined)) {
+      this.host.importPasted({ kind: 'text', text: xml });
+      return true;
+    }
     if (!this.host.canvasEditing()) {
       this.note.set(EDITING_OFF_REASON);
       return true;
@@ -327,6 +338,18 @@ export class CanvasCommands implements ClipboardCommands {
     this.host.selection.select(file, plan.names, 'canvas');
     this.note.set(undefined);
     if (plan.problems.length > 0) this.say(pasteMessage(plan.problems));
+    return true;
+  }
+
+  /**
+   * @brief Imports a pasted picture.
+   *
+   * @return False, as {@link paste}, when the paste is not the canvas's.
+   */
+  pastePicture(picture: Blob): boolean {
+    if (this.host.file() === undefined || this.host.lastRun() === undefined || this.host.previewing() || this.host.importPasted === undefined) return false;
+    const fileName = picture instanceof File ? picture.name : undefined;
+    this.host.importPasted({ kind: 'picture', file: picture, ...(fileName === undefined ? {} : { fileName }) });
     return true;
   }
 
