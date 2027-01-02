@@ -48,8 +48,8 @@ button { font: inherit; color: inherit; }
 
 /* --- The top row: the menu bar (ui/menu-bar.tsx), then the project and what its place says of it --- */
 .top-bar { flex: none; display: flex; align-items: center; min-height: 28px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); font-size: 12px; }
-.top-bar > .project-name { padding: 0 10px; color: var(--text-dim); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.menu-bar { flex: none; }
+.top-bar > .project-name { margin: 0 auto; padding: 0 10px; font-size: 13px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-bar { flex: none; border-right: 1px solid #555; }
 .menu-bar-names { display: flex; padding: 0 4px; }
 .menu-bar-name { padding: 5px 9px; border: 0; border-radius: 3px; background: none; color: var(--text); font: inherit; font-size: 13px; cursor: default; }
 .menu-bar-name:hover, .menu-bar-name[aria-expanded='true'] { background: #2f3a4d; }
@@ -231,6 +231,9 @@ button { font: inherit; color: inherit; }
 .element-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 .element-row.drop-inside { box-shadow: inset 0 0 0 2px var(--accent); }
 
+/* A control's own place in the focus ring (panel/property-panel.tsx). */
+.ring-switch { display: flex; align-items: center; gap: 6px; }
+
 /* --- Context menu: fixed to the viewport, above Dockview's panels --- */
 .context-menu {
   position: fixed;
@@ -264,6 +267,7 @@ button { font: inherit; color: inherit; }
 .context-menu-item[aria-expanded='true'] { background: #2c3036; }
 .context-menu-item[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
 .context-menu-arrow, .context-menu-keys { color: var(--text-dim); }
+.context-menu-hint { display: block; margin-top: 1px; color: var(--text-dim); font-size: 11px; }
 .context-menu-note { max-width: 200px; margin: 4px 0 0; padding: 6px 12px 4px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; line-height: 1.4; }
 
 .editor-area { grid-row: 1; min-width: 0; min-height: 0; }
@@ -319,8 +323,8 @@ button { font: inherit; color: inherit; }
 .hand-off .action { padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .hand-off .action:disabled, .hand-off .action[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
 .hand-off .action.primary { color: var(--text); border-color: var(--accent); }
-/* The demo's box (ui/demo-box.tsx): room for its three buttons on one line, and wrapped whole where fonts are wider. */
-.hand-off.demo-box { max-width: 560px; }
+/* The demo's box (ui/demo-box.tsx), and the account's, which is laid out as it is. */
+.hand-off.demo-box { max-width: 480px; }
 .demo-box .hand-off-actions { flex-wrap: wrap; }
 .demo-box .action { white-space: nowrap; }
 /* What to install, once a sketch is downloaded (ui/sketch-box.tsx). */
@@ -329,7 +333,9 @@ button { font: inherit; color: inherit; }
 .sketch-box strong { color: var(--text); }
 .sketch-box a { color: var(--info); overflow-wrap: anywhere; }
 .sketch-box .action.primary { background: var(--accent); color: #fff; }
-.demo-box-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.demo-box-ways { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
+.demo-box-ways .action { padding: 7px 12px; text-align: left; color: var(--text); white-space: normal; }
+.demo-box-hint { display: block; margin-top: 2px; font-size: 11px; opacity: 0.8; }
 .demo-box .action.primary { background: var(--accent); color: #fff; }
 /* "Replace your changes?" (ui/replace-dialog.tsx). A long path wraps rather than widening the box. */
 .replace-box ul { margin: 0 0 8px; padding-left: 18px; color: var(--text); line-height: 1.6; }
@@ -590,19 +596,21 @@ button { font: inherit; color: inherit; }
 .new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }
 
 /* Demo mode (ui/demo-bar.tsx, H-1 H4): the project, "Nothing is kept" and the download, above the shell. */
-.demo-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 10px; color: var(--text); font-size: 12px; }
+.demo-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 10px; color: var(--text); font-size: 12px; }
 .project-name { font-weight: 600; }
+/* The name leads, in the middle of the space between the menus and the buttons; what is said of it is quieter. */
+.demo-bar > .project-name { margin-left: auto; font-size: 13px; color: #fff; }
+.demo-bar > .project-state::before, .demo-bar > .demo-note::before { content: '·' / ''; margin-right: 8px; color: #777; }
 .project-state { color: var(--text-dim); }
 .project-state[data-state='at-risk'] { color: var(--warning); }
-.demo-note { color: var(--text); }
+.demo-note { color: var(--text-dim); }
 .demo-bar .action { flex: none; white-space: nowrap; padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); cursor: pointer; }
 .demo-bar .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .demo-bar .action.primary:hover:not(:disabled) { filter: brightness(1.15); }
-.demo-bar .action.quiet { border-color: transparent; background: none; color: var(--info); }
 .demo-bar .action:disabled { opacity: 0.5; cursor: default; }
 .demo-left-out { color: var(--text-dim); }
 .demo-refusal { color: var(--error, #f48771); }
-.demo-actions { flex: none; margin-left: auto; display: flex; gap: 6px; }
+.demo-actions { flex: none; margin-left: auto; padding-left: 12px; border-left: 1px solid #555; }
 
 /* The account (ui/account-button.tsx, account-box.tsx, H-1 B3): at the bar's far right whatever else is on it. */
 .demo-bar > :not(.account-place, .demo-actions) { min-width: 0; }
@@ -610,7 +618,7 @@ button { font: inherit; color: inherit; }
 /* The menus share the row, so in a small window the note wraps before the name is cut. */
 .demo-bar .project-name { flex-shrink: 0; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-place { flex: none; display: flex; align-items: center; gap: 6px; }
-.demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; }
+.demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; padding-left: 12px; border-left: 1px solid #555; }
 .demo-bar .account-button { border-color: var(--info); color: var(--info); }
 .demo-bar .account-button.signed-in { width: 22px; height: 22px; padding: 0; border-radius: 50%; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; line-height: 1; }
 .hand-off.account-box { width: 480px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; }

@@ -171,6 +171,16 @@ export interface EditorModule {
    */
   setDesignHidden(names: readonly string[]): boolean;
   /**
+   * @brief Draws these elements as though they had focus, but not inverted, so
+   *        that a control shows the arrows it has only then, until the next
+   *        `applyScene`, which forgets them. Never while input is previewed.
+   *
+   * @param names Scene element names; unknown ones are ignored, `[]` marks none.
+   * @return False with `lastError()` if refused, or from a project editor Wasm
+   *         built by an older CLI, which cannot.
+   */
+  setDesignFocused(names: readonly string[]): boolean;
+  /**
    * @brief The elements the last frame did not draw because of the runtime's own
    *        rules — a `hidden` flag, an ancestor's, or a shape's guards — never the
    *        designer's hiding. Undefined when the module does not report it.
@@ -222,6 +232,7 @@ export interface EmscriptenModule {
   _injectImage?: (name: number, width: number, height: number, bytes: number, length: number) => number;
   _clearInjected?: () => void;
   _setDesignHidden?: (pointer: number) => number;
+  _setDesignFocused?: (pointer: number) => number;
   _getRuntimeHidden?: () => number;
   _measureText?: (font: number, text: number) => number;
   _setPreview?: (on: number) => number;
@@ -300,6 +311,10 @@ export function wrapEditorModule(module: EmscriptenModule): EditorModule {
     },
     setDesignHidden(names) {
       const set = module._setDesignHidden;
+      return set !== undefined && withString((p) => set(p), JSON.stringify(names)) === 1;
+    },
+    setDesignFocused(names) {
+      const set = module._setDesignFocused;
       return set !== undefined && withString((p) => set(p), JSON.stringify(names)) === 1;
     },
     measureText(font, text) {

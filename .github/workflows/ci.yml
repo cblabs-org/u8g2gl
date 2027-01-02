@@ -209,6 +209,8 @@ jobs:
         run: node wasm/test/last-error.test.mjs
       - name: Wasm design-hidden test
         run: node wasm/test/design-hidden.test.mjs
+      - name: Wasm design-focused test
+        run: node wasm/test/design-focused.test.mjs
       - name: Wasm collection-data test (fill by name matches hand-written calls)
         run: node wasm/test/collection-data.test.mjs
       - name: Wasm measureText test (string widths from the real renderer)

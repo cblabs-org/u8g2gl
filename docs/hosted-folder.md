@@ -146,8 +146,8 @@ They don't let a web page save into a folder. The designer says “This browser 
 open a folder on your computer.” You don't need an account to do one of these
 instead:
 
-- **Use zips.** Design in the browser, and press **Download .zip with generated
-  code** or, for the Arduino IDE, **Download Arduino sketch**. To carry on later,
+- **Use zips.** Design in the browser, and press **Download**, then
+  **Project and C++ (.zip)** or, for the Arduino IDE, **Arduino sketch**. To carry on later,
   choose **Open a zip…** in **File**.
 - **Use the local designer.** It works in every browser, and on the folder itself.
   The [quickstart](quickstart.md) has the steps.

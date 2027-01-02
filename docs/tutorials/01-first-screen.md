@@ -47,8 +47,8 @@ the same, and so is every step in it.
 **In your browser, four things differ:**
 
 - **Closing or reloading the tab loses the project,** unless you downloaded it.
-  To stop and carry on later, press **Download .zip with generated code**, above
-  the designer. When you come back, open **File** at the top left of the
+  To stop and carry on later, press **Download** at the
+  top right of the window and choose **Project and C++ (.zip)**. When you come back, open **File** at the top left of the
   window, choose **Open a zip…**, and give it that file. The download
   needs a display chosen ([step 2](#2-choose-the-display)) and no errors in
   Problems.
@@ -469,8 +469,8 @@ search for, and `validate --json` prints them for scripts. See
 **What:** write the C++ your firmware compiles.
 
 **How, in your browser:** press **Generate**, at the top of the side bar, then
-**Download .zip with generated code**. The blue button above the designer
-downloads the same zip. The zip holds one folder, `my_project`: your project, and in
+choose **Project and C++ (.zip)**. **Download**, at the top right of the window,
+has the same zip. The zip holds one folder, `my_project`: your project, and in
 `generated/` the same C++ the command below writes. The report below is the
 command's alone.
 

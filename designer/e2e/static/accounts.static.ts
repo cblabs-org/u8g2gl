@@ -25,6 +25,7 @@ import { ANN, ANN_AGREED_BEFORE, ANN_IS_MEMBER, fakeAccounts, setWorld, world } 
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFrom, openMenu } from '../support/menu-bar';
 import { generateButton } from '../support/side-bar';
+import { downloadFrom, FOLDER, SKETCH } from '../support/demo-bar';
 
 const bar = (page: Page): Locator => page.getByRole('region', { name: 'Demo' });
 const signIn = (page: Page): Locator => bar(page).getByRole('button', { name: 'Sign in', exact: true });
@@ -72,7 +73,7 @@ async function edit(page: Page): Promise<void> {
 }
 async function stillEdited(page: Page): Promise<void> {
   await expect(page.getByRole('complementary', { name: 'Properties' }).getByRole('textbox', { name: 'y', exact: true })).toHaveValue('3');
-  await expect(bar(page).locator('.project-state')).toHaveText('Changes not downloaded');
+  await expect(bar(page).locator('.project-state')).toHaveText('Not downloaded');
 }
 
 // press
@@ -313,7 +314,7 @@ test('terms that have changed: a folder waits for them, from Generate and by its
       await openDemo(page);
       await changedTerms(page).getByRole('button', { name: 'Not now' }).click();
       await generateButton(page).click();
-      await box(page, 'Generate').getByRole('button', { name: 'Open a folder…' }).click();
+      await box(page, 'Generate').getByRole('button', { name: FOLDER }).click();
     },
     async () => {
       await setWorld(page, ANN_AGREED_BEFORE);
@@ -445,19 +446,18 @@ test('deleting asks, signs in again when it is long ago, and says what is left w
   await stillEdited(page);
 });
 
-test('Generate, Save and Keep offer an account, which opens the same box; to a member they offer a folder @cross-browser', async ({ page }) => {
+test('Generate and Save offer a folder, by way of the sign-in box; to a member it needs no account @cross-browser', async ({ page }) => {
   await fakeAccounts(page);
   await openDemo(page);
   await edit(page);
   const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
     ['Generate', () => generateButton(page).click()],
     ['Save your project', () => page.keyboard.press('ControlOrMeta+s')],
-    ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],
   ];
   for (const [name, open] of ways) {
     await open();
-    await expect(box(page, name)).toContainText('With a free account');
-    await box(page, name).getByRole('button', { name: 'Create a free account', exact: true }).click();
+    await expect(box(page, name).getByRole('button', { name: FOLDER })).toHaveAccessibleDescription(/Free account/);
+    await box(page, name).getByRole('button', { name: FOLDER }).click();
     await expect(signInBox(page)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
     // The save shortcut opens nothing over it.
@@ -473,8 +473,7 @@ test('Generate, Save and Keep offer an account, which opens the same box; to a m
   await expect(panel(page), 'signed in in another tab').toBeVisible();
   await page.keyboard.press('Escape');
   await generateButton(page).click();
-  await expect(box(page, 'Generate').getByRole('button', { name: 'Create a free account' })).toHaveCount(0);
-  await expect(box(page, 'Generate').getByRole('button', { name: 'Open a folder…' })).toBeVisible();
+  await expect(box(page, 'Generate').getByRole('button', { name: FOLDER })).toHaveAccessibleDescription('Saves straight to your computer, in Chrome or Edge');
 });
 
 test('a folder takes an account: asked for signed out, it opens once joined; a browser without folders says so first @cross-browser', async ({ page, browserName }) => {
@@ -585,8 +584,9 @@ test('at 1024 by 768, with wide fonts, a long name and a refusal, Sign in is in 
   // Letter spacing widens every font alike, so this does not depend on which are installed.
   await page.addStyleTag({ content: '* { letter-spacing: 1px !important; }' });
   await expect(signIn(page)).toBeInViewport({ ratio: 1 });
-  await bar(page).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   await expect(bar(page).getByRole('alert')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(signIn(page)).toBeInViewport({ ratio: 1 });
   const right = async (button: Locator): Promise<number> => {
     const at = await button.boundingBox();
@@ -652,9 +652,9 @@ test('the live designer offers accounts and fetches nothing of them unasked; wit
   await page.waitForLoadState('networkidle');
   expect(ofSignIn(), 'nothing of sign-in is fetched before it is asked for').toEqual([]);
 
-  // --- Create a free account: the box, the live site's own terms, and what still works ---
+  // --- A folder of one's own: the sign-in box, the live site's own terms, and what still works ---
   await generateButton(page).click();
-  await box(page, 'Generate').getByRole('button', { name: 'Create a free account', exact: true }).click();
+  await box(page, 'Generate').getByRole('button', { name: FOLDER }).click();
   await expect(signInBox(page).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', 'https://u8g2gl.com/terms.html');
   await expect(signInBox(page).getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', 'https://u8g2gl.com/privacy.html');
   await expect(signInBox(page).getByRole('link', { name: 'How to work in your own folder' })).toHaveAttribute('href', /\/docs\/hosted-folder\.md$/);
@@ -670,7 +670,7 @@ test('the live designer offers accounts and fetches nothing of them unasked; wit
   await stillEdited(page);
   await generateButton(page).click();
   const sketch = page.waitForEvent('download');
-  await box(page, 'Generate').getByRole('button', { name: 'Download Arduino sketch' }).click();
+  await box(page, 'Generate').getByRole('button', { name: SKETCH }).click();
   expect((await sketch).suggestedFilename()).toBe('smoke-arduino.zip');
   await leaveHost(page, asked, host);
 });
@@ -685,7 +685,6 @@ test('a copy at any other address is the demo alone: no sign of accounts or fold
   await expect((await openMenu(page, 'File')).getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
-    ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],
     ['Generate', () => generateButton(page).click()],
   ];
   for (const [name, open] of ways) {
@@ -693,11 +692,10 @@ test('a copy at any other address is the demo alone: no sign of accounts or fold
     await expect(box(page, name)).toContainText('npx u8g2gl design');
     await expect(box(page, name)).not.toContainText(/beta|account|folder here/i);
     await expect(box(page, name).getByRole('button', { name: /beta|folder/i })).toHaveCount(0);
-    if (name !== 'Generate') await page.keyboard.press('Escape');
   }
   // The sketch needs neither a folder nor an account.
   const sketch = page.waitForEvent('download');
-  await box(page, 'Generate').getByRole('button', { name: 'Download Arduino sketch' }).click();
+  await box(page, 'Generate').getByRole('button', { name: SKETCH }).click();
   expect((await sketch).suggestedFilename()).toBe('smoke-arduino.zip');
   await page.goto(`https://${host}/?open=new-folder`);
   await expect(bar(page)).toBeVisible();

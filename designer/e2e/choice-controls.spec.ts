@@ -108,14 +108,12 @@ test('a radio button, a selector and a list are dropped, given options, bound an
 
   if (process.env.U8G2GL_PICTURES !== undefined) await page.screenshot({ path: `${process.env.U8G2GL_PICTURES}/choices.png` });
 
-  // --- In the ring, where none needs an event ---
+  // --- In the ring, which each joined when dropped, where none needs an event ---
   await page.keyboard.press('Escape');
   await page.locator('.canvas-frame').click({ position: { x: 2, y: 2 } });
   await page.keyboard.press('Escape');
   const ring = panel(page).locator('[data-section="focus-ring"]');
   for (const name of ['selector_1', 'radio_1', 'list_1']) {
-    await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption(name);
-    await ring.getByRole('button', { name: 'Add to ring' }).click();
     await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
     await expect(ring.locator(`[data-member="${name}"] .field-problem`)).toHaveCount(0);
   }
@@ -123,6 +121,8 @@ test('a radio button, a selector and a list are dropped, given options, bound an
   // --- In the preview, moving only highlights and the press chooses ---
   await expect.poll(() => litIn(page, FULL)).toBe(0);
   await page.getByRole('button', { name: '◎ Preview input' }).click();
+  await expect(previewState(page)).toContainText('focus: radio_1');  // the first dropped
+  await send(page, 'Next');
   await expect(previewState(page)).toContainText('focus: selector_1');
   await send(page, 'Press');
   await expect(previewState(page)).toContainText('adjusting: selector_1');
@@ -133,7 +133,6 @@ test('a radio button, a selector and a list are dropped, given options, bound an
   await expect.poll(() => litIn(page, FULL)).toBeGreaterThan(0);
   // The list follows the subject, and chooses another.
   await send(page, 'Next');
-  await send(page, 'Next');
   await expect(previewState(page)).toContainText('focus: list_1');
   await send(page, 'Press');
   await send(page, 'Previous');
@@ -141,6 +140,7 @@ test('a radio button, a selector and a list are dropped, given options, bound an
   await send(page, 'Press');
   await expect.poll(() => litIn(page, FULL)).toBe(0);
   // The radio button is one press.
+  await send(page, 'Previous');
   await send(page, 'Previous');
   await expect(previewState(page)).toContainText('focus: radio_1');
   await send(page, 'Press');

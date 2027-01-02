@@ -5,11 +5,11 @@
  *
  * File: designer/src/ui/demo-bar.tsx
  * Purpose: Demo mode on screen (H-1 H4): a bar above the shell with the
- *          project's name, whether its changes are downloaded, the note that
- *          nothing is kept (hosting_design §10), the download of the project
- *          with its generated code, "Keep this project" (§8.3), which opens
- *          the demo's box (`demo-box.tsx`), and at the far right, where there
- *          are accounts, Sign in (`account-button.tsx`). A warning before leaving
+ *          project's name in the middle, whether its changes are downloaded
+ *          and the note that it is only in this tab (hosting_design §10);
+ *          then Download, one button with a menu of the ways to take the
+ *          project away (`WAYS_OUT`), and at the far right, where there are
+ *          accounts, Sign in (`account-button.tsx`). A warning before leaving
  *          the page while the project has changes not yet downloaded.
  * Description: Rendered only when the page has a demo session, which only the
  *              static start makes (`DemoContext`). Opening another project and
@@ -18,7 +18,8 @@
  *              Save open the same box, which this bar shows. A download is
  *              saved through a temporary object URL and an `<a download>`, all
  *              on the page's own origin. A refused generation downloads
- *              nothing: its diagnostics go to Output and the bar says so. A
+ *              nothing: its diagnostics go to Output, the bar says so, and the box
+ *              offers the project without its C++. A
  *              sketch's is followed by what to install (`sketch-box.tsx`).
  *
  * Exports:
@@ -27,12 +28,14 @@
  * - DemoBar:            The bar, and the box
  */
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
 import { projectOpenings } from '../static/project-openings';
 import { AccountButton, useAccount } from './account-button';
-import { DemoBox } from './demo-box';
-import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
+import { DemoBox, useFolderWay } from './demo-box';
+import { ContextMenu } from './context-menu';
+import { DOWNLOAD, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT, WAYS_OUT } from './demo-text';
+import type { MenuItem } from './menu-item';
 import { useProjectOffer } from './project-menu';
 import { saveDownload } from './save-download';
 import { SketchBox } from './sketch-box';
@@ -68,6 +71,8 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
   const [noCode, setNoCode] = useState(false);
   const [sketchMade, setSketchMade] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<{ readonly x: number; readonly y: number } | undefined>(undefined);
 
   // --- The leave-page warning, while the project has changes not downloaded ---
   useEffect(() => {
@@ -111,37 +116,51 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
     setNoCode(false);
     demo.box.set(undefined);
   }, [demo]);
+  const closeMenu = useCallback((refocus: boolean): void => {
+    setMenu(undefined);
+    if (refocus) button.current?.focus();
+  }, []);
   const closeSketchBox = useCallback((): void => setSketchMade(false), []);
-  const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
-  const downloadSketch = (): Promise<boolean> => download(() => demo.downloadSketch(), () => setSketchMade(true));
-  // fromBox
-  // The box's download. Refused, Save's and Keep's box stays, to offer the
-  // project without its C++; every other end closes it.
-  //   make — the download pressed; the box's own when it offers one
-  const fromBox = async (make: () => Promise<boolean> = noCode ? () => download(() => demo.downloadProject()) : downloadGenerated): Promise<void> => {
-    const refused = await make();
-    if (refused && demo.box.get() !== 'generate') setNoCode(true);
-    else closeBox();
+  // take
+  // A download. Refused for want of C++, the box offers the project without it;
+  // every other end closes the box, if one is open.
+  //   make, then — as download()'s
+  const take = async (make: () => Promise<DownloadOutcome>, then?: () => void): Promise<void> => {
+    if (!(await download(make, then))) return closeBox();
+    setNoCode(true);
+    if (demo.box.get() === undefined) demo.box.set('save');
   };
-
+  const downloads = {
+    sketch: () => void take(() => demo.downloadSketch(), () => setSketchMade(true)),
+    zip: () => void take(() => demo.downloadWithGenerated()),
+    project: () => void take(() => demo.downloadProject()),
+  };
+  const folder = useFolderWay(openings.openFolder);
+  const ways: MenuItem[] = [
+    { id: 'sketch', ...WAYS_OUT.sketch, onSelect: downloads.sketch },
+    { id: 'zip', ...WAYS_OUT.zip, onSelect: downloads.zip },
+  ];
+  if (folder !== undefined) ways.push({ id: 'folder', label: folder.label, hint: folder.hint, onSelect: folder.go, startsGroup: true });
   useProjectOffer({
     place: 'demo',
     openings,
     unsaved: edited,
     saveAll: () => void demo.save(() => workspace.saveAll()),
-    downloadSketch: busy ? undefined : () => void downloadSketch(),
-    download: busy ? undefined : () => void downloadGenerated(),
+    downloadSketch: busy ? undefined : downloads.sketch,
+    download: busy ? undefined : downloads.zip,
     openGenerate: () => demo.box.set('generate'),
   });
 
   return (
     <div className="demo-bar" role="region" aria-label="Demo">
       <span className="project-name">{name}</span>
-      <span className="project-state" data-state={edited ? 'at-risk' : 'safe'}>
-        {edited ? DOWNLOAD_STATE.changed : downloaded ? DOWNLOAD_STATE.downloaded : DOWNLOAD_STATE.unchanged}
-      </span>
-      <span className="demo-note" role="note">
-        {NOTHING_IS_KEPT}
+      {edited || downloaded ? (
+        <span className="project-state" data-state={edited ? 'at-risk' : 'safe'}>
+          {edited ? DOWNLOAD_STATE.changed : DOWNLOAD_STATE.downloaded}
+        </span>
+      ) : null}
+      <span className="demo-note" role="note" title={NOTHING_IS_KEPT.whole}>
+        {NOTHING_IS_KEPT.short}
       </span>
       {demo.leftOut > 0 ? <span className="demo-left-out">{leftOutNote(demo.leftOut)}</span> : null}
       {refusal !== undefined ? (
@@ -150,12 +169,21 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
         </span>
       ) : null}
       <span className="demo-actions">
-        <button type="button" className="action quiet" onClick={() => demo.box.set('keep')}>
-          {DEMO_BOX.keep.title}
+        <button
+          ref={button}
+          type="button"
+          className="action primary"
+          disabled={busy}
+          aria-haspopup="menu"
+          aria-expanded={menu !== undefined}
+          onClick={() => {
+            const at = button.current?.getBoundingClientRect();
+            setMenu(menu !== undefined || at === undefined ? undefined : { x: at.left, y: at.bottom + 1 });
+          }}
+        >
+          {DOWNLOAD} <span aria-hidden="true">▾</span>
         </button>
-        <button type="button" className="action primary" disabled={busy} onClick={() => void downloadGenerated()}>
-          {DOWNLOAD_GENERATED}
-        </button>
+        {menu !== undefined ? <ContextMenu label={DOWNLOAD} items={ways} x={menu.x} y={menu.y} opener={button} onClose={closeMenu} /> : null}
       </span>
       <AccountButton />
       {box !== undefined ? (
@@ -164,10 +192,9 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           kind={box}
           busy={busy}
           noCode={noCode}
-          openFolder={openings.openFolder}
+          folder={folder}
           onClose={closeBox}
-          onDownload={() => void fromBox()}
-          onDownloadSketch={() => void fromBox(downloadSketch)}
+          downloads={downloads}
         />
       ) : null}
       {sketchMade && box === undefined ? <SketchBox onClose={closeSketchBox} /> : null}

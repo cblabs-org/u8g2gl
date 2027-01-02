@@ -3,7 +3,7 @@
 
 # `<u8g2gl_selector>` — Selector
 
-One of several options at a time, between two arrows, for a choice that has only one line.
+One of several options at a time, for a choice that has only one line. It has an arrow at each side while it has focus.
 
 | | |
 |---|---|

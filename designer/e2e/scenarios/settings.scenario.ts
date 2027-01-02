@@ -43,7 +43,7 @@ import {
   addEvent,
   addSampleSet,
   addStyle,
-  addToFocusRing,
+  checkFocusRing,
   chooseDisplay,
   declareSubject,
   dragOnCanvas,
@@ -161,7 +161,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await select(page, aboutItem);
   await addEvent(page, 'Load screen', 'about');
   await tutorialShot(scenario, 'events', { region: 'properties' });
-  for (const item of items) await addToFocusRing(page, item);
+  await checkFocusRing(page, items);
   await saveAll(page);
   await milestone(page);
   await tutorialShot(scenario, 'focus-ring', { region: ['sidebar', 'editor', 'properties'] });
@@ -199,8 +199,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await placeText(page, 'u8g2gl_label', 70, 29, 36, 10, 'Manual');
   await addCondition(page, { subject: 'auto_brightness', variant: 'eq', ref: 'true', flag: 'hidden' });
   const brightnessBack = await placeBack(page);
-  await addToFocusRing(page, toggle);
-  await addToFocusRing(page, brightnessBack);
+  await checkFocusRing(page, [toggle, brightnessBack]);
   await saveAll(page);
   await milestone(page);
   await tutorialShot(scenario, 'brightness', { region: ['sidebar', 'editor', 'properties'] });
@@ -233,7 +232,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await setField(page, 'long_mode', 'scroll_circular');
   await tutorialShot(scenario, 'about', { region: 'properties' });
   const aboutBack = await placeBack(page);
-  await addToFocusRing(page, aboutBack);
+  await checkFocusRing(page, [aboutBack]);
   await saveAll(page);
   await milestone(page);
 

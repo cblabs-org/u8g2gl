@@ -224,7 +224,8 @@ async function downloadProject(page: Page): Promise<string> {
   const dir = test.info().outputPath('online');
   mkdirSync(dir, { recursive: true });
   const started = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download' }).click();
+  await page.getByRole('menu', { name: 'Download' }).getByRole('menuitem', { name: 'Project and C++ (.zip)', exact: true }).click();
   const download = await started;
   const file = join(dir, download.suggestedFilename());
   await download.saveAs(file);
