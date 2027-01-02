@@ -1,6 +1,6 @@
 # 2.7: multi-line text
 
-**Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-01. Board test passed, 2027-01-02.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.7 of [phase 2](../PLAN.md). After 2.2, which changes the same code.
 **Branch:** `project/2.7-wrapped-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.1.
@@ -94,8 +94,9 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
   a scrolling label would have failed as well.
   The test run now compiles the runtime as the device's build does, and the parity tests
   cover every label class. Firmware was never affected.
-- **Not done:** the [board test](board-test/README.md), which also times a full 128x64 of
-  small text against separate labels.
+- **On the board:** the owner ran the [board test](board-test/README.md) on 2027-01-02:
+  "wrapped text looks fine". Its two times, a full 128x64 of small text against separate
+  labels, were not recorded.
 
 ## Decisions for the owner
 
@@ -108,3 +109,5 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-01 | Built under the owner's go-ahead for the rest of the phase |
+| 2027-01-01 | Owner merged it into `next` |
+| 2027-01-02 | Owner ran the board test: "wrapped text looks fine" |

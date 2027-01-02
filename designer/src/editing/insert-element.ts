@@ -53,6 +53,7 @@
  * Exports:
  * - INSERT_SIZE:      The size an inserted element gets with no manifest default
  * - INSERT_OPTIONS:   The options an inserted selector or list starts with
+ * - INSERT_POINTS:    The corners an inserted polygon starts with
  * - InsertRequest:    What a drop reads
  * - InsertPlan:       The edit and the new name, or the refusal
  * - planInsert():     Plan one drop
@@ -84,6 +85,9 @@ export const INSERT_SIZE = { width: 16, height: 8 } as const;
 
 /** The options an inserted selector or list starts with, for the author to change. */
 export const INSERT_OPTIONS = 'One|Two|Three';
+
+/** The corners an inserted polygon starts with: a pentagon, for the author to pull about. */
+export const INSERT_POINTS = '8,0 16,6 13,15 3,15 0,6';
 
 /** Room for {@link INSERT_OPTIONS} beside a selector's arrows, in most fonts. */
 const CHOICE_WIDTH = 60;
@@ -217,6 +221,8 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
       return globals.styles[0]?.name;
     case 'subject':
       return globals.subjects[0]?.name;
+    case 'points':
+      return INSERT_POINTS;
     default:
       return '';
   }

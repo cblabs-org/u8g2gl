@@ -1,6 +1,6 @@
 # 2.2: turned and double-size text
 
-**Status: MERGED into `next`, 2027-01-01. Board test to do.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-01. Board test passed, 2027-01-02.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.2 of [phase 2](../PLAN.md).
 **Branch:** `project/2.2-turned-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.1.
@@ -96,7 +96,8 @@ other angle, any other scale, images, other text elements.
 - **Double size is placed and scrolled to the screen pixel**, not to the doubled one.
 - **WO4's text editing does not apply:** the canvas edits no text in place.
 - **Not combinable with 2.7's `wrap`** in this version.
-- **Not done:** the [board test](board-test/README.md).
+- **On the board:** the owner ran the [board test](board-test/README.md) on 2027-01-02:
+  "rotated text seems good". The frame time was not recorded.
 
 ## Decisions for the owner
 
@@ -109,3 +110,4 @@ other angle, any other scale, images, other text elements.
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-01 | Built under the owner's go-ahead for the rest of the phase. Rulings 5 and 6 changed, as written there |
+| 2027-01-02 | Owner ran the board test: "rotated text seems good" |

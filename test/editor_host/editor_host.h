@@ -65,6 +65,7 @@
 #include <vector>
 
 #include "scene_json.h"
+#include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_rows.h"
@@ -168,6 +169,8 @@ private:
     std::vector<std::unique_ptr<subject_slot>> subjects_;
     std::vector<std::pair<std::string, const uint8_t*>> fonts_;
     std::vector<std::pair<std::string, const uint8_t*>> images_;
+    /** The corner lists of the element being drawn, which its draw call borrows. */
+    std::vector<std::vector<u8g2gl_point>> corners_;
     const scene_json* screen_ = nullptr;
     std::vector<u8g2gl_obj*> objects_;
     /** Each object's look, parallel to objects_: the style properties write to it. */

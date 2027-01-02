@@ -109,5 +109,6 @@ What a property's value may be, by the type its page gives ([§13.2](../../desig
 | `font` | The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`. |
 | `image` | The name of an image declared in `globals.xml` `<images>`. |
 | `color` | A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath. |
+| `points` | The corners of a shape, each as `x,y` in whole pixels from its own `x` and `y`, with spaces between: `0,0 20,5 8,30`. From 3 to 64 of them. |
 | `subject` | The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins. |
 | `style` | The name of a style declared in a `<styles>` block in scope. |

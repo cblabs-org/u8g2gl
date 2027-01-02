@@ -149,7 +149,7 @@ size, since it places the element by it.
 ```
 
 An anchor on an element that is not a rectangle (a line, pixel, circle,
-ellipse or triangle) is `U8G2GL_INAPPLICABLE_ANCHOR`, and an element whose position cannot be worked
+ellipse, triangle or polygon) is `U8G2GL_INAPPLICABLE_ANCHOR`, and an element whose position cannot be worked
 out is `U8G2GL_UNRESOLVED_GEOMETRY`, never a silent zero. Here `<u8g2gl_hline>` has no `right`, so
 its `x` cannot be found:
 
@@ -226,7 +226,7 @@ one screen file serve several sizes.
 
 `draw_color` says what a shape does to the pixels it covers. All the drawing
 elements take it: box, line, horizontal and vertical line, circle, ellipse, arc,
-triangle and pixel.
+triangle, polygon and pixel.
 
 | Value | The shape |
 |---|---|
@@ -250,6 +250,28 @@ It needs `schema="1.1"`, which the designer writes for you. It cannot be bound.
 Labels, buttons and the other objects take `draw_color` from a [style](#styles)
 instead. Inverting a curve costs
 [a little flash](optional-features.md#inverted-curves).
+
+### Shapes of your own
+
+A `<u8g2gl_polygon>` is any shape with straight sides: an arrow, a star, a house.
+`points` lists its corners in order, each as `x,y`, and the last joins the first.
+
+<!-- check: view -->
+```xml
+<u8g2gl_polygon name="arrow" x="8" y="4" points="0,0 20,10 0,20 6,10" />
+<u8g2gl_polygon name="house" x="40" y="4" points="12,0 24,10 20,10 20,22 4,22 4,10 0,10" filled="false" />
+```
+
+- **The corners are measured from the shape's own `x` and `y`**, so those two move
+  the whole shape. They can be calculated or [bound](#bindings); the corners are
+  fixed when you build.
+- **Corners are whole pixels**, and can be negative. There can be 3 to 64 of them.
+- **A dent or a hole between crossing sides is left empty.** Where a shape crosses
+  itself, a part enclosed twice isn't filled.
+- **In the designer** you can [draw it on the canvas](designer-keys.md#drawing-a-polygon)
+  or type the corners in the property panel.
+
+It needs `schema="1.1"`. A corner takes 4 bytes of flash, and the shape takes no RAM.
 
 ### Shadows
 

@@ -637,12 +637,18 @@ The zoom and the switches are remembered in this browser, for every project.
 
 **Containers first** (*2026-12-30, C-3*). A click or a marquee on an element in a container picks the container, the outermost first, so a group moves as one; the next click there picks the element inside. While a container, or anything in it, is selected it is *open*, and a click picks what is inside it directly. A click elsewhere closes it. A drag on a selected element moves it, so an element inside a container is dragged once it is selected. Shift+click adds or removes the topmost element and never cycles. Locked elements (§6.5) are passed over by all of these.
 
-**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
+**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's, triangle's or polygon's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
 
 - **A box** (`x`, `width`, or a far anchor) rewrites those attributes, as a move does.
-- **A line or triangle** is placed by its points. Every point is scaled about the opposite edge of the box around them, rounded to a whole pixel; a line's box handles are shown only with several elements selected (below). Points that all share one `x` (or `y`) have no width (or height) to scale on that axis. A single selected triangle also shows a round handle on each vertex; dragging one moves that vertex alone, snapped as a move is. Vertex handles take precedence over the box's where they overlap, and are not shown with more than one element selected.
+- **A line, triangle or polygon** is placed by its points. Every point is scaled about the opposite edge of the box around them, rounded to a whole pixel; a line's box handles are shown only with several elements selected (below). Points that all share one `x` (or `y`) have no width (or height) to scale on that axis. A single selected triangle or polygon also shows a round handle on each vertex; dragging one moves that vertex alone, snapped as a move is. Vertex handles take precedence over the box's where they overlap, and are not shown with more than one element selected.
 - **A circle or ellipse** is placed by a centre and radii. A circle's handles change `radius`, a side by its own axis and a corner by the larger of the two; an ellipse's change `rx` or `ry`, a corner both. The centre moves too where it must, so the opposite edge stays put: a whole circle reaches a radius on both sides of its centre, a quadrant (`segments`) on one.
 - **An arc** is placed by a centre and a radius too, but its box reaches whatever fraction of the radius its sweep draws on each side (*W-1, 2026-12-24*). The **partial-reach rule** covers all three: where the box reaches `before` pixels before the centre and `after` after it, at radius *r*, an edge moved by *d* sets the radius to round(*r* + *d* × *r* / (`before` + `after`)), and the centre moves so the opposite edge stays on its pixel, measured from the arc drawn at the new radius. For a whole circle or a quadrant this is the rule above.
+
+**A polygon's corners are added and removed on the canvas too** (*2.3, 2027-01-01*). It is placed by points, as a triangle is, but lists them in one attribute (a prop of type `points`), so each rule above holds for its corners and every drag rewrites that one list. `x` and `y` move the shape and are not changed by a resize.
+
+- **Each edge has a smaller hollow handle** at its middle. Dragging it adds a corner there and moves it, as one undo step. Where the middle of one of the box's sides is, and so the box's own handle, it sits a third of the way along instead. An edge under 33 screen pixels long has none until the canvas is zoomed in, nor has a shape with 64 corners.
+- **Pressing a corner chooses it**, drawn larger with its colours swapped. Delete removes it and chooses the one before, and an arrow moves it. At three corners Delete says why not, and that Esc comes first to delete the shape. Esc lets the corner go and leaves the shape selected.
+- **The property panel lists the corners**, each with its `x`, its `y` and buttons to add one after it, move it and remove it. A list with a mistake in it is shown as text.
 
 **Arcs have angle handles as well.** A single selected arc (an element whose manifest declares `start_angle` and `end_angle`) keeps its box handles, which change its centre and radius, and also shows a round handle on the arc at each end of its sweep. Dragging one moves that end around the circle: the pointer's angle about the centre, in whole degrees, clockwise from 3 o'clock (design_spec §6.2), is written to `start_angle` or `end_angle`, unsnapped, as one undo step. The end is written in 1–360 and the start in 0–359, so dragging the end of an arc that starts at 0 round to 3 o'clock gives the whole ring rather than an empty sweep. Where the two handles coincide, as on a whole ring, the end is on top. A bound or computed angle refuses its handle with its reason, in the property panel too; an unwritten angle is written by the drag. **A gauge has them too** (*2.8*): it is a box, so they sit on the largest circle that fits it, where its ticks start, and its box handles resize it as any box's do. They take precedence over the box's where they overlap.
 
@@ -658,7 +664,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 **Resizing from the middle** (*2026-12-30, C-4*). While Alt is held, a drag on a box handle, or on an end of an hline or a vline, moves the opposite edge out or in by the same whole number of pixels, so the middle stays where it is. Alt may be pressed and let go during the drag, and takes effect at once.
 
 - **Only the dragged edge snaps.** With Shift the ratio is kept, about the middle.
-- **A line or triangle** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
+- **A line, triangle or polygon** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
 - **An element centred by `hcenter` or `vcenter`** can be resized only this way, and only its size is written. Without Alt the refusal says to hold it.
 - **It keeps at least one pixel** of size, or two where the size is even.
 - **A vertex, a line's point and an arc's angle** have no opposite edge, and ignore Alt.
@@ -672,7 +678,9 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Shift + arrow | 8 px (one tile) |
 | Alt + drag | Duplicate |
 | Drag handle | Resize; Shift constrains ratio, Alt resizes from the middle |
-| Drag vertex | Move one vertex of a line or triangle |
+| Drag vertex | Move one vertex of a line, triangle or polygon |
+| Drag an edge's hollow handle | Add a corner to a polygon |
+| Delete, with a corner chosen | Remove the corner |
 | Drag end | Move one end of a line, hline or vline |
 | Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
 | Property field | Exact value; steppers ±1 |
@@ -763,6 +771,7 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `image` | Picker with thumbnails at 1:1. On an element that is its image's size (`exact_size`), choosing one sets `width` and `height` in the same undo step; those two are read-only, their bindings are not offered, and the canvas refuses a resize with its reason |
 | `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |
 | `style` | Dropdown of styles in scope |
+| `points` | One row a corner: its two numbers, with buttons to add one after it, move it up or down, and remove it. Removing is refused at three corners and adding at 64 |
 
 **What an element does not use** *2026-12-29 (V-1 WO2B).* A property the manifest lists in `unused` (`padding` on a label) has no field, unless it is already written: then its field shows with the warning, so it can be removed. For several elements it is offered when any of them uses it. Of two properties that exclude each other (`glyph` and `glyphs`), writing one disables the other's field, with the reason.
 

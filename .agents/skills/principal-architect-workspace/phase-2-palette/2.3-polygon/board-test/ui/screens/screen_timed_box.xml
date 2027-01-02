@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Never shown: the sketch times it. -->
+<screen name="timed_box">
+    <view>
+        <u8g2gl_box name="whole" x="0" y="0" width="256" height="64" />
+    </view>
+</screen>

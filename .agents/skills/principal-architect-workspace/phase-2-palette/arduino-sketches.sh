@@ -4,7 +4,7 @@
 #
 #   bash arduino-sketches.sh [name...]
 #     1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing 6_turned_text
-#     7_wrapped_text
+#     7_wrapped_text 8_polygon
 #
 # tmp/arduino/export/ (git-ignored) is the whole hand-over: the sketches and this
 # checkout's library ZIP. The IDE's own libraries are only read: the compile uses a
@@ -28,6 +28,7 @@ test_of() {
         5_choosing) echo 2.6-choosing/board-test ;;
         6_turned_text) echo 2.2-turned-text/board-test ;;
         7_wrapped_text) echo 2.7-wrapped-text/board-test ;;
+        8_polygon) echo 2.3-polygon/board-test ;;
         2_u8g2_fixes) echo upstream-board-test ;;
         *) echo "no board test called $1" >&2; return 1 ;;
     esac
@@ -44,7 +45,7 @@ unzip -q "$out"/zip/u8g2gl-runtime-*.zip -d "$out/user/libraries"
 cp -R "$u8g2" "$out/user/libraries/U8g2"
 
 # --- Step 2: Each sketch: the .ino, and what it needs under src/ ---
-[ $# -gt 0 ] || set -- 1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing 6_turned_text 7_wrapped_text
+[ $# -gt 0 ] || set -- 1_shapes 2_u8g2_fixes 3_adjusting 4_slider 5_choosing 6_turned_text 7_wrapped_text 8_polygon
 for name in "$@"; do
     from="$here/$(test_of "$name")"
     sketch="$export_to/$name"

@@ -268,7 +268,8 @@ export type PropType =
   | 'image'
   | 'subject'
   | 'style'
-  | 'color';
+  | 'color'
+  | 'points';
 
 /**
  * Widget property definition mapping an XML attribute to its emission target (§13.1).
