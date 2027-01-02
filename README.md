@@ -27,6 +27,17 @@ with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
 - **Every display in U8g2's catalogue** is there to pick from, searchable by
   controller and size.
 
+<div align="center">
+
+<a href="https://design.u8g2gl.com/?sample=gauges&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-gauges"><img src="docs/brand/screens/readme-gauges.png" alt="A dashboard of four gauges: a speed dial reading 88, an outside temperature of 18 degrees C, fuel at 65 percent and 1800 metres to the next stop" width="832"></a>
+
+<a href="https://design.u8g2gl.com/?sample=sliders&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-sliders"><img src="docs/brand/screens/readme-sliders.png" alt="Settings for volume, at 6, heating, selected at 21.5 degrees C, and balance, at zero, beside an upright slider for the screen" width="410"></a>
+<a href="https://design.u8g2gl.com/?sample=alarm&amp;utm_source=github&amp;utm_medium=readme&amp;utm_campaign=try-it-now&amp;utm_content=gallery-alarm"><img src="docs/brand/screens/readme-alarm.png" alt="An alarm set for 07:30, its hour selected, with Alarm on ticked, Weekends too not ticked, and a Save button" width="410"></a>
+
+Gauges, sliders and an alarm clock, exactly as they look on the display. **Select one to open it in the designer.**
+
+</div>
+
 ## Get started
 
 You need [Node](https://nodejs.org/) 22.12 or newer. Install U8G2GL, start a
