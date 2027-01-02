@@ -1,6 +1,6 @@
 # 2.8: a gauge in three styles, and a range for the progress bar
 
-**Status: started 2027-01-01**, on the owner's word to go on with phase 2's remaining projects.
+**Status: MERGED into `next`, 2027-01-01. Board test passed, 2027-01-02.**
 Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
 started. Its file is gone, and that approval does not carry over.
 **Roadmap:** project 2.8 of [phase 2](../PLAN.md). Needs the range from 2.5.
@@ -127,3 +127,5 @@ progress arc · 18 numbers on ticks.
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-01 | Owner saw [trial dials](looks.png) at 64, 32 and 24 pixels (a thin needle, a tapered needle with a hub, a progress arc) and chose the tapered needle with a hub as the best. Asked for the three to be a choice in the designer |
 | 2027-01-01 | Owner asked for an assessment of memory, then chose one gauge with its settings in flash: "Build it that way" |
+| 2027-01-01 | Built, and merged into `next` by the owner |
+| 2027-01-02 | Owner ran the board test: "guages look great!! We should add that one to our samples". The hosted designer's samples and the Arduino examples (`08_Gauges`) have it from 1.2.1 |
