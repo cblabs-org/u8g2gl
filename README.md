@@ -58,7 +58,8 @@ your own machine.
 | [4. A layout + C++ widget](docs/tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
 
 Each one's finished project is in [`examples/`](examples/README.md), ready to open
-in the Arduino IDE or PlatformIO.
+in the Arduino IDE or PlatformIO. Four more there show sliders, menus, an alarm clock
+and gauges.
 
 ## Find your way around
 
@@ -67,7 +68,7 @@ in the Arduino IDE or PlatformIO.
 | | |
 |---|---|
 | [Quickstart](docs/quickstart.md) | The short way to a first screen |
-| [Elements](docs/reference/elements/README.md) | Every label, button, clock and shape, and what each can do |
+| [Elements](docs/reference/elements/README.md) | Every label, control, gauge, clock and shape, and what each can do |
 | [Project files](docs/reference/project-files.md) | What goes in each XML file |
 | [Bindings, styles and events](docs/reference/attributes.md) | Making a screen live |
 | [Customise with C++](docs/reference/customising-with-cpp.md) | Changing the screen from your sketch, with recipes |
@@ -88,7 +89,7 @@ request needs.
 | [`designer/`](designer) | The designer, a browser application |
 | [`wasm/`](wasm) | The runtime's WebAssembly build, which draws the designer's canvas |
 | [`test/`](test) | The runtime's tests. [Testing](docs/testing.md) covers every kind, and how to run them |
-| [`examples/`](examples/README.md) | Each tutorial's finished project |
+| [`examples/`](examples/README.md) | Each tutorial's finished project, and four more |
 | [`docs/`](docs/README.md) | Everything written down. Start with the [concept](docs/concept.md) for why, and the [design spec](docs/design_spec.md) for how |
 | [`docs/brand/`](docs/brand/brand-guidelines.md) | How U8G2GL looks and sounds |
 | [`landing/`](landing), [`infra/`](infra/README.md), [`services/`](services) | The website, and what hosts it |
