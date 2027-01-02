@@ -81,4 +81,38 @@ Keep the owner's email address out of everything. Temporary files go in your scr
 
 ## Completion Report
 
-*Filled in by the worker.*
+*Filled in by the worker, 2027-01-02.*
+
+**Built.** `designer/src/image-import/size-undo.ts` (`SizeUndo`), recorded to by `adjust.ts` once a size change
+has landed. `ProjectDocuments`' content listeners are now also told whether an undo or a redo made the change.
+`planSizeChange()` takes an optional `leave`, which reports an element that cannot be set and plans the rest.
+`workspace.ts` is unchanged: the record is held per `Workspace` in `adjust.ts`, so it loads with it, and another
+project is another page. Unit tests in `test/unit/image-size-undo.test.ts`; five browser tests in
+`e2e/image-import.spec.ts`. The how-to, `ui_spec.md` §12 and §14, and the 1.4.0 ChangeLog entry say what it does.
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | Pass |
+| Unit: `image-size-undo`, `image-import*`, `project-documents` | 58 passed |
+| `npm run build:e2e` | Pass |
+| `image-import.spec.ts` and `undo.spec.ts`, Chromium | 37 passed, 0 failed |
+| The same, Firefox | 36 passed, 0 failed |
+| The same, WebKit | 36 passed, 0 failed |
+
+The first browser test was run and seen to fail with the record switched off. The full suites were not run.
+The online designer's first-load size test was not run: the new module is imported only by `adjust.ts`.
+
+**Decisions.**
+
+- A document given its sizes by a new edit keeps that step on record: undoing it there redoes the change everywhere.
+- The new edit follows `planSizeChange()` over the whole project, so an element added since the change, even in a
+  file the change never touched, is set too. Without that the project would have `IMAGE_SIZE_MISMATCH`.
+- A refused undo leaves only the document the author stepped changed. The message says to redo there.
+- The old `.xbm` and settings are restored byte for byte, including a hand edit the author agreed to replace.
+- A change to an image whose `.xbm` had gone is not recorded: there is no file to put back, and none can be deleted.
+- The messages use the import window's message box, and are logged to Output.
+
+**Noticed, not changed.** The desktop device profiles give Chromium and Firefox a Windows user agent, so in a
+browser test Monaco takes Control, not `ControlOrMeta`, on a Mac.

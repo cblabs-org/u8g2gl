@@ -28,6 +28,7 @@ import { fingerprint, writeSettings } from '../src/image-import/import-settings'
 import type { ImportResult, ImportSource } from '../src/image-import/image-import';
 import type { TestHandle } from '../src/test-hooks';
 import { PROJECT_FIXTURE, REPO, startDesign, type DesignSession, type StartOptions } from './support/design-session';
+import { openMenu } from './support/menu-bar';
 import { bufferText, devicePoint, openFile, openShell, selectedNames } from './support/shell';
 
 let session: DesignSession | undefined;
@@ -993,4 +994,188 @@ test('Adjust image… shows only with settings, and a damaged one or a missing o
   await openFile(page, 'globals.xml');
   await expect(globalsForm(page).locator('[data-asset="logo"]')).toBeVisible();
   await expect(adjustButton(page)).toHaveCount(0);
+});
+
+// --- Undoing a size change ---------------------------------------------------
+
+const SETTINGS_FILE = 'images/originals/logo.json';
+const LOGO_FILE = writeXbm('logo', LOGO);
+const USES = [OTHER, THIRD, BADGE];
+
+/** Widens the image through the window, confirming the list. */
+async function resize(page: Page, width: number): Promise<void> {
+  const was = xbm('images/logo.xbm').width;
+  await openAdjust(page);
+  await setWidth(page, width);
+  await press(page, 'Save');
+  if (was !== width) await question(page).getByRole('button', { name: 'Change them' }).click();
+  await expect.poll(() => textOf(page, OTHER)).toContain(`width="${width}"`);
+}
+
+const problems = (page: Page): Promise<string[]> => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.problems.get().map((row) => row.code));
+
+/**
+ * The image, its settings and all three documents agree on a width (with the
+ * height half of it), and Problems is empty. At the first width, both files
+ * are the ones the project began with.
+ */
+async function expectSize(page: Page, width: number): Promise<void> {
+  const size = `width="${width}" height="${width / 2}"`;
+  await expect
+    .poll(async () => ({
+      xbm: xbm('images/logo.xbm').width,
+      settings: (JSON.parse(session!.read(SETTINGS_FILE)) as { width: number }).width,
+      documents: await Promise.all(USES.map(async (file) => (await textOf(page, file)).includes(size))),
+      problems: await problems(page),
+    }))
+    .toEqual({ xbm: width, settings: width, documents: [true, true, true], problems: [] });
+  if (width !== 16) return;
+  expect(session!.read('images/logo.xbm')).toBe(LOGO_FILE);
+  expect(session!.read(SETTINGS_FILE)).toBe(SETTINGS);
+}
+
+/** Undo's or redo's keys, as the page's browser says it is: the editor reads the user agent, not the host. */
+async function historyKeys(page: Page, step: 'undo' | 'redo'): Promise<string> {
+  const mac = await page.evaluate(() => navigator.userAgent.includes('Mac'));
+  return `${mac ? 'Meta' : 'Control'}+${step === 'undo' ? '' : 'Shift+'}z`;
+}
+
+/** Opens a document's XML and presses the keys in it. */
+async function inEditor(page: Page, file: string, keys: 'undo' | 'redo'): Promise<void> {
+  await openFile(page, file);
+  await page.locator(`.editor-host[data-editor-path="${file}"] .view-lines`).click();
+  await page.keyboard.press(await historyKeys(page, keys));
+}
+
+/** Shows a screen and presses the keys on its canvas. */
+async function onCanvas(page: Page, file: string, keys: 'undo' | 'redo'): Promise<void> {
+  await showScreen(page, file);
+  await page.locator('.canvas-frame').focus();
+  await page.keyboard.press(await historyKeys(page, keys));
+}
+
+test('undoing a size change in one document puts back the image, its settings and every document, and redo likewise, however invoked @cross-browser', async ({ page }) => {
+  await withLogo(page);
+  await expectSize(page, 16);
+  await resize(page, 32);
+  await expectSize(page, 32);
+
+  // ⌘Z in the XML editor of one screen.
+  await inEditor(page, THIRD, 'undo');
+  await expectSize(page, 16);
+  // The keys on another screen's canvas.
+  await onCanvas(page, OTHER, 'redo');
+  await expectSize(page, 32);
+  await onCanvas(page, THIRD, 'undo');
+  await expectSize(page, 16);
+  // The widget's XML.
+  await inEditor(page, BADGE, 'redo');
+  await expectSize(page, 32);
+
+  // The toolbar, on the screen the canvas shows.
+  await showScreen(page, OTHER);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expectSize(page, 16);
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expectSize(page, 32);
+
+  // The menu.
+  await openMenu(page, 'Edit');
+  await page.getByRole('menuitem', { name: 'Undo', exact: true }).click();
+  await expectSize(page, 16);
+  await openMenu(page, 'Edit');
+  await page.getByRole('menuitem', { name: 'Redo', exact: true }).click();
+  await expectSize(page, 32);
+});
+
+test('quick undo and redo end on the right image, and saving or closing in between changes nothing @cross-browser', async ({ page }) => {
+  await withLogo(page);
+  await resize(page, 32);
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.saveAll());
+  await openFile(page, OTHER);
+  await page.locator(`.editor-host[data-editor-path="${OTHER}"] .view-lines`).click();
+  const [undoKeys, redoKeys] = [await historyKeys(page, 'undo'), await historyKeys(page, 'redo')];
+  for (const key of [undoKeys, redoKeys, undoKeys, redoKeys, undoKeys]) await page.keyboard.press(key);
+  await expectSize(page, 16);
+
+  // A document saved and closed has no history left: it is set by a new edit.
+  await page.keyboard.press(redoKeys);
+  await expectSize(page, 32);
+  await page.evaluate(async (file) => {
+    const workspace = (window as unknown as TestHandle).__u8g2gl;
+    await workspace.saveAll();
+    workspace.documents.close(file);
+  }, THIRD);
+  expect(await page.evaluate((file) => (window as unknown as TestHandle).__u8g2gl.documents.modelOf(file) === undefined, THIRD)).toBe(true);
+  await inEditor(page, OTHER, 'undo');
+  await expectSize(page, 16);
+  await inEditor(page, OTHER, 'redo');
+  await expectSize(page, 32);
+});
+
+test('two size changes undo in order, and redo in order @cross-browser', async ({ page }) => {
+  await withLogo(page);
+  await resize(page, 32);
+  await expectSize(page, 32);
+  await resize(page, 48);
+  await expectSize(page, 48);
+  await inEditor(page, OTHER, 'undo');
+  await expectSize(page, 32);
+  await inEditor(page, THIRD, 'undo');
+  await expectSize(page, 16);
+  await inEditor(page, BADGE, 'redo');
+  await expectSize(page, 32);
+  await inEditor(page, BADGE, 'redo');
+  await expectSize(page, 48);
+});
+
+test('a document edited since keeps those edits, and an element that can no longer be set is named @cross-browser', async ({ page }) => {
+  const consts = WITH_LOGO.replace('    <images>', '    <consts>\n        <int name="w" value="32" />\n    </consts>\n    <images>');
+  await withLogo(page, { 'globals.xml': consts });
+  await resize(page, 32);
+  const type = (file: string, from: string, to: string): Promise<void> =>
+    page.evaluate(
+      ({ file, from, to }) => {
+        const { documents } = (window as unknown as TestHandle).__u8g2gl;
+        documents.replaceText(file, documents.textOf(file)!.replace(from, to));
+      },
+      { file, from, to },
+    );
+  await type(THIRD, 'name="two" x="0"', 'name="two" x="5"');
+
+  await inEditor(page, OTHER, 'undo');
+  await expectSize(page, 16);
+  expect(await textOf(page, THIRD)).toContain('name="two" x="5"');
+  await inEditor(page, OTHER, 'redo');
+  await expectSize(page, 32);
+  expect(await textOf(page, THIRD)).toContain('name="two" x="5"');
+
+  await type(THIRD, 'width="32"', 'width="#w"');
+  await inEditor(page, OTHER, 'undo');
+  await expect(question(page)).toContainText(`'two' in ${THIRD} cannot change size: its width, “#w”, comes from a constant.`);
+  expect(await textOf(page, THIRD)).toContain('width="#w"');
+  await expect.poll(() => xbm('images/logo.xbm').width).toBe(16);
+  for (const file of [OTHER, BADGE]) expect(await textOf(page, file)).toContain('width="16" height="8"');
+});
+
+test('a file changed since is not written over, no other document is changed, and a message says what to do @cross-browser', async ({ page }) => {
+  for (const changed of ['images/logo.xbm', SETTINGS_FILE]) {
+    await withLogo(page);
+    await resize(page, 32);
+    await expectSize(page, 32);
+    const mine = `${session!.read(changed)}\n`;
+    session!.write(changed, mine);
+    const image = session!.read('images/logo.xbm');
+    const settings = session!.read(SETTINGS_FILE);
+    await inEditor(page, OTHER, 'undo');
+    await expect(question(page)).toContainText(`${changed} has changed since this size change`);
+    await expect(question(page)).toContainText(`Only ${OTHER} was changed. Redo there to match the image again`);
+    expect(session!.read('images/logo.xbm')).toBe(image);
+    expect(session!.read(SETTINGS_FILE)).toBe(settings);
+    expect(await textOf(page, OTHER)).toContain('width="16" height="8"');
+    for (const file of [THIRD, BADGE]) expect(await textOf(page, file)).toContain('width="32" height="16"');
+    await question(page).getByRole('button', { name: 'Close' }).click();
+    await inEditor(page, OTHER, 'redo');
+    await expectSize(page, 32);
+  }
 });

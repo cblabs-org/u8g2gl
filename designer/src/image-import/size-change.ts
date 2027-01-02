@@ -13,7 +13,8 @@
  *              manifest marks the prop `exact_size`. Refused, naming the
  *              element: a width or height that is bound, from a constant or a
  *              prop, or an expression; an element that takes the image itself
- *              from a widget's prop; and a file that cannot be read.
+ *              from a widget's prop; and a file that cannot be read. Undo
+ *              asks for the rest to be planned all the same (`leave`).
  *
  * Exports:
  * - FileResize:       One file's edits and the elements they are on
@@ -49,6 +50,11 @@ export interface SizeChangeInput {
   /** The image's new size, in pixels. */
   readonly width: number;
   readonly height: number;
+  /**
+   * Given: an element that cannot be changed is reported here and left, and
+   * the rest are planned. Absent: one such element refuses the whole change.
+   */
+  readonly leave?: (reason: string) => void;
 }
 
 // elementsOf
@@ -131,33 +137,53 @@ function fromProp(input: SizeChangeInput, use: Reference): string | undefined {
  * @brief What to change for an image to become `width` by `height`.
  *
  * @return The edits per file, in path order, only where a value differs; or a
- *         refusal naming the element and the reason.
+ *         refusal naming the element and the reason (with `leave`, never).
  */
 export function planSizeChange(input: SizeChangeInput): SizeChange {
   const index = indexReferences({ documents: input.texts, manifests: input.manifests });
   const refused = (reason: string): SizeChange => ({ ok: false, reason });
-  const unreadable = index.unreadable.find((file) => input.names.some((name) => (input.texts.get(file) ?? '').includes(name)));
-  if (unreadable !== undefined) return refused(`${unreadable} is not well-formed XML, so the elements using the image cannot all be found. Fix it first.`);
+  // A refusal of one element: the end of the plan, unless the caller takes the rest.
+  const skip = (reason: string): SizeChange | undefined => {
+    if (input.leave === undefined) return refused(reason);
+    input.leave(reason);
+    return undefined;
+  };
+  for (const file of index.unreadable.filter((file) => input.names.some((name) => (input.texts.get(file) ?? '').includes(name)))) {
+    const end = skip(`${file} is not well-formed XML, so the elements using the image cannot all be found. Fix it first.`);
+    if (end !== undefined) return end;
+  }
 
   const byFile = new Map<string, { elements: string[]; edits: TextEdit[] }>();
   const uses = input.names.flatMap((name) => index.of('image', name).uses);
-  for (const use of uses) {
+  uses: for (const use of uses) {
     const manifest = input.manifests.get(use.tag);
     const exact = use.shape === 'prop' && manifest !== undefined && exactImageProp(manifest.api.props)?.name === use.attribute;
 
     // --- Step 1: A use that only passes the image on must not end in a fixed size ---
     const passed = fromProp(input, use);
-    if (passed !== undefined) return refused(passed);
+    if (passed !== undefined) {
+      const end = skip(passed);
+      if (end !== undefined) return end;
+      continue;
+    }
     if (!exact) continue;
 
     // --- Step 2: The element itself: each side a plain number, changed if it differs ---
     const root = parseCst(input.texts.get(use.file) ?? '', use.file).cst.root;
     const element = root === undefined ? undefined : elementsOf(root).find((candidate) => candidate.start === use.elementRange?.start);
-    if (element === undefined) return refused(`an element in ${use.file} using the image could not be read`);
+    if (element === undefined) {
+      const end = skip(`an element in ${use.file} using the image could not be read`);
+      if (end !== undefined) return end;
+      continue;
+    }
     const edits: TextEdit[] = [];
     for (const side of ['width', 'height'] as const) {
       const problem = valueProblem(element, side);
-      if (problem !== undefined) return refused(`'${nameOf(element)}' in ${use.file} cannot change size: ${problem}.`);
+      if (problem !== undefined) {
+        const end = skip(`'${nameOf(element)}' in ${use.file} cannot change size: ${problem}.`);
+        if (end !== undefined) return end;
+        continue uses;
+      }
       const attribute = attributeOf(element, side)!;
       if (Number(attribute.value) !== input[side]) edits.push({ start: attribute.valueRange.start, end: attribute.valueRange.end, text: String(input[side]) });
     }

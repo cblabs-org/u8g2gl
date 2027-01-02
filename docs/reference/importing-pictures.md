@@ -83,6 +83,19 @@ An array keeps no original, so it has no **Adjust image…**.
 
 ![The list of elements that change size, with Cancel and Change them](img/importing/size-change.png)
 
+**Undo** takes a size change back whole. Undo in any one of the listed files, by
+the button, the menu or the keys, and the image, its settings and every element
+go back to the old size; **Redo** in any one brings the new size back. A file you
+have edited since keeps your edits: only its image elements change size. Save the
+XML afterwards, as after any edit.
+
+If the `.xbm` or its settings file has changed since, by hand or by adjusting the
+image again, neither is written over and only the file you were in changes. The
+designer says so: redo there to match the image again, or use **Adjust image…**.
+
+A change that leaves the size as it was changes no XML, so it has no undo. Adjust
+the image again to put it back. Undo history is lost when the page is reloaded.
+
 The button is there only if you left **Keep the original, to adjust it later**
 ticked. The designer asks before it replaces an `.xbm` that was changed by hand
 or by another program. A size change stops, with the reason and before anything
@@ -128,10 +141,8 @@ before keeping a private photo in a project others can see.
 - An image is at most 1024 by 1024.
 - A new image never replaces a file: it takes the next free name, such as
   `logo_2.xbm`.
-- Undo takes back the element and the `<xbm>`, one step in the screen and one in
-  `globals.xml`. It does not delete the picture's files.
-  Nor does it put back an adjusted image: after undoing a size change, adjust
-  the image again so that it and its elements match.
+- Undoing an import takes back the element and the `<xbm>`, one step in the screen
+  and one in `globals.xml`. It does not delete the picture's files.
 - If your browser alters pictures as the page reads them, usually through tracking
   protection, the designer refuses the picture and says so. Turn that off for the
   page, or use another browser.
