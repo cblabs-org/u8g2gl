@@ -164,3 +164,5 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-02 | The owner decided that 3.8, easier code behind a screen, ships in 1.3. [3.8](3.8-code-behind/PROJECT.md) planned, with decisions 29 to 31 added, for the owner's review |
 | 2027-01-02 | The owner approved building 3.8, with decisions 29 to 31 as recommended |
 | 2027-01-02 | 1.2.3 merged from `next` into `phase-3`. 3.8 built and [measured](3.8-code-behind/PROJECT.md#what-it-costs-measured): 8 to 12 bytes of flash where none of it is used, and no RAM |
+| 2027-01-02 | Phase 3 merged into `next` as 1.3.0. The homepage and README galleries show charts and the icon menu |
+| 2027-01-02 | The roadmap session passed on the owner's decision on the missing designer field for `bind_text_fmt`: "Add it in 1.3.1". To be built on a `fix/` branch from `next` once 1.3.0 is on dev: a field for every element that takes it, with the command line's checks shown where it is typed |
