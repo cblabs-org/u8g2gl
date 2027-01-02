@@ -41,7 +41,7 @@ If the user does not know, suggest an answer, and say later that you assumed it.
    object on stdout, with what went wrong in `diagnostics`. Exit status 1 means
    the project or the work failed, 2 that you wrote the command wrongly.
 5. **Draw it** with `render`, and **look at the PNG**. `validate` cannot tell you
-   that text is cut off or that two elements overlap. Put right what you see.
+   that text is cut off or that two elements overlap. 
 6. **Show the user the picture.** If you cannot show an image, give the file's
    path. Say what you assumed.
 7. **Offer the designer, then stop and wait for the answer,** as the next section
@@ -75,8 +75,8 @@ is on another, as in a cloud session, say so and work from pictures. While it ru
 it keeps a key in `.u8g2gl-design.lock`: add that name to `.gitignore`.
 
 If your sandbox stops it writing outside the project, its status bar reads "build
-failed". The canvas is still right, except for widgets with a C++ class, and the
-**Run** test does not work. For those, ask to run `design` outside the sandbox.
+failed". Only widgets with a C++ class and the **Run** test need more: for those,
+ask to run `design` outside the sandbox.
 
 ## Choose the elements
 
@@ -90,6 +90,10 @@ failed". The canvas is still right, except for widgets with a C++ class, and the
 | A number the user changes | `u8g2gl_slider` by eye, `u8g2gl_spinbox` exactly |
 | One of several options | `u8g2gl_radio`, `u8g2gl_selector`, or `u8g2gl_list` for a long menu |
 | An arrow, a star | `u8g2gl_polygon` |
+| A list of readings, declared as a `<series>` | `u8g2gl_chart`, with `type="line"`, `"bar"` or `"trace"`. `scale="auto"` fits them |
+| A status bar | `u8g2gl_battery`, a percentage or -1 for not known. `u8g2gl_signal`, `type="wifi"` or `"bars"`, bound to `WiFi.RSSI()` as it is. At least 16x9, 12x9 and 12x8 |
+| A menu of icons | `u8g2gl_icon_menu`, alone in its focus ring: `options="Alarm\|Sound" images="alarm\|sound"`, all one size |
+| The open page, something happening | `u8g2gl_page_dots`, `u8g2gl_spinner` |
 
 ## Look up the display
 
@@ -201,8 +205,7 @@ the screen passed in.
 </screen>
 ```
 
-A condition works on a widget as on any element: here the third row goes when
-`rooms` is below 3.
+The third row goes when `rooms` is below 3.
 
 A set of samples draws the same screen with other values. Use one to try the
 longest text and the largest number:
@@ -238,8 +241,7 @@ void loop() {
 }
 ```
 
-`generate` made a `ui_set_<subject>()` for each subject. Setting the value it
-already has does nothing, so call them as often as you like. Call `ui_handler()`
+`generate` made a `ui_set_<subject>()` for each subject. Call them as often as you like. Call `ui_handler()`
 every time round `loop()`, and do not `delay()`: it draws, scrolls text and runs
 the clock.
 
@@ -413,12 +415,9 @@ void loop() {
   ask which screen is active, and change the value yourself.
 - **Events run in the order written, and stop at one that changes screen.** Put
   `<event_cb>` before `<screen_load_event>` or `<screen_back_event>`.
-- **Going back** puts the highlight on the item it left from.
 - **Set the time once** in your sketch, or the clock stays at `--:--`. On an ESP32
   with Wi-Fi: `configTzTime("GMT0BST,M3.5.0/1,M10.5.0", "pool.ntp.org")`, with your
-  own time zone. The runtime's `u8g2gl_wall_clock` can replace `update_clock()`:
-  it is a timer that calls a function of yours on each new second and sets the
-  subject.
+  own time zone. The runtime's `u8g2gl_wall_clock` can replace `update_clock()`.
 
 ## What agents get wrong
 
@@ -427,15 +426,14 @@ void loop() {
 - **A font's name is not its height.** `helvB08_tf` is 13 pixels tall and
   `logisoso24_tn` is 29. Text in a shorter element loses its top or bottom.
   `u8g2gl fonts` gives the real height. A button needs 4 pixels
-  more for its border, or `border="0"`.
+  more, or `border="0"`.
 - **A missing character is not drawn.** `_tr` fonts are ASCII only: no `°` or `é`.
   Use `_tf`. `_tn` fonts have only digits and `* + , - . / :`.
 - **Text is cut off at the element's edge.** Allow for the longest value, not
-  today's: 6 pixels a character in a `6x10` font. A cut letter can look like
-  another one: `12B` cut short reads as `12E`. Or set `long_mode`: `dots` shortens
+  today's: 6 pixels a character in a `6x10` font. Or set `long_mode`: `dots` shortens
   the text; `scroll_circular` runs it round one way, which suits a message line;
-  `scroll` slides it to its end and back; `wrap` carries on below. Text that fits a scrolling label is
-  centred unless you set `align`.
+  `scroll` slides it to its end and back; `wrap` carries on below. A scrolling label
+  centres text that fits, unless you set `align`.
 - **Text over a highlighted button disappears into it.** Only the button inverts.
   Give what you draw over it `font_mode="transparent" draw_color="xor"`, as
   `on_item` does, and write it after the button. See it with
@@ -450,17 +448,6 @@ void loop() {
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a
   string subject. `bind_text_fmt` formats a whole number: write exactly one `%d`
   (or `%i %u %x %X`) in it, never `%f`, and `%%` for a percent sign.
-- **A `<series>` holds a list of readings,** and a `<u8g2gl_chart>` draws it:
-  `type="line"`, `"bar"` for an equalizer, or `"trace"` for one that overwrites
-  itself. `type` is always written. With `scale="auto"` the chart fits its
-  readings; otherwise write `min_value` and `max_value`.
-- **For a status bar use `<u8g2gl_battery>` and `<u8g2gl_signal>`,** not glyphs
-  or bitmaps. Bind the battery to a percentage, with -1 for not known. A signal is
-  `type="wifi"` or `"bars"`, always written; bind `WiFi.RSSI()` as it is. Make a
-  battery at least 16x9, a fan 12x9 and bars 12x8.
-- **A menu of icons is `<u8g2gl_icon_menu>`,** alone in its focus ring, with as many
-  images as captions, all one size: `options="Alarm|Sound" images="alarm|sound"`.
-  `<u8g2gl_page_dots>` shows the open page, and `<u8g2gl_spinner>` that something is happening.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of
@@ -477,7 +464,6 @@ void loop() {
 - `$name` works only inside a widget. `#name` is a constant.
 - Shapes take their own attributes: a line has `x1 y1 x2 y2`, and shapes cannot be
   styled, focused or pressed. Look them up.
-- To hide something, use a condition such as `<bind_flag_if_eq>`, as the row does.
 
 **These fail later.**
 
@@ -499,7 +485,6 @@ void loop() {
 - **Your own C++.** A widget with a C++ class is an empty box, and `render` says so.
 - **Movement.** `render --at 5000` draws the screen five seconds in, so use it to
   see text scroll.
-- **Text cut short.** No message says so. Look, and try the longest values.
 
 ## Find out more
 
@@ -508,8 +493,6 @@ u8g2gl elements
 u8g2gl elements subjects
 u8g2gl elements widgets
 u8g2gl elements samples
-u8g2gl fonts --height 12 --charset full
-u8g2gl render coldstore --at 5000 --out later
 ```
 
 Most messages from `validate` end with the address of their explanation. The
