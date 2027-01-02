@@ -25,6 +25,8 @@ export interface MenuItem {
   readonly items?: readonly MenuItem[];
   /** The keys that do the same, shown beside the entry. */
   readonly keys?: string;
+  /** What the entry is for, on a line of its own below the label. */
+  readonly hint?: string;
   /** A stable hook for tests and styles, as `data-item`. */
   readonly id?: string;
   /**

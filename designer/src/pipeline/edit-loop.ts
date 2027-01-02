@@ -119,6 +119,7 @@
  *     - startPreview(), stopPreview(): Start or stop it on the drawn screen
  *     - dispatch():       One input event, as the device's ui_dispatch() takes it
  *     - back():           Back through the device's screen stack
+ *     - ringless(), addRing(): A previewed screen with no focus ring, and making it one
  *
  *     Test run:
  *     - addDiagnosticSource(): More diagnostics for Problems (a failed run's)
@@ -148,6 +149,9 @@ import { Observable } from '../state/observable';
 import { AssetInjector, type InjectionState } from '../wasm/asset-injector';
 import type { EditorModule, InputState, Placeholder } from '@u8g2gl/core/canvas/editor-module.js';
 import { isOutOfDateRefusal, OUT_OF_DATE_BANNER, type EditorWasmController } from '../wasm/editor-wasm-controller';
+import { controlsLeftOut, ringMembers, withRingMembers } from '../panel/focus-ring';
+import { CanvasEditor } from '../editing/canvas-editor';
+import { minimalEdit } from '../editing/element-blocks';
 import type { HitTarget } from '../selection/hit-test';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import type { Workspace } from '../workspace';
@@ -332,6 +336,10 @@ export class EditLoop {
    * kept apart so each can change alone.
    */
   private selectionRects: readonly OverlayRect[] = [];
+  /** The elements last marked as selected in the frame, as JSON: what tells a change. */
+  private markedKey = '[]';
+  /** The next frame starts the preview: {@link addRing} changed the text, which ended it. */
+  private previewNext = false;
   private problemRects: readonly OverlayRect[] = [];
   private outlineOverlay: readonly OverlayRect[] = [];
   private composedOverlay: readonly OverlayRect[] = [];
@@ -435,6 +443,30 @@ export class EditLoop {
     this.selectionCount.set(rects.length);
     this.selectionRects = rects;
     this.showOverlay();
+    // Nothing redraws a frozen canvas between runs, so it is drawn here when the marks change.
+    const run = this.lastRun.get();
+    const module = this.applied;
+    if (module === undefined || run === undefined || !this.markSelected(module, run.result) || !this.frozen.get() || this.frameState.get().stale) return;
+    const buffer = module.renderFrame(this.now());
+    const { width, height } = module.displaySize();
+    if (buffer !== undefined) this.view?.draw(buffer, width, height);
+  }
+
+  // markSelected
+  // Has the selected elements drawn with the marks they have only with focus,
+  // such as a selector's arrows, which would otherwise never be seen while
+  // designing. Whether what is marked changed.
+  //   module — the module the scene is applied to
+  //   result — the run it was applied from
+  private markSelected(module: EditorModule, result: TextPipelineResult): boolean {
+    const { file, names } = this.workspace.selection.current.get();
+    const marked = file !== undefined && file === result.screenFile ? bridgeNames(new Set(names), result.drawnBy) : [];
+    const key = JSON.stringify(marked);
+    const changed = key !== this.markedKey;
+    this.markedKey = key;
+    // Always said again: the scene may have been applied afresh, which forgets it.
+    module.setDesignFocused(marked);
+    return changed;
   }
 
   // composeOutlines
@@ -543,6 +575,33 @@ export class EditLoop {
    */
   dispatch(event: number): void {
     this.previewStep((module) => module.dispatchEvent(event));
+  }
+
+  /**
+   * @brief The controls on the previewed screen, when it has no focus ring and
+   *        so nothing for the preview to move: what {@link addRing} would add.
+   *        Undefined while the screen has a ring, or nothing is previewed.
+   */
+  ringless(): readonly string[] | undefined {
+    const run = this.lastRun.get()?.result;
+    const shown = this.preview.get()?.screen;
+    const file = run?.model.screens.find((screen) => screen.name === shown)?.loc?.file;
+    const text = file === undefined ? undefined : this.workspace.documents.textOf(file);
+    if (run === undefined || file === undefined || text === undefined || ringMembers(text, file).length > 0) return undefined;
+    return controlsLeftOut(text, file, run.model.manifests);
+  }
+
+  /**
+   * @brief Puts the previewed screen's controls in a focus ring, as one undo
+   *        stop, and previews it again once it is drawn.
+   */
+  addRing(): void {
+    const names = this.ringless() ?? [];
+    const shown = this.preview.get()?.screen;
+    const file = this.lastRun.get()?.result.model.screens.find((screen) => screen.name === shown)?.loc?.file;
+    if (names.length === 0 || file === undefined || !this.canvasEditing.get()) return;
+    this.stopPreview();
+    this.previewNext = new CanvasEditor((path) => this.workspace.documents.open(path)).apply(file, (text) => minimalEdit(text, withRingMembers(text, file, names)));
   }
 
   /** @brief Back through the device's screen stack (§12.3), on the preview. */
@@ -785,6 +844,8 @@ export class EditLoop {
       // After the apply, which forgets the set. Only this loop sets it: a test
       // run applies afresh and so renders the exported view.
       if (applied && hidden.size > 0) module.setDesignHidden(bridgeNames(hidden, result.drawnBy));
+      // Forgotten by the apply too. Not when previewing, whose scene was not applied again.
+      if (applied && !previewing) this.markSelected(module, result);
       timings.apply = performance.now() - lap;
       performance.mark('u8g2gl:apply');
       lap = performance.now();
@@ -854,6 +915,10 @@ export class EditLoop {
     for (const stage of ['frame', ...TEXT_STAGES, ...WASM_STAGES]) performance.clearMarks(`u8g2gl:${stage}`);
     performance.clearMeasures('u8g2gl:run');
     for (const listener of [...this.frameListeners]) listener(timings);
+    if (this.previewNext) {
+      this.previewNext = false;
+      this.startPreview();
+    }
   }
 
   /** Whether the frame leaves out elements the author hid with the eye. */
@@ -876,9 +941,11 @@ export class EditLoop {
     if (name === undefined) return undefined;
     const hidden = this.hiddenNow;
     if (hidden.size > 0) module.setDesignHidden([]);
+    module.setDesignFocused([]);
     // Copied: the module draws its next frame into the same buffer.
     const buffer = module.renderFrame(this.now())?.slice();
     if (hidden.size > 0) module.setDesignHidden(bridgeNames(hidden, run.drawnBy));
+    this.markSelected(module, run);
     return buffer === undefined ? undefined : { name, buffer, ...module.displaySize() };
   }
 
@@ -1079,15 +1146,15 @@ export function selectionOverlay(
 }
 
 // bridgeNames
-// The scene element names the editor Wasm must leave out for some hidden
-// names: each name, and every element expanded from a hidden composite
-// instance, whose scene names are its parts' own.
-//   hidden  — the effectively hidden names, as written in the screen
+// The scene element names the editor Wasm knows some written names by: each
+// name, and every element expanded from a composite instance so named, whose
+// scene names are its parts' own.
+//   written — the names, as written in the screen
 //   drawnBy — the run's scene identifier → written name
-function bridgeNames(hidden: ReadonlySet<string>, drawnBy: ReadonlyMap<string, string>): string[] {
-  const names = new Set(hidden);
+function bridgeNames(written: ReadonlySet<string>, drawnBy: ReadonlyMap<string, string>): string[] {
+  const names = new Set(written);
   for (const [identifier, name] of drawnBy) {
-    if (hidden.has(name)) names.add(identifier);
+    if (written.has(name)) names.add(identifier);
   }
   return [...names];
 }

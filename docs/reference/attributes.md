@@ -552,7 +552,7 @@ give it an effect. A named style may set it: only elements that use it take it.
 
 A screen that takes input declares an explicit, ordered focus ring
 ([§12.2](../design_spec.md#122-focus-ring)). Its stops are exactly the
-`<focus name>` entries written, in their order. Nothing joins on its own, and
+`<focus name>` entries written, in their order, and
 **a screen with no `<focus_ring>` ignores input**.
 
 | | |

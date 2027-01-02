@@ -35,7 +35,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { Observable } from '../state/observable';
 import { EMPTY_PROJECT } from '../static/static-start';
-import { DOWNLOAD_GENERATED, DOWNLOAD_SKETCH, NEW_IN_FOLDER, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
+import { DOWNLOAD_SKETCH, DOWNLOAD_ZIP, NEW_IN_FOLDER, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
 import type { MenuItem } from './menu-item';
 
 /** The other projects a place can open; each leaves this one, which asks first if work would be lost. */
@@ -172,7 +172,7 @@ export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
       ...items,
       { ...save, startsGroup: true },
       { id: 'download-sketch', label: DOWNLOAD_SKETCH, ...command(offer.downloadSketch) },
-      { id: 'download', label: DOWNLOAD_GENERATED, ...command(offer.download) },
+      { id: 'download', label: DOWNLOAD_ZIP, ...command(offer.download) },
     ];
   }
   items.push({ id: 'reopen', label: `Reopen ${offer.folder}`, startsGroup: true, ...command(offer.reopen) });

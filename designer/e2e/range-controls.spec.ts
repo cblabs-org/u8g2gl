@@ -83,14 +83,12 @@ test('a slider and a number stepper are dropped, given a range, bound and adjust
   await setField(page, 'max_value', '2');
   await expect(panel(page).locator('.field-problem')).toHaveCount(0);
 
-  // --- In the ring, where neither needs an event ---
+  // --- In the ring, which each joined when dropped, where neither needs an event ---
   await page.keyboard.press('Escape');
   await page.locator('.canvas-frame').click({ position: { x: 2, y: 2 } });
   await page.keyboard.press('Escape');
   const ring = panel(page).locator('[data-section="focus-ring"]');
   for (const name of ['slider_1', 'spinbox_1']) {
-    await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption(name);
-    await ring.getByRole('button', { name: 'Add to ring' }).click();
     await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
     await expect(ring.locator(`[data-member="${name}"] .field-problem`)).toHaveCount(0);
   }

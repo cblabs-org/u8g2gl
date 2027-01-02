@@ -57,7 +57,7 @@ const disabled = (items: readonly MenuItem[]): string[] => labels(items.filter((
 test('the demo offers every opening, Save project… and the downloads, the sketch first, and no Generate', () => {
   const menu = projectMenu(DEMO);
   expect(labels(menu)).toEqual([
-    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code',
+    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download project and C++ (.zip)',
   ]);
   expect(labels(menu[2]?.items ?? [])).toEqual(['First screen', 'Departures board']);
   expect(disabled(menu)).toEqual([]);
@@ -91,7 +91,7 @@ test('each entry calls the command it names', () => {
 });
 
 test('an entry with nothing to do is disabled, and one that cannot apply is not there', () => {
-  expect(disabled(projectMenu({ ...DEMO, unsaved: false, downloadSketch: undefined, download: undefined }))).toEqual(['Save project…', 'Download Arduino sketch', 'Download .zip with generated code']);
+  expect(disabled(projectMenu({ ...DEMO, unsaved: false, downloadSketch: undefined, download: undefined }))).toEqual(['Save project…', 'Download Arduino sketch', 'Download project and C++ (.zip)']);
   for (const generate of [{ state: 'busy' }, { state: 'waiting' }, { state: 'no-access', why: 'gone' }] as const) {
     expect(disabled(projectMenu({ ...FOLDER, unsaved: false, reopen: undefined, generate }))).toEqual(['Reopen my_sketch', 'Save all', 'Generate']);
   }

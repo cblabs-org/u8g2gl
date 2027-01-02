@@ -21,9 +21,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFrom, openMenu } from '../support/menu-bar';
 import { generateButton } from '../support/side-bar';
-
-const DOWNLOAD = 'Download .zip with generated code';
-const SKETCH = 'Download Arduino sketch';
+import { downloadFrom, FOLDER, PROJECT, SKETCH, ZIP } from '../support/demo-bar';
 
 const box = (page: Page, name: string): Locator => page.getByRole('dialog', { name, exact: true });
 const saveBox = (page: Page): Locator => box(page, 'Save your project');
@@ -62,9 +60,8 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await generate.click();
   const open = box(page, 'Generate');
   await expect(open).toContainText('can’t write to your computer');
-  await expect(open).toContainText('With a free account');
   await expect(open).toContainText('npx u8g2gl design');
-  const join = open.getByRole('button', { name: 'Create a free account', exact: true });
+  const join = open.getByRole('button', { name: FOLDER });
   await expect(join).toBeEnabled(); // what it opens is accounts.static.ts's
   await open.getByRole('button', { name: 'Cancel' }).click();
   await expect(open).toHaveCount(0);
@@ -73,7 +70,7 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await generate.focus();
   await page.keyboard.press('Enter');
   const primary = open.getByRole('button', { name: SKETCH });
-  const zip = open.getByRole('button', { name: DOWNLOAD });
+  const zip = open.getByRole('button', { name: ZIP });
   await expect(primary).toBeFocused();
   for (const stop of [zip, join, open.getByRole('button', { name: 'Cancel' }), primary]) {
     await page.keyboard.press('Tab');
@@ -96,7 +93,7 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await page.keyboard.press('Escape');
   await expect(install).toHaveCount(0);
   await expect(generate).toBeFocused();
-  expect(sketch.equals(await downloaded(page, () => chooseFrom(page, 'File', SKETCH)))).toBe(true);
+  expect(sketch.equals(await downloaded(page, () => chooseFrom(page, 'File', 'Download Arduino sketch')))).toBe(true);
   await install.getByRole('button', { name: 'Got it' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -109,18 +106,19 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   const fromBox = await downloaded(page, () => page.keyboard.press('Enter'));
   await expect(open).toHaveCount(0);
   await expect(generate).toBeFocused();
-  const direct = await downloaded(page, () => bar(page).getByRole('button', { name: DOWNLOAD }).click());
+  const direct = await downloaded(page, () => downloadFrom(page));
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(fromBox.equals(direct)).toBe(true);
 });
 
-test('a project the generator refuses: the box closes and the refusal is in the bar and in Output @cross-browser', async ({ page }) => {
-  for (const name of [SKETCH, DOWNLOAD]) {
+test('a project the generator refuses: the box offers it without the C++, and the refusal is in the bar and in Output @cross-browser', async ({ page }) => {
+  for (const name of [SKETCH, ZIP]) {
     await page.goto('./?sample=empty');
     await expect(bar(page)).toBeVisible();
     await generateButton(page).click();
     await box(page, 'Generate').getByRole('button', { name }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(box(page, 'Generate').getByRole('button', { name: PROJECT })).toBeFocused();
+    await page.keyboard.press('Escape');
     await expect(bar(page).getByRole('alert')).toHaveText('Generation refused: 1 error(s). Nothing was downloaded; see Problems.');
     await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
   }
@@ -134,13 +132,13 @@ test('Save keeps a project the generator refuses: the same box offers it without
   await page.keyboard.press('Enter');
   await expect(statusSave(page)).toBeVisible();
   await page.keyboard.press('ControlOrMeta+s');
-  const primary = saveBox(page).getByRole('button', { name: DOWNLOAD });
+  const primary = saveBox(page).getByRole('button', { name: SKETCH });
   await expect(primary).toBeFocused();
   await page.keyboard.press('Enter');
 
   // --- Refused: the box stays, says why, and Enter takes the project ---
   await expect(saveBox(page).getByRole('alert')).toContainText('without the C++');
-  const project = saveBox(page).getByRole('button', { name: 'Download project', exact: true });
+  const project = saveBox(page).getByRole('button', { name: PROJECT });
   await expect(project).toBeFocused();
   const zip = await downloaded(page, () => page.keyboard.press('Enter'));
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -156,12 +154,11 @@ test('Save keeps a project the generator refuses: the same box offers it without
 
   // --- Cancelled after a refusal, the box starts afresh ---
   await page.goto('./?sample=empty');
-  await bar(page).getByRole('button', { name: 'Keep this project' }).click();
-  await box(page, 'Keep this project').getByRole('button', { name: DOWNLOAD }).click();
-  await expect(box(page, 'Keep this project').getByRole('button', { name: 'Download project', exact: true })).toBeFocused();
+  await downloadFrom(page);
+  await expect(saveBox(page).getByRole('button', { name: PROJECT })).toBeFocused();
   await page.keyboard.press('Escape');
-  await bar(page).getByRole('button', { name: 'Keep this project' }).click();
-  await expect(box(page, 'Keep this project').getByRole('button', { name: DOWNLOAD })).toBeFocused();
+  await generateButton(page).click();
+  await expect(box(page, 'Generate').getByRole('button', { name: SKETCH })).toBeFocused();
 });
 
 test('every Save opens the box, stays live until the changes are downloaded, and then waits for the next edit @cross-browser', async ({ page }) => {
@@ -201,9 +198,10 @@ test('every Save opens the box, stays live until the changes are downloaded, and
   // --- The shortcut, then Enter, is a save: the last edit is in the zip ---
   await moveLabel(page, '5');
   await page.keyboard.press('ControlOrMeta+s');
-  await expect(saveBox(page).getByRole('button', { name: DOWNLOAD })).toBeFocused();
+  await expect(saveBox(page).getByRole('button', { name: SKETCH })).toBeFocused();
   const saved = await downloaded(page, () => page.keyboard.press('Enter'));
   expect(saved.toString('latin1')).toMatch(/name="label_1"[^>]*y="5"|y="5"[^>]*name="label_1"/);
+  await page.getByRole('dialog', { name: 'Before you compile' }).getByRole('button', { name: 'Got it' }).click();
   await expect(saveBox(page)).toHaveCount(0);
   await expect(canvasSave(page)).toBeDisabled();
   await expect(statusSave(page)).toHaveCount(0);
@@ -235,7 +233,7 @@ test('a held shortcut opens one box, and does not reopen it once closed; a direc
 
   // --- The bar's own download: no box, and nothing left unsaved ---
   await moveLabel(page, '4');
-  await downloaded(page, () => bar(page).getByRole('button', { name: DOWNLOAD }).click());
+  await downloaded(page, () => downloadFrom(page));
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.locator('.sidebar .file.dirty')).toHaveCount(0);
   await expect(canvasSave(page)).toBeDisabled();
@@ -250,7 +248,6 @@ test('at 1024 by 768, with wider fonts than a Mac’s, each box fits the window 
   const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
     ['Generate', () => generateButton(page).click()],
     ['Save your project', () => canvasSave(page).click()],
-    ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],
   ];
   for (const [name, press] of ways) {
     await press();
