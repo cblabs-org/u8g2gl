@@ -22,3 +22,8 @@ tests use it. The owner uploads the sketches.
 | 3.3 Battery and signal | The six steps in [`board-test/`](3.3-battery-signal/board-test/README.md). Write down how often the step changes while the board lies still. The owner decided to do it with 3.4's and 3.5's | Compiles; not yet run |
 | 3.4 Icon menu and page dots | The five steps in [`board-test/`](3.4-icon-menu/board-test/README.md), above all whether the slide is smooth and the caption can be read while turning fast. Write down the three lines about frames | Compiles; not yet run |
 | 3.5 Spinner | The seven steps in [`board-test/`](3.5-spinner/board-test/README.md), above all whether one turn a second is the right speed to start with. Write down the seven lines about frames | Compiles; not yet run |
+
+**2027-01-02, first try of 3.5's sketch: a blank screen.** The sketches for 3.3, 3.4 and 3.5 never called
+`u8g2gl_set_active_screen()`, so nothing was drawn. They had been compiled but never run. Fixed in all
+three, here and in the owner's folder, and each was then run on the Mac against the real U8g2, where its first
+frame is drawn. Run a sketch this way before handing it over. Still to be run on the board.

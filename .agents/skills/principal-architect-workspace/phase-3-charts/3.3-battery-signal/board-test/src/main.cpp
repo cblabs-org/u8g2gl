@@ -103,6 +103,7 @@ void setup() {
     }
     u8g2gl_set_tick_cb(now_ms);
     ui_init();
+    u8g2gl_set_active_screen(&ui_screen_status);  // without this, nothing is drawn
     WiFi.mode(WIFI_STA);
 }
 

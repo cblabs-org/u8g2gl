@@ -86,6 +86,7 @@ void setup() {
     }
     u8g2gl_set_tick_cb(now_ms);
     ui_init();
+    u8g2gl_set_active_screen(&ui_screen_main);  // without this, nothing is drawn
 }
 
 void loop() {
