@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/image-import/working-copy.ts
- * Purpose: The reduced copy every import works from (ruling 12): at most 1024
+ * Purpose: The reduced copy every import works from, so that a crop means
+ *          the same when the picture is adjusted again: at most 1024
  *          pixels on the long side, averaged down from the original, and the
  *          same copy whether it was just made or read back from the project.
  * Description: Each result pixel is the average of the source area it covers,

@@ -141,7 +141,7 @@ function isWordChar(code: number): boolean {
   );
 }
 
-// isDigit
+// startsWithDigit
 // Whether a text starts with a decimal digit, as every C number does.
 //   text — a token's text
 function startsWithDigit(text: string): boolean {
@@ -164,6 +164,36 @@ function readDefine(line: string, defines: Map<string, number>): void {
   if (/^\d+$/.test(digits)) {
     defines.set(name.toLowerCase(), Number(digits));
   }
+}
+
+// openComment
+// Where a block comment starts that a preprocessor line leaves open, or -1. One
+// named inside a `//` comment, a string or an `#include <...>` path opens nothing.
+//   line — the line after its `#`
+function openComment(line: string): number {
+  const path = /^\s*include\s*</.test(line) ? line.indexOf('>') : -1;
+  let i = path < 0 ? 0 : path + 1;
+  while (i < line.length) {
+    const char = line[i] as string;
+    if (char === '"' || char === "'") {
+      i += 1;
+      while (i < line.length && line[i] !== char) {
+        i += line[i] === '\\' ? 2 : 1;
+      }
+      i += 1;
+    } else if (char === '/' && line[i + 1] === '/') {
+      return -1;
+    } else if (char === '/' && line[i + 1] === '*') {
+      const close = line.indexOf('*/', i + 2);
+      if (close < 0) {
+        return i;
+      }
+      i = close + 2;
+    } else {
+      i += 1;
+    }
+  }
+  return -1;
 }
 
 // scan
@@ -216,8 +246,8 @@ function scan(text: string): Scanned {
       const line = text.slice(i + 1, end);
       // A block comment left open here runs onto later lines, so hand it to the
       // comment branch rather than reading its remainder as code.
-      const opened = line.lastIndexOf('/*');
-      if (opened >= 0 && !line.includes('*/', opened + 2)) {
+      const opened = openComment(line);
+      if (opened >= 0) {
         end = i + 1 + opened;
       }
       readDefine(text.slice(i + 1, end), defines);
@@ -232,6 +262,7 @@ function scan(text: string): Scanned {
       lineStart = false;
       i = j + 1;
     } else if (isWordChar(text.charCodeAt(i))) {
+      // --- A name or a number ---
       // `'` between digits is C++'s digit separator, part of the number.
       const number = startsWithDigit(char);
       let j = i + 1;
@@ -410,7 +441,11 @@ export function findByteArrays(text: string): readonly PastedArray[] {
   if (text.length > MAX_TEXT) {
     return [{ bytes: [], reason: 'the text is over 4 MB, which is too large to read' }];
   }
+
+  // --- Step 1: Tokens, without comments and preprocessor lines ---
   const { tokens, defines } = scan(text);
+
+  // --- Step 2: Each list as its brace closes, named by the statement before it ---
   const found: PastedArray[] = [];
   const open: Frame[] = [];
   let statement: Token[] = [];

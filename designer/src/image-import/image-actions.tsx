@@ -96,7 +96,7 @@ export function ImageFieldActions({
   const chosen = run?.result.model.globals.images.find((image) => image.name === value && image.kind === 'xbm');
   return (
     <div className="image-actions">
-      <ImportPictureButton disabled={disabled} added={(name) => void whenSized(workspace, name).then(() => commit(name))} />
+      <ImportPictureButton disabled={disabled} added={(name) => void whenSized(workspace, name).then((sized) => sized && commit(name))} />
       {chosen !== undefined && <AdjustImageButton name={chosen.name} src={chosen.src} />}
     </div>
   );

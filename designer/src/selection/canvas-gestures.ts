@@ -64,6 +64,9 @@
  *              font (a label in a project with none) has the host declare it in
  *              globals.xml first, its own undo stop there, then is written.
  *
+ *              Files dropped on the canvas are sent on, with the device pixel
+ *              under them, as {@link FILES_DROPPED}: the image import's.
+ *
  *              Pointer positions become device pixels through the frame
  *              canvas's on-screen box, so the answer is right at every zoom.
  *

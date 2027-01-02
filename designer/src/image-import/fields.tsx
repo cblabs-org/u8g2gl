@@ -11,6 +11,7 @@
  *              reaches (ui/use-modal.ts).
  *
  * Exports:
+ * - NumberFieldProps: What a number field takes
  * - NumberField:  A labelled whole number
  * - SliderField:  A labelled slider with its number beside it
  */

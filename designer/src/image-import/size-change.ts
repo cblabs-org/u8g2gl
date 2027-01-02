@@ -28,6 +28,7 @@ import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** One file's part: its edits, as one undo stop in it. */
 export interface FileResize {
+  /** Project path. */
   readonly file: string;
   /** The elements changed, by name, in document order. */
   readonly elements: readonly string[];
@@ -45,6 +46,7 @@ export interface SizeChangeInput {
   readonly manifests: Pick<ManifestRegistry, 'get'>;
   /** The declared names of the image: more than one may name the file. */
   readonly names: readonly string[];
+  /** The image's new size, in pixels. */
   readonly width: number;
   readonly height: number;
 }

@@ -49,6 +49,13 @@ describe('findByteArrays', () => {
     ]);
   });
 
+  it('reads on after a preprocessor line that only names a comment opener', () => {
+    const array = '\nuint8_t a[] = { 1 };';
+    for (const line of ['#define X 1 // matches img/*', '#include "x/*.h"', '#include <x/*.h>', '#define Q "/*"', '#define Y 2 /* closed */ // and /*']) {
+      expect(findByteArrays(line + array), line).toEqual([{ name: 'a', bytes: [1] }]);
+    }
+  });
+
   it('does not read a comment that a #define line opens as code', () => {
     expect(findByteArrays('#define A 1 /* see\n { 9 } */\nuint8_t a[] = { 1 };')).toEqual([{ name: 'a', bytes: [1] }]);
   });

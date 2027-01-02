@@ -81,7 +81,9 @@ export interface FilesDropped {
 
 /** A question for the author, or, with no `confirm`, a message. */
 export interface ImageQuestion {
+  /** The box's heading. */
   readonly title: string;
+  /** Its paragraphs. */
   readonly lines: readonly string[];
   /** Files that will change, each with its elements. */
   readonly files?: ReadonlyArray<{ readonly file: string; readonly elements: readonly string[] }>;

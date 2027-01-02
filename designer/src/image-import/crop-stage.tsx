@@ -28,9 +28,12 @@ const HANDLES: readonly CropHandle[] = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 's
 
 /** A drag under way. */
 interface Drag {
+  /** What was taken hold of. */
   readonly handle: CropHandle;
+  /** Where the pointer went down, in screen pixels. */
   readonly x: number;
   readonly y: number;
+  /** The crop at that moment. */
   readonly crop: PictureModel['settings']['crop'];
 }
 

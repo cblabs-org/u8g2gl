@@ -25,6 +25,7 @@ import type { Workspace } from '../workspace';
 import { readAdjustable, type Adjustable } from './image-files';
 import type { ImportResult } from './image-import';
 import { fingerprint, writeSettings } from './import-settings';
+import { displayOf, orTell } from './ways-in';
 import { planSizeChange, type SizeChange } from './size-change';
 
 // declarations
@@ -58,9 +59,9 @@ export async function adjustImage(workspace: Workspace, name: string): Promise<v
   if ('reason' in found) return refuse(found.reason);
   imageImport.open({
     source: { kind: 'adjust', name, original: found.original, settings: found.settings },
-    display: workspace.loop.frameState.get().display ?? { width: 128, height: 64 },
+    display: displayOf(workspace),
     takenNames: [],
-    onResult: (result) => void save(workspace, src, found, result),
+    onResult: (result) => orTell(workspace, save(workspace, src, found, result)),
   });
 }
 
@@ -132,6 +133,8 @@ async function save(workspace: Workspace, src: string, read: Adjustable, { image
   // --- Step 3: The image and then its settings, each only if still as read ---
   const late = await changedSince(workspace, src, read);
   if (late !== undefined) return fail(`${late} was changed while the window was open, so nothing was written.`);
+  // What the edits' offsets are in: an edit made while the files are written moves them.
+  const texts = documents.texts();
   const planned = resized ? plan(workspace, src, image.width, image.height) : undefined;
   if (planned?.ok === false) return fail(planned.reason, 'Nothing was written.');
   const stem = src.slice(src.lastIndexOf('/') + 1).replace(/\.[^.]*$/, '');
@@ -143,7 +146,12 @@ async function save(workspace: Workspace, src: string, read: Adjustable, { image
   // --- Step 4: One undo step in each document ---
   const editor = new CanvasEditor((path) => documents.open(path));
   for (const part of planned?.files ?? []) {
-    const expected = documents.textOf(part.file);
-    editor.apply(part.file, (text) => (text === expected ? part.edits : []));
+    const applied = editor.apply(part.file, (text) => (text === texts.get(part.file) ? part.edits : []));
+    if (!applied) {
+      fail(
+        `${part.file} was changed while the image was being saved, so these elements kept their old size: ${part.elements.join(', ')}.`,
+        `The image, ${src}, was saved at ${image.width}×${image.height}. Set their width and height to match.`,
+      );
+    }
   }
 }

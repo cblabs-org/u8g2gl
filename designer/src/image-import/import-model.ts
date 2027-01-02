@@ -21,6 +21,7 @@
  * - nameProblem(): Why a name cannot be used, or undefined
  * - guessArraySize(): A size for an array the text names none for
  * - ImportModel:  What both models share
+ * - PictureStart: How a picture model starts
  * - PictureModel: A picture's crop, size and adjustments
  * - ArrayModel:   A pasted array's choice, size and layout
  */

@@ -43,6 +43,20 @@ const NO_DISPLAY = { width: 128, height: 64 };
 /** A drop point in device pixels, or the middle of the screen, as for a paste. */
 export type Place = { readonly x: number; readonly y: number } | 'middle';
 
+/** @brief The display an image is for: the one drawn, or a common size while none is. */
+export function displayOf(workspace: Workspace): { readonly width: number; readonly height: number } {
+  return workspace.loop.frameState.get().display ?? NO_DISPLAY;
+}
+
+/** @brief Lets a write run on its own, and tells the author if it throws. */
+export function orTell(workspace: Workspace, work: Promise<unknown>): void {
+  work.catch((error: unknown) => {
+    const reason = error instanceof Error ? error.message : String(error);
+    workspace.log(`images: ${reason}`);
+    workspace.imageImport.tell('Something went wrong with the image', reason);
+  });
+}
+
 // declaredNames
 // Every image name globals.xml declares now.
 function declaredNames(workspace: Workspace): string[] {
@@ -90,11 +104,14 @@ function plan(workspace: Workspace, image: { name: string; src: string; pixels: 
   const file = workspace.canvasFile.get();
   const run = workspace.loop.lastRun.get();
   if (file === undefined || run === undefined) return { kind: 'refused', reason: 'no screen is drawn on the canvas' };
+
+  // --- Step 1: Where it goes ---
   const { name, src, pixels } = image;
-  const display = workspace.loop.frameState.get().display ?? NO_DISPLAY;
+  const display = displayOf(workspace);
   const middle = (space: number, size: number): number => Math.max(0, Math.floor((space - size) / 2));
   const point = place === 'middle' ? { x: middle(display.width, pixels.width), y: middle(display.height, pixels.height) } : place;
 
+  // --- Step 2: The project as it will be, with the image declared and compiled ---
   const { model } = run.result;
   const decl = { kind: 'xbm', name, src } as const;
   const base = {
@@ -140,7 +157,7 @@ function refuse(workspace: Workspace, what: string, reason: string): void {
 function open(workspace: Workspace, source: ImportSource, onResult: (result: ImportResult) => void, note?: string): void {
   workspace.imageImport.open({
     source,
-    display: workspace.loop.frameState.get().display ?? NO_DISPLAY,
+    display: displayOf(workspace),
     takenNames: declaredNames(workspace),
     onResult,
     ...(note === undefined ? {} : { note }),
@@ -190,7 +207,10 @@ async function addImage(workspace: Workspace, result: ImportResult, place: Place
     fail(`'${name}' was added to ${GLOBALS_PATH} but could not be placed: ${made.reason}.`);
     return name;
   }
-  workspace.canvasEditor.apply(made.file, (text) => (text === made.text ? made.edits : []));
+  if (!workspace.canvasEditor.apply(made.file, (text) => (text === made.text ? made.edits : []))) {
+    fail(`'${name}' was added to ${GLOBALS_PATH} but could not be placed: ${made.file} did not take the element.`);
+    return name;
+  }
   workspace.selection.select(made.file, [made.name], 'canvas');
   return name;
 }
@@ -211,7 +231,7 @@ export function importOnCanvas(workspace: Workspace, source: ImportSource, place
     refuse(workspace, what, refusal);
     return;
   }
-  open(workspace, source, (result) => void addImage(workspace, result, place), note);
+  open(workspace, source, (result) => orTell(workspace, addImage(workspace, result, place)), note);
 }
 
 /**
@@ -226,21 +246,30 @@ export function importImage(workspace: Workspace, source: ImportSource, added: (
     workspace.imageImport.tell('A picture cannot be imported', refusal);
     return;
   }
-  open(workspace, source, (result) => void addImage(workspace, result, undefined).then((name) => name !== undefined && added(name)));
+  open(workspace, source, (result) => orTell(workspace, addImage(workspace, result, undefined).then((name) => name !== undefined && added(name))));
 }
 
+/** How long a new image is given to be compiled, in milliseconds. */
+const SIZE_WAIT = 10_000;
+
 /**
- * @brief Resolves once a run knows an image's size, which is once it has been
+ * @brief Waits for a run to know an image's size, which is once it has been
  *        compiled: what setting an element's image needs to set its size too.
+ *
+ * @return True once it is known; false if it is not within ten seconds.
  */
-export function whenSized(workspace: Workspace, name: string): Promise<void> {
+export function whenSized(workspace: Workspace, name: string): Promise<boolean> {
   const known = (): boolean => workspace.loop.lastRun.get()?.result.model.imageSizes?.has(name) === true;
-  if (known()) return Promise.resolve();
+  if (known()) return Promise.resolve(true);
   return new Promise((resolve) => {
-    const stop = workspace.loop.lastRun.subscribe(() => {
-      if (!known()) return;
+    const finish = (sized: boolean): void => {
+      clearTimeout(timer);
       stop();
-      resolve();
+      resolve(sized);
+    };
+    const timer = setTimeout(() => finish(false), SIZE_WAIT);
+    const stop = workspace.loop.lastRun.subscribe(() => {
+      if (known()) finish(true);
     });
   });
 }

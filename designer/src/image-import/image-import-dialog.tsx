@@ -156,8 +156,11 @@ function ImportWindow({ request, close }: { readonly request: ImportRequest; rea
 
 /** What each body takes. */
 interface BodyProps<M> {
+  /** The state shown and changed. */
   readonly model: M;
+  /** What the window was opened with. */
   readonly request: ImportRequest;
+  /** Closes the window, handing nothing back. */
   readonly close: () => void;
 }
 
@@ -213,6 +216,7 @@ function PictureBody({ model, moving, request, close }: BodyProps<PictureModel> 
   useObservable(model.version);
   const image = useFrameImage(model);
   const [adding, setAdding] = useState(false);
+  const [failure, setFailure] = useState<string>();
   // Cleared when the window goes, so that a Cancel during Add hands back nothing.
   const open = useRef(true);
   useEffect(() => {
@@ -228,11 +232,19 @@ function PictureBody({ model, moving, request, close }: BodyProps<PictureModel> 
   // Makes the result from the state as it is now, not from the last frame drawn.
   const add = async (): Promise<void> => {
     setAdding(true);
-    const made = model.image();
-    const file = model.settingsFile(made);
-    const result: ImportResult = keepOriginal
-      ? { name, image: made, original: { png: await encodeCopy(model.copy), settings: file } }
-      : { name, image: made };
+    setFailure(undefined);
+    let result: ImportResult;
+    try {
+      const made = model.image();
+      const file = model.settingsFile(made);
+      result = keepOriginal
+        ? { name, image: made, original: { png: await encodeCopy(model.copy), settings: file } }
+        : { name, image: made };
+    } catch (error) {
+      setAdding(false);
+      setFailure(`The image could not be made: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
     if (!open.current) return;
     close();
     request.onResult(result);
@@ -306,6 +318,11 @@ function PictureBody({ model, moving, request, close }: BodyProps<PictureModel> 
           <NameField model={model} />
         </div>
       </div>
+      {failure === undefined ? null : (
+        <p className="ii-note" role="alert">
+          {failure}
+        </p>
+      )}
       <Actions
         label={request.source.kind === 'adjust' ? 'Save' : 'Add'}
         ready={!adding && model.nameProblem === undefined}
