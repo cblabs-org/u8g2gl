@@ -1,6 +1,6 @@
 # 2.3: polygon
 
-**Status: BUILT, waiting for the owner to merge.** Decisions accepted 2026-12-30.
+**Status: MERGED into `next`, 2027-01-02. Not yet run on a board.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.3 of [phase 2](../PLAN.md).
 **Branch:** `project/2.3-polygon`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.2.
@@ -104,3 +104,4 @@ holes, bound corners, SVG import, changing the triangle.
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
 | 2027-01-02 | Built under the owner's go-ahead for the rest of the phase |
+| 2027-01-02 | Merged into `next` |
