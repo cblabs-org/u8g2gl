@@ -81,7 +81,8 @@ final one.
 | 11 | 3.2 | When to try the chart on the board | **During 3.2** | At the end of the phase |
 
 3.5 turned out to have three: decisions 23 to 25, in [its plan](3.5-spinner/PROJECT.md#decisions-for-the-owner).
-3.6 has nothing to settle.
+3.6 has nothing to settle. Pop-ups, planned after it as 3.7, have three: decisions 26 to 28, in
+[its plan](3.7-popup/PROJECT.md#decisions-for-the-owner).
 
 ## What it costs a device
 
@@ -159,3 +160,4 @@ on a board. The costs marked "estimate" are judgements.
 | 2027-01-02 | The owner approved building 3.5, with decisions 23 to 25 as recommended. Built, for the owner's review. The board tests of 3.3, 3.4 and 3.5 are ready for one sitting |
 | 2027-01-02 | The owner merged 3.5, and asked for library 1.3.0 to be installed to test 3.3, 3.4 and 3.5 on the board |
 | 2027-01-02 | [3.6](3.6-popup-study/REPORT.md) reported. The owner accepted its design ("approved on the design"): a pop-up is a screen drawn over the one it was opened from. It is to be planned as a project of its own, after 1.3 |
+| 2027-01-02 | The owner merged 3.6 and asked for pop-ups to be planned now. [3.7](3.7-popup/PROJECT.md) planned, with decisions 26 to 28 added, for the owner's review |
