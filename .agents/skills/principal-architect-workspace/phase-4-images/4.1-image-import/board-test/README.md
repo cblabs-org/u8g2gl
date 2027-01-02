@@ -16,4 +16,5 @@ the settings it guesses. They were not put through its window.
 | 5 | All four | Which looks best on the real display? The import starts photos on Floyd-Steinberg, the second |
 | 6 | Both | Every dot as in expected.png: nothing mirrored, shifted or slanted |
 
-Please note the answer to 5 here.
+**Result, 2027-01-02:** passed. The owner ran it and said "images look great too". No preference was given
+for 5, so Floyd-Steinberg stays the starting choice.
