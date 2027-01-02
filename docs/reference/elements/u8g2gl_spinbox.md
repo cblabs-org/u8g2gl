@@ -3,7 +3,7 @@
 
 # `<u8g2gl_spinbox>` — Number stepper
 
-A number between two arrows, for a value chosen exactly, such as a set temperature.
+A number for a value chosen exactly, such as a set temperature. It has an arrow at each side while it has focus.
 
 | | |
 |---|---|

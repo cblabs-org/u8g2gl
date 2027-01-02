@@ -29,6 +29,7 @@ import { validateEvent } from '../../../services/events/src/validate';
 import { writeZip } from '../../src/static/zip-writer';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFrom } from '../support/menu-bar';
+import { downloadFrom, FOLDER } from '../support/demo-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const VERSION = (JSON.parse(readFileSync(join(REPO, 'cli', 'package.json'), 'utf8')) as { version: string }).version;
@@ -147,7 +148,7 @@ function names(visit: Visit): string[] {
 // Presses the demo bar's download, and waits for the file when one is expected.
 async function download(page: Page): Promise<void> {
   const file = page.waitForEvent('download');
-  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   await file;
 }
 
@@ -185,9 +186,8 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   await handOff.getByRole('button', { name: 'Continue in the browser' }).click();
   expect(names(visit).slice(4)).toEqual(['handoff_shown run', 'command_copied', 'project_downloaded ok']);
 
-  // --- Create a free account is recorded; the sign-in box it opens, and Sign in itself, are not ---
-  await page.getByRole('button', { name: 'Keep this project' }).click();
-  await page.getByRole('button', { name: 'Create a free account', exact: true }).click();
+  // --- Choosing a folder without an account is recorded; the sign-in box it opens, and Sign in itself, are not ---
+  await downloadFrom(page, FOLDER);
   await expect(page.getByRole('dialog', { name: 'Sign in', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
@@ -199,7 +199,7 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   await expect(page).toHaveURL(/sample=empty$/); // the choice's mark is gone
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   const bar = page.getByRole('region', { name: 'Demo' });
-  await bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   await expect(bar.getByRole('alert')).toBeVisible();
   await expect.poll(() => names(visit).slice(8)).toEqual(['sample_opened empty', 'project_downloaded refused']);
 

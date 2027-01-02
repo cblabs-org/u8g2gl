@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Never shown: the sketch times it. -->
+<screen name="timed_4">
+    <view>
+        <u8g2gl_polygon name="shape_4" x="0" y="0" points="0,0 255,0 255,63 0,63" />
+    </view>
+</screen>

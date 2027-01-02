@@ -126,6 +126,7 @@ const VALID_PROP_TYPES: ReadonlySet<PropType> = new Set([
   'subject',
   'style',
   'color',
+  'points',
 ]);
 
 const VALID_SUBJECT_TYPES: ReadonlySet<SubjectType> = new Set([
@@ -1419,6 +1420,17 @@ export function validateSchema(input: ValidateInput, current: SchemaVersion = CU
             prop.loc,
             prop.type,
             Array.from(VALID_PROP_TYPES),
+          ),
+        );
+      } else if (prop.type === 'points' && prop.setter !== undefined && prop.draw === undefined) {
+        // Its corners are a constant beside the draw call; a setter has nowhere to keep them.
+        diagnostics.push(
+          createDiagnostic(
+            DIAGNOSTIC_CODES.TYPE_MISMATCH,
+            `Prop '${prop.name}' in widget '${manifest.name}' is type="points", which only a drawing takes: ` +
+              `give it draw= in place of setter=.`,
+            prop.loc,
+            'points',
           ),
         );
       }

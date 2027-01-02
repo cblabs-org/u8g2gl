@@ -74,13 +74,11 @@ test('a checkbox is dropped, captioned, bound and ticked with no XML typed @cros
   expect(written).toMatch(/<u8g2gl_checkbox name="checkbox_1"[^>]* text="Sound"/);
   expect(written).toMatch(/<u8g2gl_checkbox name="checkbox_1"[^>]* bind_value="sound"/);
 
-  // --- In the ring, where it needs no event ---
+  // --- In the ring, which each joined when dropped, where it needs no event ---
   await page.keyboard.press('Escape');
   await page.locator('.canvas-frame').click({ position: { x: 2, y: 2 } });
   await page.keyboard.press('Escape');
   const ring = panel(page).locator('[data-section="focus-ring"]');
-  await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption('checkbox_1');
-  await ring.getByRole('button', { name: 'Add to ring' }).click();
   await expect(ring.locator('[data-member="checkbox_1"]')).toBeVisible();
   await expect(ring.locator('[data-member="checkbox_1"] .field-problem')).toHaveCount(0);
 

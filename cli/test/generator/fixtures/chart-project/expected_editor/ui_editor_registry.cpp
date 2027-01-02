@@ -3,7 +3,7 @@
 // schema: 1.2
 // generator: 0.0.0-golden
 // target: primary
-// fingerprint: 06cd1066451073c9-35e62
+// fingerprint: 77e560d7e4530538-36708
 
 // The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.
@@ -4178,6 +4178,15 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_pixel_params[] = {
     {"draw_color", U8G2GL_EDITOR_COLOR},
 };
 
+// --- u8g2gl_polygon: drawing element, u8g2gl_draw_polygon() ---
+static const u8g2gl_editor_param ui_editor_u8g2gl_polygon_params[] = {
+    {"x", U8G2GL_EDITOR_INT},
+    {"y", U8G2GL_EDITOR_INT},
+    {"points", U8G2GL_EDITOR_POINTS},
+    {"filled", U8G2GL_EDITOR_BOOL},
+    {"draw_color", U8G2GL_EDITOR_COLOR},
+};
+
 // --- u8g2gl_triangle: drawing element, u8g2gl_draw_triangle() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_triangle_params[] = {
     {"x0", U8G2GL_EDITOR_INT},
@@ -4748,6 +4757,48 @@ static const u8g2gl_editor_drawing ui_editor_drawings[] = {
             return true;
         },
         ui_editor_u8g2gl_pixel_params, 3},
+    // u8g2gl_polygon
+    {"u8g2gl_polygon",
+        [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
+            // x (int)
+            if (args[0].type == U8G2GL_EDITOR_NONE) { return false; }
+            const int32_t a0 = args[0].integer;
+            // y (int)
+            if (args[1].type == U8G2GL_EDITOR_NONE) { return false; }
+            const int32_t a1 = args[1].integer;
+            // points (points)
+            if (args[2].type == U8G2GL_EDITOR_NONE) { return false; }
+            const u8g2gl_points a2 = u8g2gl_points(static_cast<const u8g2gl_point*>(args[2].pointer), static_cast<uint8_t>(args[2].integer));
+            // filled (bool)
+            const bool a3 = args[3].type == U8G2GL_EDITOR_NONE ? true : args[3].boolean;
+            if (args[4].type == U8G2GL_EDITOR_NONE) {
+                u8g2gl_draw_polygon(display, a0, a1, a2, a3);
+                return true;
+            }
+            // draw_color (color)
+            decltype(U8G2GL_COLOR_0) a4 = U8G2GL_COLOR_1;
+            if (args[4].type != U8G2GL_EDITOR_NONE) {
+                if (u8g2gl_editor_is(args[4], "0")) {
+                    a4 = U8G2GL_COLOR_0;
+                } else if (u8g2gl_editor_is(args[4], "1")) {
+                    a4 = U8G2GL_COLOR_1;
+                } else if (u8g2gl_editor_is(args[4], "xor")) {
+                    a4 = U8G2GL_COLOR_XOR;
+                } else {
+                    return false;
+                }
+            }
+            if (a4 == U8G2GL_COLOR_XOR) {
+                for (u8g2gl_invert_scope invert(display); invert.next();) {
+                    u8g2gl_draw_polygon(display, a0, a1, a2, a3);
+                }
+            } else {
+                const u8g2gl_color_scope color(display, a4);
+                u8g2gl_draw_polygon(display, a0, a1, a2, a3);
+            }
+            return true;
+        },
+        ui_editor_u8g2gl_polygon_params, 5},
     // u8g2gl_triangle
     {"u8g2gl_triangle",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -4910,7 +4961,7 @@ const u8g2gl_editor_registry& ui_editor_registry() {
         ui_editor_directives,
         ui_editor_flags,
         22,
-        9,
+        10,
         6,
         2,
     };

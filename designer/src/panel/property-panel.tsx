@@ -65,8 +65,9 @@
  *              is not offered on a drawing element, which has no object.
  *
  *              Input (§12) is authored here too, so nothing in it is XML-only.
- *              One selected element ends with its **Input** section: its place
- *              in the screen's ring, its `focus_style` picked from the named
+ *              One selected element has an **Input** section, near the top for a
+ *              control and last for any other: a switch for its place in the
+ *              screen's ring, its `focus_style` picked from the named
  *              styles, and its events, each a trigger then an action — load a
  *              screen picked from the project's, back, or a callback by name —
  *              with add, remove and move up/down, each event two lines so it
@@ -74,7 +75,7 @@
  *              screen's **Focus ring** follows its fields: the members in
  *              order, each with move and remove, `wrap`, and an add that offers
  *              only the named elements written in the screen and not yet in
- *              it. Nothing joins the ring unless picked. Each event row and
+ *              it. A control dropped on the screen joins by itself. Each event row and
  *              member shows the problems located inside it, and each of these
  *              controls has an ⓘ for its help, as a field does.
  *
@@ -84,7 +85,7 @@
 
 import { monacoReady } from '../monaco/monaco';
 import { KIND_LABEL, KIND_TITLE } from '../ui/widget-kind';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState } from 'react';
 import { Icon } from '../icons/icon';
 import { panelCommitted, panelRenderStarted } from '../perf/panel-probe';
 import { countRender } from '../perf/render-count';
@@ -136,12 +137,15 @@ export function PropertyPanel(): React.JSX.Element {
           <fieldset className="panel-fields" role="none" disabled={!editable}>
             <WidgetCppNote controller={controller} />
             <WidgetApiSection controller={controller} />
-            {view.layout.sections.map((section) => (
-              <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
+            {view.layout.sections.map((section, index) => (
+              <Fragment key={`${view.file}:${view.names.join(',')}:${section.id}`}>
+                <Section section={section} fields={view.fields} controller={controller} />
+                {index === 0 && <ElementInputSection controller={controller} control />}
+              </Fragment>
             ))}
             <StaticChildren controller={controller} />
             <FlagConditionsSection controller={controller} />
-            <ElementInputSection controller={controller} />
+            <ElementInputSection controller={controller} control={false} />
             <ChildEventsSection events={view.layout.events} />
             <FocusRingSection controller={controller} />
           </fieldset>
@@ -567,7 +571,7 @@ const INPUT_HELP = {
     facts: 'screen · or a C identifier outside u8g2gl_',
   },
   ring: {
-    help: 'The elements input moves focus through, in this order. Membership is opt-in: only an element added here ever takes focus, and a screen with no ring ignores input. Hidden and disabled members are skipped.',
+    help: 'The elements input moves focus through, in this order. A control dropped on the screen is added at the end; anything else is added here or in its own Input section. Only a member ever takes focus, and a screen with no ring ignores input. Hidden and disabled members are skipped.',
     facts: 'named elements written in this screen',
   },
   wrap: {
@@ -652,21 +656,28 @@ function RowActions({
  *
  * Each event is two lines, so it fits the panel at any width: its trigger, its
  * action and its row actions, then its target across the panel.
+ *
+ * @param control The place this is: a control's is near the top of the panel,
+ *                any other element's near the end. Each shows only its own.
  */
-function ElementInputSection({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
+function ElementInputSection({ controller, control }: { readonly controller: PanelController; readonly control: boolean }): React.JSX.Element | null {
   countRender('PanelInput');
   const input = useObservable(controller.input);
   const options = useObservable(controller.options);
   const [adding, setAdding] = useState<EventAction>('callback');
-  if (input === undefined) return null;
+  if (input === undefined || input.control !== control) return null;
   const defaultTarget = (action: EventAction): string => (action === 'screen_load' ? (options.screens[0] ?? '') : action === 'callback' ? 'on_event' : '');
   return (
     <section className="panel-section element-input" data-section="input">
       <h3>Input</h3>
+      <div className="ring-switch">
+        <input id="input-in-ring" type="checkbox" checked={input.ringPosition !== undefined} onChange={(event) => controller.setInRing(event.target.checked)} />
+        <label htmlFor="input-in-ring">In the focus ring</label>
+      </div>
       <p className="panel-note" data-ring-position={input.ringPosition ?? ''}>
         {input.ringPosition === undefined
-          ? "Not in this screen's focus ring, so it never takes focus. Add it from the screen's Focus ring (select nothing)."
-          : `Focus ring stop ${input.ringPosition}.`}
+          ? 'Input never reaches it: the encoder or buttons only move focus through the ring.'
+          : `Stop ${input.ringPosition}. The screen's own Focus ring sets the order (select nothing).`}
       </p>
       <div className="field" data-field="focus_style">
         <div className="field-label">
@@ -915,7 +926,7 @@ function FocusRingSection({ controller }: { readonly controller: PanelController
       <p className="panel-note">
         {ring.exists
           ? 'Focus moves through these, in this order, skipping hidden and disabled ones.'
-          : 'No focus ring: this screen ignores input. Add a member to start one; nothing joins it on its own.'}
+          : 'No focus ring: this screen ignores input. Add a member to start one. A control you drop on the screen joins it.'}
       </p>
       <div className="ring-legend field-label">
         <InfoLabel name="members" topic="ring" />

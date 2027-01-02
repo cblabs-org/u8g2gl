@@ -46,7 +46,7 @@
  *              end's angle in whole degrees, written only when it changes.
  *
  * Exports:
- * - DragKind:       A move of the selection, a resize by one handle, one vertex, one end, or an arc's angle
+ * - DragKind:       A move of the selection, a resize by one handle, one vertex, a new corner, one end, or an arc's angle
  * - DragFrame:      What one pointer position shows: guides and refusals
  * - DragStart:      What a drag reads when it begins
  * - DragEdit:       One drag
@@ -63,6 +63,7 @@ import type { Rect } from '../pipeline/live-pipeline';
 import type { CanvasEditor, EditGesture } from './canvas-editor';
 import { findElement, moveEdits, planMove, refusals, termEdits, type MovePlan } from './placement-rules';
 import { centreRefusals, centreTerms, clampGrowth, planCentreResize, type CentrePlan } from './centre-resize';
+import { cornerAttribute, cornerEdits, type EdgeHandle } from './corners';
 import { arcAngleEdits, arcEndPoints, planArcAngle, type ArcAnglePlan, type ArcEnd } from './arc-angles';
 import { lineShape, planLineEnd } from './line-ends';
 import { clampResize, type Edge, type Handle } from './resize-rules';
@@ -82,6 +83,8 @@ export type DragKind =
   | { readonly kind: 'duplicate'; readonly taken: () => ReadonlySet<string> }
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number }
+  /** An edge's handle (`edgeHandles()`): a corner added there, then dragged as a vertex. */
+  | { readonly kind: 'corner'; readonly name: string; readonly edge: EdgeHandle }
   | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' }
   | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd };
 
@@ -172,11 +175,13 @@ export class DragEdit {
     this.editor = editor;
     this.start = start;
     this.kind = kind;
-    const dragged = kind.kind === 'resize' || kind.kind === 'vertex' || kind.kind === 'end' || kind.kind === 'angle' ? [kind.name] : start.names;
+    const dragged = kind.kind === 'resize' || kind.kind === 'vertex' || kind.kind === 'corner' || kind.kind === 'end' || kind.kind === 'angle' ? [kind.name] : start.names;
     const handle = kind.kind === 'angle' ? arcEndPoints(start.placements.get(kind.name))[kind.end === 'start' ? 0 : 1] : undefined;
     // A handle is drawn on its pixel's middle; the drag measures from there.
     this.anchor = handle === undefined ? undefined : { x: handle.x + 0.5, y: handle.y + 0.5 };
-    if (kind.kind === 'vertex') {
+    if (kind.kind === 'corner') {
+      this.box = { x: kind.edge.x, y: kind.edge.y, width: 1, height: 1 };
+    } else if (kind.kind === 'vertex') {
       // A vertex snaps as a move of a one-pixel box at the vertex.
       const vertex = vertexPoints(start.placements.get(kind.name))[kind.index];
       this.box = vertex === undefined ? undefined : { x: vertex.x, y: vertex.y, width: 1, height: 1 };
@@ -213,6 +218,7 @@ export class DragEdit {
         return duplication.edits;
       });
     }
+    if (kind.kind === 'corner' && this.written === undefined) this.addCorner(kind.name, kind.edge);
     this.gesture?.update((text) => {
       const cst = parseCst(text, this.start.file).cst;
       if (kind.kind === 'resize' || kind.kind === 'end') {
@@ -394,6 +400,19 @@ export class DragEdit {
     return { dx: 0, dy, guides: lines([], dy === y.delta ? y.lines : []) };
   }
 
+  // addCorner
+  // The new corner of an edge's drag, where the edge's handle is; the drag then
+  // moves it, in the same undo stop.
+  private addCorner(name: string, edge: EdgeHandle): void {
+    const placement = this.start.placements.get(name);
+    const attribute = cornerAttribute(placement);
+    const x = placement?.absolute.geometry.x?.value;
+    const y = placement?.absolute.geometry.y?.value;
+    if (attribute === undefined || x === undefined || y === undefined) return;
+    const at = { x: edge.x - x, y: edge.y - y };
+    this.gesture?.update((text) => cornerEdits(parseCst(text, this.start.file).cst, name, attribute, { kind: 'add', after: edge.after, at }));
+  }
+
   // plan
   // A move's, a duplicate's or a vertex's plans from the text it starts from
   // (a duplicate's, from the text with its copies).
@@ -410,8 +429,9 @@ export class DragEdit {
         .map(([original, copy]) => planMove(cst, copy, placements.get(original)))
         .filter((plan): plan is MovePlan => plan !== undefined);
     }
-    if (kind.kind === 'vertex') {
-      const plan = planVertex(cst, kind.name, kind.index, placements.get(kind.name));
+    if (kind.kind === 'vertex' || kind.kind === 'corner') {
+      const index = kind.kind === 'vertex' ? kind.index : kind.edge.after + 1;
+      const plan = planVertex(cst, kind.name, index, placements.get(kind.name));
       return plan === undefined ? [] : [plan];
     }
     return [];

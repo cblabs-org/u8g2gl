@@ -5,8 +5,7 @@
  *
  * File: designer/e2e/static/demo-download.static.ts
  * Purpose: Demo mode (H-1 H4) as a visitor meets it, in all three engines:
- *          the project menu, "Nothing is kept", "Keep this project" with
- *          "Create a free account", the warning before leaving with changes,
+ *          the project menu, that it is only in this tab, the Download menu, the warning before leaving with changes,
  *          the hand-off's Download project, and the check that matters: for
  *          each bundled sample, open it, change it, download the zip, and its
  *          `generated/` equals what the CLI's `u8g2gl generate` writes for the
@@ -35,6 +34,7 @@ import { inflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFrom, openMenu } from '../support/menu-bar';
+import { downloadFrom, FOLDER, SKETCH, ZIP } from '../support/demo-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -148,7 +148,7 @@ for (const sample of ['smoke', 'settings', 'departures']) {
     await setField(page, 'y', '2');
     const { name, root } = await downloadAndUnpack(
       page,
-      () => page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click(),
+      () => downloadFrom(page),
       sample,
     );
     expect(name).toMatch(/\.zip$/);
@@ -163,7 +163,7 @@ test('the empty project is refused, as u8g2gl generate refuses it: its target ha
   await page.goto('./?sample=empty');
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   const bar = page.getByRole('region', { name: 'Demo' });
-  await bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await downloadFrom(page);
   await expect(bar.getByRole('alert')).toHaveText('Generation refused: 1 error(s). Nothing was downloaded; see Problems.');
 });
 
@@ -173,23 +173,24 @@ test('a project with <bdf> fonts and an <xbm> image: bdfconv runs in the page, a
   await openDemo(page, 'assets');
   const { root } = await downloadAndUnpack(
     page,
-    () => page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click(),
+    () => downloadFrom(page),
     'assets',
   );
   expect(readdirSync(join(root, 'generated'))).toContain('ui_fonts.cpp');
   expectGeneratedMatchesCli(root, 'bdf-and-xbm');
 });
 
-test('the demo bar and its menu: the project, the openings, "Nothing is kept", and Keep this project with Create a free account @cross-browser', async ({ page, browserName }) => {
+test('the demo bar and its menu: the project, the openings, that it is only in this tab, and the Download menu @cross-browser', async ({ page, browserName }) => {
   await openDemo(page, 'settings');
   const bar = page.getByRole('region', { name: 'Demo' });
-  await expect(bar.getByRole('note')).toHaveText('Nothing is kept. This project lives only in this tab.');
+  await expect(bar.getByRole('note')).toHaveText('Only in this tab');
+  await expect(bar.getByRole('note')).toHaveAttribute('title', /^Nothing is kept/);
   await expect(bar.locator('.project-name')).toHaveText('settings');
-  await expect(bar.locator('.project-state')).toHaveText('No changes');
+  await expect(bar.locator('.project-state')).toHaveCount(0);
   // The bundled samples in the index's order; the empty project is New.
   const menu = await openMenu(page, 'File');
   await expect(menu.getByRole('menuitem')).toHaveText([
-    'New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code', 'Save as PNG›',
+    'New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download project and C++ (.zip)', 'Save as PNG›',
   ]);
   await menu.getByRole('menuitem', { name: 'Open a sample' }).click();
   await expect(page.getByRole('menu', { name: 'Open a sample' }).getByRole('menuitem')).toHaveText(['First screen', 'Departures board', 'Settings menu', 'Alarm clock', 'Sliders', 'Menu and lists', 'Gauges', 'Charts', 'Icon menu']);
@@ -197,17 +198,18 @@ test('the demo bar and its menu: the project, the openings, "Nothing is kept", a
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 
-  // --- Keep this project: the download, and Create a free account ---
-  await bar.getByRole('button', { name: 'Keep this project' }).click();
-  const keep = page.getByRole('dialog', { name: 'Keep this project' });
-  await expect(keep).toBeVisible();
-  await expect(keep.getByRole('button', { name: 'Create a free account', exact: true })).toBeEnabled();
-  await expect(keep.getByRole('button', { name: 'Download .zip with generated code' })).toBeEnabled();
+  // --- Download: the ways to take the project away, each saying what it is for ---
+  await bar.getByRole('button', { name: 'Download' }).click();
+  const ways = page.getByRole('menu', { name: 'Download' });
+  for (const [name, hint] of [[SKETCH, /Arduino IDE/], [ZIP, /PlatformIO/], [FOLDER, /Free account, Chrome or Edge/]] as const) {
+    await expect(ways.getByRole('menuitem', { name, exact: true })).toHaveAccessibleDescription(hint);
+  }
   const shot = test.info().outputPath(`demo-${browserName}.png`);
   await page.screenshot({ path: shot });
   await test.info().attach(`demo-${browserName}`, { path: shot, contentType: 'image/png' });
   await page.keyboard.press('Escape');
-  await expect(keep).toHaveCount(0);
+  await expect(ways).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Download' })).toBeFocused();
 
   // --- The menu opens another sample, and a new project, by the URL ---
   await chooseFrom(page, 'File', 'Open a sample', 'First screen');
@@ -237,7 +239,7 @@ test('leaving with changes not downloaded asks first; after a download it does n
   // A download keeps the work, so the next reload goes ahead unasked.
   await downloadAndUnpack(
     page,
-    () => page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click(),
+    () => downloadFrom(page),
     'kept',
   );
   asked.length = 0;
@@ -280,7 +282,7 @@ test('a screen saved as a PNG from the File menu is the picture u8g2gl render ma
   await download.saveAs(saved);
 
   const bar = page.getByRole('region', { name: 'Demo' });
-  const { root } = await downloadAndUnpack(page, () => bar.getByRole('button', { name: 'Download .zip with generated code' }).click(), 'rendered');
+  const { root } = await downloadAndUnpack(page, () => downloadFrom(page), 'rendered');
   const rendered = test.info().outputPath('render.png');
   execFileSync(process.execPath, [CLI, 'render', root, '--screen', 'main', '--scale', '4', '--out', rendered], { stdio: 'pipe' });
   expect(picture(saved)).toBe(picture(rendered));
@@ -320,7 +322,7 @@ for (const sample of ['smoke', 'departures', 'settings']) {
     await select(page, 'label_1');
     await setField(page, 'y', '2');
     const bar = page.getByRole('region', { name: 'Demo' });
-    const download = (): Promise<void> => bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
+    const download = (): Promise<void> => downloadFrom(page);
     await downloadAndUnpack(page, download, 'first');
 
     // --- Opened again, from the menu ---

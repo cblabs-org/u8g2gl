@@ -40,6 +40,8 @@
  * - OVERLAY_MARGIN: CSS pixels the overlay extends past the frame
  * - HANDLE_SIZE:   A selection handle's side, in CSS pixels
  * - VERTEX_SIZE:   A vertex handle's diameter, in CSS pixels
+ * - EDGE_HANDLE_SIZE: The same for a handle on a shape's edge
+ * - ShapeCorners:  What a shape's list of corners shows besides its vertices
  * - OverlayRect:  A rectangle to draw on the overlay, and how
  * - overlayOrder(): The overlay's rectangles in the order they are drawn
  * - GuideLine:    An alignment guide to draw
@@ -58,6 +60,7 @@
  */
 
 import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
+import { edgeHandles } from '../editing/corners';
 import { CanvasGrid, PIXEL_GRID_FROM, TILE_GRID_FROM, type GridChoice } from './canvas-grid';
 import { drawnScale } from './canvas-zoom';
 
@@ -170,6 +173,15 @@ export const HANDLE_SIZE = 6;
  */
 export const VERTEX_SIZE = 7;
 
+/** The diameter of a handle on a shape's edge, which adds a corner: smaller, and hollow. */
+export const EDGE_HANDLE_SIZE = 5;
+
+/** What a shape's list of corners shows besides its vertices. */
+export interface ShapeCorners {
+  /** The corner chosen, for Delete and the arrow keys; undefined for none. */
+  readonly chosen: number | undefined;
+}
+
 /** The badge's font and height, in CSS pixels. */
 const BADGE_FONT = '10px ui-monospace, Menlo, monospace';
 const BADGE_HEIGHT = 14;
@@ -195,6 +207,8 @@ export class CanvasView {
   private marquee: Box | undefined;
   private guides: readonly GuideLine[] = [];
   private vertices: readonly { readonly x: number; readonly y: number }[] = [];
+  /** Which vertices are a shape's own list of corners, which takes more; undefined when they are not. */
+  private shape: ShapeCorners | undefined;
   private diff: readonly Box[] = [];
 
   /**
@@ -282,10 +296,16 @@ export class CanvasView {
    * @brief Shows a round handle on each point, in device pixels, centred on
    *        its pixel: each vertex of a line or triangle, or each end of an
    *        hline or vline. An empty list hides them; unchanged points redraw nothing.
+   *
+   * @param points The points.
+   * @param shape  Given when they are a shape's list of corners: its edges
+   *               then have handles too, and one corner may be chosen.
    */
-  setVertices(points: readonly { readonly x: number; readonly y: number }[]): void {
-    if (points.length === this.vertices.length && points.every((point, i) => point.x === this.vertices[i]?.x && point.y === this.vertices[i]?.y)) return;
+  setVertices(points: readonly { readonly x: number; readonly y: number }[], shape?: ShapeCorners): void {
+    const same = (this.shape === undefined) === (shape === undefined) && this.shape?.chosen === shape?.chosen;
+    if (same && points.length === this.vertices.length && points.every((point, i) => point.x === this.vertices[i]?.x && point.y === this.vertices[i]?.y)) return;
     this.vertices = points;
+    this.shape = shape;
     this.drawOverlay();
   }
 
@@ -493,11 +513,24 @@ export class CanvasView {
     context.lineWidth = 1.5;
     context.fillStyle = OVERLAY_COLOUR.selection;
     context.strokeStyle = '#ffffff';
-    for (const vertex of this.vertices) {
+    const dot = (point: { readonly x: number; readonly y: number }, size: number): void => {
       context.beginPath();
-      context.arc((vertex.x + 0.5) * this.zoom, (vertex.y + 0.5) * this.zoom, VERTEX_SIZE / 2, 0, 2 * Math.PI);
+      context.arc((point.x + 0.5) * this.zoom, (point.y + 0.5) * this.zoom, size / 2, 0, 2 * Math.PI);
       context.fill();
       context.stroke();
+    };
+    for (const vertex of this.vertices) dot(vertex, VERTEX_SIZE);
+    if (this.shape === undefined) return;
+
+    // --- A list of corners: a hollow circle on each edge adds one; the chosen one is larger, its colours swapped ---
+    context.lineWidth = 1.5;
+    context.fillStyle = '#ffffff';
+    context.strokeStyle = OVERLAY_COLOUR.selection;
+    for (const edge of edgeHandles(this.vertices, this.zoom)) dot(edge, EDGE_HANDLE_SIZE);
+    const chosen = this.shape.chosen === undefined ? undefined : this.vertices[this.shape.chosen];
+    if (chosen !== undefined) {
+      context.lineWidth = 2.5;
+      dot(chosen, VERTEX_SIZE + 2);
     }
   }
 

@@ -108,6 +108,7 @@
  *     - flags:         The selected element's flag conditions (§8.4), observable
  *     - editFlags():   Add, remove or change a flag condition, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
+ *     - setInRing():   Put the selected element in the ring, or take it out
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
  *     - editStaticChildren(): Add, remove, reorder or set a static child, as one undo stop
  *     - detach():      Replace an expression with the literal the scene computed
@@ -130,7 +131,7 @@ import { panelLayout, sharedLayout, type FieldSpec, type PanelLayout } from './p
 import { staticChildEdits, staticChildTables, type StaticChildAction, type StaticChildTable } from './static-children';
 import { elementEventEdits, elementEvents, type ElementEvent, type ElementEventEdit } from './element-events';
 import { flagConditionEdits, flagConditions, type FlagCondition, type FlagConditionEdit } from './flag-conditions';
-import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } from './focus-ring';
+import { focusRingEdits, focusRingOf, isControl, type FocusRingEdit, type FocusRingView } from './focus-ring';
 import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
@@ -231,6 +232,9 @@ export interface ElementInput {
   readonly focusStyle: string | undefined;
   /** Its 1-based position in its screen's ring; undefined when it is not a member. */
   readonly ringPosition: number | undefined;
+  /** Its name, which a ring member needs, and whether it is a control, whose input comes first. */
+  readonly name: string;
+  readonly control: boolean;
 }
 
 /** One element's flag conditions (§8.4), each with the problems located in it. */
@@ -502,18 +506,30 @@ export class PanelController {
 
   /**
    * @brief Adds, removes or reorders a member of the shown screen's focus
-   *        ring, or sets its wrap (§12.2), as one undo stop. Adds only what
-   *        the author picked: membership is never inferred.
+   *        ring, or sets its wrap (§12.2), as one undo stop: from the screen's
+   *        own section, or for the one element selected on it.
    *
    * @param action The action.
    * @return True if the text changed.
    */
   editRing(action: FocusRingEdit): boolean {
     const view = this.view.get();
-    if (view.kind !== 'screen' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
+    if ((view.kind !== 'screen' && view.kind !== 'elements') || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
     const model = this.workspace.documents.open(view.file);
     if (model === undefined) return false;
     return this.apply(view.file, focusRingEdits(model.getValue(), view.file, action));
+  }
+
+  /**
+   * @brief Puts the one selected element at the end of its screen's focus
+   *        ring, or takes it out, as one undo stop.
+   *
+   * @param on Whether it is to be in the ring.
+   */
+  setInRing(on: boolean): void {
+    const input = this.input.get();
+    if (input === undefined || on === (input.ringPosition !== undefined)) return;
+    this.editRing(input.ringPosition === undefined ? { kind: 'add', name: input.name } : { kind: 'remove', row: input.ringPosition - 1 });
   }
 
   /**
@@ -935,6 +951,8 @@ export class PanelController {
         events: elementEvents(element).map((event) => ({ ...event, problems: problemsWithin(cst, run.result.diagnostics, event.range) })),
         focusStyle: element.attributes.find((attribute) => attribute.name === 'focus_style')?.value,
         ringPosition: position < 0 ? undefined : position + 1,
+        name: only.name,
+        control: isControl(run.result.model.manifests, element.name),
       });
     }
   }

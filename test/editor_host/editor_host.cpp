@@ -218,6 +218,19 @@ bool editor_host::value_for(u8g2gl_editor_type_t type, const scene_json& json, c
             }
             return fail(what + ": the host has no data for '" + json.as_string() + "'");
         }
+        case U8G2GL_EDITOR_POINTS: {
+            // Kept until the next element is drawn: the draw call only borrows them.
+            const std::vector<scene_json>& numbers = json.items();
+            if (numbers.empty() || numbers.size() % 2 != 0) break;
+            std::vector<u8g2gl_point> corners;
+            for (size_t i = 0; i < numbers.size(); i += 2) {
+                corners.push_back({static_cast<int16_t>(numbers[i].as_int()), static_cast<int16_t>(numbers[i + 1].as_int())});
+            }
+            corners_.push_back(std::move(corners));
+            *out = u8g2gl_editor_pointer(type, corners_.back().data());
+            out->integer = static_cast<int32_t>(corners_.back().size());
+            return true;
+        }
         default:
             break;
     }
@@ -664,6 +677,7 @@ bool editor_host::draw_call(U8G2& display, const scene_json& element) {
         }
         container = objects_[static_cast<size_t>(at)];
     }
+    corners_.clear();
     std::vector<u8g2gl_editor_value> args(drawing->param_count);
     for (const scene_json& argument : element.get("arguments").items()) {
         const std::string& param = argument.get("name").as_string();

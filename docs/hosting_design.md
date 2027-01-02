@@ -448,8 +448,8 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 
 ### 8.3 When sign-in happens
 
-- **The demo never asks.** A quiet "Create a free account" button is always visible.
-- **"Keep this project"** in the demo offers a zip download, or "Create a free account and save it". After
+- **The demo never asks.** **Sign in** is always visible.
+- **Download** in the demo has the zips and "Work in my own folder…", which takes an account *(1.2.3; it was "Keep this project")*. After
   sign-in, the in-memory project becomes the user's first cloud project, so nothing is lost.
 - **Signing up** asks one optional question, "What are you building on?" (board, display, IDE),
   and asks for consent to U8G2GL news and product-update emails, separately and unticked. News may
@@ -630,7 +630,7 @@ signed-in users). It is shared with the owner only.
 
 **The promise, by stage, stated in the designer and in the privacy notice:**
 
-- **Demo:** "Nothing is kept. Your project exists only in this tab."
+- **Demo:** "Nothing is kept. This project lives only in this tab, until you download it." The bar says it in short, *Only in this tab*, with the whole as its tooltip *(1.2.3)*.
 - **Signed in with a folder:** "Your project stays in your folder, on your machine."
 - **Signed in with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."

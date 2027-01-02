@@ -342,7 +342,7 @@ The server starts these programs itself, with an argument array and never a shel
 
   | Where the project is | File, before Save as PNG |
   |---|---|
-  | The hosted demo | New · New project in a folder… (where the host has accounts) · Open a sample ▸ each by name · Open a zip… · Open a folder… (likewise) · Save project… · Download Arduino sketch · Download .zip with generated code |
+  | The hosted demo | New · New project in a folder… (where the host has accounts) · Open a sample ▸ each by name · Open a zip… · Open a folder… (likewise) · Save project… · Download Arduino sketch · Download project and C++ (.zip) |
   | A folder on the author's computer | the same openings · Reopen *folder* · Forget this folder · Save all · Generate, or Save and generate |
   | The local designer | Save all · Generate, or Save and generate |
 
@@ -358,13 +358,21 @@ The server starts these programs itself, with an argument array and never a shel
   - **It asks before it replaces an edited file.** *2026-12-29 (V-1 WO2g), in the local designer and a folder.* When Generate would replace or delete a generated file that no longer matches its fingerprint (design_spec §13.9), a box asks *Replace your changes?*. It names up to four files, or three and a count, says the changes will be lost, and links to *Customise with C++* for where code of your own goes. **Cancel** has the focus, Escape is Cancel, and Cancel generates nothing; the project's own unsaved edits were saved before the question, as every Generate saves first. **Replace** covers the files as they were when the question was asked: if one is edited meanwhile, nothing is written and the box asks again, saying so. A file that would stay as it is is never asked about, nor one from before fingerprints. The refusal to replace a file U8G2GL did not generate comes first.
   It writes the C++ `u8g2gl generate` writes, byte for byte, into the project's own output directory. It saves first, and stops before writing anything if a file with unsaved edits changed on disk. It never replaces a file with no GENERATED marker: it names the file and writes nothing. A project with errors writes nothing. Output gets a line for each file created, updated or deleted, then the counts, or why nothing was written.
   *2026-12-28 (U-5).* **In the local designer** the design server does it, by the command's own code, from the files on disk and for the first target. The request is behind the session token and the Host check of every route ([UD-2]) and carries nothing: the project is the one the server was started with, and the output directory is the one `u8g2gl.xml` on disk names, refused if it leads outside the project, symlinks followed, or into `.git` or `node_modules`. It takes its turn with the editor builds and test runs, so nothing reads the output while it is written. There is no bar for the outcome there, so the status bar has it, announced: how many files were written, or *nothing changed*, until the next run; a click opens Output. A refusal brings Output to the front. The command stays the way for scripts and CI.
-- **In the demo, Generate and Save open a box.** *2026-12-28 (U-5, the owner's decision).* The page can't write to the author's computer, so the box says so and offers the ways on: the download, which has the focus, and **Create a free account** *(2026-12-29, V-1 WO3; it was Join the beta)*, which opens the sign-in box; for a member **Open a folder…** is in its place. *2026-12-28 (H-1 B5).* On a host without accounts neither is there, and the box doesn't mention a folder. It is one box with three sets of words: Generate, *Save your project* and *Keep this project*. The last two have one download, **Download .zip with generated code**. *2026-12-28 (H-1 B4).* Generate's has two, on a row of their own: **Download Arduino sketch** first, and the zip beside it. Escape closes it, and focus goes back where it was. A refused download closes it, so the refusal in the bar and in Output is seen.
-  If the project has errors, so that no C++ can be generated, Save's and Keep's box stays and offers **Download project**, without the C++; Generate's closes, and the bar and Output say why.
+- **In the demo, Generate and Save open a box.** *2026-12-28 (U-5, the owner's decision).* The page can't write to the author's computer, so the box says so and offers the ways on. *2027-01-02 (1.2.3):* they are the same three, in the same words, as the bar's **Download** menu, each with a line that says what it is for:
+
+  | | |
+  |---|---|
+  | **Arduino sketch** | Opens in the Arduino IDE |
+  | **Project and C++ (.zip)** | For PlatformIO or any other build |
+  | **Work in my own folder…** | Saves straight to your computer. Free account, Chrome or Edge |
+
+  The sketch has the focus. The folder asks for an account first, and is not there on a host without accounts *(H-1 B5)*; in a browser with no folders it opens the sign-in box, which says so and leaves the project open. Escape closes the box, and focus goes back where it was.
+  If the project has errors, so that no C++ can be generated, the bar and Output say why, and the box, opened if it was not, offers **Project only (.zip)**, without the C++.
   Every general Save (the canvas toolbar's, the status bar's, File's, ⌘S and ⌘⌥S) saves into the tab, then opens the box. They are live while changes are **not downloaded**, not while a file is unsaved, so an author who cancels can come back; the status bar reads **● Not downloaded · Save**. Saving a sample set or a frame by name opens no box, and nor do the direct downloads, which save into the tab first. A folder and the local designer have no box.
 - **The Arduino sketch** is a zip, `<name>-arduino.zip`, with one folder the Arduino IDE opens: `<name>.ino`, the same starter `u8g2gl init --arduino --display` writes, for the project's first target, with an empty function for each one its events call; the project and its generated code in `src/u8g2gl/`; and a README with the two libraries to install, the U8G2GL version the code needs and where it is. *2026-12-29 (V-1).* The same two libraries head the `.ino`'s comment, and once the download is made a box, *Before you compile*, says them with a link: to the library's ZIP in a release's build, to the releases page in any other. The sketch starts on the screen named `main`, or with none the first in file order, and so does the constructor code in the target's form. It is a download like the other: it makes the changes safe, and errors refuse it in the same way.
 - **New project in a folder…** *2026-12-28 (H-1 B4).* A page, also linked from *Open a folder*'s, that asks **Arduino sketch** (chosen at first) or **PlatformIO**, then for the folder. It writes what `u8g2gl init --arduino` or `--platformio` writes there, named after the folder, and opens it as *Open a folder* does. It never overwrites: a name the Arduino IDE refuses, a project already there (which it offers to open) or any file in the way, named, stops it before anything is written, and a failure part-way takes back what it made and nothing else. The bar then says what is next: choose a display, then copy its pins and constructor from `u8g2gl.xml`'s form into the starter, which is the author's own file and is never rewritten.
 
-**Beside the menus**, on the same row, the local designer has the project's name alone. In the demo and for a folder there is a bar, which has the project's name (the folder's, for a folder), whether its changes are safe (*No changes*, *Changes not downloaded* or *Downloaded* in the demo; *Saved* or *Unsaved changes* in a folder), the privacy sentence, and what the last command did. The demo has one main button, **Download .zip with generated code**; a folder's bar has none, its Generate being in the side bar. The demo's *Keep this project* is beside it, as a link.
+**Beside the menus**, on the same row, is the project. *2027-01-02 (1.2.3, the owner's choice):* a vertical line ends the menus and another starts the buttons, and the project's name is in the middle of the space between them, brighter than the rest, so that it does not read as one more menu. In the demo and for a folder what is said of the project follows the name, quieter, with a · between: in the demo *Not downloaded* or *Downloaded*, and nothing before the first change; in a folder *Saved* or *Unsaved changes*. Then the privacy sentence, in the demo *Only in this tab* with the whole of it as its tooltip, and what the last command did. The demo has one button, **Download**, which opens the menu above; it replaces *Keep this project* and *Download .zip with generated code*. A folder and the local designer have no such button: there Generate writes where the project is.
 
 **The account.** *2026-12-28 (H-1 B3).* Only the hosted designer has accounts: `design.u8g2gl.com` *(2026-12-28, H-1 B5)*, its development site and a copy served on this computer. A copy at any other address is the demo alone, with no sign of accounts or folders, and nor has the local designer any. At the far right of that bar is **Sign in**, or the initial of whoever is signed in. No picture is shown, because it would come from GitHub or Google.
 
@@ -564,7 +572,7 @@ With nothing selected, the property panel's **Frame rows** edits the current fra
 - A drag keeps the form the author wrote: a `right=` stays a `right=`, measured against the element's container, and an expression or a `$prop` takes the computed-value path (Detach, Edit in XML), never a silent rewrite.
 - Each property field gains **from prop ▾** beside a value or a subject: the element's props of a type the field takes (an `int` prop for a number or geometry, a `subject` prop for a `bind_*`, a `font`, `image`, `style`, `string`, `bool` or `color` prop for that type, an `enum` prop whose values the field's enum accepts). It writes `$name`, and the field then reads *from prop name* with the frame's value beside it; choosing a value or subject again replaces it.
 - A drop from the Add view is judged against every usage as well as the frame: one that would overflow an instance on a screen is refused, saying which.
-- An element dropped **on a screen** from the Add view is sized from its first usage; otherwise from the reach its content takes in a free frame at the cap, where content tied to an edge takes that whole axis; otherwise 16×8, as any element. *2027-01-01.* A framework element whose manifest has a `start_size`, such as a battery or a chart, starts at that. An icon menu, which needs a display's height, moves up or left if it has to, so that it is whole. *2026-12-24.* A framework element written with a font, such as a label or a button, is that font's height instead of 8, so its text shows whole; a `<bdf>` font not compiled yet leaves 8.
+- An element dropped **on a screen** from the Add view is sized from its first usage; otherwise from the reach its content takes in a free frame at the cap, where content tied to an edge takes that whole axis; otherwise 16×8, as any element. *2026-12-24.* A framework element written with a font, such as a label or a button, is that font's height instead of 8, so its text shows whole; a `<bdf>` font not compiled yet leaves 8. *2027-01-02.* A control or gauge starts at the size its manifest gives (`start_width` and `start_height` on its `<api>`), big enough to recognise: 40×40 for a gauge, 60 wide for a slider. An icon menu, which needs a display's height, moves up or left if it has to, so that it is whole.
 - Not here: the **Input** section and the input preview (an element inside a widget joins no focus ring, §12.2).
 - Problems are the project's, plus the element's own through its frame, so an element no screen uses still has them; one its template fixes is reported once, at the manifest's line.
 
@@ -637,12 +645,18 @@ The zoom and the switches are remembered in this browser, for every project.
 
 **Containers first** (*2026-12-30, C-3*). A click or a marquee on an element in a container picks the container, the outermost first, so a group moves as one; the next click there picks the element inside. While a container, or anything in it, is selected it is *open*, and a click picks what is inside it directly. A click elsewhere closes it. A drag on a selected element moves it, so an element inside a container is dragged once it is selected. Shift+click adds or removes the topmost element and never cycles. Locked elements (§6.5) are passed over by all of these.
 
-**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
+**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's, triangle's or polygon's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
 
 - **A box** (`x`, `width`, or a far anchor) rewrites those attributes, as a move does.
-- **A line or triangle** is placed by its points. Every point is scaled about the opposite edge of the box around them, rounded to a whole pixel; a line's box handles are shown only with several elements selected (below). Points that all share one `x` (or `y`) have no width (or height) to scale on that axis. A single selected triangle also shows a round handle on each vertex; dragging one moves that vertex alone, snapped as a move is. Vertex handles take precedence over the box's where they overlap, and are not shown with more than one element selected.
+- **A line, triangle or polygon** is placed by its points. Every point is scaled about the opposite edge of the box around them, rounded to a whole pixel; a line's box handles are shown only with several elements selected (below). Points that all share one `x` (or `y`) have no width (or height) to scale on that axis. A single selected triangle or polygon also shows a round handle on each vertex; dragging one moves that vertex alone, snapped as a move is. Vertex handles take precedence over the box's where they overlap, and are not shown with more than one element selected.
 - **A circle or ellipse** is placed by a centre and radii. A circle's handles change `radius`, a side by its own axis and a corner by the larger of the two; an ellipse's change `rx` or `ry`, a corner both. The centre moves too where it must, so the opposite edge stays put: a whole circle reaches a radius on both sides of its centre, a quadrant (`segments`) on one.
 - **An arc** is placed by a centre and a radius too, but its box reaches whatever fraction of the radius its sweep draws on each side (*W-1, 2026-12-24*). The **partial-reach rule** covers all three: where the box reaches `before` pixels before the centre and `after` after it, at radius *r*, an edge moved by *d* sets the radius to round(*r* + *d* × *r* / (`before` + `after`)), and the centre moves so the opposite edge stays on its pixel, measured from the arc drawn at the new radius. For a whole circle or a quadrant this is the rule above.
+
+**A polygon's corners are added and removed on the canvas too** (*2.3, 2027-01-01*). It is placed by points, as a triangle is, but lists them in one attribute (a prop of type `points`), so each rule above holds for its corners and every drag rewrites that one list. `x` and `y` move the shape and are not changed by a resize.
+
+- **Each edge has a smaller hollow handle** at its middle. Dragging it adds a corner there and moves it, as one undo step. Where the middle of one of the box's sides is, and so the box's own handle, it sits a third of the way along instead. An edge under 33 screen pixels long has none until the canvas is zoomed in, nor has a shape with 64 corners.
+- **Pressing a corner chooses it**, drawn larger with its colours swapped. Delete removes it and chooses the one before, and an arrow moves it. At three corners Delete says why not, and that Esc comes first to delete the shape. Esc lets the corner go and leaves the shape selected.
+- **The property panel lists the corners**, each with its `x`, its `y` and buttons to add one after it, move it and remove it. A list with a mistake in it is shown as text.
 
 **Arcs have angle handles as well.** A single selected arc (an element whose manifest declares `start_angle` and `end_angle`) keeps its box handles, which change its centre and radius, and also shows a round handle on the arc at each end of its sweep. Dragging one moves that end around the circle: the pointer's angle about the centre, in whole degrees, clockwise from 3 o'clock (design_spec §6.2), is written to `start_angle` or `end_angle`, unsnapped, as one undo step. The end is written in 1–360 and the start in 0–359, so dragging the end of an arc that starts at 0 round to 3 o'clock gives the whole ring rather than an empty sweep. Where the two handles coincide, as on a whole ring, the end is on top. A bound or computed angle refuses its handle with its reason, in the property panel too; an unwritten angle is written by the drag. **A gauge has them too** (*2.8*): it is a box, so they sit on the largest circle that fits it, where its ticks start, and its box handles resize it as any box's do. They take precedence over the box's where they overlap.
 
@@ -658,7 +672,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 **Resizing from the middle** (*2026-12-30, C-4*). While Alt is held, a drag on a box handle, or on an end of an hline or a vline, moves the opposite edge out or in by the same whole number of pixels, so the middle stays where it is. Alt may be pressed and let go during the drag, and takes effect at once.
 
 - **Only the dragged edge snaps.** With Shift the ratio is kept, about the middle.
-- **A line or triangle** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
+- **A line, triangle or polygon** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
 - **An element centred by `hcenter` or `vcenter`** can be resized only this way, and only its size is written. Without Alt the refusal says to hold it.
 - **It keeps at least one pixel** of size, or two where the size is even.
 - **A vertex, a line's point and an arc's angle** have no opposite edge, and ignore Alt.
@@ -672,7 +686,9 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Shift + arrow | 8 px (one tile) |
 | Alt + drag | Duplicate |
 | Drag handle | Resize; Shift constrains ratio, Alt resizes from the middle |
-| Drag vertex | Move one vertex of a line or triangle |
+| Drag vertex | Move one vertex of a line, triangle or polygon |
+| Drag an edge's hollow handle | Add a corner to a polygon |
+| Delete, with a corner chosen | Remove the corner |
 | Drag end | Move one end of a line, hline or vline |
 | Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
 | Property field | Exact value; steppers ±1 |
@@ -728,7 +744,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Hidden in the designer.** While any element of the drawn screen is hidden with the Project view's eye (§6.3), the toolbar shows **N hidden · Show all**: the canvas is then not the exported view, and says so. Locked elements show **N locked · Unlock all** (§6.5).
 
-**Input preview** (design_spec §12, PR-09). **◎ Preview input** on the toolbar runs the drawn screen's focus ring on the canvas through the editor Wasm — the device's own dispatch, focus and screen stack, not a model of them (ruling 7). Focus goes to the ring's first visible, enabled member, as on the device. Then:
+**Input preview** (design_spec §12, PR-09). **◎ Preview input** on the toolbar runs the drawn screen's focus ring on the canvas through the editor Wasm — the device's own dispatch, focus and screen stack, not a model of them (ruling 7). Focus goes to the ring's first visible, enabled member, as on the device. *2027-01-02:* on a screen with no ring the toolbar says so, and **Add its controls** makes one of the screen's controls and previews it, as one undo step. Then:
 
 | Button | Key | Does |
 |---|---|---|
@@ -764,6 +780,7 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `image` | Picker with thumbnails at 1:1. On an element that is its image's size (`exact_size`), choosing one sets `width` and `height` in the same undo step; those two are read-only, their bindings are not offered, and the canvas refuses a resize with its reason |
 | `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |
 | `style` | Dropdown of styles in scope |
+| `points` | One row a corner: its two numbers, with buttons to add one after it, move it up or down, and remove it. Removing is refused at three corners and adding at 64 |
 
 **What an element does not use** *2026-12-29 (V-1 WO2B).* A property the manifest lists in `unused` (`padding` on a label) has no field, unless it is already written: then its field shows with the warning, so it can be removed. For several elements it is offered when any of them uses it. Of two properties that exclude each other (`glyph` and `glyphs`), writing one disables the other's field, with the reason. *2027-01-01 (3.2).* So does a property that depends on another, by its manifest's `used_when`, while that other does not have the value it needs: a chart's `bar_gap` has a field only when `type` is `bar`.
 
@@ -833,8 +850,10 @@ every field is (§10), and each row shows the problems located inside it.
 Everything §12 of design_spec defines is authored here, so none of it is
 XML-only (PR-09).
 
-**An element's Input section.** One selected element ends with its **Input**
-section: whether it is in its screen's focus ring and at which stop; its
+**An element's Input section.** One selected element has an **Input** section,
+after the first section for a control and last for anything else: **In the focus
+ring**, a switch that adds it at the end of its screen's ring or takes it out,
+and its stop; its
 `focus_style`, a dropdown of the styles in scope; and its events, a row each in
 document order — the trigger (`press`, `long_press`, `value_changed`), then the
 action: **Load screen**, with the target picked from the project's screens;
@@ -851,9 +870,15 @@ their help, as a field does (§9.2), and so do the Focus ring's members and
 **The screen's Focus ring.** With nothing selected, the screen's panel ends
 with its **Focus ring**: its members in order, each with ↑, ↓ and ×; `wrap`;
 and **Add to ring**, whose dropdown offers only the named elements written in
-the screen that are not members yet. Membership is opt-in and author-curated
-(design_spec §12.2): nothing joins the ring unless picked, and an element left
-out never takes focus. Adding the first member writes `<focus_ring
+the screen that are not members yet. An element left out never takes focus
+(design_spec §12.2).
+
+**Controls join by themselves.** *2027-01-02 (owner's decision, 1.2.3):* a
+control, which is a built-in filed under *Controls*, joins the end of the ring
+when it is dropped, pasted or duplicated on a screen, in the same undo step. It was opt-in, and
+a control that ignored every press was the common result. Labels, shapes and
+indicators do not join, and existing screens are not changed. Deleting an
+element takes it out of the ring, and a cut pasted on the same screen joins again. Adding the first member writes `<focus_ring
 wrap="true">` at the end of `<view>`; removing the last removes it, because an
 empty ring and no ring mean the same — the screen ignores input.
 

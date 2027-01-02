@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_spinner" extends="u8g2gl_obj">
-  <api label="Spinner" category="Indicators" description="Turns while something is happening, when there is no percentage to show." icon="loader" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_size="16x16">
+  <api label="Spinner" category="Indicators" description="Turns while something is happening, when there is no percentage to show." icon="loader" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_width="16" start_height="16">
     <prop name="type" type="enum" setter="set_type" required="true"
           values="dots,arc"
           emit="u8g2gl_spinner_{VALUE}"

@@ -79,6 +79,15 @@ test('the selection survives an edit to another element', () => {
   expect(model.current.get()).toEqual({ file: FILE, names: ['inner'], origin: 'canvas' });
 });
 
+test('a focus ring’s entry of the same name is not taken for the element', () => {
+  const { model, doc } = setUp();
+  model.select(FILE, ['rule'], 'canvas');
+  const before = model.spans();
+  doc.replace('</view>', '<focus_ring><focus name="rule" /></focus_ring></view>');
+  model.reconcile();
+  expect(model.spans()).toEqual(before);
+});
+
 test('the selection survives an edit that moves the element’s text, and its span moves with it', () => {
   const { model, doc } = setUp();
   model.select(FILE, ['rule'], 'canvas');

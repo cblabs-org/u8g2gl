@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_signal" extends="u8g2gl_obj">
-  <api label="Signal" category="Indicators" description="The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network." icon="wifi" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_size="16x12">
+  <api label="Signal" category="Indicators" description="The strength of a radio signal in four steps: a fan for Wi-Fi, or bars for a mobile network." icon="wifi" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_width="16" start_height="12">
     <prop name="type" type="enum" setter="set_type" required="true"
           values="wifi,bars"
           emit="u8g2gl_signal_{VALUE}"

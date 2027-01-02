@@ -38,7 +38,7 @@ And without a menu entry:
 | Alt + drag | Drags a copy, leaving the original |
 | Shift + drag a handle | Resizes, keeping the proportions |
 | Alt + drag a handle | Resizes from the middle |
-| Esc | Clears the selection |
+| Esc | Clears the selection, or lets go of a polygon's corner |
 
 Each command is one step to undo. None of them edits while **Preview input** is
 on.
@@ -64,6 +64,23 @@ let go of Alt during the drag. Add Shift to keep the proportions.
 
 This is also how to resize an element centred by `hcenter` or `vcenter` on the
 canvas.
+
+## Drawing a polygon
+
+Drag **Polygon** from the **Add** panel, and change its starting shape by its corners:
+
+- **Move a corner**: drag its round handle, or click it and press an arrow key.
+- **Add a corner**: drag the small hollow handle on an edge.
+- **Remove a corner**: click it, then press ⌫ (Delete on Windows and Linux). A shape
+  keeps at least three.
+- **Resize the whole shape**: drag a square handle on its box. Alt and Shift work as
+  for any other element.
+
+While a corner is chosen it is drawn larger and white, and Delete acts on it alone.
+Press Esc to let it go; Delete then deletes the shape.
+
+An edge that looks too short for a handle has one when you zoom in. The property panel
+lists the corners too, where you can type, add, remove and reorder them.
 
 ## Undo
 

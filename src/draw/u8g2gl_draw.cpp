@@ -34,6 +34,8 @@
  * - line_clip_outcode():               Which display edges a point lies beyond
  * - line_clip_div_round():             Integer division rounded half away from zero
  * - u8g2gl_clip_line_to_display():     Clip a segment to the display's pixel grid
+ * - polygon_crossing():                Where an edge crosses a row, exactly
+ * - polygon_offset():                  A corner's coordinate on the display
  *
  * Primitives (each a guarded U8G2 dispatch):
  * - u8g2gl_draw_arc():                 Angles converted for drawArc; empty sweeps
@@ -44,6 +46,7 @@
  * - u8g2gl_draw_hline(), u8g2gl_draw_vline()
  * - u8g2gl_draw_line():                Clipped first: U8G2's drawLine does not clip
  * - u8g2gl_draw_pixel()
+ * - u8g2gl_draw_polygon():             Any shape, filled row by row, or its edges
  * - u8g2gl_draw_triangle():            Filled, or an outline of three lines
  *
  * The framework's own boxes, whose radius is a style's:
@@ -458,6 +461,103 @@ void u8g2gl_draw_line(U8G2& display, int16_t x1, int16_t y1, int16_t x2,
 // A single point has no degenerate case beyond what U8G2 itself clips.
 void u8g2gl_draw_pixel(U8G2& display, int16_t x, int16_t y) {
     display.drawPixel(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y));
+}
+
+// polygon_crossing
+// The column, rounded down, where an edge meets a row it crosses.
+//   a, b — the edge's ends, in either order, on different rows
+//   y    — the row, from one end's to the other's
+//
+// The two products are of differences that can each reach 65535, and their
+// product, 4,294,836,225, fits uint32_t and not int32_t. So the sizes are
+// multiplied unsigned and the direction is put back afterwards, which keeps
+// this exact without 64-bit arithmetic.
+static int16_t polygon_crossing(const u8g2gl_point& a, const u8g2gl_point& b, int32_t y) {
+    const u8g2gl_point& top = a.y < b.y ? a : b;
+    const u8g2gl_point& bottom = a.y < b.y ? b : a;
+    const int32_t across = static_cast<int32_t>(bottom.x) - top.x;
+    const uint32_t width = static_cast<uint32_t>(across < 0 ? -across : across);
+    const uint32_t height = static_cast<uint32_t>(static_cast<int32_t>(bottom.y) - top.y);
+    const uint32_t product = static_cast<uint32_t>(y - top.y) * width;
+    const int32_t whole = static_cast<int32_t>(product / height);
+    if (across >= 0) {
+        return static_cast<int16_t>(top.x + whole);
+    }
+    return static_cast<int16_t>(top.x - whole - (product % height != 0 ? 1 : 0));
+}
+
+// polygon_offset
+// A corner's place on the display: its distance from the polygon's own origin,
+// held to int16_t rather than wrapped.
+static int16_t polygon_offset(int16_t origin, int16_t distance) {
+    return u8g2gl_coord_bound(origin, distance);
+}
+
+// u8g2gl_draw_polygon
+// Even-odd: along a row, the shape is inside between its first and second
+// crossings, its third and fourth, and so on. The columns between two crossings
+// are strictly inside; the pixels on the edge are the outline's, drawn after,
+// which is also what makes a filled shape and its outline the same size.
+//
+// Crossings are kept rounded down. Two in one column may sort either way round,
+// and both ways fill the same columns.
+void u8g2gl_draw_polygon(U8G2& display, int16_t x, int16_t y, const u8g2gl_points& points, bool filled) {
+    const uint8_t count = points.count();
+    if (count < 3) {
+        return;
+    }
+
+    if (filled) {
+        // --- Step 1: The rows it covers, less those off the display ---
+        int32_t first = points[0].y;
+        int32_t last = first;
+        for (uint8_t i = 1; i < count; ++i) {
+            if (points[i].y < first) { first = points[i].y; }
+            if (points[i].y > last) { last = points[i].y; }
+        }
+        const int32_t top = -static_cast<int32_t>(y);
+        const int32_t bottom = top + static_cast<int32_t>(display.getDisplayHeight()) - 1;
+        if (first < top) { first = top; }
+        if (last > bottom) { last = bottom; }
+
+        for (int32_t row = first; row <= last; ++row) {
+            // --- Step 2: Where the edges cross this row, from left to right ---
+            int16_t crossings[u8g2gl_points::MAX];
+            uint8_t found = 0;
+            for (uint8_t i = 0, before = static_cast<uint8_t>(count - 1); i < count; before = i++) {
+                const u8g2gl_point& a = points[before];
+                const u8g2gl_point& b = points[i];
+                if ((a.y <= row) == (b.y <= row)) {
+                    continue;
+                }
+                const int16_t column = polygon_crossing(a, b, row);
+                uint8_t place = found++;
+                for (; place > 0 && crossings[place - 1] > column; --place) {
+                    crossings[place] = crossings[place - 1];
+                }
+                crossings[place] = column;
+            }
+
+            // --- Step 3: Fill between each pair, on the display only ---
+            const int32_t right = static_cast<int32_t>(display.getDisplayWidth()) - 1;
+            for (uint8_t i = 0; i + 1 < found; i = static_cast<uint8_t>(i + 2)) {
+                int32_t from = static_cast<int32_t>(x) + crossings[i] + 1;
+                int32_t to = static_cast<int32_t>(x) + crossings[i + 1];
+                if (from < 0) { from = 0; }
+                if (to > right) { to = right; }
+                if (from <= to) {
+                    u8g2gl_draw_hline(display, static_cast<int16_t>(from), static_cast<int16_t>(y + row),
+                                      static_cast<int16_t>(to - from + 1));
+                }
+            }
+        }
+    }
+
+    // --- Step 4: The outline, each edge from one corner to the next ---
+    for (uint8_t i = 0, before = static_cast<uint8_t>(count - 1); i < count; before = i++) {
+        u8g2gl_draw_line(display, polygon_offset(x, points[before].x), polygon_offset(y, points[before].y),
+                         polygon_offset(x, points[i].x), polygon_offset(y, points[i].y));
+    }
 }
 
 // u8g2gl_draw_triangle

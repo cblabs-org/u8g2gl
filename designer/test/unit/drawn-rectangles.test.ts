@@ -24,6 +24,7 @@ const ELEMENTS = [
   '<u8g2gl_progress_bar name="bar" x="20" y="2" width="30" height="10" />',
   '<u8g2gl_line name="line" x1="10" y1="50" x2="40" y2="60" />',
   '<u8g2gl_triangle name="tri" x0="80" y0="10" x1="100" y1="10" x2="90" y2="25" />',
+  '<u8g2gl_polygon name="poly" x="50" y="40" points="-5,0 8,2 3,12 1,4" />',
   '<u8g2gl_circle name="circle" x="30" y="30" radius="5" />',
   '<u8g2gl_circle name="quarter" x="60" y="40" radius="6" segments="upper_right" />',
   '<u8g2gl_ellipse name="ellipse" x="110" y="45" rx="8" ry="4" />',
@@ -39,7 +40,7 @@ function run(): ReturnType<typeof runTextPipeline> {
     texts: new Map([
       [
         'u8g2gl.xml',
-        '<u8g2gl schema="1.0" name="extents" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
+        '<u8g2gl schema="1.1" name="extents" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
       ],
       ['globals.xml', '<globals>\n</globals>\n'],
       [SCREEN, screen],
@@ -56,6 +57,11 @@ test('a box, a progress bar, a line and a triangle keep the rectangles they had'
   expect(bounds.get('bar')).toEqual({ x: 20, y: 2, width: 30, height: 10 });
   expect(bounds.get('line')).toEqual({ x: 10, y: 50, width: 31, height: 11 });
   expect(bounds.get('tri')).toEqual({ x: 80, y: 10, width: 21, height: 16 });
+});
+
+test('a polygon is boxed by its corners, which are measured from its x and y', () => {
+  // x -5..8 from 50, and y 0..12 from 40.
+  expect(run().bounds.get('poly')).toEqual({ x: 45, y: 40, width: 14, height: 13 });
 });
 
 test('a circle, an ellipse and a quadrant are boxed by what they draw, a radius from the centre on the sides drawn', () => {
@@ -76,7 +82,7 @@ test('an hline and a vline are one pixel thick across the axis they run along, a
 test('every element is a hit target with a placement, so the canvas can select and resize it', () => {
   const result = run();
   expect(result.errors, JSON.stringify(result.diagnostics)).toBe(0);
-  const names = ['box', 'bar', 'line', 'tri', 'circle', 'quarter', 'ellipse', 'hline', 'vline', 'dot'];
+  const names = ['box', 'bar', 'line', 'tri', 'poly', 'circle', 'quarter', 'ellipse', 'hline', 'vline', 'dot'];
   expect(result.targets.map((target) => target.name)).toEqual(names);
   expect([...result.placements.keys()]).toEqual(names);
 });

@@ -12,8 +12,11 @@
  *          than frames and must never pass through React, so this is a plain
  *          class the canvas panel attaches to its frame element.
  * Description: Gesture ownership, decided at pointer-down:
- *              - on a vertex of a single selected line or triangle: a drag of
- *                that **vertex** alone;
+ *              - on a vertex of a single selected line, triangle or polygon: a
+ *                drag of that **vertex** alone. A polygon's is also chosen:
+ *                Delete removes it, an arrow moves it, and Esc lets it go;
+ *              - on the hollow handle on a polygon's edge: a new **corner**
+ *                there, dragged (`corners.ts`);
  *              - on an end of a single selected hline or vline: a drag of that
  *                **end** alone, along the line's axis;
  *              - on an end of a single selected arc: a drag of that end's
@@ -88,7 +91,8 @@
 import { parseCst } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { allowed, type Allowed } from '../canvas/design-locked';
-import { HANDLE_SIZE, VERTEX_SIZE, type GuideLine } from '../canvas/canvas-view';
+import { MIN_CORNERS } from '@u8g2gl/core/schema/points.js';
+import { EDGE_HANDLE_SIZE, HANDLE_SIZE, VERTEX_SIZE, type GuideLine, type ShapeCorners } from '../canvas/canvas-view';
 import { ancestorsOf, outermost, type ElementNode } from '../documents/element-tree';
 import { EDITING_OFF_REASON } from '../editing/canvas-commands';
 import type { CanvasEditor } from '../editing/canvas-editor';
@@ -100,8 +104,9 @@ import { signalDragMove } from '../perf/drag-stamp';
 import { moveEdits, planMove, refusals, type MovePlan } from '../editing/placement-rules';
 import type { Handle } from '../editing/resize-rules';
 import { arcEndPoints, type ArcEnd } from '../editing/arc-angles';
+import { cornerAttribute, cornerEdits, edgeHandles, type EdgeHandle } from '../editing/corners';
 import { endPoints, lineShape } from '../editing/line-ends';
-import { vertexPoints, type Point } from '../editing/shape-resize-rules';
+import { planVertex, vertexPoints, type Point } from '../editing/shape-resize-rules';
 import type { DrawnTargets } from '../pipeline/edit-loop';
 import type { Rect } from '../pipeline/live-pipeline';
 import type { Observable } from '../state/observable';
@@ -147,7 +152,7 @@ export interface GestureHost {
   /** Draws the guides a drag lies on; empty hides them. */
   readonly showGuides: (lines: readonly GuideLine[]) => void;
   /** Draws the round handles of the single selected element: its vertices, or an hline's or vline's ends; empty hides them. */
-  readonly showVertices: (points: readonly Point[]) => void;
+  readonly showVertices: (points: readonly Point[], shape?: ShapeCorners) => void;
   /** Plans the insert of `tag` at device pixel (x, y) of the drawn screen; undefined before the first run. */
   readonly planInsert: (tag: string, file: string, x: number, y: number) => InsertPlan | undefined;
   /**
@@ -178,13 +183,15 @@ type Owner =
   | { readonly kind: 'marquee' }
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number }
+  | { readonly kind: 'corner'; readonly name: string; readonly edge: EdgeHandle }
   | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' }
   | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd };
 
-/** A handle under the pointer: a box handle, a vertex by its index, a span's end, or an arc's end; and the cursor it shows. */
+/** A handle under the pointer: a box handle, a vertex by its index, an edge's that adds a corner, a span's end, or an arc's end; and the cursor it shows. */
 type HandleHit =
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle; readonly cursor: string }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number; readonly cursor: string }
+  | { readonly kind: 'corner'; readonly name: string; readonly edge: EdgeHandle; readonly cursor: string }
   | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end'; readonly cursor: string }
   | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd; readonly cursor: string };
 
@@ -242,6 +249,8 @@ export class CanvasGestures {
   private readonly cycler = new ClickCycler();
   private readonly tip: HTMLDivElement;
   private press: Press | undefined;
+  /** The chosen corner of a shape that lists them, which Delete removes and an arrow moves. */
+  private corner: { readonly name: string; readonly index: number } | undefined;
   /** True while the tip shows a refused drop's reason, until the pointer moves. */
   private dropTip = false;
   private readonly listeners: Array<[keyof HTMLElementEventMap, (event: never) => void]>;
@@ -269,7 +278,7 @@ export class CanvasGestures {
     ];
     for (const [type, listener] of this.listeners) host.element.addEventListener(type, listener as EventListener);
     // A run moves the vertices with the text; a selection change chooses whose.
-    const vertices = (): void => host.showVertices(this.vertices());
+    const vertices = (): void => this.showVertices();
     this.unsubscribe = [host.bounds.subscribe(vertices), host.selection.current.subscribe(vertices), host.onLocksChanged(vertices)];
     vertices();
   }
@@ -353,6 +362,8 @@ export class CanvasGestures {
       owner =
         handle.kind === 'vertex'
           ? { kind: 'vertex', name: handle.name, index: handle.index }
+          : handle.kind === 'corner'
+            ? { kind: 'corner', name: handle.name, edge: handle.edge }
           : handle.kind === 'end'
             ? { kind: 'end', name: handle.name, end: handle.end }
             : handle.kind === 'angle'
@@ -372,6 +383,8 @@ export class CanvasGestures {
         }
       }
     }
+
+    this.choose(handle?.kind === 'vertex' ? { name: handle.name, index: handle.index } : undefined);
 
     // --- Step 3: Record the press (a marquee or a toggle is decided on release) and capture the pointer ---
     this.press = {
@@ -436,7 +449,7 @@ export class CanvasGestures {
       press.drag = new DragEdit(
         this.host.editor,
         { file, names, bounds: this.host.bounds.get(), placements: this.host.placements(), display: this.host.display() },
-        owner.kind === 'resize' || owner.kind === 'vertex' || owner.kind === 'end' || owner.kind === 'angle'
+        owner.kind === 'resize' || owner.kind === 'vertex' || owner.kind === 'corner' || owner.kind === 'end' || owner.kind === 'angle'
           ? owner
           : owner.kind === 'move' && owner.duplicate
             ? { kind: 'duplicate', taken: this.host.takenNames }
@@ -446,6 +459,8 @@ export class CanvasGestures {
 
     // --- Step 3: The pointer's delta, unrounded, in device pixels ---
     const scale = this.scale();
+    // The new corner is the chosen one from the frame that first draws it.
+    if (owner.kind === 'corner') this.corner = { name: owner.name, index: owner.edge.after + 1 };
     const frame = press.drag.to((event.clientX - press.clientX) / scale.x, (event.clientY - press.clientY) / scale.y, scale.x, event.shiftKey, event.altKey);
     // Processed, whether it wrote or the element was already there: the drag
     // probe of the test build measures a frame from the latest such move.
@@ -537,6 +552,11 @@ export class CanvasGestures {
     }
     if (event.key === 'Escape') {
       event.preventDefault();
+      // A chosen corner is let go first, and its shape stays selected.
+      if (this.corner !== undefined && this.press === undefined) {
+        this.choose(undefined);
+        return;
+      }
       this.cancel();
       this.cycler.reset();
       this.host.selection.clear();
@@ -544,7 +564,7 @@ export class CanvasGestures {
     }
     if ((event.key === 'Delete' || event.key === 'Backspace') && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
       event.preventDefault();
-      this.remove();
+      if (!this.removeCorner()) this.remove();
       return;
     }
     const step = NUDGES[event.key];
@@ -584,7 +604,10 @@ export class CanvasGestures {
     const placements = this.host.placements();
     this.host.editor.nudge(file, names.join('\n'), (text) => {
       const cst = parseCst(text, file).cst;
-      const plans = names.map((name) => planMove(cst, name, placements.get(name))).filter((plan): plan is MovePlan => plan !== undefined);
+      const corner = names.length === 1 && this.corner?.name === names[0] ? this.corner : undefined;
+      const plan = (name: string): MovePlan | undefined =>
+        corner === undefined ? planMove(cst, name, placements.get(name)) : planVertex(cst, name, corner.index, placements.get(name));
+      const plans = names.map(plan).filter((planned): planned is MovePlan => planned !== undefined);
       reasons = refusals(plans, dx, dy);
       return moveEdits(cst, plans, dx, dy);
     });
@@ -689,9 +712,64 @@ export class CanvasGestures {
     if (this.host.element.title !== title) this.host.element.title = title;
   }
 
+  // showVertices
+  // Draws the round handles, with a shape's edge handles and chosen corner. A
+  // corner that is no longer there, or whose shape is not the one selected, is
+  // let go.
+  private showVertices(): void {
+    const points = this.vertices();
+    const { file } = this.host.targets.get();
+    const [name] = file === undefined ? [] : this.current(file);
+    const lists = points.length > 0 && name !== undefined && cornerAttribute(this.host.placements().get(name)) !== undefined;
+    // A corner being added is not drawn yet, so a press keeps its choice.
+    if (this.corner !== undefined && this.press === undefined && (!lists || this.corner.name !== name || this.corner.index >= points.length)) this.corner = undefined;
+    if (lists) this.host.showVertices(points, { chosen: this.corner?.index });
+    else this.host.showVertices(points);
+  }
+
+  // choose
+  // Chooses a corner of a shape that lists them, or none.
+  private choose(corner: { readonly name: string; readonly index: number } | undefined): void {
+    const lists = corner !== undefined && cornerAttribute(this.host.placements().get(corner.name)) !== undefined;
+    if (!lists && this.corner === undefined) return;
+    this.corner = lists ? corner : undefined;
+    this.showVertices();
+  }
+
+  // removeCorner
+  // Delete with a corner chosen: removes it, as one undo stop, and chooses the
+  // one before it, so pressing Delete again never takes the whole shape. At
+  // three corners it says why not, beside the corner. Whether a corner was
+  // chosen, which is then all that Delete acts on.
+  private removeCorner(): boolean {
+    const corner = this.corner;
+    const { file } = this.host.targets.get();
+    if (corner === undefined || file === undefined) return false;
+    if (this.press !== undefined) return true;
+    if (!this.host.canvasEditing.get()) {
+      this.host.element.title = EDITING_OFF_REASON;
+      return true;
+    }
+    const placement = this.host.placements().get(corner.name);
+    const attribute = cornerAttribute(placement);
+    const points = vertexPoints(placement);
+    if (attribute === undefined) return false;
+    const at = points[corner.index];
+    if (points.length <= MIN_CORNERS && at !== undefined) {
+      const frame = this.host.frame.getBoundingClientRect();
+      const scale = this.scale();
+      this.showTip(`A shape needs at least ${MIN_CORNERS} corners. Press Esc, then Delete, to delete the whole shape.`, { clientX: frame.left + at.x * scale.x, clientY: frame.top + at.y * scale.y });
+      this.dropTip = true;
+      return true;
+    }
+    this.corner = { name: corner.name, index: corner.index === 0 ? Math.max(0, points.length - 2) : corner.index - 1 };
+    this.host.editor.apply(file, (text) => cornerEdits(parseCst(text, file).cst, corner.name, attribute, { kind: 'remove', index: corner.index }));
+    return true;
+  }
+
   // vertices
   // The round handles to show: the vertices or ends of the one selected
-  // element, if it is a line, triangle, hline or vline on the drawn screen, or
+  // element, if it is a line, triangle, polygon, hline or vline on the drawn screen, or
   // an arc's two ends; none for several, or for anything else.
   private vertices(): Point[] {
     const { file } = this.host.targets.get();
@@ -742,6 +820,13 @@ export class CanvasGestures {
         if (Math.hypot(px - (point.x + 0.5) * scale.x, py - (point.y + 0.5) * scale.y) > reach) continue;
         if (shape?.kind !== 'span') return { kind: 'vertex', name: only, index, cursor: 'crosshair' };
         return { kind: 'end', name: only, end: index === 0 ? 'start' : 'end', cursor: shape.axis === 'horizontal' ? 'ew-resize' : 'ns-resize' };
+      }
+      // A shape's edges, which add a corner, before its box's handles.
+      if (cornerAttribute(placement) !== undefined) {
+        for (const edge of edgeHandles(points, scale.x)) {
+          if (Math.hypot(px - (edge.x + 0.5) * scale.x, py - (edge.y + 0.5) * scale.y) > EDGE_HANDLE_SIZE / 2 + HANDLE_SLOP) continue;
+          return { kind: 'corner', name: only, edge, cursor: 'copy' };
+        }
       }
       // A single line has its ends and nothing else: no box handles.
       if (shape !== undefined) return undefined;

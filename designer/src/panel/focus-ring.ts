@@ -26,10 +26,17 @@
  * - FocusRingEdit:   An action
  * - focusRingOf():   Read the ring of a screen
  * - focusRingEdits(): The text edits one action makes
+ * - isControl():      Whether an element is one input is for, which joins the ring when dropped
+ * - controlsLeftOut(): A screen's controls that are not in its ring
+ * - withRingMembers(): The text with names added to the ring, at its end
+ * - withControlsJoined(): An insert's edits, its controls joining the ring
+ * - withoutRingMembers(): The text with names taken out of the ring
+ * - ringMembers():    The names in the ring
  * - focusPositions(): Each member's 1-based position, for the Explorer's marker
  */
 
 import {
+  applyEdits,
   indentStep,
   insertAttribute,
   insertElement,
@@ -40,6 +47,8 @@ import {
   type CstElement,
   type TextEdit,
 } from '@u8g2gl/core/cst/index.js';
+import { minimalEdit } from '../editing/element-blocks';
+import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 
 /** A screen's ring as written, and what an add may offer. */
 export interface FocusRingView {
@@ -53,6 +62,18 @@ export interface FocusRingView {
   readonly ranges: ReadonlyArray<{ readonly start: number; readonly end: number }>;
   /** Named elements written in the screen and not in the ring, in document order. */
   readonly candidates: readonly string[];
+}
+
+/**
+ * @brief Whether an element is a control: a built-in filed under Controls,
+ *        which input is for. One dropped on a screen joins the focus ring.
+ *
+ * @param manifests The project's manifests.
+ * @param tag       The element's tag.
+ */
+export function isControl(manifests: ManifestRegistry, tag: string): boolean {
+  const manifest = manifests.get(tag);
+  return manifest !== undefined && manifest.origin !== 'project' && manifest.api.category === 'Controls';
 }
 
 /** An action on the ring. */
@@ -96,13 +117,14 @@ function nameOf(element: CstElement): string {
 // element (`isElement`), so a `<style>`, an event or a binding is never one.
 //   view      — the screen's view
 //   isElement — whether a tag names an element
-function writtenElements(view: CstElement, isElement: (tag: string) => boolean): string[] {
+//   wanted    — whether an element of a tag is listed; every one, unless given
+function writtenElements(view: CstElement, isElement: (tag: string) => boolean, wanted: (tag: string) => boolean = () => true): string[] {
   const names: string[] = [];
   const visit = (element: CstElement): void => {
     for (const child of childElements(element)) {
       if (!isElement(child.name)) continue;
       const name = nameOf(child);
-      if (name !== '' && !names.includes(name)) names.push(name);
+      if (name !== '' && !names.includes(name) && wanted(child.name)) names.push(name);
       visit(child);
     }
   };
@@ -130,6 +152,81 @@ export function focusRingOf(cst: CstDocument, isElement: (tag: string) => boolea
     ranges: entries.map((entry) => ({ start: entry.start, end: entry.end })),
     candidates: written.filter((name) => !members.includes(name)),
   };
+}
+
+/**
+ * @brief The named controls written in a screen and not in its ring, in
+ *        document order.
+ *
+ * @param text      The screen's current text.
+ * @param file      Its project path.
+ * @param manifests The project's manifests.
+ */
+export function controlsLeftOut(text: string, file: string, manifests: ManifestRegistry): string[] {
+  const { cst } = parseCst(text, file);
+  const members = ringMembers(text, file);
+  const view = viewOf(cst);
+  const names = view === undefined ? [] : writtenElements(view, (tag) => manifests.has(tag), (tag) => isControl(manifests, tag));
+  return names.filter((name) => !members.includes(name));
+}
+
+/**
+ * @brief A screen's text with names added at the end of its focus ring, which
+ *        is written if it has none.
+ *
+ * @param text  The screen's text.
+ * @param file  Its project path.
+ * @param names The elements to add, in order; one already there is left alone.
+ */
+export function withRingMembers(text: string, file: string, names: readonly string[]): string {
+  return names.reduce((now, name) => applyEdits(now, focusRingEdits(now, file, { kind: 'add', name })), text);
+}
+
+/**
+ * @brief The edits that add elements to a screen, with each control among them
+ *        joining the focus ring, or input would never reach it (ui_spec §9.6).
+ *
+ * @param text      The text the edits are for.
+ * @param file      Its project path.
+ * @param edits     The edits that add the elements.
+ * @param manifests The project's manifests.
+ * @param also      Names that join too if they are then on the screen: what a
+ *                  cut took out of the ring.
+ * @return The edits as given when nothing joins; otherwise one that does both,
+ *         so that one undo takes back both.
+ */
+export function withControlsJoined(text: string, file: string, edits: readonly TextEdit[], manifests: ManifestRegistry, also: readonly string[] = []): readonly TextEdit[] {
+  // A widget's own view has no focus ring.
+  if (edits.length === 0 || parseCst(text, file).cst.root?.name !== 'screen') return edits;
+  const added = applyEdits(text, edits);
+  const view = viewOf(parseCst(added, file).cst);
+  const written = view === undefined ? [] : writtenElements(view, (tag) => manifests.has(tag));
+  const before = new Set(controlsLeftOut(text, file, manifests));
+  const joining = controlsLeftOut(added, file, manifests).filter((name) => !before.has(name));
+  for (const name of also) if (written.includes(name) && !joining.includes(name)) joining.push(name);
+  return joining.length === 0 ? edits : minimalEdit(text, withRingMembers(added, file, joining));
+}
+
+/**
+ * @brief A screen's text without some names in its focus ring, which goes with
+ *        its last one.
+ *
+ * @param text  The screen's text.
+ * @param file  Its project path.
+ * @param names The elements that are to leave it.
+ */
+export function withoutRingMembers(text: string, file: string, names: readonly string[]): string {
+  let now = text;
+  for (const name of names) {
+    const row = ringMembers(now, file).indexOf(name);
+    if (row >= 0) now = applyEdits(now, focusRingEdits(now, file, { kind: 'remove', row }));
+  }
+  return now;
+}
+
+/** @brief The names in a screen's focus ring, in its order; none when it has no ring. */
+export function ringMembers(text: string, file: string): readonly string[] {
+  return focusRingOf(parseCst(text, file).cst, () => false)?.members ?? [];
 }
 
 /**

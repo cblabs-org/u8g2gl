@@ -1,9 +1,9 @@
 # 2.3: polygon
 
-**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. Look again after phase 1's project 1.2: WO3 especially.
+**Status: MERGED into `next`, 2027-01-02. Passed on the owner's board the same day.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.3 of [phase 2](../PLAN.md).
-**Branch:** `project/2.3-polygon`, one pull request into `phase-2`, merge commit.
-**Ships:** in CLI and runtime 1.2.0.
+**Branch:** `project/2.3-polygon`, one pull request into `next`, merge commit.
+**Ships:** in CLI and runtime 1.2.2.
 
 ## What someone will be able to do
 
@@ -77,9 +77,33 @@ holes, bound corners, SVG import, changing the triangle.
 
 [10](../PLAN.md#the-owners-decisions) any shape can be filled · 11 the `points` attribute.
 
+## As built
+
+| | Flash: ESP32, ESP32-C3, RP2040 | RAM |
+|---|---|---|
+| First polygon, a ten-corner star | 1728, 1702, 1432 | 0 |
+| Each corner | 4 | 0 |
+| A design with no polygon | 0: the linker leaves the routine out | 0 |
+
+- **Larger than the trial's 280 to 370 bytes.** The trial filled only. This also draws
+  outlines, flips each pixel once in `xor`, and stays exact at 16-bit extremes.
+- **Time, on a Mac, for a shape the size of a 128x64 display:** 4 to 10 corners about 13
+  µs, 64 corners 55 µs; a triangle takes 10. The limit stays at 64 until the board's own
+  times are in.
+- **On the canvas** a hollow handle on each edge adds a corner. A click chooses a corner:
+  the arrow keys then move it and Delete removes it, refused at three. Edges shorter than
+  33 screen pixels have no handle; zoom in, or use the panel's list.
+- **An edit puts the list on one line.** XML turns a line break written inside an attribute
+  into an escape, so a list laid out over several lines is joined when it is edited.
+- **Board test:** passed, 2027-01-02, built with Arduino's own ESP32 package, which compiles as
+  C++11. **Not done:** its four fill times were not recorded, and the 64-corner limit depends on them.
+
 ## Status log
 
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2027-01-02 | Built under the owner's go-ahead for the rest of the phase |
+| 2027-01-02 | Merged into `next` |
+| 2027-01-02 | Passed on the owner's board |

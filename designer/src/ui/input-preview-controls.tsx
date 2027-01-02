@@ -11,7 +11,8 @@
  *          the canvas, running the device's own code through the bridge. A
  *          callback is shown (its name, target and trigger), never run. While
  *          an element is being adjusted, the group says so beside its name,
- *          because next and previous then change its value.
+ *          because next and previous then change its value. On a screen with
+ *          no focus ring it says that, and offers to put the controls in one.
  * Description: The state is the edit loop's (`EditLoop.preview`); this renders
  *              it and sends each action to the loop. While the preview runs,
  *              the keys are taken in the capture phase, before the canvas's
@@ -98,6 +99,7 @@ export function InputPreviewControls(): React.JSX.Element {
       </button>
     );
   }
+  const left = preview.focused === null ? loop.ringless() : undefined;
   const calls = preview.callbacks.map((call) => `${call.callback}(${call.element}, ${call.trigger})`);
   return (
     <span className="input-preview" role="group" aria-label="Input preview">
@@ -120,8 +122,19 @@ export function InputPreviewControls(): React.JSX.Element {
         ↩ Back
       </button>
       <span className="input-preview-state" data-focused={preview.focused ?? ''} data-screen={preview.screen ?? ''} data-depth={preview.depth} data-adjusting={preview.adjusting}>
-        {preview.focused === null ? 'nothing focused' : `${preview.adjusting ? 'adjusting' : 'focus'}: ${preview.focused}`}
+        {left !== undefined
+          ? left.length === 0
+            ? 'this screen has no focus ring, and no controls to put in one'
+            : 'this screen has no focus ring, so input does nothing'
+          : preview.focused === null
+            ? 'nothing focused'
+            : `${preview.adjusting ? 'adjusting' : 'focus'}: ${preview.focused}`}
       </span>
+      {left !== undefined && left.length > 0 && (
+        <button type="button" onClick={() => loop.addRing()} title={`Add to the focus ring: ${left.join(', ')}`}>
+          Add its controls
+        </button>
+      )}
       {calls.length > 0 && (
         <span className="input-preview-callbacks" role="status" title="Recorded, not run: the device would call these">
           {`callback ${calls.join(', ')}`}

@@ -174,6 +174,7 @@
 #include "scene_json.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
 #include "input/u8g2gl_input.h"
 #include "widgets/icon_menu/u8g2gl_icon_menu.h"
@@ -524,6 +525,9 @@ size_t screen_index_of(const std::string& name);
 // across selectScreen() (names are per file, and an unknown one is ignored),
 // forgotten by teardown().
 std::unordered_set<std::string> s_design_hidden;
+// The elements drawn as though they had focus, for the marks a control shows only
+// then. Kept and forgotten as s_design_hidden is.
+std::unordered_set<std::string> s_design_focused;
 // The elements the last frame left out by the runtime's rules, in draw order.
 // Pointers into s_scene, so cleared whenever the screen or the scene goes.
 std::vector<const scene_json*> s_runtime_hidden;
@@ -553,6 +557,8 @@ std::vector<std::unique_ptr<image_list>> s_image_lists;
 // Fonts the active screen names that are not loaded, each drawn in the
 // fallback; renderFrame() warns of the first, so every frame says so.
 std::vector<std::string> s_missing_fonts;
+// The corner lists of the element being drawn, which its draw call borrows.
+std::vector<std::vector<u8g2gl_point>> s_corners;
 
 // fail
 // Records an error and returns false. Only the first is kept, because the
@@ -814,6 +820,19 @@ bool value_for(u8g2gl_editor_type_t type, const scene_json& json, const std::str
             const u8g2gl_images* images = images_for(json.as_string(), what);
             if (images == nullptr) return false;
             *out = u8g2gl_editor_pointer(type, images);
+            return true;
+        }
+        case U8G2GL_EDITOR_POINTS: {
+            // Kept until the next element is drawn: the draw call only borrows them.
+            const std::vector<scene_json>& numbers = json.items();
+            if (numbers.empty() || numbers.size() % 2 != 0) break;
+            std::vector<u8g2gl_point> corners;
+            for (size_t i = 0; i < numbers.size(); i += 2) {
+                corners.push_back({static_cast<int16_t>(numbers[i].as_int()), static_cast<int16_t>(numbers[i + 1].as_int())});
+            }
+            s_corners.push_back(std::move(corners));
+            *out = u8g2gl_editor_pointer(type, s_corners.back().data());
+            out->integer = static_cast<int32_t>(s_corners.back().size());
             return true;
         }
         default:
@@ -1701,6 +1720,7 @@ bool render_draw_call(U8G2& display, const scene_json& element, bool* guarded) {
         return true;
     }
 
+    s_corners.clear();
     std::vector<u8g2gl_editor_value> args(drawing->param_count);
     for (const scene_json& argument : element.get("arguments").items()) {
         const std::string& param = argument.get("name").as_string();
@@ -1774,6 +1794,31 @@ uint8_t observers_wanted(const std::string& name) {
         }
     }
     return static_cast<uint8_t>(std::min<size_t>(count, std::numeric_limits<uint8_t>::max()));
+}
+
+// read_names
+// Replaces a set of element names with a JSON array's. On text that is no array
+// of strings it sets the error and leaves the set as it was.
+//   json — the text
+//   what — what the names are, for the error
+//   out  — the set
+bool read_names(const char* json, const char* what, std::unordered_set<std::string>* out) {
+    std::string parse_error;
+    const scene_json names = scene_json_parse(json, &parse_error);
+    std::unordered_set<std::string> next;
+    bool valid = parse_error.empty() && names.is_array();
+    if (valid) {
+        for (const scene_json& name : names.items()) {
+            valid = valid && name.is_string();
+            next.insert(name.as_string());
+        }
+    }
+    if (!valid) {
+        set_error(std::string(what) + " names must be a JSON array of strings");
+        return false;
+    }
+    *out = std::move(next);
+    return true;
 }
 
 // design_hidden_draw_call
@@ -2014,6 +2059,7 @@ void teardown() {
     // The designer's hiding belongs to the scene it was set on: a fresh scene,
     // as a test run applies, draws the exported view.
     s_design_hidden.clear();
+    s_design_focused.clear();
 }
 
 /**
@@ -2402,7 +2448,20 @@ uint8_t* renderFrame(uint32_t current_ms) {
                     s_runtime_hidden.push_back(&element);
                     continue;
                 }
+                // The flags alone, and only for this draw: set_focused() would tell
+                // the element's ancestors. Styled, so that it is not inverted. The
+                // input preview has a focus of its own.
+                u8g2gl_obj* obj = s_objects[index];
+                const bool marked = !s_preview && s_design_focused.count(element.get("name").as_string()) != 0;
+                if (marked) {
+                    obj->set_flag(U8G2GL_FLAG_FOCUSED);
+                    obj->set_flag(U8G2GL_FLAG_FOCUS_STYLED);
+                }
                 u8g2gl_render_object(display, s_objects.data(), s_parents.data(), index);
+                if (marked) {
+                    obj->clear_flag(U8G2GL_FLAG_FOCUSED);
+                    obj->clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
+                }
             }
         } else if (realisation == "draw_calls") {
             if (design_hidden_draw_call(element, design_hidden)) {
@@ -2604,22 +2663,38 @@ int setDesignHidden(const char* names_json) {
         set_error("null hidden-names json provided");
         return 0;
     }
-    std::string parse_error;
-    const scene_json names = scene_json_parse(names_json, &parse_error);
-    if (!parse_error.empty() || !names.is_array()) {
-        set_error("hidden names must be a JSON array of strings");
+    return read_names(names_json, "hidden", &s_design_hidden) ? 1 : 0;
+}
+
+/**
+ * @brief Draw elements as though they had focus, in the designer only, so that
+ *        a control shows the marks it has only then: a selector's and a number
+ *        stepper's arrows.
+ *
+ * Each later renderFrame() draws every named object so, but not inverted, as
+ * focus with a `focus_style` is. No focus event is sent and no style applied,
+ * and the input preview, which has a focus of its own, ignores the set.
+ *
+ * The set is replaced, kept and cleared as setDesignHidden()'s is.
+ *
+ * @param names_json A JSON array of element names; `[]` marks none.
+ * @return 1 on success; 0 with getLastError() when the text is not a JSON
+ *         array of strings, leaving the previous set in place.
+ */
+EMSCRIPTEN_KEEPALIVE
+int setDesignFocused(const char* names_json) {
+    clear_last_error();
+    if (names_json == nullptr) {
+        set_error("null focused-names json provided");
         return 0;
     }
-    std::unordered_set<std::string> next;
-    for (const scene_json& name : names.items()) {
-        if (!name.is_string()) {
-            set_error("hidden names must be a JSON array of strings");
-            return 0;
-        }
-        next.insert(name.as_string());
-    }
-    s_design_hidden = std::move(next);
-    return 1;
+    // The runtime combines a focus style through a function it installs when the
+    // first style is applied or focused, which a scene may never do. The flags
+    // are set here without either, so one applied to a scratch object has it there.
+    static const u8g2gl_style no_style;
+    u8g2gl_obj scratch;
+    scratch.apply_style(no_style);
+    return read_names(names_json, "focused", &s_design_focused) ? 1 : 0;
 }
 
 /**

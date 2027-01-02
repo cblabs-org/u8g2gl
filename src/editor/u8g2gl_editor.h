@@ -150,6 +150,7 @@ enum u8g2gl_editor_type_t : uint8_t {
     U8G2GL_EDITOR_STYLE,     ///< `pointer`: a u8g2gl_style
     U8G2GL_EDITOR_COLOR,     ///< `text`: "0", "1" or "xor" (§10)
     U8G2GL_EDITOR_IMAGES,    ///< `pointer`: a u8g2gl_images
+    U8G2GL_EDITOR_POINTS,    ///< `pointer`: `u8g2gl_point` corners; `integer`: how many
 };
 
 /**
@@ -166,8 +167,8 @@ enum u8g2gl_editor_type_t : uint8_t {
  */
 struct u8g2gl_editor_value {
     const char* text = nullptr;      ///< STRING, ENUM, COLOR
-    const void* pointer = nullptr;   ///< FONT, IMAGE, IMAGES, SUBJECT, STYLE
-    int32_t integer = 0;             ///< INT
+    const void* pointer = nullptr;   ///< FONT, IMAGE, IMAGES, SUBJECT, STYLE, POINTS
+    int32_t integer = 0;             ///< INT; POINTS: how many
     u8g2gl_editor_type_t type = U8G2GL_EDITOR_NONE;
     bool boolean = false;            ///< BOOL
 };

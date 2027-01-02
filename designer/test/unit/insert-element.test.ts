@@ -26,6 +26,7 @@ import { INSERT_ICONS, INSERT_OPTIONS, INSERT_SIZE, planInsert, type InsertPlan 
 import { runTextPipeline, type CompiledAssets, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
+import { ringMembers, withoutRingMembers } from '../../src/panel/focus-ring';
 import { withBuiltinFont } from '../../src/forms/globals-file';
 import { FakeModel } from './support/fake-model';
 
@@ -58,7 +59,8 @@ function after(texts: Map<string, string>, plan: InsertPlan): string {
 /** The lines `after` has that `before` does not, when every other line is unchanged. */
 function addedLines(before: string, afterText: string): string[] {
   const a = before.split('\n');
-  const b = afterText.split('\n');
+  // Without the focus ring a control joins, which has tests of its own below.
+  const b = afterText.replace(/\n+ *<focus_ring[^]*?<\/focus_ring>/, '').split('\n');
   const added = b.filter((line) => !a.includes(line));
   expect(b.length - a.length).toBe(added.length);
   expect(b.filter((line) => a.includes(line))).toEqual(a);
@@ -74,6 +76,20 @@ for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list'
     expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))[0]).toContain(`<u8g2gl_${kind} name="${kind}_1" x="30" y="20"`);
   });
 }
+
+test('a control or a gauge lands big enough to use, with nothing said about its size', () => {
+  const texts = project(BOX);
+  const sizes: Record<string, string> = { gauge: '40x40', slider: '60x8', spinbox: '60x10', checkbox: '60x10', radio: '60x10', selector: '60x10', list: '60x36' };
+  for (const [kind, size] of Object.entries(sizes)) {
+    const { plan } = drop(texts, `u8g2gl_${kind}`, 4, 4);
+    const landed = after(texts, plan);
+    const line = addedLines(texts.get(SCREEN) ?? '', landed)[0] ?? '';
+    expect(/ width="(\d+)" height="(\d+)"/.exec(line)?.slice(1).join('x'), kind).toBe(size);
+    const files = new Map([...texts, ['u8g2gl.xml', PROJECT.replace('schema="1.0"', 'schema="1.1"')], [SCREEN, landed]]);
+    const { diagnostics } = runTextPipeline({ texts: files, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN });
+    expect(diagnostics.filter((found) => /TOO_(WIDE|NARROW|SMALL)/.test(found.code)), kind).toEqual([]);
+  }
+});
 
 test('a selector and a list start with options to change, and room for them', () => {
   const texts = project(BOX);
@@ -175,6 +191,10 @@ test('endpoints and radii are seeded from the drop point, spanning the insert si
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_triangle', 50, 30).plan))).toEqual([
     '    <u8g2gl_triangle name="triangle_1" x0="50" y0="30" x1="65" y1="37" x2="50" y2="37" />',
   ]);
+  // A shape that lists its corners starts as a five-sided one, its box at the drop.
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_polygon', 50, 30).plan))).toEqual([
+    '    <u8g2gl_polygon name="polygon_1" x="50" y="30" points="8,0 16,6 13,15 3,15 0,6" />',
+  ]);
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_circle', 50, 30).plan))).toEqual([
     '    <u8g2gl_circle name="circle_1" x="50" y="30" radius="4" />',
   ]);
@@ -244,4 +264,32 @@ test('applied through the canvas editor, an insert is one undo stop: one undo re
   expect(model.getValue()).toBe(after(texts, plan));
   model.undo();
   expect(model.getValue()).toBe(texts.get(SCREEN));
+});
+
+test('a control joins the end of the focus ring, in the one edit; what is no control does not', () => {
+  const texts = project('');
+  const first = drop(texts, 'u8g2gl_button', 10, 10).plan;
+  expect(first.kind === 'insert' ? first.edits.length : 0).toBe(1);
+  const once = after(texts, first);
+  expect(once).toMatch(/<u8g2gl_button name="button_1"[^]*<focus_ring wrap="true">\n\s*<focus name="button_1" \/>\n\s*<\/focus_ring>/);
+
+  // The next goes before the ring in the view, and last in the ring.
+  const second = new Map(texts).set(SCREEN, once);
+  const twice = after(second, drop(second, 'u8g2gl_slider', 10, 40).plan);
+  expect(twice).toMatch(/name="button_1"[^]*<u8g2gl_slider name="slider_1"[^]*<focus_ring[^]*name="button_1" \/>\n\s*<focus name="slider_1" \/>/);
+
+  const third = new Map(texts).set(SCREEN, twice);
+  const label = after(third, drop(third, 'u8g2gl_label', 60, 20).plan);
+  expect(label.match(/<focus /g)).toHaveLength(2);
+  expect(label.indexOf('<u8g2gl_label')).toBeLessThan(label.indexOf('<focus_ring'));
+});
+
+test('an element that goes takes its place in the ring with it, and the ring goes with its last', () => {
+  const texts = project('');
+  const one = after(texts, drop(texts, 'u8g2gl_button', 10, 10).plan);
+  const next = new Map(texts).set(SCREEN, one);
+  const two = after(next, drop(next, 'u8g2gl_slider', 10, 40).plan);
+  expect(ringMembers(two, SCREEN)).toEqual(['button_1', 'slider_1']);
+  expect(ringMembers(withoutRingMembers(two, SCREEN, ['button_1']), SCREEN)).toEqual(['slider_1']);
+  expect(withoutRingMembers(two, SCREEN, ['button_1', 'slider_1', 'gone'])).not.toContain('focus_ring');
 });

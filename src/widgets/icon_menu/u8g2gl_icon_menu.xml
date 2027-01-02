@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_icon_menu" extends="u8g2gl_obj">
-  <api label="Icon menu" category="Controls" description="A row of icons to move through, the current one in the middle with its caption under it." icon="gallery-horizontal" unused="align,valign,bitmap_mode" since="1.2" start_size="128x64">
+  <api label="Icon menu" category="Controls" description="A row of icons to move through, the current one in the middle with its caption under it." icon="gallery-horizontal" unused="align,valign,bitmap_mode" since="1.2" start_width="128" start_height="64">
     <prop name="font" type="font" setter="set_font" required="true"
           help="The font the caption is drawn in." />
     <prop name="options" type="string" setter="set_options" default=""

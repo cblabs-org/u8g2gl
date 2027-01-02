@@ -95,11 +95,16 @@ describe('every tag of every file refuses what the CLI does not read', () => {
     ]);
   });
 
-  it.each([...FRAMEWORK_BIND_ATTRIBUTES, ...FRAMEWORK_API_ATTRIBUTES])('refuses %s on a binding of a project’s own widget', (attribute) => {
+  it.each([...FRAMEWORK_BIND_ATTRIBUTES])('refuses %s on a binding of a project’s own widget', (attribute) => {
     const text = `<widget name="wd_x" extends="u8g2gl_obj"><api><bind name="b" type="series" ${attribute}="a=b" /></api></widget>`;
     expect(parseWidgetManifestFile(text, 'f.xml').diagnostics.map((d) => d.message)).toEqual([
       expect.stringContaining(`'${attribute}'`),
     ]);
+  });
+
+  it.each([...FRAMEWORK_API_ATTRIBUTES])('refuses %s on the <api> of a project’s own widget', (attribute) => {
+    const text = `<widget name="wd_x" extends="u8g2gl_obj"><api ${attribute}="1" /></widget>`;
+    expect(parseWidgetManifestFile(text, 'f.xml').diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(`'${attribute}'`)]);
   });
 
   it('refuses a <variant> in a project’s own widget', () => {

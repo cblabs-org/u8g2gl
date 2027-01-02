@@ -249,7 +249,8 @@ export class SelectionModel {
    *        selection order: where the XML editor decorates and reveals.
    */
   spans(): ElementSpan[] {
-    const byName = new Map(this.known.map((span) => [span.name, span]));
+    // Not a `<focus>`, which lists an element in the focus ring under the same name.
+    const byName = new Map(this.known.filter((span) => span.tag !== 'focus').map((span) => [span.name, span]));
     return this.current
       .get()
       .names.map((name) => byName.get(name))

@@ -78,6 +78,19 @@ If your sandbox stops it writing outside the project, its status bar reads "buil
 failed". The canvas is still right, except for widgets with a C++ class, and the
 **Run** test does not work. For those, ask to run `design` outside the sandbox.
 
+## Choose the elements
+
+`u8g2gl elements u8g2gl_list` shows what one takes, with an example.
+
+| To show or set | Use |
+|---|---|
+| Text or a number | `u8g2gl_label`. Also `long_mode="wrap"`, `scale="2"`, `rotation` |
+| A level | `u8g2gl_progress_bar` or `u8g2gl_gauge`, with `min_value` and `max_value` |
+| On or off | `u8g2gl_switch`, `u8g2gl_checkbox` |
+| A number the user changes | `u8g2gl_slider` by eye, `u8g2gl_spinbox` exactly |
+| One of several options | `u8g2gl_radio`, `u8g2gl_selector`, or `u8g2gl_list` for a long menu |
+| An arrow, a star | `u8g2gl_polygon` |
+
 ## Look up the display
 
 ```sh
@@ -394,9 +407,10 @@ void loop() {
 }
 ```
 
-- **Up and down only move the highlight.** To make them change a value, do as the
-  running screen does: ask which screen is active, and change the value yourself
-  instead of calling `ui_dispatch()`.
+- **Up and down move the highlight.** On a slider, number stepper, selector or list, a
+  press starts changing its value, up and down change it, and a press finishes:
+  `ui_dispatch()` does it all. To change anything else, do as the running screen does:
+  ask which screen is active, and change the value yourself.
 - **Events run in the order written, and stop at one that changes screen.** Put
   `<event_cb>` before `<screen_load_event>` or `<screen_back_event>`.
 - **Going back** puts the highlight on the item it left from.
@@ -420,16 +434,17 @@ void loop() {
   today's: 6 pixels a character in a `6x10` font. A cut letter can look like
   another one: `12B` cut short reads as `12E`. Or set `long_mode`: `dots` shortens
   the text; `scroll_circular` runs it round one way, which suits a message line;
-  `scroll` slides it to its end and back. Text that fits a scrolling label is
+  `scroll` slides it to its end and back; `wrap` carries on below. Text that fits a scrolling label is
   centred unless you set `align`.
 - **Text over a highlighted button disappears into it.** Only the button inverts.
   Give what you draw over it `font_mode="transparent" draw_color="xor"`, as
   `on_item` does, and write it after the button. See it with
   `render --focus`.
-- **Nothing is laid out for you.** There are no rows, columns or wrapping.
+- **Nothing is laid out for you.** There are no rows or columns.
   Every element needs a position and a size, and overlaps are not reported.
-- **A list has a fixed number of rows.** Write the most it can have, and hide the
-  unused ones with a condition.
+- **Rows you lay out yourself are fixed in number.** Write the most there can be, and
+  hide the unused ones with a condition. Your sketch can fill a
+  `u8g2gl_list` with `rows` instead.
 - **An enum subject bound to text shows its number**, not its name. Use one label
   for each value with a condition, or a string.
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a

@@ -12,7 +12,7 @@ change. A project starts only when its own plan has been approved.
 |---|---|---|---|
 | [1. Canvas essentials](#phase-1-canvas-essentials) | Editing feels complete and familiar, for you and your AI agent | 1.1 to 1.5 | Nothing |
 | [2. A fuller palette](#phase-2-a-fuller-palette) | Everything useful U8g2 can draw, and more working controls | 2.1 to 2.8 | Nothing; 2.5 and 2.6 need 2.4, and 2.8 needs 2.5 |
-| [3. Charts and status](#phase-3-charts-and-status) | Show how a value changes over time, and the state of a device at a glance | 3.1 to 3.6 | 3.2 needs 3.1; 3.4 needs 2.6 |
+| [3. Charts and status](#phase-3-charts-and-status) | Show how a value changes over time, and the state of a device at a glance | 3.1 to 3.8 | 3.2 needs 3.1; 3.4 needs 2.6; 3.7 needs 3.6 |
 | [4. Images and icons](#phase-4-images-and-icons) | From any picture to a good 1-bit image, without leaving the designer | 4.1 to 4.3 | Nothing |
 | [5. Animation](#phase-5-animation) | Moving images on the display | 5.1 and 5.2 | 4.1 and 4.3 |
 | [6. Screen flow](#phase-6-screen-flow) | See and edit how screens connect | 6.1 | Nothing |
@@ -116,6 +116,8 @@ write again each time and that we do not have.
 | **3.4 Icon menu and page dots** | A row of icons to move through, and dots that show which page you are on. The dots can also be used alone. | Whether icons slide or jump: sliding redraws the whole display, which is slow over I2C. |
 | **3.5 Spinner** | A small "busy" animation. | Nothing. |
 | **3.6 Pop-up study** | A short report on drawing a message or a yes/no question over the current screen: what it needs from the runtime, what it costs in RAM, and where the focus goes. No element is built until it is agreed. | Nothing. |
+| **3.7 Pop-ups** | A screen drawn over the one it was opened from, for a message or a question. Follows the study in 3.6, and is released after the rest of this phase. | How a screen is marked as a pop-up: on the screen, or where it is opened. |
+| **3.8 Easier code behind a screen** | Less to look up when writing the sketch: a getter to match every setter, comments on the generated names, a guide to asking a question and acting on the answer, and a callback when a screen opens or closes. | Whether coming back to a screen counts as opening it. |
 
 How a series is stored:
 
@@ -124,6 +126,21 @@ How a series is stored:
 - **A sketch can supply its own memory later**, for readings it already holds, a
   length known only at run time, or an ESP32's external memory. 3.1 is designed so
   this can be added without breaking anything, but does not have to include it.
+
+What 3.8 covers, from comparing our generated code with Visual Basic 6 and LVGL:
+
+- **`ui_get_<value>()` beside `ui_set_<value>()`**, returning the enum's own type
+  where the value has one, so a sketch need not keep its own copy.
+- **A comment on each name in `ui.hpp`** saying what it is and what it is bound to.
+  Setting the text of a bound label shows nothing today, and only the manual says so.
+- **A guide page** that puts the existing parts together: open a screen, take the
+  answer in a callback and go back. It also shows one callback serving several
+  buttons, and why nothing waits for the answer.
+- **Callbacks when a screen opens and closes**, to start a Wi-Fi scan, for example.
+  They add to the schema, take no RAM, and cost a few bytes of flash where used.
+- **A note on `add_observer()`**: a sketch cannot watch a value declared in the
+  design, because there is no spare slot. Supporting that would take about 8 bytes
+  of RAM for each watched value, and is left for later.
 
 **Done when** a real display shows a day of temperature readings, a moving
 equalizer and a battery level, and each element has a palette entry, a full

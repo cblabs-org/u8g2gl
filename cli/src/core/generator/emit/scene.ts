@@ -140,6 +140,7 @@
  */
 
 import { seriesStorage, styleProperties } from '../../schema/globals.js';
+import { cornersOf } from '../../schema/points.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import { namedStyles, type EventChild } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
@@ -209,7 +210,7 @@ type Json = string | number | boolean | null | readonly Json[] | { readonly [key
 
 // jsonValue
 // A resolved value as its §13.2 type in JSON: `int` a number, `bool` a boolean,
-// everything else the text the author wrote. The host reads the type from the
+// a corner list its numbers, x then y, everything else the text the author wrote. The host reads the type from the
 // registry entry it fills, so the text is never re-parsed as an expression.
 //   type — the declaring prop's type
 //   text — the value as the resolver or the author settled it
@@ -219,6 +220,9 @@ function jsonValue(type: PropDef['type'], text: string): Json {
   }
   if (type === 'bool') {
     return text === 'true';
+  }
+  if (type === 'points') {
+    return (cornersOf(text) ?? []).flatMap(({ x, y }) => [x, y]);
   }
   return text;
 }
@@ -510,7 +514,8 @@ function drawCallJson(
         ...(argument.origin === undefined ? {} : { origin: argument.origin }),
         ...(argument.axis === undefined ? {} : { axis: argument.axis }),
       });
-    } else if (argument.kind === 'written') {
+    } else if (argument.kind === 'written' || (argument.kind === 'default' && argument.prop.type === 'points')) {
+      // A default list is sent too: the thunk has no constant to spell it with.
       args.push({
         name: argument.prop.name,
         value: jsonValue(argument.prop.type, argument.literal),

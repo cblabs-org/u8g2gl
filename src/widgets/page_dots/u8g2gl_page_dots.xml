@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_page_dots" extends="u8g2gl_obj">
-  <api label="Page dots" category="Indicators" description="A row of dots, one for each page, with the current one filled." icon="ellipsis" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_size="40x5">
+  <api label="Page dots" category="Indicators" description="A row of dots, one for each page, with the current one filled." icon="ellipsis" unused="font,align,valign,font_mode,bitmap_mode" since="1.2" start_width="40" start_height="5">
     <prop name="count" type="int" setter="set_count" required="true" min="1" max="255"
           help="How many pages there are. The dots are as tall as the element, or smaller when they would not fit its width." />
     <prop name="value" type="int" setter="set_value" default="0" min="0"

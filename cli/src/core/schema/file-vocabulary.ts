@@ -114,8 +114,8 @@ export const FRAMEWORK_PROP_ATTRIBUTES: ReadonlySet<string> = new Set([
 /** The `<bind>` attributes only a framework manifest may write: `column_each`. See BindDef. */
 export const FRAMEWORK_BIND_ATTRIBUTES: ReadonlySet<string> = new Set(['column_each']);
 
-/** The `<api>` attributes only a framework manifest may write: `since` and `start_size`. See ApiBlock. */
-export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since', 'start_size']);
+/** The `<api>` attributes only a framework manifest may write: `since` and the starting size. See ApiBlock. */
+export const FRAMEWORK_API_ATTRIBUTES: ReadonlySet<string> = new Set(['since', 'start_width', 'start_height']);
 
 /** The `<api>` children only a framework manifest may write. See ApiBlock. */
 export const FRAMEWORK_API_CHILDREN: ReadonlySet<string> = new Set(['variant', 'range', 'constant', 'choice']);

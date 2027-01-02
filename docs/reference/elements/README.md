@@ -14,9 +14,9 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | [`<u8g2gl_icon_menu>`](u8g2gl_icon_menu.md) | A row of icons to move through, the current one in the middle with its caption under it. |
 | [`<u8g2gl_list>`](u8g2gl_list.md) | Options in rows that scroll, for a menu, or for choices the sketch finds while it runs. |
 | [`<u8g2gl_radio>`](u8g2gl_radio.md) | One of several choices that are all in view: a circle with a dot in the chosen one, and a caption. |
-| [`<u8g2gl_selector>`](u8g2gl_selector.md) | One of several options at a time, between two arrows, for a choice that has only one line. |
+| [`<u8g2gl_selector>`](u8g2gl_selector.md) | One of several options at a time, for a choice that has only one line. It has an arrow at each side while it has focus. |
 | [`<u8g2gl_slider>`](u8g2gl_slider.md) | A track with a thumb on it, for a value chosen by eye, such as a volume. |
-| [`<u8g2gl_spinbox>`](u8g2gl_spinbox.md) | A number between two arrows, for a value chosen exactly, such as a set temperature. |
+| [`<u8g2gl_spinbox>`](u8g2gl_spinbox.md) | A number for a value chosen exactly, such as a set temperature. It has an arrow at each side while it has focus. |
 | [`<u8g2gl_switch>`](u8g2gl_switch.md) | An on/off toggle showing a boolean value. |
 
 ## Drawing
@@ -30,6 +30,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 | [`<u8g2gl_hline>`](u8g2gl_hline.md) | A horizontal line of a given width. |
 | [`<u8g2gl_line>`](u8g2gl_line.md) | A straight line between two points. |
 | [`<u8g2gl_pixel>`](u8g2gl_pixel.md) | A single pixel. |
+| [`<u8g2gl_polygon>`](u8g2gl_polygon.md) | A shape with 3 to 64 corners, filled or outlined. |
 | [`<u8g2gl_triangle>`](u8g2gl_triangle.md) | A triangle between three points, filled or outlined. |
 | [`<u8g2gl_vline>`](u8g2gl_vline.md) | A vertical line of a given height. |
 

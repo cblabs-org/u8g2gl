@@ -79,6 +79,7 @@ const PROP_TYPES = {
   image: 'The name of an image declared in `globals.xml` `<images>`.',
   images: 'The names of images declared in `globals.xml` `<images>`, all of one size, with a bar between them: `home|clock`.',
   color: 'A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath.',
+  points: 'The corners of a shape, each as `x,y` in whole pixels from its own `x` and `y`, with spaces between: `0,0 20,5 8,30`. From 3 to 64 of them.',
   subject: 'The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins.',
   style: 'The name of a style declared in a `<styles>` block in scope.',
 };
@@ -421,6 +422,9 @@ export const ELEMENT_EXAMPLES = {
       '    <focus name="heater" />',
       '</focus_ring>',
     ],
+  },
+  u8g2gl_polygon: {
+    view: ['<u8g2gl_polygon name="star" x="10" y="2" points="10,0 13,7 20,7 14,11 17,19 10,14 3,19 6,11 0,7 7,7" />'],
   },
   u8g2gl_triangle: {
     view: ['<u8g2gl_triangle name="arrow" x0="0" y0="0" x1="8" y1="6" x2="0" y2="12" />'],

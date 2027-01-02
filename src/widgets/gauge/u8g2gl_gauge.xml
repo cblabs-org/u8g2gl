@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_gauge" extends="u8g2gl_obj">
-  <api label="Gauge" category="Indicators" description="A value shown on a dial, by a needle over a scale of ticks or by an arc that fills." icon="gauge" unused="font,align,valign,font_mode,bitmap_mode" since="1.1">
+  <api label="Gauge" category="Indicators" description="A value shown on a dial, by a needle over a scale of ticks or by an arc that fills." icon="gauge" unused="font,align,valign,font_mode,bitmap_mode" since="1.1" start_width="40" start_height="40">
     <prop name="gauge_style" type="enum" setter="set_dial"
           values="needle,line,arc" default="needle"
           emit="u8g2gl_gauge_{VALUE}"

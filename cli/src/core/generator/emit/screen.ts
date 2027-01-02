@@ -624,11 +624,15 @@ function drawCallStep(
   };
   const call = drawCallFor(input);
   const color = drawColorOf(input);
-  const statements = coloured(`${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object`, color);
+  const statements = [
+    ...call.constants,
+    ...coloured(`${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object`, color),
+  ];
+  const ownBlock = color !== undefined || call.constants.length > 0;
   const guard = guardOf(element, node.tag, context);
   const clipObject = drawClipObject(element, sources);
   if (clipObject === undefined) {
-    return { guard, lines: statements.map((line) => `    ${line}`), ownBlock: color !== undefined };
+    return { guard, lines: statements.map((line) => `    ${line}`), ownBlock };
   }
   const clipContainer = context.objects[clipObject];
   const containerName = clipContainer === undefined ? String(clipObject) : cpp(clipContainer);

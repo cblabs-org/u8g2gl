@@ -221,12 +221,15 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project uses something that its declared schema version does not have.
-Schema `1.1` added `draw_color` on shapes and `shadow` on a button. Schema `1.2`
-added `<series>`, and `<bind type="series">` for a widget that takes one.
+The project uses an element or an attribute that its declared schema version does
+not have. Schema `1.1` added the checkbox, slider, number stepper, radio button,
+selector, list, gauge and polygon, `draw_color` on shapes, `shadow` on a button,
+`rotation`, `scale` and `long_mode="wrap"` on text, and a range for the progress bar.
+Schema `1.2` added `<series>`, `<bind type="series">` for a widget that takes one,
+the chart, battery, signal, icon menu, page dots and spinner.
 
 **Common cause:** XML typed by hand or copied from a newer project. The designer
-changes the number itself when you add such a thing in a panel or a form.
+changes the number itself when you add such an element or set such an attribute.
 
 **Fix:** write the version the message names on the `<u8g2gl>` line of
 `u8g2gl.xml`.
@@ -896,7 +899,8 @@ More: [anchors and centring](attributes.md#anchors-and-centring).
 `U8G2GL_INAPPLICABLE_ANCHOR`, an error.
 
 `right`, `bottom`, `hcenter` or `vcenter` is on an element that has no box to
-place: a line, a pixel, a circle, an ellipse or a triangle.
+place: a line, a pixel, a circle, an ellipse, a triangle or a
+polygon.
 
 **Common cause:** centring a circle, or a rule placed from the right.
 

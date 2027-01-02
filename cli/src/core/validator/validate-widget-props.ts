@@ -59,7 +59,7 @@ import { newerAttributes, newerDeclarations } from './newer-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
-import { BOOLEAN_VALUES, booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
+import { BOOLEAN_VALUES, booleanValueError, enumValueError, numberBoundsError, pointsError } from './value-rules.js';
 import { GEOMETRY_BINDINGS, INT32_MAX, INT32_MIN, isRectangular, walkExpanded } from '../resolver/index.js';
 import type { PropDef } from '../schema/widget-manifest.js';
 import {
@@ -638,12 +638,17 @@ function describeNode(node: WidgetNode): string {
 
 // checkEnumValue
 // The INVALID_ENUM_VALUE diagnostic for one attribute, if the manifest declares
-// it as an enum or a colour and its value is known and outside the set.
+// it as an enum or a colour and its value is known and outside the set; or, for
+// a list of corners, what stops it being drawn.
 //   node      — the element
 //   attribute — the attribute to check
 //   manifest  — effective manifest for node.tag
 function checkEnumValue(node: WidgetNode, attribute: string, manifest: EffectiveManifest): Diagnostic | undefined {
   const prop = manifest.api.props.find((p) => p.name === attribute);
+  if (prop?.type === 'points') {
+    const written = node.attributes[attribute];
+    return typeof written === 'string' ? pointsError(written, `'${attribute}' on ${describeNode(node)}`, node.attributeLocs?.[attribute] ?? node.loc) : undefined;
+  }
   const allowed = prop?.type === 'color' ? COLOR_VALUES : prop?.type === 'enum' ? prop.values?.split(',').map((member) => member.trim()) : undefined;
   if (prop === undefined || allowed === undefined) {
     return undefined;

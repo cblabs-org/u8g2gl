@@ -47,7 +47,7 @@
  * - addEnumSubject():  + Enum subject in globals.xml's subjects table, named, its values and initial value set
  * - changeBuiltinFont(): A <builtin>'s Change font…, chosen in the picker and renamed everywhere
  * - selectNothing():   A click on the canvas, then Esc: nothing selected
- * - addToFocusRing():  An element added to the shown screen's focus ring
+ * - checkFocusRing():  The shown screen's focus ring, which dropped controls joined
  * - addEvent():        An event added to the selection from its Input section
  * - addCondition():    A flag condition added from the selection's Conditions
  * - startInputPreview(): The canvas's input preview, started
@@ -750,18 +750,17 @@ export async function selectNothing(page: Page): Promise<void> {
 }
 
 /**
- * @brief Adds an element to the shown screen's focus ring: nothing
- *        selected, so the panel shows the screen's Focus ring, the element picked and
- *        Add to ring pressed. Stops join in the order added.
+ * @brief Checks the shown screen's focus ring, which each control joined when
+ *        it was dropped, and leaves it on show.
+ *
+ * @param names The members expected, in order.
  */
-export async function addToFocusRing(page: Page, name: string): Promise<void> {
+export async function checkFocusRing(page: Page, names: readonly string[]): Promise<void> {
   await selectNothing(page);
   const ring = properties(page).locator('[data-section="focus-ring"]');
-  await expect(ring).toBeVisible();
-  await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption(name);
-  await vignette(ring.getByRole('combobox', { name: 'Element to add to the ring' }), properties(page));
-  await clickShown(ring.getByRole('button', { name: 'Add to ring' }), properties(page));
-  await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
+  await expect(ring.locator('[data-member]')).toHaveCount(names.length);
+  for (const [index, name] of names.entries()) await expect(ring.locator('[data-member]').nth(index)).toHaveAttribute('data-member', name);
+  await vignette(ring.locator(`[data-member="${names.at(-1) ?? ''}"]`), properties(page));
 }
 
 /** What an event does, as the Input section's New event dropdown names it. */

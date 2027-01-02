@@ -262,6 +262,7 @@ function MenuList(props: MenuListProps): React.JSX.Element {
               <button
                 {...shared}
                 type="button"
+                aria-describedby={item.hint === undefined ? undefined : `${noteId}-${index}`}
                 aria-disabled={item.disabled === true ? true : undefined}
                 aria-haspopup={item.items !== undefined ? 'menu' : undefined}
                 aria-expanded={item.items !== undefined ? open?.index === index : undefined}
@@ -271,7 +272,17 @@ function MenuList(props: MenuListProps): React.JSX.Element {
                     {item.checked === true ? '✓' : ''}
                   </span>
                 )}
-                {item.label}
+                {item.hint === undefined ? (
+                  item.label
+                ) : (
+                  <span>
+                    {item.label}
+                    {/* A description, so that the entry's name is its label. */}
+                    <span id={`${noteId}-${index}`} className="context-menu-hint" aria-hidden="true">
+                      {item.hint}
+                    </span>
+                  </span>
+                )}
                 {item.keys !== undefined && (
                   // Not part of the entry's name, which is what it does.
                   <span className="context-menu-keys" aria-hidden="true">
