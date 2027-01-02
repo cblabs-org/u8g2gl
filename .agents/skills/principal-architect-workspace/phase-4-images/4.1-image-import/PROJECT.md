@@ -131,7 +131,7 @@ file's; and closing the window writes nothing.
 - copying and pasting elements still works;
 - `generate` on the result gives the previewed bytes.
 
-### WO4: documents, full tests and pull request
+### [WO4](wo4-documents/WORKORDER.md): documents, full tests and pull request
 
 `ui_spec.md` §8 and §12, `design_spec.md` §14.2, `project-files.md`, a short how-to with pictures,
 the agent guide, the ChangeLog, and the CLI's version with the owner's number. A readability
@@ -169,3 +169,4 @@ the one most worth a look.
 | 2027-01-01 | WO1 built and checked by the architect: its tests run again, and the code read against the rulings. Ruling 12 added, as a crop measured on the original would not fit the smaller copy |
 | 2027-01-01 | WO2 built and checked by the architect: 42 unit tests and 42 browser tests (14 in each of three engines) run again and passing, and the window opened in a live designer. Waiting for the owner to see it before WO3 |
 | 2027-01-01 | **The owner saw WO2 and said "go ahead."** to joining the window to the canvas and the forms. Ruling 13 added |
+| 2027-01-02 | WO3 built and checked by the architect. Its 17 unrelated unit test failures were an old drawing module in this worktree: all 85 of those tests pass once it is rebuilt. Two corrections: an image is matched to its settings by folder as well as name, and the size list says what will change. `next`, with 2.7, merged in |
