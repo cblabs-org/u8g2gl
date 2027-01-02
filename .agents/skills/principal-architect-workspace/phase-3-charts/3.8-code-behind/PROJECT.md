@@ -1,6 +1,6 @@
 # 3.8: easier code behind a screen
 
-**Status: drafted for the owner's review, 2027-01-02. Nothing is built.**
+**Status: approved to build, 2027-01-02.**
 **Roadmap:** 3.8, added to `next` on 2027-01-02.
 **Branch:** `project/3.8-code-behind`, from `phase-3`.
 **Ships:** in 1.3.0, with schema 1.2, as the owner decided ("in it please").
@@ -162,3 +162,4 @@ documents as they stand. **Not done:** nothing was built, run or measured.
 | Date | Event |
 |---|---|
 | 2027-01-02 | The owner decided that 3.8 ships in 1.3 ("in it please"). Drafted for the owner's review |
+| 2027-01-02 | **Approved by the owner in the phase 3 session** ("Approve 3.8"), with decisions 29 to 31 as recommended |
