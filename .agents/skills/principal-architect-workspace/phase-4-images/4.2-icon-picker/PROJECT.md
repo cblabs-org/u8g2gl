@@ -1,6 +1,6 @@
 # 4.2: icon picker
 
-**Status: a plan for the owner's review, 2027-01-02. Not approved to build.**
+**Status: approved to build, 2027-01-02. Waiting for phase 3 to reach `next` (decision 7).**
 **Roadmap:** project 4.2 of [phase 4](../PLAN.md). Best after phase 3, whose icon menu it also serves.
 **Branch:** `project/4.2-icon-picker`, one pull request into `phase-4`, merge commit.
 **Ships:** in CLI 1.4.0, as part of the designer. No schema, runtime or generator change.
@@ -42,6 +42,8 @@ Each icon gets a plain letter: the first is `A`, the next `B`. So the XML can be
 invisible characters, which Open Iconic's own numbering includes.
 
 ## Decisions for the owner
+
+**All three accepted as recommended, 2027-01-02.**
 
 | # | Decision | Recommended | The alternative |
 |---|---|---|---|
@@ -136,3 +138,4 @@ in the same order.
 | Date | Event |
 |---|---|
 | 2027-01-02 | Drafted for the owner's review |
+| 2027-01-02 | **Approved by the owner,** in this session. Asked to approve building 4.2 with decisions 5, 6 and 7 as recommended, the owner replied: "Approve 4.2 as planned". Work starts once phase 3 is in `next` |

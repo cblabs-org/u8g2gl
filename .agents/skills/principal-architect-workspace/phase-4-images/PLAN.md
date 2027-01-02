@@ -1,6 +1,6 @@
 # Phase 4: images and icons
 
-**Status: 4.1 is approved to build, 2027-01-01. 4.2 and 4.3 are outlines, not approved.**
+**Status, 2027-01-02: 4.1 is merged into `phase-4`. [4.2](4.2-icon-picker/PROJECT.md) is approved, and waits for phase 3 to reach `next`. 4.3 is an outline, not approved.**
 **Roadmap:** [phase 4](../../../../ROADMAP.md#phase-4-images-and-icons), projects 4.1 to 4.3.
 **Ships:** the designer, so the CLI. No schema change and no runtime change, if decisions 1 and 6
 go as recommended. CLI 1.4.0 (decision 4).
@@ -27,7 +27,7 @@ go as recommended. CLI 1.4.0 (decision 4).
 | 3 | Start 4.1 while phases 2 and 3 are still being built? The [rules](../../../rules/04-branch-hygiene.md#how-many-phases-at-once) allow two at once, so this is an exception | **Yes, 4.1 only.** It shares almost no code with either: see [the overlap](#where-the-phases-meet). Look again before 4.2 | Wait until 2.7 and 2.3 are merged |
 | 4 | The phase's version number | **CLI 1.4.0,** if phase 4 ships after phase 3's 1.3.0. The runtime and schema keep whatever numbers phase 3 leaves | Ship before phase 3: then phase 4 takes 1.3 and phase 3 moves to 1.4 |
 
-**Can wait until 4.2's turn.** Shown now because the roadmap asks:
+**Both accepted as recommended, 2027-01-02,** with 4.2's plan, which added emoticons and m2icon's 5 and 9 pixel files to the sets offered:
 
 | # | Decision | Recommended | The alternative |
 |---|---|---|---|
@@ -159,3 +159,4 @@ itself was not used.
 |---|---|
 | 2027-01-01 | Drafted for the owner's review |
 | 2027-01-01 | **Approved by the owner,** in this session. Asked to approve creating `phase-4` from `next` and building 4.1 with decisions 1 to 4 as recommended, the owner replied: "Approved, create phase-4 and build 4.1 as recommended." Decisions 5 and 6 wait for 4.2 |
+| 2027-01-02 | 4.1 merged into `phase-4` ([cblabs-org/u8g2gl#301](https://github.com/cblabs-org/u8g2gl/pull/301)). **4.2 approved by the owner,** with decisions 5, 6 and 7 |
