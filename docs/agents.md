@@ -493,6 +493,7 @@ u8g2gl elements
 u8g2gl elements subjects
 u8g2gl elements widgets
 u8g2gl elements samples
+u8g2gl render coldstore --at 5000 --out later
 ```
 
 Most messages from `validate` end with the address of their explanation. The
