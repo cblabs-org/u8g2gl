@@ -53,9 +53,9 @@ describe('the committed examples', () => {
     assert.deepEqual(compareExamples(expected), []);
   });
 
-  test('are one per tutorial and then the samples, numbered in order', () => {
-    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04', '05', '06', '07', '08']);
-    assert.deepEqual(EXAMPLES.map((e) => e.tutorial?.slice(0, 2) ?? e.sample), ['01', '02', '03', '04', 'alarm', 'sliders', 'menu', 'gauges']);
+  test('are one per tutorial and then the samples, numbered in order, 9 and 10 left for another branch', () => {
+    assert.deepEqual(EXAMPLES.map((e) => e.folder.slice(0, 2)), ['01', '02', '03', '04', '05', '06', '07', '08', '11']);
+    assert.deepEqual(EXAMPLES.map((e) => e.tutorial?.slice(0, 2) ?? e.sample), ['01', '02', '03', '04', 'alarm', 'sliders', 'menu', 'gauges', 'pictures']);
   });
 
   test('build on PlatformIO from the same sketch, never from .pio/', () => {

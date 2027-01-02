@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_xbm name="logo_image" x="16" y="0" width="64" height="64" src="logo" />
+        <u8g2gl_xbm name="landscape_image" x="96" y="0" width="64" height="64" src="landscape" />
+        <u8g2gl_xbm name="smile_image" x="200" y="16" width="16" height="16" src="smile" />
+        <u8g2gl_label name="smile_label" x="178" y="40" width="60" height="8" font="u8g2_font_5x8_tr" text="C array" align="center" />
+    </view>
+</screen>

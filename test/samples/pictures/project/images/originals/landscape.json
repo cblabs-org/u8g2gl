@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "original": "landscape.png",
+  "fingerprint": "64x64-d3dd5f94c68c8748",
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 320
+  },
+  "width": 64,
+  "height": 64,
+  "brightness": 0,
+  "contrast": 0,
+  "threshold": 128,
+  "method": "floyd-steinberg",
+  "invert": false
+}

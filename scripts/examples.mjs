@@ -99,7 +99,9 @@ const WIDE_WITH_CONTROLS = [
 
 /**
  * The examples, numbered after the tutorials (owner decision, A-1 Q3), then the
- * samples of the controls, which no tutorial builds (test/samples/README.md).
+ * samples, which no tutorial builds (test/samples/README.md). An example's
+ * number is its folder's, and the numbers need not run on: 9 and 10 are taken
+ * by work not yet merged.
  * `shows` and `wiring` are the header comment's lines. The wiring names no pin
  * the sketch itself sets, so the comment can't disagree with the code.
  */
@@ -180,6 +182,16 @@ export const EXAMPLES = [
     shows: [
       'A dashboard: a gauge in each of its three styles, and a progress bar that',
       'counts in metres. The sketch makes the numbers up, so it needs no sensors.',
+    ],
+    wiring: WIDE,
+  },
+  {
+    folder: '11_ImportedPictures',
+    sample: 'pictures',
+    title: 'imported pictures',
+    shows: [
+      'A logo, a photo and a C array, then the photo made 1-bit in four ways. The',
+      'screens take turns, 8 seconds each, so it needs no controls.',
     ],
     wiring: WIDE,
   },
@@ -406,7 +418,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
   // menu has the library already.
   const libraries = cli.arduinoLibraryLines(undefined, null);
   const runtime = runtimeRelease(repoRoot);
-  for (const [index, example] of EXAMPLES.entries()) {
+  for (const example of EXAMPLES) {
     const folder = `${EXAMPLES_DIR}/${example.folder}`;
     const add = (path, content, from) => expected.set(`${folder}/${path}`, { bytes: Buffer.from(content), from });
 
@@ -445,7 +457,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     } catch (error) {
       throw new Error(`${source}: ${error.message}`);
     }
-    add(`${example.folder}.ino`, `${sketchHeader(example, index + 1, libraries)}${code}`, `the sketch ${source} builds`);
+    add(`${example.folder}.ino`, `${sketchHeader(example, Number.parseInt(example.folder, 10), libraries)}${code}`, `the sketch ${source} builds`);
 
     // --- Step 4: PlatformIO's project file ---
     add('platformio.ini', platformioIni(example, layout('platformio', 'platformio.ini')), 'the environment init --platformio writes, naming the runtime in library.json');

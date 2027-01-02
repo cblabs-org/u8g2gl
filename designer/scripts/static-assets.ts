@@ -30,6 +30,7 @@
  * - staticAssets():     The plugin
  */
 
+import { isUtf8 } from 'node:buffer';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
@@ -103,25 +104,40 @@ export const STATIC_SAMPLES: readonly StaticSample[] = [
     picture: 'test/samples/gauges/picture.png',
     description: 'A dashboard with a needle, a thin line, an arc and a bar',
   },
+  {
+    id: 'pictures',
+    name: 'Imported pictures',
+    folder: 'test/samples/pictures/project',
+    picture: 'test/samples/pictures/picture.png',
+    description: 'A logo, a C array, and one photo made 1-bit in four ways',
+  },
 ];
 
 /** The empty project's name, as `u8g2gl init` would take it from a folder. */
 const EMPTY_PROJECT_NAME = 'my_project';
 
 // projectFiles
-// Every file of a project folder, by project-relative POSIX path, sorted.
+// Every file of a project folder, by project-relative POSIX path, sorted: text
+// as it is, and anything that is not UTF-8 (a kept picture) as base64, which
+// reading it as text would corrupt.
 //   root — the folder
-function projectFiles(root: string): Record<string, string> {
+function projectFiles(root: string): { files: Record<string, string>; binary?: Record<string, string> } {
   const files: Record<string, string> = {};
+  const binary: Record<string, string> = {};
   const walk = (dir: string): void => {
     for (const name of readdirSync(dir).sort()) {
       const path = join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
-      else files[relative(root, path).split(sep).join('/')] = readFileSync(path, 'utf8');
+      else {
+        const bytes = readFileSync(path);
+        const key = relative(root, path).split(sep).join('/');
+        if (isUtf8(bytes)) files[key] = bytes.toString('utf8');
+        else binary[key] = bytes.toString('base64');
+      }
     }
   };
   walk(root);
-  return files;
+  return Object.keys(binary).length === 0 ? { files } : { files, binary };
 }
 
 /**
@@ -144,10 +160,10 @@ export function staticAssets(repo: string): Plugin {
 
       // --- Step 2: Each sample, refused if it has C++ ---
       const listed = STATIC_SAMPLES.map((sample) => {
-        const files = projectFiles(join(repo, sample.folder));
-        const cpp = Object.keys(files).filter((path) => /\.(cpp|cc|hpp|h)$/.test(path));
+        const project = projectFiles(join(repo, sample.folder));
+        const cpp = Object.keys(project.files).filter((path) => /\.(cpp|cc|hpp|h)$/.test(path));
         if (cpp.length > 0) this.error(`static sample '${sample.id}' has C++ (${cpp.join(', ')}): a bundled sample must use built-in elements only`);
-        this.emitFile({ type: 'asset', fileName: `samples/${sample.id}.json`, source: `${JSON.stringify({ files })}\n` });
+        this.emitFile({ type: 'asset', fileName: `samples/${sample.id}.json`, source: `${JSON.stringify(project)}\n` });
         const picture = `${sample.id}.png`;
         this.emitFile({ type: 'asset', fileName: `samples/${picture}`, source: readFileSync(join(repo, sample.picture)) });
         return { id: sample.id, name: sample.name, description: sample.description, picture };

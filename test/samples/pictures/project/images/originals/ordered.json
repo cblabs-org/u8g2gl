@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "original": "ordered.png",
+  "fingerprint": "52x52-3e6bd6c907b8979c",
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 320,
+    "height": 320
+  },
+  "width": 52,
+  "height": 52,
+  "brightness": 0,
+  "contrast": 0,
+  "threshold": 128,
+  "method": "ordered",
+  "invert": false
+}

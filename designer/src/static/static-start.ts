@@ -12,7 +12,7 @@
  * Description: The static build writes the samples beside the page
  *              (`designer/scripts/static-assets.ts`): `samples/index.json`
  *              lists them, and `samples/<id>.json` holds one project's files,
- *              path to text. The empty project is `samples/empty.json`, what
+ *              path to text, with any that are not text as base64. The empty project is `samples/empty.json`, what
  *              `u8g2gl init` writes. The page's `?sample=<id>` chooses one;
  *              without it, the first sample opens. An id is checked before it
  *              is fetched, so a request can only name a file of `samples/`.
@@ -77,6 +77,8 @@ export interface SampleIndex {
 /** `samples/<id>.json`: every file of one project, by project-relative path. */
 export interface SampleProject {
   readonly files: Readonly<Record<string, string>>;
+  /** The files that are not text, such as kept pictures, in base64. */
+  readonly binary?: Readonly<Record<string, string>>;
 }
 
 /** A project opened in memory. */
@@ -181,7 +183,8 @@ export async function openStaticProject(href: string): Promise<StaticProject | {
   // --- Step 2: Its files, into memory ---
   const project = await fetchJson<SampleProject>(`./samples/${id}.json`);
   if (project === undefined || typeof project.files !== 'object') return { error: `There is no sample called '${id}'.` };
-  const fs = new InMemoryProjectFileSystem(project.files);
+  const binary = Object.entries(project.binary ?? {}).map(([path, base64]) => [path, Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))] as const);
+  const fs = new InMemoryProjectFileSystem({ ...project.files, ...Object.fromEntries(binary) });
   return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id, samples, leftOut: 0 };
 }
 
