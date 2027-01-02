@@ -92,4 +92,4 @@ scratch copy with a fresh CLI build, and pass: `gen-reference.test.mjs` (45), `e
 - Undo after a size change puts the element sizes back, but not the `.xbm`, which leaves
   `IMAGE_SIZE_MISMATCH`. The how-to says to adjust again.
 - The `<convert>` file chooser lists the project's `.png` files, so it should also list the kept
-  copies in `images/originals/`. Read from the code's description, not tried.
+  copies in `images/originals/`. Seen in `file-chooser-model.ts`, not tried in the window.
