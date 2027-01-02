@@ -481,6 +481,8 @@ Unreleased	tests only, no component version	U8G2GL
     needs schema="1.1". On the canvas, drag a corner, drag an edge's hollow
     handle to add one, and press Delete to remove the one chosen. The property
     panel lists them.
+    In the designer, a new gauge, slider, number stepper, checkbox or radio
+    button lands big enough to use.
 
 2026-12-30	cli v1.1.xx	U8G2GL
   * 1.1.0: Undo and redo from the canvas and the element tree, with no click

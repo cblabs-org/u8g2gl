@@ -75,6 +75,20 @@ for (const kind of ['checkbox', 'slider', 'spinbox', 'radio', 'selector', 'list'
   });
 }
 
+test('a control or a gauge lands big enough to use, with nothing said about its size', () => {
+  const texts = project(BOX);
+  const sizes: Record<string, string> = { gauge: '40x40', slider: '60x8', spinbox: '60x10', checkbox: '60x10', radio: '60x10', selector: '60x10', list: '60x36' };
+  for (const [kind, size] of Object.entries(sizes)) {
+    const { plan } = drop(texts, `u8g2gl_${kind}`, 4, 4);
+    const landed = after(texts, plan);
+    const line = addedLines(texts.get(SCREEN) ?? '', landed)[0] ?? '';
+    expect(/ width="(\d+)" height="(\d+)"/.exec(line)?.slice(1).join('x'), kind).toBe(size);
+    const files = new Map([...texts, ['u8g2gl.xml', PROJECT.replace('schema="1.0"', 'schema="1.1"')], [SCREEN, landed]]);
+    const { diagnostics } = runTextPipeline({ texts: files, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN });
+    expect(diagnostics.filter((found) => /TOO_(WIDE|NARROW|SMALL)/.test(found.code)), kind).toEqual([]);
+  }
+});
+
 test('a selector and a list start with options to change, and room for them', () => {
   const texts = project(BOX);
   const line = (tag: string): string | undefined => addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, tag, 4, 12).plan))[0];
