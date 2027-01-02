@@ -179,6 +179,18 @@ a.bezel { transition: box-shadow var(--quick); }
 a.bezel:hover { box-shadow: 0 0 0 2px var(--link); }
 @media (min-width: 75rem) { .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; } }
 
+#build + .note { margin-top: var(--s2); }
+.gallery { display: grid; gap: var(--s4); margin-top: var(--s4); }
+.gallery strong { color: var(--text); }
+/* The first is the large one, and the rest go two across where a 256-pixel
+   panel still fits at 2 times, as the tutorials do. */
+.gallery > :not(:first-child) .bezel { padding: 10px; }
+@media (max-width: 74.99rem) { .gallery > :not(:first-child) { max-width: 34rem; } }
+@media (min-width: 75rem) {
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery > :first-child { grid-column: 1 / -1; }
+}
+
 .how { display: grid; gap: var(--s5) var(--s4); margin-top: var(--s5); }
 .how > div { display: grid; gap: 0.75rem; align-content: start; }
 .how p { color: var(--muted); }
